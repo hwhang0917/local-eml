@@ -446,6 +446,7 @@
   "settings": {
     "section": {
       "about": "정보",
+      "appearance": "화면",
       "locale": "언어 및 지역",
       "reading": "읽음 표시",
       "attributions": "오픈소스 라이선스",
@@ -849,5 +850,17 @@
     "tool_get_thread": "같은 대화에 속한 나머지 메일을 나열합니다.",
     "tool_list_attachments": "이름, 종류, 보낸 사람, 날짜로 보관함 전체의 첨부파일을 찾습니다.",
     "tool_read_attachment": "PDF, Word, Excel, PowerPoint, 한글(HWP/HWPX), OpenDocument, 텍스트 파일의 내용을 읽습니다."
+  },
+  "appearance": {
+    "text_size": "글자 크기",
+    "text_size_help": "메뉴, 버튼, 목록, 텍스트 메일의 글자를 키우거나 줄입니다. HTML 메일은 보낸 사람이 정한 크기를 따르므로 브라우저 확대(Ctrl +)를 사용하세요. 이 브라우저에 저장됩니다.",
+    "size": {
+      "xs": "아주 작게",
+      "sm": "작게",
+      "md": "보통",
+      "lg": "크게",
+      "xl": "아주 크게"
+    },
+    "preview": "메뉴와 목록의 글자가 이렇게 보입니다. 기본값은 보통이며, 작게는 이전 버전의 크기입니다."
   }
 }
