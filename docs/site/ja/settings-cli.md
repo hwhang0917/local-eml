@@ -31,6 +31,7 @@ local-eml <command> [flags]
                            start in the background at sign-in (systemd/launchd/Windows startup)
   uninstall [-y|--yes]     stop and unregister the background service
   token                    print the session token the API and a browser need
+  mcp [--port N]           connect an AI agent over stdio (see AI agents)
   version | -V | --version
 ```
 

@@ -7,7 +7,7 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Downloads](https://img.shields.io/github/downloads/hwhang0917/local-eml/total)](https://github.com/hwhang0917/local-eml/releases)
 
-Local Emlは古いメールを自分のコンピューターに保管し、オフラインで検索して読めるようにするプログラムです。`.eml`ファイル、フォルダ、`.zip`、`.mbox`、Outlookの`.pst`を取り込めるほか、IMAPアカウントやS3バケット（AWS、またはMinIO、Cloudflare R2、Backblaze B2などのS3互換サービス）からメールを取得することもできます。メールがコンピューターの外に出ることはありません。
+Local Emlは古いメールを自分のコンピューターに保管し、オフラインで検索して読めるようにするプログラムです。`.eml`ファイル、フォルダ、`.zip`、`.mbox`、Outlookの`.pst`を取り込めるほか、IMAPアカウントやS3バケット（AWS、またはMinIO、Cloudflare R2、Backblaze B2などのS3互換サービス）からメールを取得することもできます。メールがコンピューターの外に出ることはありません。AIエージェントに読ませることを自分で許可した場合だけは例外です。
 
 アーカイブのための道具です。メールボックスがいっぱいになったら、古いメールを取り出して通常の`.eml`ファイルとして保管しておけば、あとからいつでも探せます。
 
@@ -57,7 +57,7 @@ irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/install.
 - [Outlookなしで.pstを開く](https://hwhang0917.github.io/local-eml/docs/ja/how-to/pst-without-outlook)
 - [Gmailの容量を空ける](https://hwhang0917.github.io/local-eml/docs/ja/how-to/free-up-gmail)
 
-[ドキュメント全体](https://hwhang0917.github.io/local-eml/docs/ja/)では、[インポート](https://hwhang0917.github.io/local-eml/docs/ja/import)、[検索](https://hwhang0917.github.io/local-eml/docs/ja/search)（ハングルの初声検索を含む）、[添付ファイルの探し方](https://hwhang0917.github.io/local-eml/docs/ja/attachments)、[ライブラリの統計](https://hwhang0917.github.io/local-eml/docs/ja/stats)、[新着メールの受信](https://hwhang0917.github.io/local-eml/docs/ja/sync)、[迷惑メールとフィッシングの警告](https://hwhang0917.github.io/local-eml/docs/ja/spam-phishing)、[データの保存場所](https://hwhang0917.github.io/local-eml/docs/ja/privacy)、[設定とコマンドライン](https://hwhang0917.github.io/local-eml/docs/ja/settings-cli)、[トラブルシューティング](https://hwhang0917.github.io/local-eml/docs/ja/troubleshooting)についても説明しています。
+[ドキュメント全体](https://hwhang0917.github.io/local-eml/docs/ja/)では、[インポート](https://hwhang0917.github.io/local-eml/docs/ja/import)、[検索](https://hwhang0917.github.io/local-eml/docs/ja/search)（ハングルの初声検索を含む）、[添付ファイルの探し方](https://hwhang0917.github.io/local-eml/docs/ja/attachments)、[ライブラリの統計](https://hwhang0917.github.io/local-eml/docs/ja/stats)、[新着メールの受信](https://hwhang0917.github.io/local-eml/docs/ja/sync)、[迷惑メールとフィッシングの警告](https://hwhang0917.github.io/local-eml/docs/ja/spam-phishing)、[MCPでAIエージェントを接続する](https://hwhang0917.github.io/local-eml/docs/ja/ai-agents)、[データの保存場所](https://hwhang0917.github.io/local-eml/docs/ja/privacy)、[設定とコマンドライン](https://hwhang0917.github.io/local-eml/docs/ja/settings-cli)、[トラブルシューティング](https://hwhang0917.github.io/local-eml/docs/ja/troubleshooting)についても説明しています。
 
 ## コントリビュート
 
