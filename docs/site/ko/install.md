@@ -80,6 +80,8 @@ curl -fsSL https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/u
 irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/uninstall.ps1 | iex
 ```
 
+AI 에이전트를 연결해 두었다면 먼저 [에이전트에서 Local Eml을 지우세요](./ai-agents#disconnecting-an-agent).
+
 프로그램과 서비스만 지우고 메일은 그대로 남겨 둡니다. 메일과 설정까지 모두 지우려면 아래 명령을 쓰세요.
 
 ```bash

@@ -849,7 +849,11 @@
     "tool_read_email": "메일 하나를 읽습니다: 헤더, 본문, 첨부파일 목록.",
     "tool_get_thread": "같은 대화에 속한 나머지 메일을 나열합니다.",
     "tool_list_attachments": "이름, 종류, 보낸 사람, 날짜로 보관함 전체의 첨부파일을 찾습니다.",
-    "tool_read_attachment": "PDF, Word, Excel, PowerPoint, 한글(HWP/HWPX), OpenDocument, 텍스트 파일의 내용을 읽습니다."
+    "tool_read_attachment": "PDF, Word, Excel, PowerPoint, 한글(HWP/HWPX), OpenDocument, 텍스트 파일의 내용을 읽습니다.",
+    "desktop_remove": "나중에 지우려면 같은 파일에서 “local-eml” 항목을 지우고 Claude Desktop을 다시 시작하세요. 아무것도 고치지 않고 모든 에이전트를 한 번에 막으려면 이 페이지의 스위치를 끄면 됩니다.",
+    "code_remove": "나중에 지우려면 다음을 실행하세요.",
+    "code_remove_label": "삭제 명령",
+    "other_remove": "나중에 지우려면 그 에이전트의 MCP 설정에서 local-eml 서버를 지우세요. 확실히 접속하지 못하게 하려면 새 토큰도 만드세요."
   },
   "appearance": {
     "text_size": "글자 크기",

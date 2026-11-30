@@ -849,7 +849,11 @@
     "tool_read_email": "メールを1通読みます：ヘッダー、本文、添付ファイルの一覧。",
     "tool_get_thread": "同じ会話のほかのメールを一覧にします。",
     "tool_list_attachments": "名前、種類、送信者、日付でアーカイブ全体の添付ファイルを探します。",
-    "tool_read_attachment": "PDF、Word、Excel、PowerPoint、ハングル（HWP/HWPX）、OpenDocument、テキストファイルの内容を読みます。"
+    "tool_read_attachment": "PDF、Word、Excel、PowerPoint、ハングル（HWP/HWPX）、OpenDocument、テキストファイルの内容を読みます。",
+    "desktop_remove": "あとで外すには、同じファイルから「local-eml」の項目を削除してClaude Desktopを再起動してください。何も編集せずにすべてのエージェントを一度に止めるには、このページのスイッチをオフにします。",
+    "code_remove": "あとで外すには、次を実行してください。",
+    "code_remove_label": "削除コマンド",
+    "other_remove": "あとで外すには、そのエージェントのMCP設定からlocal-emlサーバーを削除してください。確実に接続できないようにするには、新しいトークンも作ってください。"
   },
   "appearance": {
     "text_size": "文字サイズ",

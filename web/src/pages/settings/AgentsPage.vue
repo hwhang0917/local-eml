@@ -85,8 +85,10 @@ const desktopConfig = computed(() => {
   return JSON.stringify({ mcpServers: { 'local-eml': server } }, null, 2)
 })
 
+const CLAUDE_CODE_REMOVE = 'claude mcp remove --scope user local-eml'
+
 function claudeCodeCommand(tok: string) {
-  return `claude mcp add --transport http local-eml ${info.value?.url ?? ''} --header "Authorization: Bearer ${tok}"`
+  return `claude mcp add --scope user --transport http local-eml ${info.value?.url ?? ''} --header "Authorization: Bearer ${tok}"`
 }
 
 function headerLine(tok: string) {
@@ -154,6 +156,7 @@ function headerLine(tok: string) {
           <CopyBlock :text="desktopConfig" :label="t('agents.client_claude_desktop')" />
           <p class="text-xs text-muted-foreground">{{ t('agents.desktop_note') }}</p>
           <p v-if="info.wsl" class="text-xs text-muted-foreground">{{ t('agents.desktop_wsl') }}</p>
+          <p class="text-xs text-muted-foreground">{{ t('agents.desktop_remove') }}</p>
         </div>
 
         <div v-else-if="client === 'claude-code'" class="space-y-3 text-sm break-keep">
@@ -164,6 +167,8 @@ function headerLine(tok: string) {
             :label="t('agents.client_claude_code')"
           />
           <p class="text-xs text-muted-foreground">{{ t('agents.port_note') }}</p>
+          <p class="text-xs text-muted-foreground">{{ t('agents.code_remove') }}</p>
+          <CopyBlock :text="CLAUDE_CODE_REMOVE" :label="t('agents.code_remove_label')" />
         </div>
 
         <div v-else class="space-y-3 text-sm break-keep">
@@ -173,6 +178,7 @@ function headerLine(tok: string) {
           <p>{{ t('agents.other_stdio') }}</p>
           <CopyBlock :text="(info.wsl ? `wsl.exe -e ${info.executable}` : info.executable) + ' mcp'" />
           <p class="text-xs text-muted-foreground">{{ t('agents.port_note') }}</p>
+          <p class="text-xs text-muted-foreground">{{ t('agents.other_remove') }}</p>
         </div>
       </Card>
 

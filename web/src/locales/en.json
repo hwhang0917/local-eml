@@ -849,7 +849,11 @@
     "tool_read_email": "Read one message: headers, text and its list of attachments.",
     "tool_get_thread": "List the rest of a message’s conversation.",
     "tool_list_attachments": "Find attachments across the archive by name, type, sender or date.",
-    "tool_read_attachment": "Read the text of a PDF, Word, Excel, PowerPoint, HWP/HWPX, OpenDocument or text file."
+    "tool_read_attachment": "Read the text of a PDF, Word, Excel, PowerPoint, HWP/HWPX, OpenDocument or text file.",
+    "desktop_remove": "To remove it later, delete the “local-eml” entry from the same file and restart Claude Desktop. Turning this page’s switch off blocks every agent at once without editing anything.",
+    "code_remove": "To remove it later, run:",
+    "code_remove_label": "remove command",
+    "other_remove": "To remove it later, delete the local-eml server from that agent’s MCP settings, and make a new token if you want to be sure it can’t connect."
   },
   "appearance": {
     "text_size": "Text size",

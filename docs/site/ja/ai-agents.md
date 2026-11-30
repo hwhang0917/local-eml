@@ -51,7 +51,7 @@ Local EmlがWSLの中で動き、Claude DesktopがWindowsで動いている場�
 設定ページのコマンドをターミナルで一度だけ実行します。
 
 ```sh
-claude mcp add --transport http local-eml http://127.0.0.1:7878/mcp --header "Authorization: Bearer <トークン>"
+claude mcp add --scope user --transport http local-eml http://127.0.0.1:7878/mcp --header "Authorization: Bearer <トークン>"
 ```
 
 ### その他のエージェント
@@ -60,6 +60,16 @@ claude mcp add --transport http local-eml http://127.0.0.1:7878/mcp --header "Au
 - MCPサーバーをコマンドとして起動するエージェント（stdio）は `local-eml mcp` を実行します。Local Emlがいつものポートになく見つからない場合は `--port N` を付けてください。
 
 URLはLocal Emlが使っているポートに基づきます。7878が使用中で別のポートに移った場合は、設定からURLをコピーし直してください。`local-eml mcp`コマンドはポートを自動で見つけます。
+
+## エージェントの接続を解除する {#disconnecting-an-agent}
+
+すべてのエージェントを一度に止めるには、**設定 → AIエージェント**をオフにします。次のリクエストからすぐに拒否され、もう一度オンにするときのためにエージェント側の設定はそのまま残ります。エージェントからLocal Emlを完全に外すには、設定を元に戻してください。
+
+- **Claude Desktop：** **設定 → 開発者 → 構成を編集**を開き、`"mcpServers"`の中の`"local-eml"`の項目を削除して（ほかの項目と外側の中かっこはそのまま残してください）保存し、Claude Desktopを完全に終了してから開き直します。
+- **Claude Code：** `claude mcp remove --scope user local-eml`を実行します。`--scope user`のない以前のコマンドで追加した場合は、追加したフォルダで`claude mcp remove local-eml`を実行してください。`claude mcp list`で残っている項目を確認できます。
+- **その他のエージェント：** そのエージェントのMCP設定から`local-eml`サーバーを削除します。見落としたHTTPエージェントがあっても接続できないようにするには、新しいトークンも作っておいてください。
+
+Local Emlをアンインストールしても、エージェントの設定は変わりません。先にエージェントからLocal Emlを外してください。そうしないと、エージェントがLocal Emlを起動または接続しようとし続け、接続エラーを表示します。
 
 ## エージェントトークン {#the-agent-token}
 

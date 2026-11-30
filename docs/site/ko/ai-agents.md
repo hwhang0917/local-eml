@@ -51,7 +51,7 @@ Local Eml이 WSL 안에서 실행되고 Claude Desktop은 Windows에서 실행�
 설정 페이지의 명령을 터미널에서 한 번 실행하세요.
 
 ```sh
-claude mcp add --transport http local-eml http://127.0.0.1:7878/mcp --header "Authorization: Bearer <토큰>"
+claude mcp add --scope user --transport http local-eml http://127.0.0.1:7878/mcp --header "Authorization: Bearer <토큰>"
 ```
 
 ### 기타 에이전트
@@ -60,6 +60,16 @@ claude mcp add --transport http local-eml http://127.0.0.1:7878/mcp --header "Au
 - MCP 서버를 명령어로 실행하는 에이전트(stdio)는 `local-eml mcp`를 실행합니다. Local Eml이 평소 포트에 없어서 찾지 못하면 `--port N`을 붙이세요.
 
 URL은 Local Eml이 쓰는 포트 기준입니다. 7878 포트가 사용 중이라 다른 포트로 바뀌었다면 설정에서 URL을 다시 복사하세요. `local-eml mcp` 명령은 포트를 알아서 찾습니다.
+
+## 에이전트 연결 해제하기 {#disconnecting-an-agent}
+
+모든 에이전트를 한 번에 막으려면 **설정 → AI 에이전트**를 끄세요. 다음 요청부터 바로 거부되며, 다시 켤 때를 위해 에이전트 설정은 그대로 남습니다. 에이전트에서 Local Eml을 완전히 없애려면 설정을 되돌리세요.
+
+- **Claude Desktop:** **설정 → 개발자 → 구성 편집**을 열고 `"mcpServers"` 안의 `"local-eml"` 항목을 지운 뒤(다른 항목과 바깥 중괄호는 그대로 두세요) 저장하고, Claude Desktop을 완전히 종료했다가 다시 엽니다.
+- **Claude Code:** `claude mcp remove --scope user local-eml`을 실행합니다. `--scope user`가 없던 예전 명령으로 추가했다면, 추가했던 폴더에서 `claude mcp remove local-eml`을 실행하세요. `claude mcp list`로 남은 항목을 확인할 수 있습니다.
+- **기타 에이전트:** 그 에이전트의 MCP 설정에서 `local-eml` 서버를 지웁니다. 혹시 빠뜨린 HTTP 에이전트가 있어도 접속하지 못하게 하려면 새 토큰도 만들어 두세요.
+
+Local Eml을 삭제해도 에이전트 설정은 바뀌지 않습니다. 먼저 에이전트에서 Local Eml을 지우세요. 그렇지 않으면 에이전트가 계속 Local Eml을 실행하거나 접속하려다 연결 오류를 표시합니다.
 
 ## 에이전트 토큰
 

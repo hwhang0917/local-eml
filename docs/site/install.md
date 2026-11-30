@@ -80,6 +80,8 @@ curl -fsSL https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/u
 irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/uninstall.ps1 | iex
 ```
 
+If you connected AI agents, [remove Local Eml from them](./ai-agents#disconnecting-an-agent) first.
+
 This removes the program and the service but keeps your mail. To delete your mail and settings as well, use these instead:
 
 ```bash
