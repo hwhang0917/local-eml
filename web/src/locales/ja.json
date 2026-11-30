@@ -446,6 +446,7 @@
   "settings": {
     "section": {
       "about": "このアプリについて",
+      "appearance": "表示",
       "locale": "言語と地域",
       "reading": "既読管理",
       "attributions": "オープンソースライセンス",
@@ -849,5 +850,17 @@
     "tool_get_thread": "同じ会話のほかのメールを一覧にします。",
     "tool_list_attachments": "名前、種類、送信者、日付でアーカイブ全体の添付ファイルを探します。",
     "tool_read_attachment": "PDF、Word、Excel、PowerPoint、ハングル（HWP/HWPX）、OpenDocument、テキストファイルの内容を読みます。"
+  },
+  "appearance": {
+    "text_size": "文字サイズ",
+    "text_size_help": "メニュー、ボタン、一覧、テキストメールの文字を大きく・小さくします。HTMLメールは送信者が指定したサイズのままなので、ブラウザの拡大(Ctrl +)をお使いください。このブラウザに保存されます。",
+    "size": {
+      "xs": "極小",
+      "sm": "小",
+      "md": "標準",
+      "lg": "大",
+      "xl": "特大"
+    },
+    "preview": "メニューや一覧の文字はこのように表示されます。標準が既定値で、小は以前のバージョンのサイズです。"
   }
 }
