@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Info } from 'lucide-vue-next'
 import { api } from '@/lib/api'
 import type { DocPreviewKind } from '@/lib/docPreview'
 import type { HwpDocument } from '@rhwp/core'
@@ -210,6 +211,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <!-- Our own renderers, not Hangul/Word/Excel: layout, fonts and formulas
+       can come out differently from the real app, so say so once it shows. -->
+  <p v-if="status === 'ready'" class="mb-2 flex items-start gap-1.5 text-xs text-muted-foreground">
+    <Info class="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+    <span>{{ t('viewer.doc_preview.disclaimer') }}</span>
+  </p>
   <div class="rounded-md border">
     <p v-if="status === 'loading'" class="p-4 text-sm text-muted-foreground" role="status">
       {{ t('viewer.doc_preview.loading') }}

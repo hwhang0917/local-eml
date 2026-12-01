@@ -250,7 +250,8 @@
       "more_pages": "Show more pages",
       "frame_title": "Document preview",
       "empty_sheet": "This sheet is empty.",
-      "sheet_truncated": "Showing the first {rows} rows and {cols} columns of {totalRows} × {totalCols}. Download the file to see everything."
+      "sheet_truncated": "Showing the first {rows} rows and {cols} columns of {totalRows} × {totalCols}. Download the file to see everything.",
+      "disclaimer": "Preview only. Layout, fonts and formatting may look different from opening the file in its own app (Hangul, Word, Excel…)."
     },
     "zip_preview": {
       "loading": "Reading the file list…",
