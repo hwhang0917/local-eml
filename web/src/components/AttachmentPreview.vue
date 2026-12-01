@@ -5,6 +5,8 @@ import { previewKind, type PreviewableAttachment } from '@/lib/attachmentPreview
 import type { DocPreviewKind } from '@/lib/docPreview'
 import DocumentPreview from '@/components/DocumentPreview.vue'
 import ZipPreview from '@/components/ZipPreview.vue'
+import CodePreview from '@/components/CodePreview.vue'
+import { codePreview } from '@/lib/codePreview'
 
 // Renders one attachment by its preview kind. Used inline in the email
 // viewer's attachment tab and inside the attachment browser's preview modal;
@@ -15,6 +17,7 @@ import ZipPreview from '@/components/ZipPreview.vue'
 const props = defineProps<{ sha: string; attachment: PreviewableAttachment & { index: number } }>()
 
 const kind = computed(() => previewKind(props.attachment))
+const code = computed(() => codePreview(props.attachment.filename, props.attachment.content_type, props.attachment.size))
 const url = computed(() => api.attachmentURL(props.sha, props.attachment.index, true))
 
 const text = ref('')
@@ -41,5 +44,6 @@ watch(
   <pre v-else-if="kind === 'text'"
     class="max-h-[var(--preview-h,50vh)] overflow-auto whitespace-pre-wrap rounded-md border bg-muted/30 p-3 font-mono text-xs">{{ text }}</pre>
   <ZipPreview v-else-if="kind === 'zip'" :sha="sha" :index="attachment.index" />
+  <CodePreview v-else-if="(kind === 'code' || kind === 'markdown') && code" :sha="sha" :index="attachment.index" :preview="code" />
   <DocumentPreview v-else-if="kind" :sha="sha" :index="attachment.index" :kind="kind as DocPreviewKind" />
 </template>
