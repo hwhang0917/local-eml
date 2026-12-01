@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -105,6 +106,13 @@ func TestListAttachments(t *testing.T) {
 		t.Errorf("name asc = %s", got)
 	}
 
+	if got := strings.Join(names(list(AttachmentListOptions{Sort: "sender", Order: "asc"})), ","); got != "invoice.pdf,photo.JPG,notes.hwp,data.bin" {
+		t.Errorf("sender asc = %s", got)
+	}
+	if got := strings.Join(names(list(AttachmentListOptions{Sort: "type", Order: "asc"})), ","); got != "notes.hwp,photo.JPG,data.bin,invoice.pdf" {
+		t.Errorf("type asc = %s", got)
+	}
+
 	img := list(AttachmentListOptions{Kind: KindImage})
 	if got := strings.Join(names(img), ","); got != "photo.JPG" || img.Total != 1 || img.TotalBytes != 2000 {
 		t.Errorf("image filter = %s (%d, %d)", got, img.Total, img.TotalBytes)
@@ -182,4 +190,76 @@ func TestAttachmentKindMatchesSQL(t *testing.T) {
 			t.Errorf("kindExpr(%q, %q) = %s, want %s", c.ct, c.name, sqlKind, c.want)
 		}
 	}
+}
+
+// TestAttachmentKindStored covers the stored kind column: filled on insert,
+// filled for rows that predate it, and redone everywhere when kindRules
+// change.
+func TestAttachmentKindStored(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "kind.db")
+	st, err := Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seedAttachments(t, st)
+	kinds := func(st *Store) map[string]string {
+		t.Helper()
+		out := map[string]string{}
+		rows, err := st.DB.Query(`SELECT filename, COALESCE(kind, '') FROM attachments`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var name, kind string
+			if err := rows.Scan(&name, &kind); err != nil {
+				t.Fatal(err)
+			}
+			out[name] = kind
+		}
+		return out
+	}
+	want := map[string]string{
+		"invoice.pdf": KindPDF, "photo.JPG": KindImage, "notes.hwp": KindDocument,
+		"data.bin": KindOther, "payload.zip": KindArchive,
+	}
+	check := func(label string, st *Store) {
+		t.Helper()
+		got := kinds(st)
+		for name, k := range want {
+			if got[name] != k {
+				t.Errorf("%s: kind(%s) = %q, want %q", label, name, got[name], k)
+			}
+		}
+	}
+	check("insert", st)
+
+	// A row from before the column existed, and a row classified under
+	// rules that have since changed.
+	if _, err := st.DB.Exec(`UPDATE attachments SET kind = NULL WHERE filename = 'notes.hwp'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.DB.Exec(`UPDATE attachments SET kind = 'image' WHERE filename = 'data.bin'`); err != nil {
+		t.Fatal(err)
+	}
+	st.Close()
+	st, err = Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := kinds(st); got["notes.hwp"] != KindDocument || got["data.bin"] != "image" {
+		t.Errorf("same rules: only NULL rows should be filled, got %v", got)
+	}
+
+	if err := st.SetSetting(ctx, kindRulesKey, "older-rules"); err != nil {
+		t.Fatal(err)
+	}
+	st.Close()
+	st, err = Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	check("rules changed", st)
 }

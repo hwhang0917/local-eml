@@ -78,8 +78,8 @@ func benchCatalog(b *testing.B, n int) *Store {
 		}
 		for k := 0; k < row.AttachmentCount; k++ {
 			name := fmt.Sprintf("%s_%d.%s", benchVocab[r.Intn(len(benchVocab))], i, benchExts[r.Intn(len(benchExts))])
-			if _, err := st.DB.Exec(`INSERT INTO attachments (email_id, idx, filename) VALUES (?,?,?)`,
-				id, k, name); err != nil {
+			if _, err := st.DB.Exec(`INSERT INTO attachments (email_id, idx, filename, size_bytes, kind) VALUES (?,?,?,?,?)`,
+				id, k, name, 1000+r.Intn(5_000_000), AttachmentKind("", name)); err != nil {
 				b.Fatal(err)
 			}
 		}
@@ -136,6 +136,40 @@ func BenchmarkListEmails(b *testing.B) {
 			c.opts.Limit = 50
 			for i := 0; i < b.N; i++ {
 				if _, _, err := st.ListEmails(ctx, c.opts); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
+}
+
+// BenchmarkListAttachments times one page of the attachment browser, which
+// also counts every match per kind for the type picker.
+func BenchmarkListAttachments(b *testing.B) {
+	n := 10_000
+	if v := os.Getenv(benchSizeEnv); v != "" {
+		parsed, err := strconv.Atoi(v)
+		if err != nil || parsed <= 0 {
+			b.Fatalf("bad %s: %q", benchSizeEnv, v)
+		}
+		n = parsed
+	}
+	st := benchCatalog(b, n)
+	ctx := context.Background()
+	cases := []struct {
+		name string
+		opts AttachmentListOptions
+	}{
+		{"first_page", AttachmentListOptions{}},
+		{"sort_size", AttachmentListOptions{Sort: "size", Order: "desc"}},
+		{"kind_pdf", AttachmentListOptions{Kind: KindPDF}},
+		{"name", AttachmentListOptions{Name: "invoice"}},
+		{"deep_page", AttachmentListOptions{Offset: n / 4}},
+	}
+	for _, c := range cases {
+		b.Run(c.name, func(b *testing.B) {
+			for i := 0; i < b.N; i++ {
+				if _, err := st.ListAttachments(ctx, c.opts); err != nil {
 					b.Fatal(err)
 				}
 			}
