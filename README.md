@@ -41,7 +41,7 @@ Tested with mock mailboxes full of real attachments (PDF, Word, Excel, PowerPoin
 | Memory when idle | about 33 MB | about 33 MB |
 | Search for a file name (`filename:`) | about 15–25 ms | about 55–120 ms |
 | Find a file inside a zip | about 17 ms | about 70 ms |
-| Open the Attachments page | about 0.2 s | about 0.5 s |
+| Open the Attachments page | about 0.15 s | about 0.15 s |
 
 Attachments stay inside the original `.eml` files, so the library takes up about as much space as your mail does, plus a small index.
 
