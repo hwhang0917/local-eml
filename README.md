@@ -28,6 +28,23 @@ It is not an email client. You can't write, send or reply to mail, and it never 
 
 The app and the documentation are available in English, Korean and Japanese.
 
+## Performance
+
+Tested with mock mailboxes full of real attachments (PDF, Word, Excel, PowerPoint, HWP, images and zips, including encrypted zips and Korean file names) on a modest 4-core cloud VM:
+
+| | 10,000 emails | 50,000 emails |
+|---|---|---|
+| Mail on disk | 4.2 GB | 24 GB |
+| Import time | about 2 minutes | about 12 minutes |
+| Extra disk used by the index | 19 MB | 74 MB |
+| Memory while importing | about 230 MB | about 235 MB |
+| Memory when idle | about 33 MB | about 33 MB |
+| Search for a file name (`filename:`) | about 15–25 ms | about 55–120 ms |
+| Find a file inside a zip | about 17 ms | about 70 ms |
+| Open the Attachments page | about 0.2 s | about 0.5 s |
+
+Attachments stay inside the original `.eml` files, so the library takes up about as much space as your mail does, plus a small index.
+
 ## Download
 
 Get the file for your system from the [latest release](https://github.com/hwhang0917/local-eml/releases/latest) and double-click it. Local Eml opens in its own window and quits when you close it. There's no installer and no account. Windows and macOS warn you the first time you open it; the [install guide](https://hwhang0917.github.io/local-eml/docs/install) shows how to get past that.
