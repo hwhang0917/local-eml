@@ -603,6 +603,7 @@ func runBackfills(ctx context.Context, imp *importer.Importer) {
 		{"thread id backfill", "updated", imp.BackfillThreadIDs},
 		{"phishing risk backfill", "assessed", imp.BackfillRisk},
 		{"attachment list backfill", "emails", imp.BackfillAttachments},
+		{"zip contents backfill", "zips", imp.BackfillZipEntries},
 	}
 	for _, b := range backfills {
 		n, err := b.run(ctx)

@@ -4,6 +4,7 @@ import { api } from '@/lib/api'
 import { previewKind, type PreviewableAttachment } from '@/lib/attachmentPreview'
 import type { DocPreviewKind } from '@/lib/docPreview'
 import DocumentPreview from '@/components/DocumentPreview.vue'
+import ZipPreview from '@/components/ZipPreview.vue'
 
 // Renders one attachment by its preview kind. Used inline in the email
 // viewer's attachment tab and inside the attachment browser's preview modal;
@@ -39,5 +40,6 @@ watch(
     class="max-h-[var(--preview-h,70vh)] w-full rounded-md border bg-black"></video>
   <pre v-else-if="kind === 'text'"
     class="max-h-[var(--preview-h,50vh)] overflow-auto whitespace-pre-wrap rounded-md border bg-muted/30 p-3 font-mono text-xs">{{ text }}</pre>
+  <ZipPreview v-else-if="kind === 'zip'" :sha="sha" :index="attachment.index" />
   <DocumentPreview v-else-if="kind" :sha="sha" :index="attachment.index" :kind="kind as DocPreviewKind" />
 </template>

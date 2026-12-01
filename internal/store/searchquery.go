@@ -116,8 +116,9 @@ func searchConds(raw string, loc *time.Location) ([]string, []any) {
 				continue
 			}
 			add(c.negate, `(id IN (SELECT rowid FROM emails_fts WHERE emails_fts MATCH ?)
-				OR id IN (SELECT email_id FROM attachments WHERE filename LIKE ? ESCAPE '\'))`,
-				ftsPhrase(c.value, c.phrase), likeContains(c.value))
+				OR id IN (SELECT email_id FROM attachments WHERE filename LIKE ? ESCAPE '\')
+				OR id IN (SELECT email_id FROM zip_entries WHERE name LIKE ? ESCAPE '\'))`,
+				ftsPhrase(c.value, c.phrase), likeContains(c.value), likeContains(c.value))
 		case "from", "subject":
 			if hasJamo(c.value) {
 				add(c.negate, `(chosung_text LIKE ?)`, "%"+toChosung(c.value)+"%")
@@ -138,8 +139,10 @@ func searchConds(raw string, loc *time.Location) ([]string, []any) {
 		case "cc":
 			add(c.negate, `(cc_addrs LIKE ? ESCAPE '\')`, likeContains(c.value))
 		case "filename":
-			add(c.negate, `(id IN (SELECT email_id FROM attachments WHERE filename LIKE ? ESCAPE '\'))`,
-				likeContains(c.value))
+			// Files inside zip attachments count too.
+			add(c.negate, `(id IN (SELECT email_id FROM attachments WHERE filename LIKE ? ESCAPE '\')
+				OR id IN (SELECT email_id FROM zip_entries WHERE name LIKE ? ESCAPE '\'))`,
+				likeContains(c.value), likeContains(c.value))
 		case "has":
 			// has:attach, has:attachment and has:attachments all work.
 			if v := strings.ToLower(c.value); len(v) >= 6 && strings.HasPrefix("attachments", v) {

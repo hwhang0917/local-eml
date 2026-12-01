@@ -8,7 +8,7 @@ Inline images, such as logos in an email's signature, are not attachments and ar
 
 ## Finding a file
 
-- **Search file names** matches any part of a file name. `invoice` finds `INV-invoice-2291.pdf` and `invoice_march.xlsx`.
+- **Search file names** matches any part of a file name. `invoice` finds `INV-invoice-2291.pdf` and `invoice_march.xlsx`. It looks inside zip files too: a zip whose contents match is listed with the matching files shown under it.
 - **Filter by sender** matches any part of the sender's name or address.
 - **File type** narrows the list to images, PDFs, documents, spreadsheets, archives, audio and video, or everything else. Each choice shows how many files it holds. The type comes from the file's declared format, or from its extension when the sender didn't declare one.
 - **Date range** uses the date the email was sent.
@@ -21,10 +21,18 @@ Each row has up to three buttons:
 
 - **Open in a new tab** shows images, PDFs, audio, video and plain text in your browser. Other files can't be opened safely in the browser, so they only have a download button.
 - **Download** saves the file.
-- **Go to the email** opens the message the file came in, on its **Attachments** tab. For a file that can be previewed, the preview is already open. Clicking the name of a Hangul, Word or Excel file goes there too, instead of downloading it.
+- **Go to the email** opens the message the file came in, on its **Attachments** tab. For a file that can be previewed, the preview is already open.
 
-Clicking the file name does the same as **Open in a new tab**, or downloads the file when it can't be opened.
+Clicking the file name opens a preview right on this page for anything Local Eml can show: images, PDFs, audio, video, text, Hangul, Word and Excel files, and zip file lists. The full-screen button (or the **F** key) makes the preview fill the window, and Local Eml remembers that choice for the next file. For any other file, it asks whether to download it.
+
+## Files inside a zip
+
+A zip file shows a small count next to its name, like a conversation in the library. Click it to list the files inside, with their folders and sizes, right under the zip. Nothing is unpacked: Local Eml only reads the zip's table of contents.
+
+Password-protected zips list the same way, with a lock next to each locked file. You can see what's inside, but opening a file still needs the password, so download the zip and open it in your archive app. A zip whose list can't be read, because it is damaged or not really a zip, has no count.
+
+Clicking a zip's name previews its full file list.
 
 ## After updating
 
-The list is built when mail is imported. Mail imported with an older version of Local Eml is added in the background the first time the new version starts. On a large library they may take a moment to appear.
+The list is built when mail is imported. Mail imported with an older version of Local Eml, and the contents of its zip files, are added in the background the first time the new version starts. On a large library they may take a moment to appear.
