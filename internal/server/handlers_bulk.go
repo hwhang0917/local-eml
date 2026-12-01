@@ -5,6 +5,8 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+
+	"github.com/hwhang0917/local-eml/internal/store"
 )
 
 // maxBulkSHAs bounds one bulk request. A page lists at most 500 rows; the
@@ -15,6 +17,9 @@ const (
 	bulkRead   = "read"
 	bulkUnread = "unread"
 	bulkDelete = "delete"
+	// bulkCategory sets CategoryID on every message, or clears the category
+	// when it is null.
+	bulkCategory = "category"
 )
 
 type bulkPayload struct {
@@ -23,6 +28,8 @@ type bulkPayload struct {
 	// Threads widens each sha to its whole conversation, for rows the
 	// library shows grouped.
 	Threads bool `json:"threads"`
+	// CategoryID is read only for the "category" action; null clears.
+	CategoryID *int64 `json:"category_id"`
 }
 
 type bulkResult struct {
@@ -36,8 +43,10 @@ func (s *Server) handleBulkEmails(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSON(w, r, &p) {
 		return
 	}
-	if p.Action != bulkRead && p.Action != bulkUnread && p.Action != bulkDelete {
-		http.Error(w, `action must be "read", "unread" or "delete"`, http.StatusBadRequest)
+	switch p.Action {
+	case bulkRead, bulkUnread, bulkDelete, bulkCategory:
+	default:
+		http.Error(w, `action must be "read", "unread", "delete" or "category"`, http.StatusBadRequest)
 		return
 	}
 	if len(p.SHA256s) == 0 || len(p.SHA256s) > maxBulkSHAs {
@@ -66,6 +75,17 @@ func (s *Server) handleBulkEmails(w http.ResponseWriter, r *http.Request) {
 	case bulkRead, bulkUnread:
 		var err error
 		if n, err = s.Store.SetEmailsRead(ctx, shas, p.Action == bulkRead); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+	case bulkCategory:
+		var err error
+		n, err = s.Store.SetEmailsCategory(ctx, shas, p.CategoryID)
+		if errors.Is(err, store.ErrCategoryNotFound) {
+			http.Error(w, "unknown category", http.StatusBadRequest)
+			return
+		}
+		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}

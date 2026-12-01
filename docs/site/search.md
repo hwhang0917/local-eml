@@ -54,7 +54,7 @@ The buttons next to the search box are shortcuts for search filters. Clicking on
 - **Starred** adds `is:starred`. Click it again to take it out.
 - **Unread** adds `is:unread`.
 - **Date range** adds `after:` and `until:` with the days you pick.
-- **Categories** are a set of colours. Give them names under **Settings → Categories**, and assign one to a message from the list or while reading it. Picking one in the filter adds `category:` with its colour, such as `category:blue`, so the filter keeps working if you rename it.
+- **Categories** are coloured labels. Seven are built in: give them names under **Settings → Categories**. You can add your own there too, picking one of the suggested colours or any colour you like, and delete them later. Assign one to a message from the list, while reading it, or to many at once with **Categorize** (see below). Picking one in the filter adds `category:` with its colour, such as `category:blue` or `category:#14b8a6` for one you added, so the filter keeps working if you rename it.
 - **Reset** clears the search box and the sort order.
 - **Group by conversation** shows each conversation as one row, using its newest message. Click the count to see the rest.
 
@@ -86,6 +86,7 @@ Messages come out oldest first. Unlike the full export on the **Export** page, t
 Tick the box at the start of a row to select a message, or press `x` on the highlighted one. The box in the header selects everything on the current page. Once something is selected, the header shows what you can do with it:
 
 - **Mark all as read** and **Mark all as unread**, if read tracking is on (see [Settings](./settings-cli#settings)).
+- **Categorize**, which puts every selected message in one category, or clears it with **No category**.
 - **Delete all**, which asks you to confirm first. The messages and their `.eml` files are removed from your computer, and this can't be undone. If you import from the same source again, they'll come back.
 
 With **Group by conversation** on, selecting a row selects the whole conversation, and the action applies to every message in it.

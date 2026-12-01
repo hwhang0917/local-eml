@@ -1,7 +1,6 @@
 package server
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -68,27 +67,6 @@ func TestCategoriesHandlerRename(t *testing.T) {
 	}
 	if code := renameCategory(t, s, list[0].ID+9999, "X"); code != http.StatusNotFound {
 		t.Errorf("unknown id = %d, want 404", code)
-	}
-}
-
-// The set is fixed, so there must be no way to add an eighth colour or remove
-// one of the seven.
-func TestCategoriesCannotBeCreatedOrDeleted(t *testing.T) {
-	s := newTestServer(t)
-	id := listCategories(t, s)[0].ID
-
-	for _, tc := range []struct{ method, path string }{
-		{http.MethodPost, "/api/categories"},
-		{http.MethodDelete, "/api/categories/" + strconv.FormatInt(id, 10)},
-	} {
-		rec := httptest.NewRecorder()
-		s.Router().ServeHTTP(rec, newLoopbackRequest(tc.method, tc.path, bytes.NewReader([]byte(`{}`))))
-		if rec.Code != http.StatusMethodNotAllowed && rec.Code != http.StatusNotFound {
-			t.Errorf("%s %s = %d, want the route not to exist", tc.method, tc.path, rec.Code)
-		}
-	}
-	if n := len(listCategories(t, s)); n != len(store.CategoryColors) {
-		t.Errorf("palette changed: %d rows", n)
 	}
 }
 
@@ -169,5 +147,48 @@ func TestListEmailsCategoryQueryParam(t *testing.T) {
 	// Junk must not blank the library.
 	if n := totalFor("?category=notanumber"); n != 2 {
 		t.Errorf("junk filter total = %d, want 2 (treated as any)", n)
+	}
+}
+
+func TestCategoriesHandlerCreateDelete(t *testing.T) {
+	s := newTestServer(t)
+
+	// In order: the conflict needs the first.
+	steps := []struct {
+		body string
+		want int
+	}{
+		{`{"name":"Clients","color":"#14B8A6"}`, http.StatusCreated},
+		{`{"name":"Again","color":"#14b8a6"}`, http.StatusConflict},
+		{`{"name":"","color":"#000000"}`, http.StatusBadRequest},
+		{`{"name":"Bad","color":"teal"}`, http.StatusBadRequest},
+		{`{"name":"Palette","color":"red"}`, http.StatusBadRequest},
+	}
+	for _, st := range steps {
+		if rec := doJSON(t, s, http.MethodPost, "/api/categories", st.body); rec.Code != st.want {
+			t.Errorf("POST %s = %d, want %d (%s)", st.body, rec.Code, st.want, rec.Body)
+		}
+	}
+
+	list := listCategories(t, s)
+	custom := list[len(list)-1]
+	if custom.Color != "#14b8a6" || custom.Name != "Clients" {
+		t.Fatalf("created = %+v", custom)
+	}
+	if code := renameCategory(t, s, custom.ID, " "); code != http.StatusBadRequest {
+		t.Errorf("clearing a custom name = %d, want 400", code)
+	}
+
+	del := func(id int64) int {
+		return doJSON(t, s, http.MethodDelete, "/api/categories/"+strconv.FormatInt(id, 10), "").Code
+	}
+	if code := del(list[0].ID); code != http.StatusConflict {
+		t.Errorf("delete built-in = %d, want 409", code)
+	}
+	if code := del(custom.ID); code != http.StatusOK {
+		t.Errorf("delete custom = %d, want 200", code)
+	}
+	if code := del(custom.ID); code != http.StatusNotFound {
+		t.Errorf("delete again = %d, want 404", code)
 	}
 }

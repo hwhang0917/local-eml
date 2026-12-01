@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { dotClass } from '@/lib/categories'
+import { dotClass, dotStyle } from '@/lib/categories'
 
 const props = defineProps<{ color?: string; name?: string; size?: 'sm' | 'md' }>()
 
@@ -14,5 +14,5 @@ const cls = computed(() => [
 </script>
 
 <template>
-  <span :class="cls" role="img" :aria-label="name" :title="name" />
+  <span :class="cls" :style="dotStyle(color)" role="img" :aria-label="name" :title="name" />
 </template>
