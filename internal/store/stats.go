@@ -216,7 +216,7 @@ func (s *Store) statsPerKind(ctx context.Context) ([]KindUsage, int64, error) {
 		var k KindUsage
 		err := rs.Scan(&k.Kind, &k.Count, &k.Bytes)
 		return k, err
-	}, `SELECT `+kindExpr+`, COUNT(*), IFNULL(SUM(a.size_bytes), 0) FROM attachments a GROUP BY 1`)
+	}, `SELECT a.kind, COUNT(*), IFNULL(SUM(a.size_bytes), 0) FROM attachments a GROUP BY 1`)
 	if err != nil {
 		return nil, 0, err
 	}
