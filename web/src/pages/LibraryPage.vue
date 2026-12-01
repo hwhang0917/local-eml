@@ -65,7 +65,7 @@ const total = ref(0)
 const loading = ref(false)
 
 // Subject is not hideable: it's the row's identity and its link to the viewer.
-const HIDEABLE_COLS = ['starred', 'attachments', 'category', 'date', 'from', 'size'] as const
+const HIDEABLE_COLS = ['starred', 'read', 'attachments', 'category', 'date', 'from', 'size'] as const
 type HideableCol = (typeof HIDEABLE_COLS)[number]
 const hiddenCols = useStorage<HideableCol[]>('library-hidden-columns', [])
 function colShown(c: HideableCol) {
@@ -74,18 +74,22 @@ function colShown(c: HideableCol) {
 // Below md the size column gives its width to the subject, which would
 // otherwise shrink to a word or two in a half-screen window. The columns menu
 // still shows the user's own choice.
+// The read column exists only while read tracking is on. Hiding it keeps
+// unread subjects bold, so the state stays visible without the icons.
+const { enabled: readTracking } = useReadTracking()
 function colRendered(c: HideableCol) {
+  if (c === 'read' && !readTracking.value) return false
   return colShown(c) && (c !== 'size' || atLeastMd.value)
 }
+// With read tracking off there is no read column to show or hide.
+const menuCols = computed(() => HIDEABLE_COLS.filter((c) => c !== 'read' || readTracking.value))
 function toggleCol(c: HideableCol) {
   hiddenCols.value = colShown(c) ? [...hiddenCols.value, c] : hiddenCols.value.filter((x) => x !== c)
 }
 // Counted from the whitelist, not hiddenCols.length, so a stale storage entry
 // can't skew the colspan.
-// The read column is not in HIDEABLE_COLS: it exists only while read tracking is on.
-const { enabled: readTracking } = useReadTracking()
 // The leading 2 are the selection checkbox and the subject.
-const colCount = computed(() => 2 + HIDEABLE_COLS.filter(colRendered).length + (readTracking.value ? 1 : 0))
+const colCount = computed(() => 2 + HIDEABLE_COLS.filter(colRendered).length)
 
 const q = computed(() => param('q'))
 // The buttons beside the search box are views of the query, not state of
@@ -703,7 +707,7 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
               class="z-50 min-w-44 rounded-lg border border-hairline bg-background p-1 shadow-lg"
             >
               <DropdownMenuCheckboxItem
-                v-for="c in HIDEABLE_COLS"
+                v-for="c in menuCols"
                 :key="c"
                 :model-value="colShown(c)"
                 class="flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none
@@ -849,7 +853,7 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
             <th v-if="colShown('starred')" scope="col" class="text-left px-3 py-2 w-10">
               <span class="sr-only">{{ t('library.col.starred') }}</span>
             </th>
-            <th v-if="readTracking" scope="col" class="text-left px-3 py-2 w-10">
+            <th v-if="colRendered('read')" scope="col" class="text-left px-3 py-2 w-10">
               <span class="sr-only">{{ t('library.col.read') }}</span>
             </th>
             <th v-if="colShown('attachments')" scope="col" class="text-left px-3 py-2 w-10">
@@ -909,7 +913,7 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
                 <Star class="h-4 w-4" :fill="e.starred ? 'currentColor' : 'none'" />
               </button>
             </td>
-            <td v-if="readTracking" class="px-3 py-2">
+            <td v-if="colRendered('read')" class="px-3 py-2">
               <button
                 type="button"
                 :title="e.read ? t('library.mark_unread') : t('library.mark_read')"
@@ -1036,7 +1040,7 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
           >
             <td class="px-3 py-2"></td>
             <td v-if="colShown('starred')" class="px-3 py-2"></td>
-            <td v-if="readTracking" class="px-3 py-2">
+            <td v-if="colRendered('read')" class="px-3 py-2">
               <button
                 type="button"
                 :title="m.read ? t('library.mark_unread') : t('library.mark_read')"
