@@ -1,5 +1,6 @@
 import { docPreviewKind, type DocPreviewKind } from '@/lib/docPreview'
 import { isZip } from '@/lib/zipPreview'
+import { codePreview, type CodePreviewKind } from '@/lib/codePreview'
 
 // Which in-app preview an attachment gets, if any. The email viewer's
 // attachment tab and the attachment browser's preview modal both ask here, so
@@ -8,7 +9,7 @@ import { isZip } from '@/lib/zipPreview'
 // Larger plain-text attachments are a download, not a preview.
 export const TEXT_PREVIEW_MAX_BYTES = 512 * 1024
 
-export type PreviewKind = 'image' | 'pdf' | 'audio' | 'video' | 'text' | 'zip' | DocPreviewKind
+export type PreviewKind = 'image' | 'pdf' | 'audio' | 'video' | 'text' | 'zip' | DocPreviewKind | CodePreviewKind
 
 export interface PreviewableAttachment {
   filename?: string
@@ -29,6 +30,8 @@ export function previewKind(a: PreviewableAttachment): PreviewKind | null {
   if (isZip(a.filename, ct)) return 'zip'
   if (ct.startsWith('audio/')) return 'audio'
   if (ct.startsWith('video/')) return 'video'
+  const code = codePreview(a.filename, ct, a.size)
+  if (code) return code.kind
   if (ct === 'text/plain' && a.size <= TEXT_PREVIEW_MAX_BYTES) return 'text'
   return null
 }

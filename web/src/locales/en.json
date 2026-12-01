@@ -252,6 +252,24 @@
       "empty_sheet": "This sheet is empty.",
       "sheet_truncated": "Showing the first {rows} rows and {cols} columns of {totalRows} × {totalCols}. Download the file to see everything."
     },
+    "code_preview": {
+      "loading": "Opening the file…",
+      "failed": "This file couldn't be previewed. Download it to open it in its own app.",
+      "binary": "This file doesn't look like text, so it can't be previewed. Download it instead.",
+      "plain_text": "Plain text",
+      "lines": "{count} line | {count} lines",
+      "too_long_to_color": "Too long to color; shown as plain text",
+      "wrap": "Wrap lines",
+      "copy": "Copy",
+      "copied": "Copied to the clipboard",
+      "copy_failed": "Couldn't copy",
+      "view_mode": "View",
+      "rendered": "Preview",
+      "source": "Source",
+      "frame_title": "Markdown preview",
+      "image_blocked": "[image not loaded]",
+      "image_blocked_alt": "[image not loaded: {alt}]"
+    },
     "zip_preview": {
       "loading": "Reading the file list…",
       "summary": "{count} file · {size} | {count} files · {size}",

@@ -252,6 +252,24 @@
       "empty_sheet": "このシートは空です。",
       "sheet_truncated": "全{totalRows}行 × {totalCols}列のうち、最初の{rows}行・{cols}列を表示しています。すべてを見るにはファイルをダウンロードしてください。"
     },
+    "code_preview": {
+      "loading": "ファイルを開いています…",
+      "failed": "このファイルはプレビューできません。ダウンロードして対応するアプリで開いてください。",
+      "binary": "テキストファイルではないようなので、プレビューできません。ダウンロードして開いてください。",
+      "plain_text": "プレーンテキスト",
+      "lines": "{count} 行 | {count} 行",
+      "too_long_to_color": "長すぎるため、色分けせずに表示しています",
+      "wrap": "折り返し",
+      "copy": "コピー",
+      "copied": "クリップボードにコピーしました",
+      "copy_failed": "コピーできませんでした",
+      "view_mode": "表示",
+      "rendered": "プレビュー",
+      "source": "ソース",
+      "frame_title": "Markdown プレビュー",
+      "image_blocked": "［画像は読み込まれていません］",
+      "image_blocked_alt": "［画像は読み込まれていません: {alt}］"
+    },
     "zip_preview": {
       "loading": "ファイル一覧を読み込み中…",
       "summary": "{count} 個のファイル · {size}",
