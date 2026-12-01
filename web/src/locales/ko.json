@@ -659,7 +659,17 @@
     "more_matches": "일치하는 파일 {count}개 더 있음 — 전체 보기",
     "zip_more": "파일 {count}개 더 있음 — 메일을 열어 전체 보기",
     "zip_loading": "파일 목록을 읽는 중…",
-    "zip_unreadable": "파일 목록을 읽을 수 없습니다."
+    "zip_unreadable": "파일 목록을 읽을 수 없습니다.",
+    "download_confirm": {
+      "title": "이 파일을 다운로드할까요?",
+      "body": "{name} ({size}) 파일은 여기서 미리 볼 수 없습니다. 다운로드해서 컴퓨터에서 열까요?",
+      "cancel": "취소"
+    },
+    "preview": {
+      "fullscreen": "전체 화면 (F)",
+      "exit_fullscreen": "전체 화면 종료 (F)",
+      "close": "미리보기 닫기"
+    }
   },
   "shortcuts": {
     "title": "키보드 단축키",

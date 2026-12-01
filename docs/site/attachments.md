@@ -21,9 +21,9 @@ Each row has up to three buttons:
 
 - **Open in a new tab** shows images, PDFs, audio, video and plain text in your browser. Other files can't be opened safely in the browser, so they only have a download button.
 - **Download** saves the file.
-- **Go to the email** opens the message the file came in, on its **Attachments** tab. For a file that can be previewed, the preview is already open. Clicking the name of a Hangul, Word or Excel file goes there too, instead of downloading it.
+- **Go to the email** opens the message the file came in, on its **Attachments** tab. For a file that can be previewed, the preview is already open.
 
-Clicking the file name does the same as **Open in a new tab**, or downloads the file when it can't be opened.
+Clicking the file name opens a preview right on this page for anything Local Eml can show: images, PDFs, audio, video, text, Hangul, Word and Excel files, and zip file lists. The full-screen button (or the **F** key) makes the preview fill the window, and Local Eml remembers that choice for the next file. For any other file, it asks whether to download it.
 
 ## Files inside a zip
 
@@ -31,7 +31,7 @@ A zip file shows a small count next to its name, like a conversation in the libr
 
 Password-protected zips list the same way, with a lock next to each locked file. You can see what's inside, but opening a file still needs the password, so download the zip and open it in your archive app. A zip whose list can't be read, because it is damaged or not really a zip, has no count.
 
-Clicking a zip's name opens its email with the full file list already shown.
+Clicking a zip's name previews its full file list.
 
 ## After updating
 

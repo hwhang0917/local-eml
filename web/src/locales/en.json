@@ -659,7 +659,17 @@
     "more_matches": "{count} more match inside — show all files | {count} more matches inside — show all files",
     "zip_more": "{count} more file — open the email to see all | {count} more files — open the email to see all",
     "zip_loading": "Reading the file list…",
-    "zip_unreadable": "The file list couldn't be read."
+    "zip_unreadable": "The file list couldn't be read.",
+    "download_confirm": {
+      "title": "Download this file?",
+      "body": "{name} ({size}) can't be previewed here. Download it to open it on your computer?",
+      "cancel": "Cancel"
+    },
+    "preview": {
+      "fullscreen": "Full screen (F)",
+      "exit_fullscreen": "Exit full screen (F)",
+      "close": "Close preview"
+    }
   },
   "shortcuts": {
     "title": "Keyboard shortcuts",

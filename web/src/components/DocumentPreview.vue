@@ -219,7 +219,7 @@ onBeforeUnmount(() => {
     </p>
 
     <template v-if="kind === 'hwp'">
-      <div v-show="status === 'ready'" class="max-h-[70vh] overflow-auto bg-muted/40 p-4">
+      <div v-show="status === 'ready'" class="max-h-[var(--preview-h,70vh)] overflow-auto bg-muted/40 p-4">
         <div ref="hwpPages" class="space-y-4"></div>
         <div v-if="hwpShown < hwpTotal" class="mt-4 flex items-center justify-center gap-3 text-sm text-muted-foreground">
           <span>{{ t('viewer.doc_preview.pages_shown', { shown: n(hwpShown), total: n(hwpTotal) }) }}</span>
@@ -237,7 +237,7 @@ onBeforeUnmount(() => {
       sandbox="allow-same-origin"
       :srcdoc="DOCX_FRAME"
       :title="t('viewer.doc_preview.frame_title')"
-      class="block h-[70vh] w-full rounded-md"
+      class="block h-[var(--preview-h,70vh)] w-full rounded-md"
     ></iframe>
 
     <div v-else-if="status === 'ready' && sheetData" class="flex flex-col">
@@ -253,7 +253,7 @@ onBeforeUnmount(() => {
           @click="showSheet(name)"
         >{{ name }}</button>
       </div>
-      <div class="max-h-[70vh] overflow-auto">
+      <div class="max-h-[var(--preview-h,70vh)] overflow-auto">
         <table v-if="sheet && sheet.rows.length" class="border-collapse text-xs tabular-nums">
           <thead class="sticky top-0 z-10 bg-muted">
             <tr>

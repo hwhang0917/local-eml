@@ -659,7 +659,17 @@
     "more_matches": "ほかに {count} 件一致 — すべて表示",
     "zip_more": "ほかに {count} 個のファイル — メールを開いてすべて表示",
     "zip_loading": "ファイル一覧を読み込み中…",
-    "zip_unreadable": "ファイル一覧を読み取れませんでした。"
+    "zip_unreadable": "ファイル一覧を読み取れませんでした。",
+    "download_confirm": {
+      "title": "このファイルをダウンロードしますか？",
+      "body": "{name}（{size}）はここではプレビューできません。ダウンロードしてパソコンで開きますか？",
+      "cancel": "キャンセル"
+    },
+    "preview": {
+      "fullscreen": "全画面表示 (F)",
+      "exit_fullscreen": "全画面表示を終了 (F)",
+      "close": "プレビューを閉じる"
+    }
   },
   "shortcuts": {
     "title": "キーボードショートカット",

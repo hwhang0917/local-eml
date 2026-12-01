@@ -1,0 +1,45 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { api } from '@/lib/api'
+import { previewKind, type PreviewableAttachment } from '@/lib/attachmentPreview'
+import type { DocPreviewKind } from '@/lib/docPreview'
+import DocumentPreview from '@/components/DocumentPreview.vue'
+import ZipPreview from '@/components/ZipPreview.vue'
+
+// Renders one attachment by its preview kind. Used inline in the email
+// viewer's attachment tab and inside the attachment browser's preview modal;
+// both get every kind previewKind knows about.
+//
+// Height: renderers size themselves with --preview-h (default 70vh), so a
+// container that knows its own height (the modal) can set it instead.
+const props = defineProps<{ sha: string; attachment: PreviewableAttachment & { index: number } }>()
+
+const kind = computed(() => previewKind(props.attachment))
+const url = computed(() => api.attachmentURL(props.sha, props.attachment.index, true))
+
+const text = ref('')
+watch(
+  () => [props.sha, props.attachment.index, kind.value] as const,
+  async ([sha, index, k]) => {
+    text.value = ''
+    if (k !== 'text') return
+    const body = await api.getAttachmentText(sha, index).catch(() => '')
+    if (sha === props.sha && index === props.attachment.index) text.value = body
+  },
+  { immediate: true },
+)
+</script>
+
+<template>
+  <img v-if="kind === 'image'" :src="url" :alt="attachment.filename"
+    class="mx-auto block max-h-[var(--preview-h,70vh)] max-w-full rounded-md border" />
+  <iframe v-else-if="kind === 'pdf'" :src="url" :title="attachment.filename"
+    class="block h-[var(--preview-h,70vh)] w-full rounded-md border"></iframe>
+  <audio v-else-if="kind === 'audio'" controls :src="url" class="w-full"></audio>
+  <video v-else-if="kind === 'video'" controls :src="url"
+    class="max-h-[var(--preview-h,70vh)] w-full rounded-md border bg-black"></video>
+  <pre v-else-if="kind === 'text'"
+    class="max-h-[var(--preview-h,50vh)] overflow-auto whitespace-pre-wrap rounded-md border bg-muted/30 p-3 font-mono text-xs">{{ text }}</pre>
+  <ZipPreview v-else-if="kind === 'zip'" :sha="sha" :index="attachment.index" />
+  <DocumentPreview v-else-if="kind" :sha="sha" :index="attachment.index" :kind="kind as DocPreviewKind" />
+</template>
