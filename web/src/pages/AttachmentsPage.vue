@@ -24,7 +24,7 @@ import {
   type AttachmentKind,
   type AttachmentListParams,
 } from '@/lib/api'
-import { docPreviewKind } from '@/lib/docPreview'
+import { previewKind } from '@/lib/attachmentPreview'
 import { dateFormat, formatBytes, formatDate, formatDateAbsolute, senderName } from '@/lib/format'
 import { onMailSignal } from '@/composables/useMailEvents'
 import { atLeastLg, atLeastMd, atLeastXl } from '@/composables/useWidth'
@@ -32,6 +32,8 @@ import { PAGE_SIZES, useListQuery } from '@/composables/useListQuery'
 import Input from '@/components/ui/Input.vue'
 import Button from '@/components/ui/Button.vue'
 import Card from '@/components/ui/Card.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import AttachmentPreviewDialog from '@/components/AttachmentPreviewDialog.vue'
 import DateRangePicker from '@/components/ui/DateRangePicker.vue'
 import PageNav from '@/components/ui/PageNav.vue'
 import SortHeader from '@/components/ui/SortHeader.vue'
@@ -174,6 +176,30 @@ function downloadURL(a: AttachmentItem) {
 function emailRoute(a: AttachmentItem) {
   return { name: 'viewer', params: { sha: a.email_sha256 }, query: { tab: 'attachments', att: String(a.index) } }
 }
+
+// Clicking a file name always stays on this page: a file we can render opens
+// in the preview modal, anything else asks before downloading. The row's
+// icons keep their direct jobs (open in a tab, download, go to the email).
+const previewing = ref<AttachmentItem | null>(null)
+const previewOpen = ref(false)
+const confirming = ref<AttachmentItem | null>(null)
+const confirmOpen = ref(false)
+function openAttachment(a: AttachmentItem) {
+  if (previewKind(a)) {
+    previewing.value = a
+    previewOpen.value = true
+  } else {
+    confirming.value = a
+    confirmOpen.value = true
+  }
+}
+function download(a: AttachmentItem) {
+  const link = document.createElement('a')
+  link.href = downloadURL(a)
+  link.download = a.filename
+  link.click()
+}
+
 const colCount = computed(() => 4 + Number(atLeastMd.value) + Number(atLeastLg.value) + Number(atLeastXl.value))
 </script>
 
@@ -310,20 +336,13 @@ const colCount = computed(() => 4 + Number(atLeastMd.value) + Number(atLeastLg.v
             <td class="px-3 py-2">
               <span class="flex min-w-0 items-center gap-2">
                 <component :is="KIND_ICONS[a.kind]" class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <RouterLink
-                  v-if="docPreviewKind(a.filename, a.content_type, a.size)"
-                  :to="emailRoute(a)"
+                <button
+                  type="button"
                   :title="displayName(a)"
-                  class="truncate rounded-xs font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >{{ displayName(a) }}</RouterLink>
-                <a
-                  v-else
-                  :href="canOpen(a) ? openURL(a) : downloadURL(a)"
-                  :target="canOpen(a) ? '_blank' : undefined"
-                  rel="noopener"
-                  :title="displayName(a)"
-                  class="truncate rounded-xs font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >{{ displayName(a) }}</a>
+                  aria-haspopup="dialog"
+                  class="min-w-0 truncate rounded-xs text-left font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  @click="openAttachment(a)"
+                >{{ displayName(a) }}</button>
               </span>
             </td>
             <td v-if="atLeastLg" class="px-3 py-2 truncate text-muted-foreground" :title="a.content_type">
@@ -394,5 +413,19 @@ const colCount = computed(() => 4 + Number(atLeastMd.value) + Number(atLeastLg.v
         @next="goNextPage"
       />
     </div>
+
+    <AttachmentPreviewDialog
+      v-model:open="previewOpen"
+      :attachment="previewing"
+      :name="previewing ? displayName(previewing) : ''"
+    />
+    <ConfirmDialog
+      v-model:open="confirmOpen"
+      :title="t('attachments.download_confirm.title')"
+      :description="confirming ? t('attachments.download_confirm.body', { name: displayName(confirming), size: formatBytes(confirming.size) }) : ''"
+      :confirm-label="t('viewer.download')"
+      :cancel-label="t('attachments.download_confirm.cancel')"
+      @confirm="confirming && download(confirming)"
+    />
   </section>
 </template>

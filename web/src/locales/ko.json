@@ -638,7 +638,17 @@
     "go_to_email": "이메일로 이동",
     "empty": "아직 첨부파일이 없습니다. 가져온 메일의 첨부파일이 여기에 표시됩니다.",
     "no_matches": "조건에 맞는 첨부파일이 없습니다.",
-    "load_error": "첨부파일을 불러오지 못했습니다"
+    "load_error": "첨부파일을 불러오지 못했습니다",
+    "download_confirm": {
+      "title": "이 파일을 다운로드할까요?",
+      "body": "{name} ({size}) 파일은 여기서 미리 볼 수 없습니다. 다운로드해서 컴퓨터에서 열까요?",
+      "cancel": "취소"
+    },
+    "preview": {
+      "fullscreen": "전체 화면 (F)",
+      "exit_fullscreen": "전체 화면 종료 (F)",
+      "close": "미리보기 닫기"
+    }
   },
   "shortcuts": {
     "title": "키보드 단축키",

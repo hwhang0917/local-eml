@@ -638,7 +638,17 @@
     "go_to_email": "Go to the email",
     "empty": "No attachments yet. Attachments from the mail you import show up here.",
     "no_matches": "No attachments match these filters.",
-    "load_error": "Couldn't load attachments"
+    "load_error": "Couldn't load attachments",
+    "download_confirm": {
+      "title": "Download this file?",
+      "body": "{name} ({size}) can't be previewed here. Download it to open it on your computer?",
+      "cancel": "Cancel"
+    },
+    "preview": {
+      "fullscreen": "Full screen (F)",
+      "exit_fullscreen": "Exit full screen (F)",
+      "close": "Close preview"
+    }
   },
   "shortcuts": {
     "title": "Keyboard shortcuts",

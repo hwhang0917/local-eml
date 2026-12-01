@@ -23,11 +23,8 @@ import CategoryDot from '@/components/ui/CategoryDot.vue'
 import CategoryMenu, { type CategoryOption } from '@/components/ui/CategoryMenu.vue'
 import Card from '@/components/ui/Card.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
-import DocumentPreview from '@/components/DocumentPreview.vue'
-import { docPreviewKind, type DocPreviewKind } from '@/lib/docPreview'
-
-// Larger plain-text attachments are a download, not a preview.
-const TEXT_PREVIEW_MAX_BYTES = 512 * 1024
+import AttachmentPreview from '@/components/AttachmentPreview.vue'
+import { previewKind } from '@/lib/attachmentPreview'
 
 const props = defineProps<{ sha: string }>()
 const { t, locale } = useI18n()
@@ -55,7 +52,6 @@ const pendingLink = ref('')
 const linkDialog = ref<HTMLDialogElement | null>(null)
 // declared before load(), which the immediate sha watcher runs during setup
 const previewIdx = ref<number | null>(null)
-const previewText = ref('')
 
 const htmlSrc = computed(() =>
   email.value ? api.htmlURL(email.value.sha256, showRemote.value, locale.value) : '')
@@ -349,46 +345,21 @@ const currentCategory = computed(() =>
 )
 
 // --- attachment inline preview ---
-type PreviewKind = 'image' | 'pdf' | 'audio' | 'video' | 'text' | DocPreviewKind
-function previewKind(a: PartInfo): PreviewKind | null {
-  const ct = (a.content_type ?? '').toLowerCase().split(';')[0].trim()
-  const ext = (a.filename ?? '').toLowerCase().split('.').pop() ?? ''
-  if (ct.startsWith('image/')) return ct.includes('svg') ? null : 'image'
-  // Browsers ignore Content-Disposition on subresources, so extension-guessed
-  // images render even when the sender said application/octet-stream.
-  if (ct === 'application/octet-stream' && ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'].includes(ext)) return 'image'
-  if (ct === 'application/pdf') return 'pdf'
-  const doc = docPreviewKind(a.filename, ct, a.size)
-  if (doc) return doc
-  if (ct.startsWith('audio/')) return 'audio'
-  if (ct.startsWith('video/')) return 'video'
-  if (ct === 'text/plain' && a.size <= TEXT_PREVIEW_MAX_BYTES) return 'text'
-  return null
-}
-
-function inlineURL(index: number) {
-  return api.attachmentURL(email.value!.sha256, index, true)
-}
-
 // The attachment browser links here with ?tab=attachments&att=<index>: land
 // on that tab with the attachment's preview already open.
 function openRequestedAttachment(e: Email, p: PartsManifest) {
   if (route.query.tab !== 'attachments' || quarantined(e.flag) || p.attachments.length === 0) return
   tab.value = 'attachments'
   const a = p.attachments.find((x) => String(x.index) === route.query.att)
-  if (a && previewKind(a)) void togglePreview(a)
+  if (a && previewKind(a)) togglePreview(a)
 }
 
-async function togglePreview(a: PartInfo) {
+function togglePreview(a: PartInfo) {
   if (previewIdx.value === a.index) {
     previewIdx.value = null
     return
   }
   previewIdx.value = a.index
-  if (previewKind(a) === 'text') {
-    previewText.value = ''
-    previewText.value = await api.getAttachmentText(email.value!.sha256, a.index).catch(() => '')
-  }
 }
 </script>
 
@@ -716,17 +687,7 @@ async function togglePreview(a: PartInfo) {
               class="text-sm underline">{{ t('viewer.download') }}</a>
           </div>
           <div v-if="previewIdx === a.index" class="mt-3">
-            <img v-if="previewKind(a) === 'image'" :src="inlineURL(a.index)" :alt="a.filename"
-              class="max-h-[70vh] max-w-full rounded-md border" />
-            <iframe v-else-if="previewKind(a) === 'pdf'" :src="inlineURL(a.index)" :title="a.filename"
-              class="h-[70vh] w-full rounded-md border"></iframe>
-            <audio v-else-if="previewKind(a) === 'audio'" controls :src="inlineURL(a.index)" class="w-full"></audio>
-            <video v-else-if="previewKind(a) === 'video'" controls :src="inlineURL(a.index)"
-              class="max-h-[70vh] w-full rounded-md border bg-black"></video>
-            <pre v-else-if="previewKind(a) === 'text'"
-              class="max-h-[50vh] overflow-auto whitespace-pre-wrap rounded-md border bg-muted/30 p-3 font-mono text-xs">{{ previewText }}</pre>
-            <DocumentPreview v-else-if="docPreviewKind(a.filename, a.content_type, a.size)" :sha="email.sha256" :index="a.index"
-              :kind="previewKind(a) as DocPreviewKind" />
+            <AttachmentPreview :sha="email.sha256" :attachment="a" />
           </div>
         </li>
       </ul>
