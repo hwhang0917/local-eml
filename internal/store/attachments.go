@@ -2,7 +2,9 @@ package store
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"fmt"
 	"strings"
 )
@@ -150,8 +152,10 @@ var kindRules = []struct {
 }
 
 // kindExpr is a SQL CASE that classifies an attachments row (aliased a) the
-// same way AttachmentKind does. Computed at query time rather than stored, so
-// refining the rules needs no backfill.
+// same way AttachmentKind does. It fills attachments.kind for older rows and
+// whenever kindRules change (see syncAttachmentKinds); queries read the stored
+// column, because evaluating this CASE on every row of every request made the
+// attachment browser take most of a second on a 100k-message library.
 var kindExpr = func() string {
 	var b strings.Builder
 	b.WriteString("CASE")
@@ -171,6 +175,38 @@ var kindExpr = func() string {
 	fmt.Fprintf(&b, " ELSE '%s' END", KindOther)
 	return b.String()
 }()
+
+// kindRulesKey is the settings row holding a fingerprint of the kindRules
+// that filled attachments.kind.
+const kindRulesKey = "attachment_kind_rules"
+
+// kindRulesSig fingerprints kindRules, so editing them reclassifies every
+// stored attachment on the next start.
+var kindRulesSig = func() string {
+	sum := sha256.Sum256([]byte(kindExpr))
+	return hex.EncodeToString(sum[:8])
+}()
+
+// syncAttachmentKinds fills attachments.kind: every row when kindRules
+// changed since it last ran, otherwise only rows that have none yet (mail
+// recorded before the column existed). One UPDATE either way.
+func (s *Store) syncAttachmentKinds(ctx context.Context) error {
+	stored, err := s.GetSetting(ctx, kindRulesKey)
+	if err != nil {
+		return err
+	}
+	q := `UPDATE attachments AS a SET kind = ` + kindExpr
+	if stored == kindRulesSig {
+		q += ` WHERE a.kind IS NULL`
+	}
+	if _, err := s.DB.ExecContext(ctx, q); err != nil {
+		return err
+	}
+	if stored != kindRulesSig {
+		return s.SetSetting(ctx, kindRulesKey, kindRulesSig)
+	}
+	return nil
+}
 
 // AttachmentKind classifies one part; the Go twin of kindExpr.
 func AttachmentKind(contentType, filename string) string {
@@ -201,15 +237,15 @@ func insertAttachments(ctx context.Context, tx *sql.Tx, emailID int64, atts []At
 		return nil
 	}
 	stmt, err := tx.PrepareContext(ctx, `
-		INSERT OR REPLACE INTO attachments (email_id, idx, filename, content_type, size_bytes)
-		VALUES (?,?,?,?,?)`)
+		INSERT OR REPLACE INTO attachments (email_id, idx, filename, content_type, size_bytes, kind)
+		VALUES (?,?,?,?,?,?)`)
 	if err != nil {
 		return err
 	}
 	defer stmt.Close()
 	for _, a := range atts {
 		if _, err := stmt.ExecContext(ctx, emailID, a.Index, a.Filename,
-			strings.ToLower(a.ContentType), a.Size); err != nil {
+			strings.ToLower(a.ContentType), a.Size, AttachmentKind(a.ContentType, a.Filename)); err != nil {
 			return err
 		}
 		if a.Zip != nil {
@@ -336,13 +372,14 @@ type AttachmentList struct {
 	Kinds map[string]int `json:"kinds"`
 }
 
-// attachmentSortCols name columns of the listing subquery in ListAttachments.
-var attachmentSortCols = map[string]string{
-	"name":   "filename COLLATE NOCASE",
-	"type":   "kind",
-	"size":   "size_bytes",
-	"date":   "sent_at",
-	"sender": "sender COLLATE NOCASE",
+// attachmentSortCols map each sort to the expression ListAttachments sorts
+// by, over the attachments (a) and emails (e) join, and its collation.
+var attachmentSortCols = map[string]struct{ expr, collate string }{
+	"name":   {"a.filename", " COLLATE NOCASE"},
+	"type":   {"a.kind", ""},
+	"size":   {"a.size_bytes", ""},
+	"date":   {"COALESCE(e.sent_at, 0)", ""},
+	"sender": {"COALESCE(e.from_addr, '')", " COLLATE NOCASE"},
 }
 
 // ListAttachments pages through the attachments of every visible message.
@@ -384,43 +421,38 @@ func (s *Store) ListAttachments(ctx context.Context, opts AttachmentListOptions)
 	for _, k := range AttachmentKinds {
 		out.Kinds[k] = 0
 	}
-	rows, err := s.DB.QueryContext(ctx,
-		`SELECT kind, COUNT(*), SUM(size) FROM (SELECT `+kindExpr+` AS kind, a.size_bytes AS size `+base+`)
-		 GROUP BY kind`, args...)
+	counts, err := s.attachmentKindCounts(ctx, base, args, len(conds) == 1)
 	if err != nil {
 		return nil, err
 	}
-	for rows.Next() {
-		var kind string
-		var n int
-		var bytes int64
-		if err := rows.Scan(&kind, &n, &bytes); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		out.Kinds[kind] = n
+	for kind, c := range counts {
+		out.Kinds[kind] = c.n
 		if opts.Kind == "" || opts.Kind == kind {
-			out.Total += n
-			out.TotalBytes += bytes
+			out.Total += c.n
+			out.TotalBytes += c.bytes
 		}
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, err
 	}
 
-	listQ := `SELECT sha256, subject, sender, sent_at, email_id, idx, filename, content_type, size_bytes, kind, entry_count
-		FROM (SELECT e.sha256, COALESCE(e.subject, '') AS subject, COALESCE(e.from_addr, '') AS sender,
-			COALESCE(e.sent_at, 0) AS sent_at, a.email_id, a.idx, a.filename, a.content_type, a.size_bytes,
-			MAX(COALESCE(a.entry_count, 0), 0) AS entry_count, ` + kindExpr + ` AS kind ` + base + `)`
+	// The page is picked by sorting just the row keys, and only those rows
+	// are then read in full: sorting whole rows (subjects, names, hashes)
+	// made far pages of a large library several times slower. Ties fall
+	// back to newest message, then part order, so paging is stable.
+	orderBy := func(p string) string {
+		return p + `sk` + sortCol.collate + ` ` + order + `, ` + p + `sent_at DESC, ` + p + `email_id DESC, ` + p + `idx ASC`
+	}
+	pageQ := `SELECT a.id AS aid, ` + sortCol.expr + ` AS sk, COALESCE(e.sent_at, 0) AS sent_at,
+		a.email_id AS email_id, a.idx AS idx ` + base
 	listArgs := append([]any{}, args...)
 	if opts.Kind != "" {
-		listQ += ` WHERE kind = ?`
+		pageQ += ` AND a.kind = ?`
 		listArgs = append(listArgs, opts.Kind)
 	}
-	// Ties fall back to newest message, then part order, so paging is stable.
-	listQ += ` ORDER BY ` + sortCol + ` ` + order + `, sent_at DESC, email_id DESC, idx ASC LIMIT ? OFFSET ?`
+	pageQ += ` ORDER BY ` + orderBy("") + ` LIMIT ? OFFSET ?`
 	listArgs = append(listArgs, opts.Limit, opts.Offset)
+	listQ := `SELECT e.sha256, COALESCE(e.subject, ''), COALESCE(e.from_addr, ''), p.sent_at, a.email_id, a.idx,
+		a.filename, a.content_type, a.size_bytes, a.kind, MAX(COALESCE(a.entry_count, 0), 0)
+		FROM (` + pageQ + `) p JOIN attachments a ON a.id = p.aid JOIN emails e ON e.id = a.email_id
+		ORDER BY ` + orderBy("p.")
 
 	items, err := queryAll(ctx, s.DB, func(rs rowScanner) (Attachment, error) {
 		var a Attachment
@@ -445,6 +477,50 @@ func (s *Store) ListAttachments(ctx context.Context, opts AttachmentListOptions)
 	}
 	out.Items = items
 	return out, nil
+}
+
+type kindCount struct {
+	n     int
+	bytes int64
+}
+
+// attachmentKindCounts counts the attachments matching base per kind, for
+// the type picker. unfiltered means base only hides quarantined mail: the
+// counts then come from the kind index alone, less the attachments of
+// quarantined mail (few, found through the partial flag index), which skips
+// joining every attachment to its email. Otherwise the join is needed; the
+// unary + keeps SQLite from walking the kind index to save a sort, which
+// would visit emails in random order.
+func (s *Store) attachmentKindCounts(ctx context.Context, base string, args []any, unfiltered bool) (map[string]kindCount, error) {
+	out := map[string]kindCount{}
+	add := func(sign int, q string, args ...any) error {
+		rows, err := s.DB.QueryContext(ctx, q, args...)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var kind string
+			var c kindCount
+			if err := rows.Scan(&kind, &c.n, &c.bytes); err != nil {
+				return err
+			}
+			cur := out[kind]
+			cur.n += sign * c.n
+			cur.bytes += int64(sign) * c.bytes
+			out[kind] = cur
+		}
+		return rows.Err()
+	}
+	if !unfiltered {
+		return out, add(1, `SELECT +a.kind, COUNT(*), IFNULL(SUM(a.size_bytes), 0) `+base+` GROUP BY +a.kind`, args...)
+	}
+	if err := add(1, `SELECT kind, COUNT(*), IFNULL(SUM(size_bytes), 0) FROM attachments GROUP BY kind`); err != nil {
+		return nil, err
+	}
+	err := add(-1, `SELECT kind, COUNT(*), IFNULL(SUM(size_bytes), 0) FROM attachments
+		WHERE email_id IN (SELECT id FROM emails WHERE flag != '' AND `+quarantined+`) GROUP BY kind`)
+	return out, err
 }
 
 // matchZipEntries returns the files of one zip whose names contain name.

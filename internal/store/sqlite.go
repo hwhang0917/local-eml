@@ -322,6 +322,16 @@ func (s *Store) migrate(ctx context.Context) error {
 	if err := s.ensureColumn(ctx, "attachments", "entry_count", "INTEGER"); err != nil {
 		return err
 	}
+	if err := s.ensureColumn(ctx, "attachments", "kind", "TEXT"); err != nil {
+		return err
+	}
+	if _, err := s.DB.ExecContext(ctx,
+		`CREATE INDEX IF NOT EXISTS idx_attachments_kind ON attachments(kind, size_bytes)`); err != nil {
+		return err
+	}
+	if err := s.syncAttachmentKinds(ctx); err != nil {
+		return err
+	}
 	if err := s.seedCategories(ctx); err != nil {
 		return err
 	}
