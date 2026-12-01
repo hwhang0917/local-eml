@@ -51,7 +51,7 @@ If Local Eml runs inside WSL and Claude Desktop runs on Windows, the page gives 
 Run the command from the page once in a terminal:
 
 ```sh
-claude mcp add --transport http local-eml http://127.0.0.1:7878/mcp --header "Authorization: Bearer <token>"
+claude mcp add --scope user --transport http local-eml http://127.0.0.1:7878/mcp --header "Authorization: Bearer <token>"
 ```
 
 ### Other agents
@@ -60,6 +60,16 @@ claude mcp add --transport http local-eml http://127.0.0.1:7878/mcp --header "Au
 - Agents that start MCP servers as a command (stdio) run `local-eml mcp`. Add `--port N` if Local Eml isn't on its usual port and the bridge can't find it.
 
 The URL uses the port Local Eml is on. If it moved to another port because 7878 was busy, copy the URL again from Settings. The `local-eml mcp` command finds the port by itself.
+
+## Disconnecting an agent
+
+To stop every agent at once, turn off **Settings → AI agents**. Agents are refused from their next request, and their setup stays in place in case you turn it back on. To remove Local Eml from an agent for good, undo its setup:
+
+- **Claude Desktop:** open **Settings → Developer → Edit Config**, delete the `"local-eml"` entry inside `"mcpServers"` (leave the other entries and the braces around them), save, then quit and reopen Claude Desktop.
+- **Claude Code:** run `claude mcp remove --scope user local-eml`. If you added it with an older command that had no `--scope user`, run `claude mcp remove local-eml` from the same folder instead. `claude mcp list` shows what's left.
+- **Other agents:** remove the `local-eml` server from that agent's MCP settings. To be sure an HTTP agent can't connect even if you miss one, make a new token as well.
+
+Uninstalling Local Eml doesn't change your agents' settings, so remove Local Eml from them first. Otherwise they keep trying to start it or reach it and show a connection error.
 
 ## The agent token
 
