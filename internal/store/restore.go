@@ -166,6 +166,18 @@ func (s *Store) restoreMetadata(ctx context.Context, snapshotPath string, onlySH
 			 WHERE categories.color = b.color
 			   AND (categories.name <> b.name OR categories.position <> b.position)`})
 	}
+	// Custom categories exist only where they were made. Add the ones this
+	// library lacks before the emails step, so their assignments remap below.
+	// Colours already here are left alone, and so is the built-in palette,
+	// which is seeded on both sides. A restore past MaxCategories is allowed:
+	// the limit only keeps menus short, and dropping the user's own rows
+	// would lose their assignments.
+	steps = append(steps, step{&sum.Categories, "new categories",
+		`INSERT OR IGNORE INTO categories (color, name, position)
+		 SELECT b.color, b.name,
+		        (SELECT IFNULL(MAX(position), -1) + 1 FROM categories) + b.position
+		 FROM backup.categories b
+		 WHERE b.color LIKE '#%'`})
 	steps = append(steps, []step{
 		// category_id is remapped through the color, the stable identity —
 		// row ids are seeded and should match, but colors are the contract.
@@ -197,7 +209,7 @@ func (s *Store) restoreMetadata(ctx context.Context, snapshotPath string, onlySH
 			return sum, fmt.Errorf("restore %s: %w", st.name, err)
 		}
 		n, _ := res.RowsAffected()
-		*st.dst = n
+		*st.dst += n // two steps both count categories
 	}
 	return sum, nil
 }

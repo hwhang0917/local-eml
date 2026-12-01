@@ -107,10 +107,11 @@ func (s *Store) SnapshotTo(ctx context.Context, path string) error {
 }
 
 const schemaSQL = `
--- Finder's model: a fixed set of colours, one row each, seeded in migrate and
--- never created or deleted — only renamed. Colour is therefore the identity and
--- carries the UNIQUE, and an empty name means "show the colour's own name",
--- which keeps the default localizable without the database knowing a locale.
+-- Finder's model: a built-in set of colours, one row each, seeded in migrate and
+-- only ever renamed, plus any the user adds with a "#rrggbb" colour (those can
+-- be deleted). Colour is the identity and carries the UNIQUE, and an empty name
+-- on a built-in row means "show the colour's own name", which keeps the
+-- default localizable without the database knowing a locale.
 -- Declared before emails so the foreign key below always resolves.
 CREATE TABLE IF NOT EXISTS categories (
   id INTEGER PRIMARY KEY,

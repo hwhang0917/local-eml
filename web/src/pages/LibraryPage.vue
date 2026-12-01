@@ -3,7 +3,7 @@ import { ref, watch, onBeforeUpdate, onMounted, onUnmounted, computed } from 'vu
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
-import { Check, ChevronDown, ChevronRight, Columns3, CornerDownRight, Mail, MailOpen, MessagesSquare, RotateCcw, Star, Trash2, TriangleAlert, X } from 'lucide-vue-next'
+import { Check, ChevronDown, ChevronRight, Columns3, Tag, CornerDownRight, Mail, MailOpen, MessagesSquare, RotateCcw, Star, Trash2, TriangleAlert, X } from 'lucide-vue-next'
 import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
@@ -505,6 +505,29 @@ async function runBulk(action: BulkAction) {
 const { categories, byId, labelFor, options: assignOptions, load: loadCategories } = useCategories()
 onMounted(loadCategories)
 
+// Bulk categorize: the same menu as a row's dot, applied to the selection.
+// "No category" clears it. In grouped mode the server widens each row to its
+// conversation, as it does for the other bulk actions.
+async function bulkSetCategory(value: string) {
+  const shas = [...selected.value]
+  if (shas.length === 0 || bulkBusy.value) return
+  const id = parseCategoryValue(value)
+  bulkBusy.value = true
+  try {
+    const r = await api.bulkSetCategory(shas, id, groupThreads.value)
+    toast.success(id === null
+      ? t('library.bulk_category_cleared', { count: r.affected }, r.affected)
+      : t('library.bulk_category_done', { count: r.affected, name: labelFor(byId.value.get(id)) }, r.affected))
+    // A category filter can drop the rows that just changed; refetch like runBulk.
+    await load()
+    if (items.value.length === 0 && offset.value > 0) goPrevPage()
+  } catch (err) {
+    toast.error(t('library.bulk_error'), { description: String(err) })
+  } finally {
+    bulkBusy.value = false
+  }
+}
+
 // The category button's value ("" any, "none", or an id) read from the
 // query's category: clause. The button writes the colour, which survives a
 // rename; a name typed by hand is matched too.
@@ -755,14 +778,44 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
                   {{ t('library.selected_threads_hint') }}
                 </span>
                 <div class="ml-auto flex items-center gap-2">
-                  <button v-if="readTracking" type="button" :class="bulkBtn" :disabled="bulkBusy" @click="runBulk('read')">
+                  <button
+                    v-if="readTracking"
+                    type="button"
+                    :class="bulkBtn"
+                    :disabled="bulkBusy"
+                    :title="t('library.bulk_mark_read')"
+                    @click="runBulk('read')"
+                  >
                     <MailOpen class="h-3.5 w-3.5" />
-                    {{ t('library.bulk_mark_read') }}
+                    <span :class="atLeastMd ? '' : 'sr-only'">{{ t('library.bulk_mark_read') }}</span>
                   </button>
-                  <button v-if="readTracking" type="button" :class="bulkBtn" :disabled="bulkBusy" @click="runBulk('unread')">
+                  <button
+                    v-if="readTracking"
+                    type="button"
+                    :class="bulkBtn"
+                    :disabled="bulkBusy"
+                    :title="t('library.bulk_mark_unread')"
+                    @click="runBulk('unread')"
+                  >
                     <Mail class="h-3.5 w-3.5" />
-                    {{ t('library.bulk_mark_unread') }}
+                    <span :class="atLeastMd ? '' : 'sr-only'">{{ t('library.bulk_mark_unread') }}</span>
                   </button>
+                  <CategoryMenu model-value="" :options="assignOptions" @select="bulkSetCategory">
+                    <template #trigger>
+                      <button
+                        type="button"
+                        :class="bulkBtn"
+                        :disabled="bulkBusy"
+                        :title="t('library.bulk_category')"
+                        :aria-label="t('library.bulk_category')"
+                        data-testid="bulk-category"
+                      >
+                        <Tag class="h-3.5 w-3.5" />
+                        <span :class="atLeastMd ? '' : 'sr-only'">{{ t('library.bulk_category') }}</span>
+                        <ChevronDown class="h-3 w-3 opacity-60" />
+                      </button>
+                    </template>
+                  </CategoryMenu>
                   <ExportMenu
                     :label="t('export_selection.selected_button')"
                     :trigger-class="bulkBtn"

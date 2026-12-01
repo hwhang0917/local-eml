@@ -87,8 +87,9 @@ export interface DuplicateSummary {
 
 export interface Category {
   id: number
+  /** A palette word ("red") for the built-in seven, "#rrggbb" for ones the user made. */
   color: string
-  /** Empty until renamed; the UI then shows the colour's own name. */
+  /** Empty until renamed (built-in only); the UI then shows the colour's own name. */
   name: string
   position: number
 }
@@ -486,9 +487,18 @@ export const api = {
     return fetch('/api/categories').then(jsonOrThrow<Category[]>)
   },
 
-  /** The only write: the palette is fixed, so a category can only be renamed. */
   renameCategory(id: number, name: string) {
     return fetch(`/api/categories/${id}`, jsonBody('PUT', { name })).then(jsonOrThrow<Category>)
+  },
+
+  /** Adds a user category. 409 when the colour is taken or the list is full. */
+  createCategory(name: string, color: string) {
+    return fetch('/api/categories', jsonBody('POST', { name, color })).then(jsonOrThrow<Category>)
+  },
+
+  /** Removes a user category; `affected` is how many emails lost it. Built-ins answer 409. */
+  deleteCategory(id: number) {
+    return fetch(`/api/categories/${id}`, { method: 'DELETE' }).then(jsonOrThrow<{ affected: number }>)
   },
 
   setCategory(sha: string, categoryId: number | null) {
@@ -508,6 +518,12 @@ export const api = {
 
   bulkEmails(action: BulkAction, sha256s: string[], threads = false) {
     return fetch('/api/emails/bulk', jsonBody('POST', { action, sha256s, threads }))
+      .then(jsonOrThrow<{ affected: number }>)
+  },
+
+  /** Bulk-assign one category; null clears it. */
+  bulkSetCategory(sha256s: string[], categoryId: number | null, threads = false) {
+    return fetch('/api/emails/bulk', jsonBody('POST', { action: 'category', sha256s, threads, category_id: categoryId }))
       .then(jsonOrThrow<{ affected: number }>)
   },
 

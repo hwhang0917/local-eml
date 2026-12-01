@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -101,5 +102,46 @@ func TestBulkRejectsBadInput(t *testing.T) {
 	}
 	if _, err := os.Stat(s.Importer.Paths.BlobFor(sha("a"))); err != nil {
 		t.Errorf("rejected request touched a blob: %v", err)
+	}
+}
+
+func TestBulkCategory(t *testing.T) {
+	s, sha := seedBulk(t)
+	ctx := context.Background()
+	list, err := s.Store.ListCategories(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := list[2].ID
+	body := func(cat string, threads bool, shas ...string) string {
+		b := bulkBody("category", threads, shas...)
+		return strings.TrimSuffix(b, "}") + `,"category_id":` + cat + "}"
+	}
+	catOf := func(h string) *int64 {
+		e, err := s.Store.GetEmailBySHA(ctx, h)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return e.CategoryID
+	}
+
+	rec := doJSON(t, s, http.MethodPost, "/api/emails/bulk", body(strconv.FormatInt(id, 10), true, sha("a"), sha("f")))
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"affected":2`) {
+		t.Fatalf("set: %d %s", rec.Code, rec.Body)
+	}
+	if c := catOf(sha("b")); c == nil || *c != id {
+		t.Error("threads must widen the category to the conversation")
+	}
+	if catOf(sha("c")) != nil {
+		t.Error("unlisted message was categorized")
+	}
+
+	if rec := doJSON(t, s, http.MethodPost, "/api/emails/bulk", body("9999", false, sha("c"))); rec.Code != http.StatusBadRequest {
+		t.Errorf("unknown category = %d, want 400", rec.Code)
+	}
+
+	rec = doJSON(t, s, http.MethodPost, "/api/emails/bulk", body("null", false, sha("a")))
+	if rec.Code != http.StatusOK || catOf(sha("a")) != nil || catOf(sha("b")) == nil {
+		t.Fatalf("clear: %d %s", rec.Code, rec.Body)
 	}
 }
