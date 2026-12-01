@@ -133,6 +133,38 @@ export interface AttachmentItem {
   content_type: string
   size: number
   kind: AttachmentKind
+  /** How many files a zip holds; absent for other files and unreadable zips. */
+  entry_count?: number
+  /** Files inside a zip whose names match the search (at most 20). */
+  entry_matches?: ZipFile[]
+  /** Every match inside the zip, including any past entry_matches. */
+  entry_match_count?: number
+}
+
+/** A file inside a zip, as the attachment browser's search returns it. */
+export interface ZipFile {
+  name: string
+  size: number
+  encrypted: boolean
+}
+
+/** One entry of a zip's table of contents. */
+export interface ZipEntry extends ZipFile {
+  dir: boolean
+  compressed_size: number
+  /** Wall-clock time stored in the archive ("2024-03-05T14:30:00", no zone). */
+  modified?: string
+}
+
+export interface ZipListing {
+  entries: ZipEntry[]
+  files: number
+  dirs: number
+  total_size: number
+  /** Password-protected files. */
+  encrypted: number
+  /** More entries exist than were returned. */
+  truncated: boolean
 }
 
 export interface AttachmentListParams {
@@ -571,6 +603,11 @@ export const api = {
 
   getAttachmentText(sha: string, idx: number) {
     return fetch(api.attachmentURL(sha, idx, true)).then(textOrThrow)
+  },
+
+  /** A zip attachment's file list. Rejects with status 422 when unreadable. */
+  getZipEntries(sha: string, idx: number) {
+    return fetch(`/api/emails/${sha}/attachments/${idx}/entries`).then(jsonOrThrow<ZipListing>)
   },
 
   async getAttachmentBytes(sha: string, idx: number): Promise<Uint8Array> {

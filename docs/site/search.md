@@ -30,7 +30,7 @@ Click the sliders button at the right of the search box for the full list. Click
 | `to:bob@example.com` | was sent to that person, including Cc |
 | `cc:bob` | has that person in Cc |
 | `subject:invoice` | has the word in its subject |
-| `filename:pdf` | has an attachment whose file name contains `pdf` |
+| `filename:pdf` | has an attachment whose file name contains `pdf`, including files inside zip attachments |
 | `has:attachment` | has any attachment |
 | `is:starred` | you starred |
 | `is:unread` / `is:read` | you haven't opened / have opened (needs [read tracking](./settings-cli#settings)) |
@@ -97,7 +97,7 @@ In a [temporary session](./privacy#temporary-sessions) there's no **Delete all**
 
 HTML email is shown in a locked-down frame so scripts in the email can't run. Images hosted on the internet are blocked until you click to load them, which stops senders from seeing that you opened the message. Before a link opens, Local Eml shows you where it really goes.
 
-Images, PDFs, audio, video, text, Hangul (HWP, HWPX), Word (DOCX) and Excel (XLSX, XLS) attachments can be previewed. Other attachments are downloaded when you click them.
+Images, PDFs, audio, video, text, Hangul (HWP, HWPX), Word (DOCX) and Excel (XLSX, XLS) attachments can be previewed. Zip files show the list of files inside, even when the zip is password-protected. Other attachments are downloaded when you click them.
 
 ![Reading a message](https://hwhang0917.github.io/local-eml/img/en/viewer.webp)
 

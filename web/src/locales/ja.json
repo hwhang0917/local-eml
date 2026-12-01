@@ -252,6 +252,21 @@
       "empty_sheet": "このシートは空です。",
       "sheet_truncated": "全{totalRows}行 × {totalCols}列のうち、最初の{rows}行・{cols}列を表示しています。すべてを見るにはファイルをダウンロードしてください。"
     },
+    "zip_preview": {
+      "loading": "ファイル一覧を読み込み中…",
+      "summary": "{count} 個のファイル · {size}",
+      "filter": "ファイル名で絞り込み…",
+      "locked_all": "パスワード付きの ZIP です。中身の一覧は見られますが、ファイルを開くにはパスワードが必要です。ZIP をダウンロードして解凍ソフトで開いてください。",
+      "locked_some": "{count} 個のファイルにパスワードがかかっています。",
+      "locked_file": "パスワード付き",
+      "modified": "更新日時",
+      "caption": "この ZIP 内のファイル",
+      "empty": "この ZIP は空です。",
+      "no_matches": "一致するファイルはありません。",
+      "truncated": "最初の {shown} 件を表示しています。すべて見るには ZIP をダウンロードしてください。",
+      "unreadable": "この ZIP のファイル一覧を読み取れませんでした。破損しているか、ZIP ではないか、ファイル名まで暗号化されている可能性があります。ダウンロードして解凍ソフトで開いてください。",
+      "failed": "ファイル一覧を読み込めませんでした。再試行するか、ZIP をダウンロードしてください。"
+    },
     "not_found_title": "このメールはライブラリにありません",
     "not_found_body": "削除されたか、リンクが不完全な可能性があります。",
     "load_error_title": "このメールを開けませんでした",
@@ -609,7 +624,7 @@
   "attachments": {
     "title": "添付ファイル",
     "summary": "添付ファイル{count}件 · {size}",
-    "search_placeholder": "ファイル名を検索…",
+    "search_placeholder": "ファイル名を検索（ZIP の中も）…",
     "sender_placeholder": "差出人で絞り込む",
     "kind_label": "ファイルの種類",
     "kind_all": "すべての種類",
@@ -638,7 +653,13 @@
     "go_to_email": "メールに移動",
     "empty": "まだ添付ファイルがありません。インポートしたメールの添付ファイルがここに表示されます。",
     "no_matches": "条件に一致する添付ファイルはありません。",
-    "load_error": "添付ファイルを読み込めませんでした"
+    "load_error": "添付ファイルを読み込めませんでした",
+    "inside_count": "中に {count} 個のファイル",
+    "expand_zip": "中の {count} 個のファイルを表示",
+    "more_matches": "ほかに {count} 件一致 — すべて表示",
+    "zip_more": "ほかに {count} 個のファイル — メールを開いてすべて表示",
+    "zip_loading": "ファイル一覧を読み込み中…",
+    "zip_unreadable": "ファイル一覧を読み取れませんでした。"
   },
   "shortcuts": {
     "title": "キーボードショートカット",
@@ -740,7 +761,7 @@
       "to": "宛先またはCc",
       "cc": "Cc",
       "subject": "件名に含まれる語句",
-      "filename": "添付ファイル名",
+      "filename": "添付ファイル名（ZIP 内のファイルを含む）",
       "has_attachment": "添付ファイルあり",
       "is_starred": "スター付き",
       "is_unread": "未読",

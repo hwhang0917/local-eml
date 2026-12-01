@@ -227,6 +227,25 @@ BEGIN
   DELETE FROM attachments WHERE email_id = old.id;
 END;
 
+-- The files inside zip attachments (folders left out: their files carry the
+-- full path), so the attachment browser and Library search can find a file
+-- that only exists inside a zip. att_idx is attachments.idx; pos keeps the
+-- archive's own order. attachments.entry_count says whether the list was
+-- read: NULL not yet (or not a zip), -1 unreadable, else the file count.
+CREATE TABLE IF NOT EXISTS zip_entries (
+  email_id INTEGER NOT NULL,
+  att_idx INTEGER NOT NULL,
+  pos INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  size_bytes INTEGER NOT NULL DEFAULT 0,
+  encrypted INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (email_id, att_idx, pos)
+) WITHOUT ROWID;
+CREATE TRIGGER IF NOT EXISTS zip_entries_follow_email AFTER DELETE ON emails
+BEGIN
+  DELETE FROM zip_entries WHERE email_id = old.id;
+END;
+
 -- User-tunable knobs the UI can change at runtime (e.g. the IMAP poll
 -- interval), as opposed to env vars, which need a restart.
 CREATE TABLE IF NOT EXISTS settings (
@@ -298,6 +317,9 @@ func (s *Store) migrate(ctx context.Context) error {
 	if _, err := s.DB.ExecContext(ctx,
 		`CREATE INDEX IF NOT EXISTS idx_emails_thread ON emails(thread_id)
 		 WHERE thread_id IS NOT NULL`); err != nil {
+		return err
+	}
+	if err := s.ensureColumn(ctx, "attachments", "entry_count", "INTEGER"); err != nil {
 		return err
 	}
 	if err := s.seedCategories(ctx); err != nil {

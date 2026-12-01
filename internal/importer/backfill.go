@@ -4,6 +4,8 @@ import (
 	"context"
 	"os"
 
+	"github.com/jhillyerd/enmime"
+
 	"github.com/hwhang0917/local-eml/internal/parser"
 )
 
@@ -128,6 +130,61 @@ func (im *Importer) BackfillAttachments(ctx context.Context) (int, error) {
 		updated++
 	}
 	return updated, nil
+}
+
+// BackfillZipEntries indexes the files inside zip attachments recorded
+// before zip contents were indexed. Like BackfillAttachments it is
+// query-driven: each zip is marked when read (unreadable ones too), so a
+// finished run leaves nothing for the next start.
+func (im *Importer) BackfillZipEntries(ctx context.Context) (int, error) {
+	rows, err := im.Store.ListUnscannedZips(ctx)
+	if err != nil {
+		return 0, err
+	}
+	updated := 0
+	for i := 0; i < len(rows); {
+		if err := ctx.Err(); err != nil {
+			return updated, err
+		}
+		// One parse per message, however many zips it carries.
+		j := i
+		for j < len(rows) && rows[j].EmailID == rows[i].EmailID {
+			j++
+		}
+		env, ok := im.openBlob(rows[i].SHA256)
+		for _, r := range rows[i:j] {
+			z := &parser.Zip{}
+			if ok && r.Index < len(env.Attachments) {
+				a := env.Attachments[r.Index]
+				if got := parser.ZipOf(a.FileName, a.ContentType, a.Content); got != nil {
+					z = got
+				}
+			} else if !ok {
+				continue // missing blob: leave it for drift repair
+			}
+			if err := im.Store.SetZipEntries(ctx, r.EmailID, r.Index, zipMeta(z)); err != nil {
+				return updated, err
+			}
+			updated++
+		}
+		i = j
+	}
+	return updated, nil
+}
+
+// openBlob re-reads a stored message as an envelope, for repairs that need
+// attachment bytes.
+func (im *Importer) openBlob(sha string) (*enmime.Envelope, bool) {
+	f, err := os.Open(im.Paths.BlobFor(sha))
+	if err != nil {
+		return nil, false
+	}
+	defer f.Close()
+	env, err := parser.Open(f)
+	if err != nil {
+		return nil, false
+	}
+	return env, true
 }
 
 // due reports whether the repair tagged version has not run on this database.

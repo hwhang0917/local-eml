@@ -11,6 +11,7 @@ import (
 	"github.com/jhillyerd/enmime"
 
 	"github.com/hwhang0917/local-eml/internal/risk"
+	"github.com/hwhang0917/local-eml/internal/ziplist"
 )
 
 type Parsed struct {
@@ -35,6 +36,36 @@ type Attachment struct {
 	Filename    string
 	ContentType string
 	Size        int64
+	// Zip is the archive's file list, for zip attachments only.
+	Zip *Zip
+}
+
+// Zip is the readable part of a zip attachment's table of contents.
+type Zip struct {
+	// Readable is false when the file list couldn't be read at all.
+	Readable bool
+	// Files are the archive's files (not folders), at most
+	// ziplist.MaxEntries of them.
+	Files []ziplist.Entry
+}
+
+// ZipOf lists a zip attachment's files, or returns nil when the part isn't
+// a zip.
+func ZipOf(filename, contentType string, content []byte) *Zip {
+	if !ziplist.IsZip(filename, contentType) {
+		return nil
+	}
+	l, err := ziplist.List(content)
+	if err != nil {
+		return &Zip{}
+	}
+	z := &Zip{Readable: true}
+	for _, e := range l.Entries {
+		if !e.Dir {
+			z.Files = append(z.Files, e)
+		}
+	}
+	return z
 }
 
 func Open(r io.Reader) (*enmime.Envelope, error) {
@@ -60,6 +91,7 @@ func Parse(r io.Reader) (*Parsed, error) {
 			Filename:    a.FileName,
 			ContentType: a.ContentType,
 			Size:        int64(len(a.Content)),
+			Zip:         ZipOf(a.FileName, a.ContentType, a.Content),
 		})
 	}
 	p.ThreadID = threadID(env.GetHeader("References"), env.GetHeader("In-Reply-To"), p.MessageID)

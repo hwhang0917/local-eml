@@ -252,6 +252,21 @@
       "empty_sheet": "This sheet is empty.",
       "sheet_truncated": "Showing the first {rows} rows and {cols} columns of {totalRows} × {totalCols}. Download the file to see everything."
     },
+    "zip_preview": {
+      "loading": "Reading the file list…",
+      "summary": "{count} file · {size} | {count} files · {size}",
+      "filter": "Filter files…",
+      "locked_all": "Password-protected. You can see what's inside, but opening the files needs the password: download the zip and open it in your archive app.",
+      "locked_some": "{count} file is password-protected. | {count} files are password-protected.",
+      "locked_file": "Password-protected",
+      "modified": "Modified",
+      "caption": "Files inside this zip",
+      "empty": "This zip is empty.",
+      "no_matches": "No files match.",
+      "truncated": "Showing the first {shown} entries. Download the zip to see everything.",
+      "unreadable": "This zip's file list couldn't be read. It may be damaged, not really a zip, or have its file names encrypted too. Download it to open it in your archive app.",
+      "failed": "Couldn't load the file list. Try again, or download the zip."
+    },
     "not_found_title": "This email isn't in your library",
     "not_found_body": "It may have been deleted, or the link may be incomplete.",
     "load_error_title": "Couldn't open this email",
@@ -609,7 +624,7 @@
   "attachments": {
     "title": "Attachments",
     "summary": "{count} attachment · {size} | {count} attachments · {size}",
-    "search_placeholder": "Search file names…",
+    "search_placeholder": "Search files, even inside zips…",
     "sender_placeholder": "Filter by sender",
     "kind_label": "File type",
     "kind_all": "All types",
@@ -638,7 +653,13 @@
     "go_to_email": "Go to the email",
     "empty": "No attachments yet. Attachments from the mail you import show up here.",
     "no_matches": "No attachments match these filters.",
-    "load_error": "Couldn't load attachments"
+    "load_error": "Couldn't load attachments",
+    "inside_count": "{count} file inside | {count} files inside",
+    "expand_zip": "Show the {count} file inside | Show the {count} files inside",
+    "more_matches": "{count} more match inside — show all files | {count} more matches inside — show all files",
+    "zip_more": "{count} more file — open the email to see all | {count} more files — open the email to see all",
+    "zip_loading": "Reading the file list…",
+    "zip_unreadable": "The file list couldn't be read."
   },
   "shortcuts": {
     "title": "Keyboard shortcuts",
@@ -740,7 +761,7 @@
       "to": "To or Cc a recipient",
       "cc": "Cc a recipient",
       "subject": "Words in the subject",
-      "filename": "Attachment file name",
+      "filename": "Attachment file name, including files inside zips",
       "has_attachment": "Has attachments",
       "is_starred": "Starred",
       "is_unread": "Unread",
