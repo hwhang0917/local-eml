@@ -250,7 +250,8 @@
       "more_pages": "さらにページを表示",
       "frame_title": "文書のプレビュー",
       "empty_sheet": "このシートは空です。",
-      "sheet_truncated": "全{totalRows}行 × {totalCols}列のうち、最初の{rows}行・{cols}列を表示しています。すべてを見るにはファイルをダウンロードしてください。"
+      "sheet_truncated": "全{totalRows}行 × {totalCols}列のうち、最初の{rows}行・{cols}列を表示しています。すべてを見るにはファイルをダウンロードしてください。",
+      "disclaimer": "プレビューです。レイアウト、フォント、書式は、本来のアプリ（Hangul、Word、Excel など）で開いた場合と異なって見えることがあります。"
     },
     "zip_preview": {
       "loading": "ファイル一覧を読み込み中…",
