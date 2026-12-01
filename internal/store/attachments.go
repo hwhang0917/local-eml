@@ -14,6 +14,25 @@ type AttachmentMeta struct {
 	Filename    string
 	ContentType string
 	Size        int64
+	// Zip is the archive's file list; nil for anything that isn't a zip.
+	Zip *ZipMeta
+}
+
+// ZipMeta is what the zip_entries table keeps about one zip attachment.
+type ZipMeta struct {
+	// Readable is false when the archive's file list couldn't be read
+	// (damaged, or not really a zip). It is then recorded as such, so the
+	// backfill doesn't retry it on every start.
+	Readable bool
+	Entries  []ZipEntry
+}
+
+// ZipEntry is one file inside a zip attachment. Folders aren't stored: their
+// files carry the full path.
+type ZipEntry struct {
+	Name      string `json:"name"`
+	Size      int64  `json:"size"`
+	Encrypted bool   `json:"encrypted"`
 }
 
 // Attachment is one row of the attachment browser: the part plus enough of
@@ -29,7 +48,19 @@ type Attachment struct {
 	ContentType string `json:"content_type"`
 	Size        int64  `json:"size"`
 	Kind        string `json:"kind"`
+	// EntryCount is how many files a zip holds; omitted for other kinds and
+	// for zips whose file list couldn't be read.
+	EntryCount int `json:"entry_count,omitempty"`
+	// EntryMatches are the zip's files whose names match the name filter, at
+	// most MaxEntryMatches of them. Set only when the filter is on.
+	EntryMatches []ZipEntry `json:"entry_matches,omitempty"`
+	// EntryMatchCount counts every match, including any past MaxEntryMatches.
+	EntryMatchCount int `json:"entry_match_count,omitempty"`
+	emailID         int64
 }
+
+// MaxEntryMatches caps the matching zip entries returned per attachment.
+const MaxEntryMatches = 20
 
 // Attachment kinds: a coarse grouping for the type filter. A part is one kind
 // only; the first match in kindRules order wins, and anything unmatched is
@@ -181,8 +212,81 @@ func insertAttachments(ctx context.Context, tx *sql.Tx, emailID int64, atts []At
 			strings.ToLower(a.ContentType), a.Size); err != nil {
 			return err
 		}
+		if a.Zip != nil {
+			if err := setZipEntries(ctx, tx, emailID, a.Index, a.Zip); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
+}
+
+// setZipEntries replaces the stored file list of one zip attachment and
+// records its entry_count (-1 when the list couldn't be read).
+func setZipEntries(ctx context.Context, tx *sql.Tx, emailID int64, idx int, z *ZipMeta) error {
+	if _, err := tx.ExecContext(ctx,
+		`DELETE FROM zip_entries WHERE email_id = ? AND att_idx = ?`, emailID, idx); err != nil {
+		return err
+	}
+	count := -1
+	if z.Readable {
+		count = len(z.Entries)
+	}
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE attachments SET entry_count = ? WHERE email_id = ? AND idx = ?`, count, emailID, idx); err != nil {
+		return err
+	}
+	if len(z.Entries) == 0 {
+		return nil
+	}
+	stmt, err := tx.PrepareContext(ctx, `
+		INSERT INTO zip_entries (email_id, att_idx, pos, name, size_bytes, encrypted)
+		VALUES (?,?,?,?,?,?)`)
+	if err != nil {
+		return err
+	}
+	defer stmt.Close()
+	for i, e := range z.Entries {
+		if _, err := stmt.ExecContext(ctx, emailID, idx, i, e.Name, e.Size, e.Encrypted); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// ZipBackfillRow is one zip attachment whose file list was never read.
+type ZipBackfillRow struct {
+	EmailID int64
+	SHA256  string
+	Index   int
+}
+
+// ListUnscannedZips finds zip attachments recorded before zip contents were
+// indexed. The where clause mirrors ziplist.IsZip.
+func (s *Store) ListUnscannedZips(ctx context.Context) ([]ZipBackfillRow, error) {
+	return queryAll(ctx, s.DB, func(rs rowScanner) (ZipBackfillRow, error) {
+		var r ZipBackfillRow
+		err := rs.Scan(&r.EmailID, &r.SHA256, &r.Index)
+		return r, err
+	}, `SELECT a.email_id, e.sha256, a.idx FROM attachments a JOIN emails e ON e.id = a.email_id
+		WHERE a.entry_count IS NULL AND (lower(a.filename) LIKE '%.zip'
+			OR (a.filename NOT LIKE '%.%' AND a.content_type IN
+				('application/zip', 'application/x-zip-compressed', 'application/x-zip')))
+		ORDER BY a.email_id, a.idx`)
+}
+
+// SetZipEntries records the file list of one existing zip attachment, for
+// the backfill.
+func (s *Store) SetZipEntries(ctx context.Context, emailID int64, idx int, z *ZipMeta) error {
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := setZipEntries(ctx, tx, emailID, idx, z); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // SetEmailAttachments records the attachments of an existing row, for the
@@ -257,8 +361,10 @@ func (s *Store) ListAttachments(ctx context.Context, opts AttachmentListOptions)
 	conds := []string{"e." + notQuarantined}
 	args := []any{}
 	if n := strings.TrimSpace(opts.Name); n != "" {
-		conds = append(conds, `a.filename LIKE ? ESCAPE '\'`)
-		args = append(args, "%"+escapeLike(n)+"%")
+		// A zip matches when its own name or any file inside it does.
+		conds = append(conds, `(a.filename LIKE ? ESCAPE '\' OR EXISTS (SELECT 1 FROM zip_entries z
+			WHERE z.email_id = a.email_id AND z.att_idx = a.idx AND z.name LIKE ? ESCAPE '\'))`)
+		args = append(args, "%"+escapeLike(n)+"%", "%"+escapeLike(n)+"%")
 	}
 	if snd := strings.TrimSpace(opts.Sender); snd != "" {
 		conds = append(conds, `e.from_addr LIKE ? ESCAPE '\'`)
@@ -303,10 +409,10 @@ func (s *Store) ListAttachments(ctx context.Context, opts AttachmentListOptions)
 		return nil, err
 	}
 
-	listQ := `SELECT sha256, subject, sender, sent_at, idx, filename, content_type, size_bytes, kind
+	listQ := `SELECT sha256, subject, sender, sent_at, email_id, idx, filename, content_type, size_bytes, kind, entry_count
 		FROM (SELECT e.sha256, COALESCE(e.subject, '') AS subject, COALESCE(e.from_addr, '') AS sender,
 			COALESCE(e.sent_at, 0) AS sent_at, a.email_id, a.idx, a.filename, a.content_type, a.size_bytes,
-			` + kindExpr + ` AS kind ` + base + `)`
+			MAX(COALESCE(a.entry_count, 0), 0) AS entry_count, ` + kindExpr + ` AS kind ` + base + `)`
 	listArgs := append([]any{}, args...)
 	if opts.Kind != "" {
 		listQ += ` WHERE kind = ?`
@@ -318,15 +424,48 @@ func (s *Store) ListAttachments(ctx context.Context, opts AttachmentListOptions)
 
 	items, err := queryAll(ctx, s.DB, func(rs rowScanner) (Attachment, error) {
 		var a Attachment
-		err := rs.Scan(&a.EmailSHA256, &a.EmailSubject, &a.EmailFrom, &a.SentAt, &a.Index,
-			&a.Filename, &a.ContentType, &a.Size, &a.Kind)
+		err := rs.Scan(&a.EmailSHA256, &a.EmailSubject, &a.EmailFrom, &a.SentAt, &a.emailID, &a.Index,
+			&a.Filename, &a.ContentType, &a.Size, &a.Kind, &a.EntryCount)
 		return a, err
 	}, listQ, listArgs...)
 	if err != nil {
 		return nil, err
 	}
+	if n := strings.TrimSpace(opts.Name); n != "" {
+		for i := range items {
+			if items[i].EntryCount == 0 {
+				continue
+			}
+			m, total, err := s.matchZipEntries(ctx, items[i].emailID, items[i].Index, n)
+			if err != nil {
+				return nil, err
+			}
+			items[i].EntryMatches, items[i].EntryMatchCount = m, total
+		}
+	}
 	out.Items = items
 	return out, nil
+}
+
+// matchZipEntries returns the files of one zip whose names contain name.
+func (s *Store) matchZipEntries(ctx context.Context, emailID int64, idx int, name string) ([]ZipEntry, int, error) {
+	pattern := "%" + escapeLike(name) + "%"
+	var total int
+	if err := s.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM zip_entries
+		WHERE email_id = ? AND att_idx = ? AND name LIKE ? ESCAPE '\'`, emailID, idx, pattern).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	if total == 0 {
+		return nil, 0, nil
+	}
+	m, err := queryAll(ctx, s.DB, func(rs rowScanner) (ZipEntry, error) {
+		var e ZipEntry
+		err := rs.Scan(&e.Name, &e.Size, &e.Encrypted)
+		return e, err
+	}, `SELECT name, size_bytes, encrypted FROM zip_entries
+		WHERE email_id = ? AND att_idx = ? AND name LIKE ? ESCAPE '\' ORDER BY pos LIMIT ?`,
+		emailID, idx, pattern, MaxEntryMatches)
+	return m, total, err
 }
 
 // escapeLike makes s match literally inside a LIKE pattern with ESCAPE '\'.

@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
 import { useDebounceFn } from '@vueuse/core'
 import {
+  ChevronDown,
+  ChevronRight,
   Download,
   ExternalLink,
   File,
@@ -13,6 +15,7 @@ import {
   FileSpreadsheet,
   FileText,
   FileType,
+  Lock,
   Mail,
   RotateCcw,
   X,
@@ -23,8 +26,11 @@ import {
   type AttachmentItem,
   type AttachmentKind,
   type AttachmentListParams,
+  type ZipFile,
 } from '@/lib/api'
 import { docPreviewKind } from '@/lib/docPreview'
+import { splitPath } from '@/lib/zipPreview'
+import Highlight from '@/components/ui/Highlight.vue'
 import { dateFormat, formatBytes, formatDate, formatDateAbsolute, senderName } from '@/lib/format'
 import { onMailSignal } from '@/composables/useMailEvents'
 import { atLeastLg, atLeastMd, atLeastXl } from '@/composables/useWidth'
@@ -174,6 +180,53 @@ function downloadURL(a: AttachmentItem) {
 function emailRoute(a: AttachmentItem) {
   return { name: 'viewer', params: { sha: a.email_sha256 }, query: { tab: 'attachments', att: String(a.index) } }
 }
+// --- zips open like threads: a count badge expands the files inside ---
+
+// Rows past this point link to the email, whose preview lists everything.
+const ZIP_ROWS_MAX = 50
+
+type ZipRows = { status: 'loading' | 'ready' | 'unreadable'; files: ZipFile[]; total: number }
+const expandedZips = ref(new Map<string, ZipRows>())
+
+function rowKey(a: AttachmentItem) {
+  return `${a.email_sha256}/${a.index}`
+}
+
+async function toggleZip(a: AttachmentItem) {
+  const key = rowKey(a)
+  if (expandedZips.value.has(key)) {
+    expandedZips.value.delete(key)
+    return
+  }
+  expandedZips.value.set(key, { status: 'loading', files: [], total: 0 })
+  try {
+    const l = await api.getZipEntries(a.email_sha256, a.index)
+    if (!expandedZips.value.has(key)) return // collapsed meanwhile
+    const files = l.entries.filter((e) => !e.dir)
+    expandedZips.value.set(key, { status: 'ready', files: files.slice(0, ZIP_ROWS_MAX), total: l.files })
+  } catch {
+    if (expandedZips.value.has(key)) expandedZips.value.set(key, { status: 'unreadable', files: [], total: 0 })
+  }
+}
+
+// What shows under a zip row: everything once expanded, otherwise just the
+// files the search matched, so a hit inside a zip is visible at a glance.
+function zipRows(a: AttachmentItem): ZipFile[] {
+  const open = expandedZips.value.get(rowKey(a))
+  if (open) return open.files
+  return q.value ? (a.entry_matches ?? []) : []
+}
+function moreZipMatches(a: AttachmentItem) {
+  if (expandedZips.value.has(rowKey(a)) || !q.value) return 0
+  return (a.entry_match_count ?? 0) - (a.entry_matches?.length ?? 0)
+}
+function moreZipFiles(a: AttachmentItem) {
+  const open = expandedZips.value.get(rowKey(a))
+  return open?.status === 'ready' ? open.total - open.files.length : 0
+}
+// A new page or search starts with every zip collapsed.
+watch(items, () => expandedZips.value.clear())
+
 const colCount = computed(() => 4 + Number(atLeastMd.value) + Number(atLeastLg.value) + Number(atLeastXl.value))
 </script>
 
@@ -302,16 +355,27 @@ const colCount = computed(() => 4 + Number(atLeastMd.value) + Number(atLeastLg.v
               <template v-else>{{ t('attachments.empty') }}</template>
             </td>
           </tr>
-          <tr
-            v-for="a in items"
-            :key="`${a.email_sha256}/${a.index}`"
-            class="border-t hover:bg-accent/50"
-          >
+          <template v-for="a in items" :key="rowKey(a)">
+          <tr class="border-t hover:bg-accent/50">
             <td class="px-3 py-2">
               <span class="flex min-w-0 items-center gap-2">
                 <component :is="KIND_ICONS[a.kind]" class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <button
+                  v-if="a.entry_count"
+                  type="button"
+                  :aria-expanded="expandedZips.has(rowKey(a))"
+                  :aria-label="t('attachments.expand_zip', { count: a.entry_count }, a.entry_count)"
+                  :title="t('attachments.inside_count', { count: n(a.entry_count) }, a.entry_count)"
+                  class="inline-flex shrink-0 items-center gap-0.5 rounded-sm border border-hairline bg-pearl px-1 py-0.5
+                    text-xs tabular-nums text-muted-foreground hover:text-foreground
+                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  @click="toggleZip(a)"
+                >
+                  <component :is="expandedZips.has(rowKey(a)) ? ChevronDown : ChevronRight" class="h-3 w-3" />
+                  {{ n(a.entry_count) }}
+                </button>
                 <RouterLink
-                  v-if="docPreviewKind(a.filename, a.content_type, a.size)"
+                  v-if="docPreviewKind(a.filename, a.content_type, a.size) || a.entry_count"
                   :to="emailRoute(a)"
                   :title="displayName(a)"
                   class="truncate rounded-xs font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -381,6 +445,51 @@ const colCount = computed(() => 4 + Number(atLeastMd.value) + Number(atLeastLg.v
               </div>
             </td>
           </tr>
+          <!-- The zip's files, indented under it like messages under a thread. -->
+          <tr v-if="expandedZips.get(rowKey(a))?.status === 'loading'" class="bg-muted/20">
+            <td :colspan="colCount" class="py-1.5 pl-12 pr-3 text-muted-foreground" role="status">{{ t('attachments.zip_loading') }}</td>
+          </tr>
+          <tr v-else-if="expandedZips.get(rowKey(a))?.status === 'unreadable'" class="bg-muted/20">
+            <td :colspan="colCount" class="py-1.5 pl-12 pr-3 text-muted-foreground">{{ t('attachments.zip_unreadable') }}</td>
+          </tr>
+          <tr
+            v-for="f in zipRows(a)"
+            :key="`${rowKey(a)}:${f.name}`"
+            class="border-t bg-muted/20"
+          >
+            <td class="py-1.5 pl-12 pr-3">
+              <span class="flex min-w-0 items-center gap-1.5" :title="f.name">
+                <Lock
+                  v-if="f.encrypted"
+                  class="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400"
+                  role="img"
+                  :aria-label="t('viewer.zip_preview.locked_file')"
+                />
+                <span class="truncate">
+                  <span class="text-muted-foreground"><Highlight :text="splitPath(f.name).dir" :query="q" /></span>
+                  <Highlight :text="splitPath(f.name).base" :query="q" />
+                </span>
+              </span>
+            </td>
+            <td v-if="atLeastLg" class="px-3 py-1.5"></td>
+            <td v-if="atLeastMd" class="px-3 py-1.5 text-right whitespace-nowrap tabular-nums text-muted-foreground">{{ formatBytes(f.size) }}</td>
+            <td :colspan="colCount - 1 - Number(atLeastLg) - Number(atLeastMd)" class="px-3 py-1.5"></td>
+          </tr>
+          <tr v-if="moreZipMatches(a) > 0" class="bg-muted/20">
+            <td :colspan="colCount" class="py-1.5 pl-12 pr-3">
+              <button type="button" class="text-xs text-muted-foreground underline hover:text-foreground" @click="toggleZip(a)">
+                {{ t('attachments.more_matches', { count: n(moreZipMatches(a)) }, moreZipMatches(a)) }}
+              </button>
+            </td>
+          </tr>
+          <tr v-if="moreZipFiles(a) > 0" class="bg-muted/20">
+            <td :colspan="colCount" class="py-1.5 pl-12 pr-3">
+              <RouterLink :to="emailRoute(a)" class="text-xs text-muted-foreground underline hover:text-foreground">
+                {{ t('attachments.zip_more', { count: n(moreZipFiles(a)) }, moreZipFiles(a)) }}
+              </RouterLink>
+            </td>
+          </tr>
+          </template>
         </tbody>
       </table>
     </Card>

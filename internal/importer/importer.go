@@ -153,9 +153,21 @@ func attachmentMeta(p *parser.Parsed) []store.AttachmentMeta {
 	for i, a := range p.Attachments {
 		out = append(out, store.AttachmentMeta{
 			Index: i, Filename: a.Filename, ContentType: a.ContentType, Size: a.Size,
+			Zip: zipMeta(a.Zip),
 		})
 	}
 	return out
+}
+
+func zipMeta(z *parser.Zip) *store.ZipMeta {
+	if z == nil {
+		return nil
+	}
+	m := &store.ZipMeta{Readable: z.Readable}
+	for _, f := range z.Files {
+		m.Entries = append(m.Entries, store.ZipEntry{Name: f.Name, Size: int64(f.Size), Encrypted: f.Encrypted})
+	}
+	return m
 }
 
 func atomicCopy(src, dst string) error {
