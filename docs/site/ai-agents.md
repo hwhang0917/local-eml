@@ -6,6 +6,8 @@ Local Eml can let an AI agent you already use, such as Claude Desktop or Claude 
 - "What did the March invoices from Northwind add up to? Read the PDFs."
 - "When did I last hear from the moving company, and what did they say about the deposit?"
 
+There are more examples under [Things to ask your agent](#things-to-ask).
+
 It's **off by default**. Turn it on under **Settings → AI agents**.
 
 ::: danger What an agent reads leaves your computer
@@ -54,12 +56,65 @@ Run the command from the page once in a terminal:
 claude mcp add --scope user --transport http local-eml http://127.0.0.1:7878/mcp --header "Authorization: Bearer <token>"
 ```
 
+### Codex
+
+Run this once in a terminal. It adds Local Eml to the Codex CLI and IDE extension (saved in `~/.codex/config.toml`):
+
+```sh
+codex mcp add local-eml -- local-eml mcp
+```
+
+To remove it, run `codex mcp remove local-eml`.
+
+### Grok Build
+
+Run this once in a terminal. It adds Local Eml to Grok Build (saved in `~/.grok/config.toml`):
+
+```sh
+grok mcp add local-eml -- local-eml mcp
+```
+
+To remove it, run `grok mcp remove local-eml`.
+
+### pi
+
+pi connects to MCP servers through the [pi-mcp-adapter](https://github.com/nicobailon/pi-mcp-adapter) package. Install it once:
+
+```sh
+pi install npm:pi-mcp-adapter
+```
+
+Then add Local Eml to `~/.pi/agent/mcp.json` (merge it into an existing `"mcpServers"` block) and restart pi:
+
+```json
+{
+  "mcpServers": {
+    "local-eml": { "command": "local-eml", "args": ["mcp"] }
+  }
+}
+```
+
+Codex, Grok Build and pi start the same `local-eml mcp` bridge as Claude Desktop, so their config holds no secret. Settings fills in the full path to `local-eml`. If Local Eml runs inside WSL and the agent runs on Windows, put `wsl.exe -e` in front of the command.
+
 ### Other agents
 
 - Agents that connect over HTTP (the "streamable HTTP" transport) use the URL `http://127.0.0.1:7878/mcp` and send the token in an `Authorization: Bearer <token>` header.
 - Agents that start MCP servers as a command (stdio) run `local-eml mcp`. Add `--port N` if Local Eml isn't on its usual port and the bridge can't find it.
 
 The URL uses the port Local Eml is on. If it moved to another port because 7878 was busy, copy the URL again from Settings. The `local-eml mcp` command finds the port by itself.
+
+## Things to ask your agent {#things-to-ask}
+
+Once an agent is connected, try one of these. Change the names and dates to match your own mail. The same list is on **Settings → AI agents**, with a **Copy** button for each prompt.
+
+| Prompt | Tools it uses |
+|---|---|
+| Find the lease renewal email from my landlord and summarize what changed from last year. | `search_emails`, `read_email` |
+| Summarize the whole email conversation about the office move: who decided what, and what's still open? | `search_emails`, `get_thread` |
+| Go through my unread emails from the last two weeks and make a to-do list of anything I still need to answer. | `search_emails`, `read_email` |
+| List the PDF invoices I received in 2024 and add up their totals by sender. Read the PDFs. | `list_attachments`, `read_attachment` |
+| Find the latest .hwp or .docx attachment from the HR team and pull out every date and deadline in it. | `list_attachments`, `read_attachment` |
+| When did I last hear from the moving company, and what did they say about the deposit? | `search_emails`, `read_email` |
 
 ## Disconnecting an agent
 

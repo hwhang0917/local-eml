@@ -6,6 +6,8 @@ Claude DesktopやClaude Codeなど、すでに使っているAIエージェン�
 - 「3月にNorthwindから来た請求書の合計はいくら？PDFも読んで」
 - 「引っ越し業者から最後に連絡があったのはいつで、敷金について何と言っていた？」
 
+ほかの例は[エージェントへの質問の例](#things-to-ask)にあります。
+
 **初期設定ではオフです。** **設定 → AIエージェント**でオンにしてください。
 
 ::: danger エージェントが読んだ内容はこのコンピューターの外に出ます
@@ -54,12 +56,65 @@ Local EmlがWSLの中で動き、Claude DesktopがWindowsで動いている場�
 claude mcp add --scope user --transport http local-eml http://127.0.0.1:7878/mcp --header "Authorization: Bearer <トークン>"
 ```
 
+### Codex
+
+ターミナルで一度だけ実行します。Codex CLIとIDE拡張機能にLocal Emlが追加されます（`~/.codex/config.toml`に保存）。
+
+```sh
+codex mcp add local-eml -- local-eml mcp
+```
+
+外すには `codex mcp remove local-eml` を実行します。
+
+### Grok Build
+
+ターミナルで一度だけ実行します。Grok BuildにLocal Emlが追加されます（`~/.grok/config.toml`に保存）。
+
+```sh
+grok mcp add local-eml -- local-eml mcp
+```
+
+外すには `grok mcp remove local-eml` を実行します。
+
+### pi
+
+piは[pi-mcp-adapter](https://github.com/nicobailon/pi-mcp-adapter)パッケージを通じてMCPサーバーに接続します。まず一度インストールします。
+
+```sh
+pi install npm:pi-mcp-adapter
+```
+
+次に `~/.pi/agent/mcp.json` にLocal Emlを追加し（すでに `"mcpServers"` ブロックがあればその中にまとめて）、piを再起動します。
+
+```json
+{
+  "mcpServers": {
+    "local-eml": { "command": "local-eml", "args": ["mcp"] }
+  }
+}
+```
+
+Codex、Grok Build、piはClaude Desktopと同じ `local-eml mcp` ブリッジを起動するので、設定に秘密の値は含まれません。設定ページには `local-eml` のフルパスが入ります。Local EmlをWSL内で、エージェントをWindowsで動かす場合は、コマンドの先頭に `wsl.exe -e` を付けてください。
+
 ### その他のエージェント
 
 - HTTPで接続するエージェント（「streamable HTTP」トランスポート）は、URL `http://127.0.0.1:7878/mcp` を使い、`Authorization: Bearer <トークン>` ヘッダーでトークンを送ります。
 - MCPサーバーをコマンドとして起動するエージェント（stdio）は `local-eml mcp` を実行します。Local Emlがいつものポートになく見つからない場合は `--port N` を付けてください。
 
 URLはLocal Emlが使っているポートに基づきます。7878が使用中で別のポートに移った場合は、設定からURLをコピーし直してください。`local-eml mcp`コマンドはポートを自動で見つけます。
+
+## エージェントへの質問の例 {#things-to-ask}
+
+エージェントを接続したら、次の例を試してみてください。名前や日付は自分のメールに合わせて変えてください。同じ一覧が **設定 → AIエージェント** にもあり、プロンプトごとに **コピー** ボタンがあります。
+
+| プロンプト | 使うツール |
+|---|---|
+| 大家さんから届いた賃貸契約更新のメールを探して、去年から変わった点をまとめて。 | `search_emails`, `read_email` |
+| オフィス移転についてのメールのやり取り全体を要約して。誰が何を決めて、まだ決まっていないことは何？ | `search_emails`, `get_thread` |
+| この2週間の未読メールに目を通して、まだ返信が必要なものをToDoリストにして。 | `search_emails`, `read_email` |
+| 2024年に受け取ったPDFの請求書を一覧にして、送信者ごとに合計を出して。PDFの中身も読んで。 | `list_attachments`, `read_attachment` |
+| 人事チームから届いた最新の.hwpか.docxの添付ファイルを探して、中にある日付と締め切りをすべて抜き出して。 | `list_attachments`, `read_attachment` |
+| 引っ越し業者から最後に連絡があったのはいつ？敷金（保証金）について何と言っていた？ | `search_emails`, `read_email` |
 
 ## エージェントの接続を解除する {#disconnecting-an-agent}
 
