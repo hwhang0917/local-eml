@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useEventListener, useStorage } from '@vueuse/core'
 import { toast } from 'vue-sonner'
-import { ChevronDown, ChevronLeft, ChevronRight, CircleHelp, FileWarning, Mail, MailQuestionMark, MailWarning, MailOpen, Printer, ShieldAlert, ShieldCheck, Star, Trash2, TriangleAlert } from 'lucide-vue-next'
+import { ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Download, FileWarning, Mail, MailQuestionMark, MailWarning, MailOpen, Printer, ShieldAlert, ShieldCheck, Star, Trash2, TriangleAlert } from 'lucide-vue-next'
 import { api, ApiError, quarantined, type Email, type EmailFlag, type PartInfo, type PartsManifest } from '@/lib/api'
 import { NO_CATEGORY, useCategories } from '@/composables/useCategories'
 import { useEmailActions } from '@/composables/useEmailActions'
@@ -16,6 +16,7 @@ import { pageTitle } from '@/lib/app'
 import { returnToLibrary } from '@/lib/libraryReturn'
 import { dialogClass } from '@/lib/utils'
 import { buildPrintDocument, printDocument } from '@/lib/printEmail'
+import { saveEml } from '@/lib/saveEml'
 import { attachmentName, formatBytes, formatDate, formatDateAbsolute, riskFor, senderName, shortSHA } from '@/lib/format'
 import ErrorState from '@/components/ErrorState.vue'
 import Button from '@/components/ui/Button.vue'
@@ -289,6 +290,24 @@ async function indexOrphan() {
   }
 }
 
+// --- downloading the original .eml ---
+const downloading = ref(false)
+const canDownload = computed(() => !!email.value && !email.value.blob_missing)
+
+async function downloadEml() {
+  const e = email.value
+  if (!e || downloading.value) return
+  downloading.value = true
+  try {
+    const result = await saveEml(e.sha256, e.subject, t('viewer.download_type'))
+    if (result === 'saved') toast.success(t('viewer.download_done'))
+  } catch (err) {
+    toast.error(t('viewer.download_error'), { description: String(err) })
+  } finally {
+    downloading.value = false
+  }
+}
+
 // --- printing ---
 const printing = ref(false)
 const canPrint = computed(() => !!email.value && !email.value.blob_missing && !!parts.value)
@@ -496,6 +515,19 @@ function togglePreview(a: PartInfo) {
           @click="toggleRead(email)"
         >
           <component :is="email.read ? MailOpen : Mail" class="h-5 w-5" />
+        </button>
+        <button
+          v-if="canDownload"
+          type="button"
+          :title="t('viewer.download')"
+          :aria-label="t('viewer.download')"
+          :disabled="downloading"
+          class="inline-flex items-center justify-center h-8 w-8 rounded-sm hover:bg-accent shrink-0
+            text-muted-foreground hover:text-foreground disabled:opacity-50"
+          data-testid="viewer-download"
+          @click="downloadEml"
+        >
+          <Download class="h-5 w-5" />
         </button>
         <button
           v-if="canPrint"

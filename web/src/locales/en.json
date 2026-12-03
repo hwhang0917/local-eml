@@ -241,6 +241,10 @@
     "delete_error": "Couldn't delete the email",
     "print": "Print email",
     "print_error": "Couldn't print the email",
+    "download": "Download .eml file",
+    "download_type": "Email message",
+    "download_done": "Email saved",
+    "download_error": "Couldn't save the email",
     "toggle_thread": "Show or hide the conversation",
     "doc_preview": {
       "loading": "Opening the document…",

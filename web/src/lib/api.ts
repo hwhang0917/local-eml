@@ -601,6 +601,16 @@ export const api = {
     return fetch(`/api/emails/${sha}/raw`).then(textOrThrow)
   },
 
+  /** The original .eml, served as an attachment named after the subject. */
+  rawDownloadURL: (sha: string) => `/api/emails/${sha}/raw?download=1`,
+
+  /** The original .eml as a response whose body can be streamed. */
+  async fetchRaw(sha: string) {
+    const res = await fetch(`/api/emails/${sha}/raw`)
+    await okOrThrow(res)
+    return res
+  },
+
   getAttachmentText(sha: string, idx: number) {
     return fetch(api.attachmentURL(sha, idx, true)).then(textOrThrow)
   },

@@ -101,8 +101,9 @@ Images, PDFs, audio, video, text, Hangul (HWP, HWPX), Word (DOCX) and Excel (XLS
 
 ![Reading a message](https://hwhang0917.github.io/local-eml/img/en/viewer.webp)
 
-The buttons at the top right of a message, from left to right, set its category, mark it as spam or phishing, star it, mark it read or unread (when read tracking is on), print it and delete it.
+The buttons at the top right of a message, from left to right, set its category, mark it as spam or phishing, star it, mark it read or unread (when read tracking is on), download it, print it and delete it.
 
+- **Download** saves the original `.eml` file, named after the subject. In Chrome and Edge a Save As window opens so you can choose the folder and file name. Other browsers save it to your usual downloads folder (or ask, if you've set them to). The file opens in Outlook, Thunderbird and most other mail apps, and can be imported into Local Eml again.
 - **Print** prints the whole message: subject, sender, date, the list of attachments, and the full body, however long it is. `Ctrl+P` (`⌘P` on a Mac) does the same while you're reading. Your browser's print window opens, so you can also choose **Save as PDF** there. If you're on the **Plain text** or **Raw** tab, that's what gets printed.
 - **Delete** removes this one message and its `.eml` file from your computer, after asking you first. Like **Delete all** in the list, this can't be undone. Afterwards you move on to the next message. The button is hidden in a [temporary session](./privacy#temporary-sessions), since everything is deleted when you close it anyway.
 
