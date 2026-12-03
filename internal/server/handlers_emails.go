@@ -16,6 +16,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jhillyerd/enmime"
 
+	"github.com/hwhang0917/local-eml/internal/exporter"
 	"github.com/hwhang0917/local-eml/internal/importer"
 	"github.com/hwhang0917/local-eml/internal/parser"
 	"github.com/hwhang0917/local-eml/internal/sanitize"
@@ -230,7 +231,27 @@ func (s *Server) handleEmailRaw(w http.ResponseWriter, r *http.Request) {
 	}
 	defer f.Close()
 	w.Header().Set("Content-Type", "message/rfc822")
+	// ?download=1 is the viewer's download button falling back to a plain
+	// browser download: name the file after the subject instead of "raw".
+	if r.URL.Query().Get("download") == "1" {
+		w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment",
+			map[string]string{"filename": exporter.EmailFileName(s.subjectFor(r, sha), sha)}))
+	}
 	_, _ = io.Copy(w, f)
+}
+
+// subjectFor is a message's subject from the database, or parsed from its
+// blob when the database doesn't know it.
+func (s *Server) subjectFor(r *http.Request, sha string) string {
+	if s.Store != nil {
+		if e, err := s.Store.GetEmailBySHA(r.Context(), sha); err == nil {
+			return e.Subject
+		}
+	}
+	if e, err := s.parseBlobMetadata(sha); err == nil {
+		return e.Subject
+	}
+	return ""
 }
 
 type partInfo struct {

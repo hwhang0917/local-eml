@@ -169,6 +169,17 @@ func selectionEntryName(em store.Email) string {
 	return name + ".eml"
 }
 
+// EmailFileName is the name a single downloaded message is saved under: its
+// subject made safe for every OS, or "email-<sha8>" when it has none. The web
+// viewer mirrors this in emlFileName (web/src/lib/format.ts) for the Save As
+// dialog's suggested name.
+func EmailFileName(subject, sha string) string {
+	if subj := safeSubject(subject); subj != "" {
+		return subj + ".eml"
+	}
+	return "email-" + shortSHA(sha) + ".eml"
+}
+
 // safeSubject keeps a subject usable as a file name on every OS: no path
 // separators, no characters Windows refuses, no control characters, and no
 // trailing dots or spaces.
