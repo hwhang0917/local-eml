@@ -6,6 +6,8 @@ Claude Desktop, Claude Code처럼 이미 쓰고 있는 AI 에이전트가 Local 
 - "3월에 Northwind에서 온 청구서 합계가 얼마야? PDF까지 읽어 봐."
 - "이삿짐 업체한테서 마지막으로 연락 온 게 언제고, 보증금에 대해 뭐라고 했어?"
 
+더 많은 예시는 [에이전트에게 물어볼 만한 것](#things-to-ask)에 있습니다.
+
 **기본적으로 꺼져 있습니다.** **설정 → AI 에이전트**에서 켜세요.
 
 ::: danger 에이전트가 읽은 내용은 내 컴퓨터 밖으로 나갑니다
@@ -54,12 +56,65 @@ Local Eml이 WSL 안에서 실행되고 Claude Desktop은 Windows에서 실행�
 claude mcp add --scope user --transport http local-eml http://127.0.0.1:7878/mcp --header "Authorization: Bearer <토큰>"
 ```
 
+### Codex
+
+터미널에서 한 번 실행하세요. Codex CLI와 IDE 확장에 Local Eml이 추가됩니다(`~/.codex/config.toml`에 저장).
+
+```sh
+codex mcp add local-eml -- local-eml mcp
+```
+
+지우려면 `codex mcp remove local-eml`을 실행하세요.
+
+### Grok Build
+
+터미널에서 한 번 실행하세요. Grok Build에 Local Eml이 추가됩니다(`~/.grok/config.toml`에 저장).
+
+```sh
+grok mcp add local-eml -- local-eml mcp
+```
+
+지우려면 `grok mcp remove local-eml`을 실행하세요.
+
+### pi
+
+pi는 [pi-mcp-adapter](https://github.com/nicobailon/pi-mcp-adapter) 패키지를 통해 MCP 서버에 연결합니다. 먼저 한 번 설치하세요.
+
+```sh
+pi install npm:pi-mcp-adapter
+```
+
+그다음 `~/.pi/agent/mcp.json`에 Local Eml을 추가하고(이미 `"mcpServers"` 블록이 있으면 그 안에 합치세요) pi를 다시 시작하세요.
+
+```json
+{
+  "mcpServers": {
+    "local-eml": { "command": "local-eml", "args": ["mcp"] }
+  }
+}
+```
+
+Codex, Grok Build, pi는 Claude Desktop과 같은 `local-eml mcp` 브리지를 실행하므로 설정에 비밀 값이 들어가지 않습니다. 설정 페이지는 `local-eml`의 전체 경로를 채워서 보여 줍니다. Local Eml은 WSL 안에서, 에이전트는 Windows에서 실행한다면 명령 앞에 `wsl.exe -e`를 붙이세요.
+
 ### 기타 에이전트
 
 - HTTP로 연결하는 에이전트("streamable HTTP" 전송 방식)는 `http://127.0.0.1:7878/mcp` 주소를 쓰고, `Authorization: Bearer <토큰>` 헤더로 토큰을 보냅니다.
 - MCP 서버를 명령어로 실행하는 에이전트(stdio)는 `local-eml mcp`를 실행합니다. Local Eml이 평소 포트에 없어서 찾지 못하면 `--port N`을 붙이세요.
 
 URL은 Local Eml이 쓰는 포트 기준입니다. 7878 포트가 사용 중이라 다른 포트로 바뀌었다면 설정에서 URL을 다시 복사하세요. `local-eml mcp` 명령은 포트를 알아서 찾습니다.
+
+## 에이전트에게 물어볼 만한 것 {#things-to-ask}
+
+에이전트를 연결했다면 아래 예시를 써 보세요. 이름과 날짜는 내 메일에 맞게 바꾸면 됩니다. 같은 목록이 **설정 → AI 에이전트**에도 있고, 프롬프트마다 **복사** 버튼이 있습니다.
+
+| 프롬프트 | 쓰는 도구 |
+|---|---|
+| 집주인에게 받은 임대차 계약 갱신 메일을 찾아서 작년과 달라진 점을 정리해 줘. | `search_emails`, `read_email` |
+| 사무실 이전에 관한 메일 대화 전체를 요약해 줘. 누가 무엇을 정했고, 아직 정해지지 않은 건 뭐야? | `search_emails`, `get_thread` |
+| 최근 2주 동안 읽지 않은 메일을 훑어보고, 내가 답장해야 할 일을 할 일 목록으로 만들어 줘. | `search_emails`, `read_email` |
+| 2024년에 받은 PDF 청구서를 모두 찾아서 보낸 사람별로 합계를 내 줘. PDF 내용까지 읽어 줘. | `list_attachments`, `read_attachment` |
+| 인사팀이 보낸 가장 최근 .hwp나 .docx 첨부파일을 찾아서 안에 있는 날짜와 마감일을 모두 뽑아 줘. | `list_attachments`, `read_attachment` |
+| 이삿짐 업체에서 마지막으로 연락 온 게 언제고, 보증금에 대해 뭐라고 했어? | `search_emails`, `read_email` |
 
 ## 에이전트 연결 해제하기 {#disconnecting-an-agent}
 

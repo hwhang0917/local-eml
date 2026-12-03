@@ -2,7 +2,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
-import { Eye, EyeOff, ShieldAlert } from 'lucide-vue-next'
+import { useClipboard } from '@vueuse/core'
+import { Check, Copy, Eye, EyeOff, ShieldAlert } from 'lucide-vue-next'
 import { api, type MCPInfo } from '@/lib/api'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
@@ -21,9 +22,9 @@ const confirmOn = ref(false)
 const confirmRotate = ref(false)
 const reveal = ref(false)
 
-type Client = 'claude-desktop' | 'claude-code' | 'other'
+type Client = 'claude-desktop' | 'claude-code' | 'codex' | 'grok' | 'pi' | 'other'
 const client = ref<Client>('claude-desktop')
-const clients: Client[] = ['claude-desktop', 'claude-code', 'other']
+const clients: Client[] = ['claude-desktop', 'claude-code', 'codex', 'grok', 'pi', 'other']
 
 onMounted(load)
 
@@ -87,12 +88,49 @@ const desktopConfig = computed(() => {
 
 const CLAUDE_CODE_REMOVE = 'claude mcp remove --scope user local-eml'
 
+// Codex, Grok Build and pi are command-line agents, usually run next to Local
+// Eml (inside WSL when it is there), so they start the stdio bridge directly.
+// Like the Claude Desktop config, none of these hold the token.
+const exe = computed(() => info.value?.executable ?? 'local-eml')
+const codexCommand = computed(() => `codex mcp add local-eml -- ${exe.value} mcp`)
+const CODEX_REMOVE = 'codex mcp remove local-eml'
+const grokCommand = computed(() => `grok mcp add local-eml -- ${exe.value} mcp`)
+const GROK_REMOVE = 'grok mcp remove local-eml'
+const PI_INSTALL = 'pi install npm:pi-mcp-adapter'
+const piConfig = computed(() =>
+  JSON.stringify({ mcpServers: { 'local-eml': { command: exe.value, args: ['mcp'] } } }, null, 2),
+)
+
 function claudeCodeCommand(tok: string) {
   return `claude mcp add --scope user --transport http local-eml ${info.value?.url ?? ''} --header "Authorization: Bearer ${tok}"`
 }
 
 function headerLine(tok: string) {
   return `Authorization: Bearer ${tok}`
+}
+
+// Sample prompts to try once an agent is connected. Each lists the tools it
+// leads the agent to, so the examples stay tied to what the server exposes.
+const prompts: { key: string; tools: string[] }[] = [
+  { key: 'find', tools: ['search_emails', 'read_email'] },
+  { key: 'thread', tools: ['search_emails', 'get_thread'] },
+  { key: 'todo', tools: ['search_emails', 'read_email'] },
+  { key: 'invoices', tools: ['list_attachments', 'read_attachment'] },
+  { key: 'hwp', tools: ['list_attachments', 'read_attachment'] },
+  { key: 'timeline', tools: ['search_emails', 'read_email'] },
+]
+
+// legacy: falls back to execCommand when the Clipboard API is unavailable.
+const clip = useClipboard({ legacy: true, copiedDuring: 2000 })
+const copiedPrompt = ref('')
+
+async function copyPrompt(key: string) {
+  try {
+    await clip.copy(t(`agents.prompt_${key}`))
+    copiedPrompt.value = key
+  } catch {
+    toast.error(t('auth.copy_failed'))
+  }
 }
 </script>
 
@@ -102,7 +140,9 @@ function headerLine(tok: string) {
       <div class="flex items-start justify-between gap-4">
         <div class="space-y-1">
           <h2 class="text-lg font-semibold">{{ t('agents.title') }}</h2>
-          <p class="text-sm text-muted-foreground break-keep">{{ t('agents.help') }}</p>
+          <p class="text-sm text-muted-foreground break-keep">
+            {{ t('agents.help') }}<br />{{ t('agents.help_example') }}
+          </p>
         </div>
         <Switch
           v-model="enabled"
@@ -134,7 +174,7 @@ function headerLine(tok: string) {
       <Card class="p-6 space-y-4">
         <h2 class="text-lg font-semibold">{{ t('agents.setup_title') }}</h2>
 
-        <div role="tablist" class="inline-flex rounded-sm border border-hairline p-0.5 text-sm">
+        <div role="tablist" class="inline-flex flex-wrap rounded-sm border border-hairline p-0.5 text-sm">
           <button
             v-for="c in clients"
             :key="c"
@@ -171,6 +211,34 @@ function headerLine(tok: string) {
           <CopyBlock :text="CLAUDE_CODE_REMOVE" :label="t('agents.code_remove_label')" />
         </div>
 
+        <div v-else-if="client === 'codex'" class="space-y-3 text-sm break-keep">
+          <p>{{ t('agents.codex_step') }}</p>
+          <CopyBlock :text="codexCommand" :label="t('agents.client_codex')" />
+          <p class="text-xs text-muted-foreground">{{ t('agents.bridge_note') }}</p>
+          <p v-if="info.wsl" class="text-xs text-muted-foreground">{{ t('agents.cli_wsl') }}</p>
+          <p class="text-xs text-muted-foreground">{{ t('agents.code_remove') }}</p>
+          <CopyBlock :text="CODEX_REMOVE" :label="t('agents.code_remove_label')" />
+        </div>
+
+        <div v-else-if="client === 'grok'" class="space-y-3 text-sm break-keep">
+          <p>{{ t('agents.grok_step') }}</p>
+          <CopyBlock :text="grokCommand" :label="t('agents.client_grok')" />
+          <p class="text-xs text-muted-foreground">{{ t('agents.bridge_note') }}</p>
+          <p v-if="info.wsl" class="text-xs text-muted-foreground">{{ t('agents.cli_wsl') }}</p>
+          <p class="text-xs text-muted-foreground">{{ t('agents.code_remove') }}</p>
+          <CopyBlock :text="GROK_REMOVE" :label="t('agents.code_remove_label')" />
+        </div>
+
+        <div v-else-if="client === 'pi'" class="space-y-3 text-sm break-keep">
+          <p>{{ t('agents.pi_step') }}</p>
+          <CopyBlock :text="PI_INSTALL" />
+          <p>{{ t('agents.pi_config') }}</p>
+          <CopyBlock :text="piConfig" :label="t('agents.client_pi')" />
+          <p class="text-xs text-muted-foreground">{{ t('agents.bridge_note') }}</p>
+          <p v-if="info.wsl" class="text-xs text-muted-foreground">{{ t('agents.cli_wsl') }}</p>
+          <p class="text-xs text-muted-foreground">{{ t('agents.pi_remove') }}</p>
+        </div>
+
         <div v-else class="space-y-3 text-sm break-keep">
           <p>{{ t('agents.other_http') }}</p>
           <CopyBlock :text="info.url" :label="t('agents.url')" />
@@ -180,6 +248,41 @@ function headerLine(tok: string) {
           <p class="text-xs text-muted-foreground">{{ t('agents.port_note') }}</p>
           <p class="text-xs text-muted-foreground">{{ t('agents.other_remove') }}</p>
         </div>
+      </Card>
+
+      <Card class="p-6 space-y-3">
+        <div class="space-y-1">
+          <h2 class="text-lg font-semibold">{{ t('agents.prompts_title') }}</h2>
+          <p class="text-sm text-muted-foreground break-keep">{{ t('agents.prompts_help') }}</p>
+        </div>
+        <ul class="divide-y divide-hairline" data-testid="mcp-prompts">
+          <li v-for="p in prompts" :key="p.key" class="flex items-start gap-3 py-3 first:pt-1 last:pb-0">
+            <div class="flex-1 min-w-0 space-y-1.5">
+              <p class="text-sm break-keep">“{{ t(`agents.prompt_${p.key}`) }}”</p>
+              <div class="flex flex-wrap gap-1.5">
+                <span
+                  v-for="tool in p.tools"
+                  :key="tool"
+                  class="rounded-sm bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground"
+                >{{ tool }}</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="shrink-0 inline-flex items-center gap-1.5 h-7 px-2.5 rounded-sm border border-hairline
+                bg-background text-xs text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2
+                focus-visible:ring-ring"
+              :aria-label="t('agents.prompts_copy')"
+              @click="copyPrompt(p.key)"
+            >
+              <Check v-if="clip.copied.value && copiedPrompt === p.key" class="h-3.5 w-3.5" aria-hidden="true" />
+              <Copy v-else class="h-3.5 w-3.5" aria-hidden="true" />
+              <span aria-live="polite">
+                {{ clip.copied.value && copiedPrompt === p.key ? t('auth.copied') : t('auth.copy') }}
+              </span>
+            </button>
+          </li>
+        </ul>
       </Card>
 
       <Card class="p-6 space-y-3">
