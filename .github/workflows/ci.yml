@@ -36,10 +36,57 @@ jobs:
         run: go vet ./...
 
       - name: go test
-        run: go test ./... -race -count=1
+        run: go test ./... -race -count=1 -covermode=atomic -coverprofile=coverage.out
+
+      # Writes a shields.io endpoint file; the coverage-badge job publishes it
+      # on main so the README badge needs no third-party coverage service.
+      - name: Coverage summary
+        run: |
+          total=$(go tool cover -func=coverage.out | awk '/^total:/ {sub("%", "", $NF); print $NF}')
+          color=$(awk -v t="$total" 'BEGIN {
+            if (t >= 80) print "brightgreen"; else if (t >= 70) print "green";
+            else if (t >= 60) print "yellowgreen"; else if (t >= 50) print "yellow";
+            else print "red" }')
+          printf '{"schemaVersion":1,"label":"coverage","message":"%s%%","color":"%s"}\n' "$total" "$color" > coverage.json
+          echo "Go test coverage: **${total}%**" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: coverage-badge
+          path: coverage.json
+          retention-days: 1
 
       - name: govulncheck
         run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+  # Publishes coverage.json to the orphan `badges` branch, which the README
+  # badge reads through shields.io. Only this job may write to the repo.
+  coverage-badge:
+    needs: go
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage-badge
+      - name: Push to badges branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          git init -q badges && cd badges
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          if git fetch -q --depth=1 origin badges; then git checkout -q -B badges FETCH_HEAD; else git checkout -q --orphan badges; fi
+          mv ../coverage.json coverage.json
+          git add coverage.json
+          if git diff --cached --quiet; then echo "Coverage unchanged"; exit 0; fi
+          git commit -q -m "Update coverage badge for ${GITHUB_SHA::7}"
+          git push -q origin badges
 
   web:
     runs-on: ubuntu-latest

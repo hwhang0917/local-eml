@@ -24,6 +24,7 @@ make build        sync-version + web-build + go-build (single self-contained bin
 make web-dev      Vite dev server on :5173 (proxies /api → :7878)
 make run          go run ./cmd/local-eml serve
 make check        gofmt + go vet + go test ./... -race
+make cover        go test with coverage; prints the total, writes coverage.out
 make cross        Cross-compile all 6 platforms into dist/
 ```
 

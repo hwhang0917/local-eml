@@ -16,7 +16,7 @@ PLATFORMS := \
 	darwin/arm64 \
 	windows/amd64
 
-.PHONY: help install build go-build web-build web-dev run test tidy fmt vet check clean cross sync-version icons
+.PHONY: help install build go-build web-build web-dev run test cover tidy fmt vet check clean cross sync-version icons
 
 help:
 	@echo "Targets:"
@@ -29,6 +29,7 @@ help:
 	@echo "  icons          Regenerate the Windows icon/version resources (cmd/local-eml/rsrc_*.syso)"
 	@echo "  run            Run the server on PORT=$(PORT) (default 7878)"
 	@echo "  test           Run unit tests"
+	@echo "  cover          Run unit tests with coverage; open the report with go tool cover -html=coverage.out"
 	@echo "  check          fmt + vet + test"
 	@echo "  tidy           go mod tidy"
 	@echo "  fmt            gofmt -s -w"
@@ -74,6 +75,10 @@ run:
 
 test:
 	CGO_ENABLED=1 go test ./... -race -count=1
+
+cover:
+	CGO_ENABLED=1 go test ./... -race -count=1 -covermode=atomic -coverprofile=coverage.out
+	@go tool cover -func=coverage.out | tail -1
 
 tidy:
 	go mod tidy
