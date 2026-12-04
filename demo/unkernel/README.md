@@ -10,7 +10,8 @@ This is a prototype. It is not published anywhere yet.
 ## Try it locally
 
 You need Go, Node.js (any recent version for the build; the page itself runs in the
-browser), python3, zip and curl. On WSL, run the build inside WSL and open the page
+browser), python3 with venv, zip and curl. The build installs Pillow into `out/venv` for the
+sample mailbox generator. On WSL, run the build inside WSL and open the page
 in Chrome or Edge on Windows.
 
 ```sh

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds the in-browser demo (local-eml inside unkernel) into demo/unkernel/out/.
-# Needs Go, Node (npm), python3 and zip. Run from anywhere:
+# Needs Go, Node (npm), python3 (with venv) and zip; Pillow is installed into out/venv. Run from anywhere:
 #   sh demo/unkernel/build.sh && node demo/unkernel/out/site/serve.mjs
 # then open http://127.0.0.1:8080/demo/ in a Chromium-based browser.
 set -eu
@@ -46,7 +46,11 @@ seed() {
 }
 
 echo "== sample mailbox"
-python3 "$HERE/seed/gen.py" "$OUT/seed/all" >/dev/null
+# gen.py draws the sample attachments with Pillow; keep it in a private venv so
+# the system Python (externally managed on Arch, Debian, ...) is left alone.
+python3 -m venv "$OUT/venv"
+"$OUT/venv/bin/pip" install --quiet --disable-pip-version-check pillow
+"$OUT/venv/bin/python" "$HERE/seed/gen.py" "$OUT/seed/all" >/dev/null
 seed lite 150k 7891
 seed full all 7892
 cp "$OUT/seed/full/eml.zip" "$OUT/seed/eml.zip"   # bench.mjs imports this
