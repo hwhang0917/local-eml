@@ -81,7 +81,7 @@ try {
 
   mark("server", "run");
   const srv = await vm.spawn("sh", ["-c",
-    "HOME=/tmp/h LOCAL_EML_KEYRING=off exec /tmp/le serve --port 7878 2>&1"], { pty: false, user: "root" });
+    "HOME=/tmp/h LOCAL_EML_KEYRING=off LOCAL_EML_DEMO=1 exec /tmp/le serve --port 7878 2>&1"], { pty: false, user: "root" });
   const dec = new TextDecoder();
   srv.stdout.pipeTo(new WritableStream({ write: (b) => console.log("[local-eml]", dec.decode(b).trimEnd()) }));
   srv.stderr.cancel();

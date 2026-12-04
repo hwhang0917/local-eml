@@ -370,6 +370,8 @@ export interface SessionInfo {
   /** In a temporary session: its mail is added to the library when it closes instead of deleted. */
   session_kept: boolean
   key_storage: KeyStorage
+  /** The in-browser demo: no network, so IMAP, S3, backups, updates and MCP are off. */
+  demo?: boolean
 }
 
 export interface ReadTracking {

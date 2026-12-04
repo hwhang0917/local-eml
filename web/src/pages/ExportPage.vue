@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { segmentClass } from '@/lib/utils'
 import { useImports } from '@/composables/useImports'
+import { useSession } from '@/composables/useSession'
 import { api } from '@/lib/api'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
@@ -12,6 +13,7 @@ import BackupCard from '@/components/BackupCard.vue'
 
 const { t } = useI18n()
 const { exportRuns, exportActive, startS3Export } = useImports()
+const { isDemo } = useSession()
 
 type Mode = 'zip' | 's3'
 const mode = ref<Mode>('zip')
@@ -23,7 +25,7 @@ function downloadZip() {
 
 <template>
   <div class="space-y-6">
-    <div class="inline-flex gap-1 p-1 rounded-lg bg-muted">
+    <div v-if="!isDemo" class="inline-flex gap-1 p-1 rounded-lg bg-muted">
       <button :class="segmentClass(mode === 'zip')" :aria-pressed="mode === 'zip'" @click="mode = 'zip'">
         {{ t('export.mode_zip') }}
       </button>
@@ -56,6 +58,6 @@ function downloadZip() {
 
     <JobRunCard v-for="run in exportRuns" :key="run.id" :run="run" label-key="export.export_label" />
 
-    <BackupCard />
+    <BackupCard v-if="!isDemo" />
   </div>
 </template>

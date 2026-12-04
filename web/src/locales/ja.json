@@ -8,7 +8,10 @@
     "server_retry": "再試行",
     "server_checking": "確認中…",
     "temporary_banner": "一時セッションです。このウィンドウを閉じると何も残りません。",
-    "temporary_banner_kept": "一時セッションです。このウィンドウを閉じると、ここのメールがライブラリに追加されます。"
+    "temporary_banner_kept": "一時セッションです。このウィンドウを閉じると、ここのメールがライブラリに追加されます。",
+    "demo_banner": "デモ: Local Emlがサンプルのメールと一緒にブラウザの中で動いています。何もアップロードされず、このタブを閉じるとリセットされます。",
+    "demo_download": "アプリをダウンロード",
+    "demo_badge": "デモ"
   },
   "auth": {
     "title": "Local Emlにサインイン",

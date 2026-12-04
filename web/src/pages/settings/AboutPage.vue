@@ -7,6 +7,7 @@ import { APP_VERSION } from '@/version'
 import { REPO_URL, docsUrl } from '@/lib/app'
 import { api, type UpdateStatus } from '@/lib/api'
 import { useResync } from '@/composables/useResync'
+import { useSession } from '@/composables/useSession'
 import { expectRestart } from '@/composables/useHealth'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
@@ -46,7 +47,12 @@ async function installUpdate() {
   }
 }
 
-onMounted(() => refreshUpdate(false))
+const { isDemo, ready } = useSession()
+// The demo has no network to check for updates over.
+onMounted(async () => {
+  await ready
+  if (!isDemo.value) void refreshUpdate(false)
+})
 
 // Shared state: the rescan keeps running (and the button stays disabled) when
 // the user leaves this page and comes back mid-job.
@@ -141,9 +147,9 @@ const latestLabel = computed(() => {
       <p class="text-xs text-muted-foreground">{{ t('settings.resync_help') }}</p>
     </div>
 
-    <hr class="border-border" />
+    <hr v-if="!isDemo" class="border-border" />
 
-    <div class="space-y-3">
+    <div v-if="!isDemo" class="space-y-3">
       <div class="flex items-center gap-3">
         <h3 class="text-sm font-medium">{{ t('settings.update_section') }}</h3>
         <Button size="sm" variant="outline" :disabled="checking" @click="refreshUpdate(true)">
