@@ -56,3 +56,17 @@ func TestSessionReportsDemo(t *testing.T) {
 		t.Fatalf("session: %d %s", rec.Code, rec.Body.String())
 	}
 }
+
+func TestSessionReportsDemoOwnFiles(t *testing.T) {
+	s := newTestServer(t)
+	s.Demo, s.DemoOwnFiles = true, true
+	rec := httptest.NewRecorder()
+	s.Router().ServeHTTP(rec, newLoopbackRequest(http.MethodGet, "/api/session", nil))
+	var got struct {
+		Demo         bool `json:"demo"`
+		DemoOwnFiles bool `json:"demo_own_files"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || !got.Demo || !got.DemoOwnFiles {
+		t.Fatalf("session: %d %s", rec.Code, rec.Body.String())
+	}
+}

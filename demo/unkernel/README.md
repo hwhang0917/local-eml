@@ -20,8 +20,10 @@ node demo/unkernel/out/site/serve.mjs  # static server on 127.0.0.1:8080
 ```
 
 Open <http://127.0.0.1:8080/demo/> in Chrome or Edge 137 or newer. These need
-WebAssembly JSPI, which unkernel requires. URL options:
+WebAssembly JSPI, which unkernel requires. The page asks whether to start with sample mail or with your own files (an
+empty library that opens on the Import page). URL options:
 
+- `?start=sample` or `?start=own`: skip the question
 - `?seed=full`: the bigger mailbox (180 emails, large attachments, 17 MB) instead of the lite one (131 emails, 1.8 MB)
 - `?mem=384`: guest memory in MiB (default 768)
 
@@ -30,6 +32,8 @@ service worker in DevTools > Application > Service workers.
 
 ## How it works
 
+- The guest runs with `LOCAL_EML_DEMO=1` (sample mail) or `LOCAL_EML_DEMO=own`, which
+  turns off IMAP, S3, backups, updates and MCP and shows a demo banner.
 - `site/demo/boot.js` boots unkernel's base system, which needs no distro download
   and no network. It downloads `local-eml-arm64.gz` and a seeded `~/.local-eml`
   tarball, mounts them into the guest with a `MemoryFs`, and runs

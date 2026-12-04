@@ -43,6 +43,9 @@ type Server struct {
 	// Demo is the in-browser demo (LOCAL_EML_DEMO=1): there is no network,
 	// so IMAP, S3, backups, updates and MCP are refused; see demo.go.
 	Demo bool
+	// DemoOwnFiles is the demo started empty for the visitor's own files
+	// rather than with the sample mailbox; it only changes the banner.
+	DemoOwnFiles bool
 
 	// Background IMAP poll state; see StartIMAPSyncer / SetIMAPSyncInterval.
 	syncIntervalNs atomic.Int64

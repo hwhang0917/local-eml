@@ -372,6 +372,8 @@ export interface SessionInfo {
   key_storage: KeyStorage
   /** The in-browser demo: no network, so IMAP, S3, backups, updates and MCP are off. */
   demo?: boolean
+  /** The demo started empty for the visitor's own files, not the sample mailbox. */
+  demo_own_files?: boolean
 }
 
 export interface ReadTracking {

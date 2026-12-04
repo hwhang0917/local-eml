@@ -178,7 +178,7 @@ watchEffect(() => {
         role="status"
         class="bg-sky-500/15 text-sky-950 dark:text-sky-100 px-6 py-1.5 text-sm text-center"
       >
-        {{ t('app.demo_banner') }}
+        {{ t(session.demo_own_files ? 'app.demo_banner_own' : 'app.demo_banner') }}
         <a :href="DEMO_HOME" target="_top" class="ml-1 underline">{{ t('app.demo_download') }}</a>
       </div>
     </div>
