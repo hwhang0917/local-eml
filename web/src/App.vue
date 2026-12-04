@@ -8,6 +8,7 @@ import { ConfigProvider } from 'reka-ui'
 import { Toaster } from 'vue-sonner'
 import 'vue-sonner/style.css'
 import { APP_NAME, docsUrl, pageTitle } from '@/lib/app'
+import { UNKERNEL } from '@/lib/base'
 
 const DEMO_HOME = 'https://hwhang0917.github.io/local-eml/'
 import { useHealth } from '@/composables/useHealth'
@@ -192,6 +193,15 @@ watchEffect(() => {
     <main class="flex-1 max-w-[1800px] mx-auto w-full px-4 md:px-6 py-6 md:py-10">
       <RouterView />
     </main>
+    <footer
+      v-if="session?.demo"
+      class="border-t border-border px-6 py-3 text-xs text-muted-foreground text-center"
+    >
+      {{ t('app.demo_footer') }}
+      <a :href="UNKERNEL.url" target="_blank" rel="noopener noreferrer" class="underline">unkernel</a>
+      ({{ UNKERNEL.license }}) ·
+      <RouterLink :to="{ name: 'settings-attributions' }" class="underline">{{ t('settings.section.attributions') }}</RouterLink>
+    </footer>
   </div>
   </template>
 

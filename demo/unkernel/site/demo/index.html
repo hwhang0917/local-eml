@@ -31,12 +31,22 @@
   body.unsupported #fallback { display:block; }
   body.unsupported #choice, body.unsupported #progress { display:none; }
   a { color:var(--bar); }
+  p.credit { color:var(--muted); font-size:12px; margin-top:28px; }
+  .lang { display:flex; justify-content:flex-end; gap:4px; margin-bottom:20px; }
+  .lang button { all:unset; cursor:pointer; padding:3px 10px; border-radius:999px; font-size:13px; color:var(--muted); }
+  .lang button[aria-pressed="true"] { background:var(--fg); color:var(--bg); }
+  .lang button:focus-visible { outline:2px solid var(--bar); }
   iframe { position:fixed; inset:0; width:100%; height:100%; border:0; display:none; background:#fff; }
   body.ready iframe { display:block; } body.ready #boot { display:none; }
 </style>
 </head>
 <body>
 <div id="boot">
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" data-lang="en">EN</button>
+    <button type="button" data-lang="ko">한국어</button>
+    <button type="button" data-lang="ja">日本語</button>
+  </div>
   <h1 data-t="title">Local Eml in your browser</h1>
   <p class="sub" data-t="sub">A small Linux computer starts inside this tab and runs the real app.</p>
   <div id="choice">
@@ -49,6 +59,10 @@
     <progress id="bar" max="100" value="0"></progress>
   </div>
   <div id="err"></div>
+  <p class="credit"><span data-t="credit">Runs on</span>
+    <a href="https://github.com/pithings/unkernel">unkernel</a>
+    (<a href="unkernel/LICENSE">GPL-2.0</a>, <a href="unkernel/LICENSE-MIT">MIT</a>,
+    <a href="unkernel/THIRD-PARTY.md" data-t="notices">third-party notices</a>)</p>
   <p id="fallback"><a href="https://hwhang0917.github.io/local-eml/" data-t="download_app">Download the app instead</a></p>
 </div>
 <iframe id="app" title="Local Eml"></iframe>

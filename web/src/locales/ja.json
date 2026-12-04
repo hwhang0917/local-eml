@@ -11,6 +11,7 @@
     "temporary_banner_kept": "一時セッションです。このウィンドウを閉じると、ここのメールがライブラリに追加されます。",
     "demo_banner": "デモ: Local Emlがサンプルのメールと一緒にブラウザの中で動いています。何もアップロードされず、このタブを閉じるとリセットされます。",
     "demo_banner_own": "ブラウザの中で動いています。開いたファイルはこの端末にだけあり、このタブを閉じると消えます。",
+    "demo_footer": "ブラウザで動作中・使用技術",
     "demo_download": "アプリをダウンロード",
     "demo_badge": "デモ"
   },
@@ -551,6 +552,9 @@
     "attributions_intro": "Local Emlは以下のオープンソースプロジェクトを利用しています。",
     "attributions_full": "ライセンス全文と告知",
     "attributions_full_hint": "このバージョンに含まれるすべてのライブラリとフォントの著作権表示とライセンス全文です。",
+    "attributions_web_title": "Web版",
+    "attributions_web_intro": "このWeb版は、WebAssemblyにコンパイルされたLinuxカーネルであるunkernelの中でLocal Emlを動かしており、その中にLinuxとBusyBoxが含まれます。デスクトップアプリには含まれません。",
+    "attributions_web_notices": "unkernelのライセンスとサードパーティの表示",
     "license_label": "ライセンス",
     "categories_help": "Finderのタグのようにメールを整理できる色付きのラベルです。1通のメールに付けられるのは1つです。最初の7色は組み込みで、名前だけ変更できます。空欄にすると色の名前が使われます。追加したカテゴリは名前の変更と削除ができます。",
     "category_name": "カテゴリ名",

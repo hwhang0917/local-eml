@@ -9,3 +9,14 @@ const raw = meta?.getAttribute('content') ?? '/'
 export const APP_BASE = raw.endsWith('/') ? raw : raw + '/'
 /** Prefix for server URLs such as /api/...: "" normally. */
 export const API_ROOT = APP_BASE.slice(0, -1)
+
+/** The web version's own page, where unkernel and its notices are served (demo/unkernel). */
+export const DEMO_ROOT = APP_BASE.replace(/app\/$/, '')
+
+/** unkernel, which runs the web version; the desktop app does not contain it. */
+export const UNKERNEL = {
+  name: 'unkernel',
+  url: 'https://github.com/pithings/unkernel',
+  license: 'GPL-2.0, MIT',
+  notices: DEMO_ROOT + 'unkernel/THIRD-PARTY.md',
+}
