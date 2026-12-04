@@ -268,6 +268,8 @@
       if (v !== undefined) el.innerHTML = v
     })
     $$('.lang button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)))
+    // The demo page picks up the language from its link.
+    $$('a[href^="demo/"]').forEach((el) => (el.href = lang === 'en' ? 'demo/' : `demo/?lang=${lang}`))
     $('#hero-img').src = shotSrc('library', prefersDark.matches)
     $('#hero-img').alt = t['screens.cap.library'].replace(/<[^>]+>/g, '')
     $('#dl-os').textContent = t.os[detectOS().key] || ''

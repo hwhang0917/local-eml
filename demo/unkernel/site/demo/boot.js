@@ -24,6 +24,7 @@ const TEXT = {
     server: "Start Local Eml", ui: "Open the app",
     unsupported: "This browser can't run the demo yet. It needs a recent Chrome or Edge (WebAssembly JSPI).",
     download_app: "Download the app instead",
+    credit: "Runs on", notices: "third-party notices",
   },
   ko: {
     title: "브라우저에서 바로 쓰는 Local Eml",
@@ -35,6 +36,7 @@ const TEXT = {
     server: "Local Eml 시작", ui: "앱 열기",
     unsupported: "이 브라우저에서는 아직 데모를 실행할 수 없습니다. 최신 Chrome이나 Edge가 필요합니다(WebAssembly JSPI).",
     download_app: "대신 앱 내려받기",
+    credit: "사용한 기술:", notices: "서드파티 고지",
   },
   ja: {
     title: "ブラウザで動くLocal Eml",
@@ -46,12 +48,45 @@ const TEXT = {
     server: "Local Emlを起動", ui: "アプリを開く",
     unsupported: "このブラウザではまだデモを動かせません。最新のChromeかEdgeが必要です（WebAssembly JSPI）。",
     download_app: "代わりにアプリをダウンロード",
+    credit: "使用技術:", notices: "サードパーティの表示",
   },
 };
-const lang = (navigator.languages || [navigator.language]).map((l) => l.slice(0, 2)).find((l) => TEXT[l]) || "en";
-const T = TEXT[lang];
-document.documentElement.lang = lang;
-for (const el of document.querySelectorAll("[data-t]")) el.textContent = T[el.dataset.t];
+// The page shares its origin with the landing page and the app, so it reads
+// their saved choices too: the app's "locale", then the landing page's.
+function storedLang(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function detectLang() {
+  const picks = [params.get("lang"), storedLang("locale"), storedLang("intro-lang"),
+    ...(navigator.languages || [navigator.language]).map((l) => l?.slice(0, 2))];
+  return picks.find((l) => l && TEXT[l]) || "en";
+}
+function saveLang(l) {
+  // The app reads the same key, so it opens in this language too.
+  try { localStorage.setItem("locale", l); } catch {}
+}
+let lang = detectLang();
+let T = TEXT[lang];
+function applyLang(next) {
+  lang = next;
+  T = TEXT[lang];
+  document.documentElement.lang = lang;
+  for (const el of document.querySelectorAll("[data-t]")) el.textContent = T[el.dataset.t];
+  for (const li of document.querySelectorAll("#steps li")) li.firstElementChild.textContent = T[li.dataset.step];
+  for (const b of document.querySelectorAll(".lang button")) b.setAttribute("aria-pressed", String(b.dataset.lang === lang));
+}
+for (const b of document.querySelectorAll(".lang button")) {
+  b.addEventListener("click", () => {
+    applyLang(b.dataset.lang);
+    saveLang(lang);
+    const u = new URL(location.href);
+    u.searchParams.set("lang", lang);
+    history.replaceState(null, "", u);
+  });
+}
+applyLang(lang);
+// Opened with ?lang= (from the landing page): start the app in it as well.
+if (params.get("lang") === lang) saveLang(lang);
 
 // --- progress list ---
 const stepsEl = document.getElementById("steps");
@@ -60,6 +95,7 @@ const steps = {};
 function step(id) {
   const li = document.createElement("li");
   li.className = "wait";
+  li.dataset.step = id;
   li.innerHTML = `<span>${T[id]}</span><span class="t"></span>`;
   stepsEl.append(li);
   steps[id] = li;

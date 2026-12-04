@@ -24,6 +24,10 @@ echo "== binaries (arm64 for the guest, native for seeding)"
 echo "== unkernel $UNKERNEL_VERSION"
 (cd "$OUT" && npm init -y >/dev/null && npm i --silent "unkernel@$UNKERNEL_VERSION")
 cp -r "$OUT/node_modules/unkernel/dist" "$OUT/site/demo/unkernel"
+# unkernel's licenses travel with it: the kernel is GPL-2.0, the SDK MIT, and
+# THIRD-PARTY.md lists what the kernel bundle carries (Linux, BusyBox).
+cp "$OUT/node_modules/unkernel/LICENSE" "$OUT/node_modules/unkernel/LICENSE-MIT" \
+  "$OUT/node_modules/unkernel/THIRD-PARTY.md" "$OUT/site/demo/unkernel/"
 # Only the browser entry is used: drop the Node/CLI entries, type files and
 # the guest GPU renderers (loaded only when a guest program uses GL/Vulkan).
 (cd "$OUT/site/demo/unkernel" && rm -f cli.mjs node.mjs ./*.d.mts _chunks/*.d.mts _chunks/node.mjs \

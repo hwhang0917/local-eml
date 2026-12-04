@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { attributions } from '@/lib/attributions'
-import { API_ROOT } from '@/lib/base'
+import { API_ROOT, UNKERNEL } from '@/lib/base'
+import { useSession } from '@/composables/useSession'
 import Card from '@/components/ui/Card.vue'
 import { FileText } from 'lucide-vue-next'
 
 const { t } = useI18n()
+const { isDemo } = useSession()
 </script>
 
 <template>
@@ -23,6 +25,19 @@ const { t } = useI18n()
         {{ t('settings.attributions_full') }}
       </a>
       <p class="text-xs text-muted-foreground mt-1">{{ t('settings.attributions_full_hint') }}</p>
+    </div>
+    <div v-if="isDemo" class="rounded-md border border-border p-4 space-y-2 text-sm">
+      <h3 class="text-base font-semibold">{{ t('settings.attributions_web_title') }}</h3>
+      <p class="text-muted-foreground">{{ t('settings.attributions_web_intro') }}</p>
+      <div class="flex items-center justify-between gap-3">
+        <a :href="UNKERNEL.url" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">{{ UNKERNEL.name }}</a>
+        <span class="text-xs text-muted-foreground">{{ UNKERNEL.license }}</span>
+      </div>
+      <a :href="UNKERNEL.notices" target="_blank" rel="noopener noreferrer"
+         class="inline-flex items-center gap-1.5 text-primary hover:underline">
+        <FileText class="h-4 w-4" aria-hidden="true" />
+        {{ t('settings.attributions_web_notices') }}
+      </a>
     </div>
     <ul class="text-sm divide-y">
       <li

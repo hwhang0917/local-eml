@@ -11,6 +11,7 @@
     "temporary_banner_kept": "임시 세션입니다. 이 창을 닫으면 이 창의 메일이 라이브러리에 추가됩니다.",
     "demo_banner": "데모: Local Eml이 예시 메일과 함께 브라우저 안에서 실행 중입니다. 아무것도 업로드되지 않으며, 이 탭을 닫으면 초기화됩니다.",
     "demo_banner_own": "브라우저 안에서 실행 중: 여는 파일은 이 기기에만 있고, 이 탭을 닫으면 사라집니다.",
+    "demo_footer": "브라우저에서 실행 중 · 기반 기술",
     "demo_download": "앱 내려받기",
     "demo_badge": "데모"
   },
@@ -551,6 +552,9 @@
     "attributions_intro": "Local Eml은 다음 오픈소스 프로젝트로 만들어졌습니다.",
     "attributions_full": "전체 라이선스 및 고지문",
     "attributions_full_hint": "이 버전에 포함된 모든 라이브러리와 글꼴의 저작권 고지와 라이선스 전문입니다.",
+    "attributions_web_title": "웹 버전",
+    "attributions_web_intro": "이 웹 버전은 WebAssembly로 컴파일된 리눅스 커널인 unkernel 안에서 Local Eml을 실행하며, 그 안에 Linux와 BusyBox가 들어 있습니다. 데스크톱 앱에는 포함되지 않습니다.",
+    "attributions_web_notices": "unkernel 라이선스와 서드파티 고지",
     "license_label": "라이선스",
     "categories_help": "Finder 태그처럼 메일을 정리하는 색상 분류입니다. 메일 하나에 분류 하나를 지정할 수 있어요. 기본 7가지는 이름만 바꿀 수 있고, 비워두면 색상 이름을 사용합니다. 직접 추가한 분류는 이름을 바꾸거나 삭제할 수 있어요.",
     "category_name": "분류 이름",
