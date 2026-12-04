@@ -10,7 +10,7 @@ const params = new URLSearchParams(location.search);
 const MEM = Number(params.get("mem") || 768);
 const t0 = performance.now();
 const timings = {};
-const demo = (window.__demo = { timings, ready: false });
+const demo = (window.__demo = { timings, ready: false, dirty: false });
 
 // --- page text (en, ko, ja) ---
 const TEXT = {
@@ -199,6 +199,24 @@ try {
   const token = (await vm.exec("cat", ["/tmp/h/.local-eml/session-token"], { user: "root" })).stdout.trim();
   mark("server", "done");
 
+  // Unsaved work: everything lives in this tab, so once the visitor has changed
+  // something (imported mail, starred, categorized, deleted...), closing or
+  // leaving the page asks first. Browsers show their own wording for this.
+  // Requests that only read, or that the app makes on its own when a message
+  // is opened (read state, lazy indexing), don't count.
+  const NOT_A_CHANGE = [/^\/api\/emails\/[^/]+\/(read|index)$/, /^\/api\/exports\/selection$/,
+    /^\/api\/session\//, /^\/api\/jobs\//];
+  function isChange(method, path) {
+    if (method === "GET" || method === "HEAD" || method === "OPTIONS") return false;
+    const p = path.split("?")[0];
+    return p.startsWith("/api/") && !NOT_A_CHANGE.some((re) => re.test(p));
+  }
+  window.addEventListener("beforeunload", (ev) => {
+    if (!demo.dirty) return;
+    ev.preventDefault();
+    ev.returnValue = "";
+  });
+
   // The bridge: requests from the service worker go into the guest.
   const GUEST = "localhost:7878";
   navigator.serviceWorker.addEventListener("message", async (ev) => {
@@ -211,6 +229,7 @@ try {
       if (h.has("Origin")) h.set("Origin", "http://" + GUEST);
       h.delete("Referer");
       const res = await vm.fetch("http://" + GUEST + path, { method, headers: h, body });
+      if (res.ok && isChange(method, path)) demo.dirty = true;
       const out = [];
       res.headers.forEach((v, k) => out.push([k, v.replaceAll("http://" + GUEST, location.origin).replaceAll(GUEST, location.host)]));
       const stream = res.body;
