@@ -4,7 +4,7 @@
 // Two ways in: "sample" loads a pre-imported fictional mailbox, "own" starts
 // with an empty library so visitors can open their own .eml/.mbox/.pst files.
 // Either way everything stays in this tab and is gone when it closes.
-import { createKernel, checkSupport, MemoryFs } from "/unkernel/web.mjs";
+import { createKernel, checkSupport, MemoryFs } from "./unkernel/web.mjs";
 
 const params = new URLSearchParams(location.search);
 const MEM = Number(params.get("mem") || 768);
@@ -185,7 +185,7 @@ try {
   });
 
   mark("ui", "run");
-  const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+  const reg = await navigator.serviceWorker.register("./sw.js", { scope: "./" });
   await navigator.serviceWorker.ready;
   if (!navigator.serviceWorker.controller) {
     await new Promise((r) => navigator.serviceWorker.addEventListener("controllerchange", r, { once: true }));
@@ -198,7 +198,8 @@ try {
     console.log("demo timings", JSON.stringify(timings));
   }, { once: true });
   // Own files: land on the Import page, where the drop zone is.
-  frame.src = mode === "own" ? "/import" : "/";
+  const appBase = new URL("./app/", location.href).pathname;
+  frame.src = appBase + (mode === "own" ? "import" : "");
   demo.reg = reg;
 } catch (e) {
   console.error(e);

@@ -23,7 +23,11 @@ echo "== binaries (arm64 for the guest, native for seeding)"
 
 echo "== unkernel $UNKERNEL_VERSION"
 (cd "$OUT" && npm init -y >/dev/null && npm i --silent "unkernel@$UNKERNEL_VERSION")
-cp -r "$OUT/node_modules/unkernel/dist" "$OUT/site/unkernel"
+cp -r "$OUT/node_modules/unkernel/dist" "$OUT/site/demo/unkernel"
+# Only the browser entry is used: drop the Node/CLI entries, type files and
+# the guest GPU renderers (loaded only when a guest program uses GL/Vulkan).
+(cd "$OUT/site/demo/unkernel" && rm -f cli.mjs node.mjs ./*.d.mts _chunks/*.d.mts _chunks/node.mjs \
+  _chunks/cli-imports.mjs virgl.mjs virgl.wasm kwvk-naga.wasm)
 
 # seed HOMELABEL MAXSIZE: generate the fictional mailbox, import it natively,
 # tag it, and tar the resulting ~/.local-eml.
@@ -42,7 +46,7 @@ seed() {
   sleep 6
   PORT=$port python3 "$HERE/seed/setup.py" "$dir/tok" en | tail -1
   kill "$pid"; sleep 1
-  (cd "$home" && tar czf "$OUT/site/demo/seed-$label.tar.gz" .local-eml/db .local-eml/eml .local-eml/keys .local-eml/session-token)
+  (cd "$home" && tar czf "$OUT/seed/seed-$label.tar.gz" .local-eml/db .local-eml/eml .local-eml/keys .local-eml/session-token)
 }
 
 echo "== sample mailbox"
@@ -54,10 +58,13 @@ python3 -m venv "$OUT/venv"
 seed lite 150k 7891
 seed full all 7892
 cp "$OUT/seed/full/eml.zip" "$OUT/seed/eml.zip"   # bench.mjs imports this
+# The site ships the lite mailbox; FULL_SEED=1 adds the 17 MB one (?seed=full).
+cp "$OUT/seed/seed-lite.tar.gz" "$OUT/site/demo/"
+if [ "${FULL_SEED:-0}" = 1 ]; then cp "$OUT/seed/seed-full.tar.gz" "$OUT/site/demo/"; fi
 
 echo "== site"
 gzip -9c "$OUT/bin/local-eml-arm64" > "$OUT/site/demo/local-eml-arm64.gz"
-cp "$HERE/site/sw.js" "$HERE/site/serve.mjs" "$OUT/site/"
-cp "$HERE/site/demo/index.html" "$HERE/site/demo/boot.js" "$OUT/site/demo/"
+cp "$HERE/site/serve.mjs" "$OUT/site/"
+cp "$HERE/site/demo/index.html" "$HERE/site/demo/boot.js" "$HERE/site/demo/sw.js" "$OUT/site/demo/"
 ls -la "$OUT/site/demo"
 echo "done: node $OUT/site/serve.mjs, then open http://127.0.0.1:8080/demo/"

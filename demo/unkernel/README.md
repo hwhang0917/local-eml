@@ -24,7 +24,7 @@ WebAssembly JSPI, which unkernel requires. The page asks whether to start with s
 empty library that opens on the Import page). URL options:
 
 - `?start=sample` or `?start=own`: skip the question
-- `?seed=full`: the bigger mailbox (180 emails, large attachments, 17 MB) instead of the lite one (131 emails, 1.8 MB)
+- `?seed=full`: the bigger mailbox (180 emails, large attachments, 17 MB) instead of the lite one (131 emails, 1.8 MB). Only when built with `FULL_SEED=1`
 - `?mem=384`: guest memory in MiB (default 768)
 
 If the page seems stuck after a rebuild, hard-reload it, or unregister the
@@ -38,12 +38,21 @@ service worker in DevTools > Application > Service workers.
   and no network. It downloads `local-eml-arm64.gz` and a seeded `~/.local-eml`
   tarball, mounts them into the guest with a `MemoryFs`, and runs
   `local-eml serve --port 7878` inside the VM.
-- `site/sw.js` is a service worker that catches every request the app makes and
+- `site/demo/sw.js` is a service worker that catches every request the app makes and
   posts it to the page. The page replays the request into the guest with
   `vm.fetch()`. It adds the session token and rewrites `Host` and `Origin` to
   `localhost:7878`, so the app's loopback and CSRF guards pass unchanged.
-- The app has to live at `/` for now, because its assets, router and API client
-  use absolute paths.
+- The app is served under `<demo>/app/` (for example `/local-eml/demo/app/` on
+  GitHub Pages). The worker adds `<meta name="local-eml-base">` to the app's page,
+  and the app uses it for its router and its download and message-frame URLs
+  (`web/src/lib/base.ts`). Without the tag, the app lives at `/` as usual.
+
+## Publishing
+
+The Pages workflow builds this with `build.sh` and publishes `out/site/demo/` at
+<https://hwhang0917.github.io/local-eml/demo/>. The build is cached and keyed on
+the app's sources and this folder, so a change that only touches the landing
+page or the guide reuses the last build.
 
 ## Benchmarks
 

@@ -12,6 +12,9 @@ http.createServer((req, res) => {
   // The app itself lives at "/" behind the service worker; a direct visit
   // there (before the worker is installed) goes to the demo's boot page.
   if (p === "/" || p === "/index.html") { res.writeHead(302, { Location: "/demo/" }); return res.end(); }
+  // Under /demo/app/ the service worker answers; reaching here means it is
+  // not installed yet (a reload of a deep link), so start from the demo page.
+  if (p.startsWith("/demo/app/")) { res.writeHead(302, { Location: "/demo/" }); return res.end(); }
   if (p.endsWith("/")) p += "index.html";
   const f = join(root, normalize(p));
   try {
