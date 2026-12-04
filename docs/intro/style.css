@@ -158,3 +158,9 @@ html[lang="ko"] .card p { word-break: keep-all; }
 /* install section: OS step cards sit above the service commands */
 .steps { margin-bottom: 1.5rem; }
 .sub-h { margin: 2rem 0 0.25rem; font-size: 1.05rem; }
+
+/* The in-browser demo needs a computer (see demo/unkernel/site/demo/boot.js),
+   so phones and tablets don't get the links to it. */
+@media (hover: none) and (pointer: coarse) {
+  a[href^="demo/"] { display: none; }
+}

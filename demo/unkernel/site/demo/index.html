@@ -30,6 +30,11 @@
   #fallback { display:none; margin-top:12px; }
   body.unsupported #fallback { display:block; }
   body.unsupported #choice, body.unsupported #progress { display:none; }
+  #mobile { display:none; }
+  body.mobile #mobile, body.mobile #fallback { display:block; }
+  body.mobile #choice, body.mobile #progress, body.mobile p.sub { display:none; }
+  #copy { all:unset; cursor:pointer; padding:10px 16px; border:1px solid var(--line); border-radius:12px; background:var(--card); }
+  #copy:focus-visible { outline:2px solid var(--bar); }
   a { color:var(--bar); }
   p.credit { color:var(--muted); font-size:12px; margin-top:28px; }
   .lang { display:flex; justify-content:flex-end; gap:4px; margin-bottom:20px; }
@@ -57,6 +62,10 @@
   <div id="progress">
     <ol id="steps"></ol>
     <progress id="bar" max="100" value="0"></progress>
+  </div>
+  <div id="mobile">
+    <p data-t="mobile">Local Eml is made for computers, and so is this demo. Open this page in Chrome or Edge on a computer to try it.</p>
+    <button type="button" id="copy" data-t="copy">Copy link</button>
   </div>
   <div id="err"></div>
   <p class="credit"><span data-t="credit">Runs on</span>

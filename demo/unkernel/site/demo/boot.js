@@ -10,7 +10,7 @@ const params = new URLSearchParams(location.search);
 const MEM = Number(params.get("mem") || 768);
 const t0 = performance.now();
 const timings = {};
-const demo = (window.__demo = { timings, ready: false });
+const demo = (window.__demo = { timings, ready: false, dirty: false });
 
 // --- page text (en, ko, ja) ---
 const TEXT = {
@@ -25,6 +25,8 @@ const TEXT = {
     unsupported: "This browser can't run the demo yet. It needs a recent Chrome or Edge (WebAssembly JSPI).",
     download_app: "Download the app instead",
     credit: "Runs on", notices: "third-party notices",
+    mobile: "Local Eml is made for computers, and so is this demo. Open this page in Chrome or Edge on a computer to try it.",
+    copy: "Copy link", copied: "Link copied",
   },
   ko: {
     title: "브라우저에서 바로 쓰는 Local Eml",
@@ -37,6 +39,8 @@ const TEXT = {
     unsupported: "이 브라우저에서는 아직 데모를 실행할 수 없습니다. 최신 Chrome이나 Edge가 필요합니다(WebAssembly JSPI).",
     download_app: "대신 앱 내려받기",
     credit: "사용한 기술:", notices: "서드파티 고지",
+    mobile: "Local Eml은 컴퓨터용 앱이라 이 데모도 컴퓨터에서만 열립니다. 컴퓨터의 Chrome이나 Edge에서 이 페이지를 열어 주세요.",
+    copy: "링크 복사", copied: "링크를 복사했습니다",
   },
   ja: {
     title: "ブラウザで動くLocal Eml",
@@ -49,6 +53,8 @@ const TEXT = {
     unsupported: "このブラウザではまだデモを動かせません。最新のChromeかEdgeが必要です（WebAssembly JSPI）。",
     download_app: "代わりにアプリをダウンロード",
     credit: "使用技術:", notices: "サードパーティの表示",
+    mobile: "Local Emlはパソコン向けのアプリなので、このデモもパソコンでのみ動きます。パソコンのChromeかEdgeでこのページを開いてください。",
+    copy: "リンクをコピー", copied: "リンクをコピーしました",
   },
 };
 // The page shares its origin with the landing page and the app, so it reads
@@ -140,7 +146,30 @@ function choose() {
   });
 }
 
+// Phones and tablets: the app itself needs a computer-sized window (640 px
+// and up) and a mouse, and the demo needs about 30 MB and 500 MB of memory,
+// so stop here before downloading anything. ?force=1 skips the check.
+const STOP = Symbol("stop");
+function isMobile() {
+  const touchOnly = matchMedia("(hover: none) and (pointer: coarse)").matches;
+  const smallScreen = Math.min(screen.width, screen.height) < 640;
+  return (touchOnly || smallScreen) && params.get("force") !== "1";
+}
+document.getElementById("copy").addEventListener("click", async (ev) => {
+  const u = new URL(location.href);
+  u.searchParams.delete("force");
+  try {
+    if (navigator.share) await navigator.share({ title: document.title, url: u.href });
+    else { await navigator.clipboard.writeText(u.href); ev.target.textContent = T.copied; }
+  } catch {}
+});
+
 try {
+  if (isMobile()) {
+    document.body.classList.add("mobile");
+    demo.mobile = true;
+    throw STOP;
+  }
   const support = await checkSupport();
   if (!support.ok) {
     document.body.classList.add("unsupported");
@@ -199,6 +228,24 @@ try {
   const token = (await vm.exec("cat", ["/tmp/h/.local-eml/session-token"], { user: "root" })).stdout.trim();
   mark("server", "done");
 
+  // Unsaved work: everything lives in this tab, so once the visitor has changed
+  // something (imported mail, starred, categorized, deleted...), closing or
+  // leaving the page asks first. Browsers show their own wording for this.
+  // Requests that only read, or that the app makes on its own when a message
+  // is opened (read state, lazy indexing), don't count.
+  const NOT_A_CHANGE = [/^\/api\/emails\/[^/]+\/(read|index)$/, /^\/api\/exports\/selection$/,
+    /^\/api\/session\//, /^\/api\/jobs\//];
+  function isChange(method, path) {
+    if (method === "GET" || method === "HEAD" || method === "OPTIONS") return false;
+    const p = path.split("?")[0];
+    return p.startsWith("/api/") && !NOT_A_CHANGE.some((re) => re.test(p));
+  }
+  window.addEventListener("beforeunload", (ev) => {
+    if (!demo.dirty) return;
+    ev.preventDefault();
+    ev.returnValue = "";
+  });
+
   // The bridge: requests from the service worker go into the guest.
   const GUEST = "localhost:7878";
   navigator.serviceWorker.addEventListener("message", async (ev) => {
@@ -211,6 +258,7 @@ try {
       if (h.has("Origin")) h.set("Origin", "http://" + GUEST);
       h.delete("Referer");
       const res = await vm.fetch("http://" + GUEST + path, { method, headers: h, body });
+      if (res.ok && isChange(method, path)) demo.dirty = true;
       const out = [];
       res.headers.forEach((v, k) => out.push([k, v.replaceAll("http://" + GUEST, location.origin).replaceAll(GUEST, location.host)]));
       const stream = res.body;
@@ -238,7 +286,9 @@ try {
   frame.src = appBase + (mode === "own" ? "import" : "");
   demo.reg = reg;
 } catch (e) {
-  console.error(e);
-  document.getElementById("err").textContent = String(e?.message || e);
-  demo.error = String(e);
+  if (e !== STOP) {
+    console.error(e);
+    document.getElementById("err").textContent = String(e?.message || e);
+    demo.error = String(e);
+  }
 }
