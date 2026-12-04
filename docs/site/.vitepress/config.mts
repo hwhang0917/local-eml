@@ -87,6 +87,7 @@ export default defineConfig({
         nav: [
           { text: 'Home', link: site },
           { text: 'Guide', link: '/install' },
+          { text: 'Demo', link: `${site}demo/` },
           { text: 'Releases', link: `${repo}/releases` },
         ],
         sidebar: [{ text: 'How-to', items: howto.en }, { text: 'Guide', items: pages.en }],
@@ -104,6 +105,7 @@ export default defineConfig({
         nav: [
           { text: '홈', link: site },
           { text: '가이드', link: '/ko/install' },
+          { text: '데모', link: `${site}demo/` },
           { text: '릴리스', link: `${repo}/releases` },
         ],
         sidebar: [{ text: '따라하기', items: howto.ko }, { text: '가이드', items: pages.ko }],
@@ -125,6 +127,7 @@ export default defineConfig({
         nav: [
           { text: 'ホーム', link: site },
           { text: 'ガイド', link: '/ja/install' },
+          { text: 'デモ', link: `${site}demo/` },
           { text: 'リリース', link: `${repo}/releases` },
         ],
         sidebar: [{ text: '手順ガイド', items: howto.ja }, { text: 'ガイド', items: pages.ja }],

@@ -1,6 +1,6 @@
 # Local Eml
 
-[English](README.md) · [한국어](README_ko.md) · [日本語](README_ja.md) · **[Documentation](https://hwhang0917.github.io/local-eml/docs/)**
+[English](README.md) · [한국어](README_ko.md) · [日本語](README_ja.md) · **[Documentation](https://hwhang0917.github.io/local-eml/docs/)** · **[Try the demo](https://hwhang0917.github.io/local-eml/demo/)**
 
 [![CI](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml/badge.svg)](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fhwhang0917%2Flocal-eml%2Fbadges%2Fcoverage.json)](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml?query=branch%3Amain)
@@ -15,6 +15,8 @@ It's meant for archiving. If your mailbox is full, you can copy the old messages
 It is not an email client. You can't write, send or reply to mail, and it never changes anything in your mailbox: IMAP access is read-only. It runs on desktop computers only, and only your own computer can connect to it.
 
 ![The Local Eml library](docs/intro/img/en/library.webp)
+
+**Try it without installing:** the [live demo](https://hwhang0917.github.io/local-eml/demo/) runs the real app with a sample mailbox right in your browser. It needs a recent Chrome or Edge and downloads about 30 MB. Nothing is uploaded, and everything resets when you close the tab.
 
 ## What you can do
 

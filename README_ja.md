@@ -1,6 +1,6 @@
 # Local Eml
 
-[English](README.md) · [한국어](README_ko.md) · [日本語](README_ja.md) · **[ドキュメント](https://hwhang0917.github.io/local-eml/docs/ja/)**
+[English](README.md) · [한국어](README_ko.md) · [日本語](README_ja.md) · **[ドキュメント](https://hwhang0917.github.io/local-eml/docs/ja/)** · **[デモを試す](https://hwhang0917.github.io/local-eml/demo/)**
 
 [![CI](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml/badge.svg)](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fhwhang0917%2Flocal-eml%2Fbadges%2Fcoverage.json)](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml?query=branch%3Amain)
@@ -15,6 +15,8 @@ Local Emlは古いメールを自分のコンピューターに保管し、オ�
 メールクライアントではありません。メールの作成、送信、返信はできず、メールボックスの内容を変更することもありません。IMAPへのアクセスは読み取り専用です。デスクトップコンピューター専用で、接続できるのは自分のコンピューターだけです。
 
 ![Local Emlのライブラリ画面](docs/intro/img/ja/library.webp)
+
+**インストールせずに試せます。** [ライブデモ](https://hwhang0917.github.io/local-eml/demo/)では、本物のアプリがサンプルのメールボックスと一緒にブラウザの中で動きます。最新のChromeかEdgeが必要で、ダウンロードは約30MBです。何もアップロードされず、タブを閉じるとすべてリセットされます。
 
 ## できること
 
