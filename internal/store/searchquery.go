@@ -1,10 +1,13 @@
 package store
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 	"time"
 	"unicode"
+
+	"github.com/hwhang0917/local-eml/internal/redact"
 )
 
 // Search syntax. The search box takes plain words plus a few Gmail-style
@@ -96,9 +99,24 @@ func parseSearch(raw string) []searchClause {
 	return out
 }
 
+// HasTextTerms reports whether a query matches message text (words or
+// from/to/cc/subject), as opposed to only dates, flags and sizes.
+func HasTextTerms(raw string) bool {
+	for _, c := range parseSearch(raw) {
+		switch c.field {
+		case "", "from", "to", "cc", "subject":
+			return true
+		}
+	}
+	return false
+}
+
 // searchConds turns a raw query into WHERE predicates on emails (never a
 // JOIN, see listWhere). Dates are read in loc, as the date picker's are.
-func searchConds(raw string, loc *time.Location) ([]string, []any) {
+//
+// With masked set, every condition that reads message text goes through
+// textCond, which matches masked text for messages that have secrets.
+func searchConds(raw string, loc *time.Location, masked bool) ([]string, []any) {
 	var conds []string
 	var args []any
 	add := func(negate bool, cond string, a ...any) {
@@ -108,36 +126,66 @@ func searchConds(raw string, loc *time.Location) ([]string, []any) {
 		conds = append(conds, cond)
 		args = append(args, a...)
 	}
+	// text adds a condition on message text. cond reads emails_fts or emails
+	// columns; maskedCond is the same test on emails_fts_masked, as a SELECT
+	// of rowids. extra is a condition no secret can reach (attachment names),
+	// kept as is in both modes; it may be "".
+	text := func(negate bool, cond string, a []any, maskedCond string, ma []any, extra string, ea []any) {
+		if !masked {
+			if extra != "" {
+				cond = "(" + cond + " OR " + extra + ")"
+			}
+			add(negate, cond, append(a, ea...)...)
+			return
+		}
+		full := fmt.Sprintf(`((IFNULL(secret_scan, 0) = %d AND ((secret_count = 0 AND %s) OR id IN (%s)))`,
+			redact.Version, cond, maskedCond)
+		if extra != "" {
+			full += " OR " + extra
+		}
+		add(negate, full+")", append(append(a, ma...), ea...)...)
+	}
 	for _, c := range parseSearch(raw) {
 		switch c.field {
 		case "":
 			if hasJamo(c.value) {
-				add(c.negate, `(chosung_text LIKE ?)`, "%"+toChosung(c.value)+"%")
+				ch := "%" + toChosung(c.value) + "%"
+				text(c.negate, `chosung_text LIKE ?`, []any{ch},
+					`SELECT rowid FROM emails_fts_masked WHERE chosung LIKE ?`, []any{ch}, "", nil)
 				continue
 			}
-			add(c.negate, `(id IN (SELECT rowid FROM emails_fts WHERE emails_fts MATCH ?)
-				OR id IN (SELECT email_id FROM attachments WHERE filename LIKE ? ESCAPE '\')
-				OR id IN (SELECT email_id FROM zip_entries WHERE name LIKE ? ESCAPE '\'))`,
-				ftsPhrase(c.value, c.phrase), likeContains(c.value), likeContains(c.value))
+			q := ftsPhrase(c.value, c.phrase)
+			text(c.negate, `id IN (SELECT rowid FROM emails_fts WHERE emails_fts MATCH ?)`, []any{q},
+				`SELECT rowid FROM emails_fts_masked WHERE emails_fts_masked MATCH ?`, []any{q},
+				`id IN (SELECT email_id FROM attachments WHERE filename LIKE ? ESCAPE '\')
+				OR id IN (SELECT email_id FROM zip_entries WHERE name LIKE ? ESCAPE '\')`,
+				[]any{likeContains(c.value), likeContains(c.value)})
 		case "from", "subject":
 			if hasJamo(c.value) {
-				add(c.negate, `(chosung_text LIKE ?)`, "%"+toChosung(c.value)+"%")
+				ch := "%" + toChosung(c.value) + "%"
+				text(c.negate, `chosung_text LIKE ?`, []any{ch},
+					`SELECT rowid FROM emails_fts_masked WHERE chosung LIKE ?`, []any{ch}, "", nil)
 				continue
 			}
 			col := "from_addr"
 			if c.field == "subject" {
 				col = "subject"
 			}
-			add(c.negate, `(id IN (SELECT rowid FROM emails_fts WHERE emails_fts MATCH ?))`,
-				col+" : "+ftsPhrase(c.value, c.phrase))
+			q := col + " : " + ftsPhrase(c.value, c.phrase)
+			text(c.negate, `id IN (SELECT rowid FROM emails_fts WHERE emails_fts MATCH ?)`, []any{q},
+				`SELECT rowid FROM emails_fts_masked WHERE emails_fts_masked MATCH ?`, []any{q}, "", nil)
 		case "to":
 			// Like Gmail, to: also covers Cc. Cc isn't in the FTS index, so it's
 			// a substring match on the stored JSON list.
-			add(c.negate, `(id IN (SELECT rowid FROM emails_fts WHERE emails_fts MATCH ?)
-				OR cc_addrs LIKE ? ESCAPE '\')`,
-				"to_addrs : "+ftsPhrase(c.value, c.phrase), likeContains(c.value))
+			q, l := "to_addrs : "+ftsPhrase(c.value, c.phrase), likeContains(c.value)
+			text(c.negate, `(id IN (SELECT rowid FROM emails_fts WHERE emails_fts MATCH ?)
+				OR cc_addrs LIKE ? ESCAPE '\')`, []any{q, l},
+				`SELECT rowid FROM emails_fts_masked WHERE emails_fts_masked MATCH ?
+				UNION SELECT rowid FROM emails_fts_masked WHERE cc_addrs LIKE ? ESCAPE '\'`, []any{q, l}, "", nil)
 		case "cc":
-			add(c.negate, `(cc_addrs LIKE ? ESCAPE '\')`, likeContains(c.value))
+			l := likeContains(c.value)
+			text(c.negate, `cc_addrs LIKE ? ESCAPE '\'`, []any{l},
+				`SELECT rowid FROM emails_fts_masked WHERE cc_addrs LIKE ? ESCAPE '\'`, []any{l}, "", nil)
 		case "filename":
 			// Files inside zip attachments count too.
 			add(c.negate, `(id IN (SELECT email_id FROM attachments WHERE filename LIKE ? ESCAPE '\')

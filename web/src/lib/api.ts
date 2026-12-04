@@ -402,6 +402,8 @@ export interface MCPInfo {
   /** The server runs inside WSL, so Windows agents go through wsl.exe. */
   wsl: boolean
   tools: string[]
+  /** Passwords, keys and tokens are masked in what agents read. */
+  mask_secrets: boolean
 }
 
 /** A non-2xx answer from the server. The message keeps the old "status text: body" shape. */
@@ -466,6 +468,10 @@ export const api = {
 
   setMCP(enabled: boolean) {
     return fetch('/api/mcp', jsonBody('PUT', { enabled })).then(jsonOrThrow<MCPInfo>)
+  },
+
+  setMCPMaskSecrets(on: boolean) {
+    return fetch('/api/mcp', jsonBody('PUT', { mask_secrets: on })).then(jsonOrThrow<MCPInfo>)
   },
 
   rotateMCPToken() {

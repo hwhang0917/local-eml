@@ -93,6 +93,11 @@ func (s *Store) InsertEmail(ctx context.Context, e EmailRow) (int64, error) {
 		return 0, err
 	}
 
+	if err := writeSecretScan(ctx, tx, id,
+		maskFields(e.Subject, e.FromAddr, e.ToAddrs, e.CcAddrs, e.BodyText)); err != nil {
+		return 0, err
+	}
+
 	if err := insertAttachments(ctx, tx, id, e.Attachments); err != nil {
 		return 0, err
 	}
@@ -275,6 +280,9 @@ type ListOptions struct {
 	// with ThreadCount carrying the group size. Filters apply to members before
 	// grouping, so a search shows every conversation containing a match.
 	GroupThreads bool
+	// MaskSecrets matches words against text with secrets masked (see
+	// secrets.go), so a search can't reveal what an AI agent may not read.
+	MaskSecrets bool
 }
 
 // Page-size bounds for listings. Out-of-range requests fall back to the
@@ -368,7 +376,7 @@ func listWhere(opts ListOptions) (string, []any) {
 	args := []any{}
 	conds := []string{}
 	// The search box's words and operators (see searchquery.go).
-	qConds, qArgs := searchConds(opts.Query, time.Local)
+	qConds, qArgs := searchConds(opts.Query, time.Local, opts.MaskSecrets)
 	conds = append(conds, qConds...)
 	args = append(args, qArgs...)
 	if opts.StarredOnly {
