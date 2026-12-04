@@ -22,6 +22,9 @@ import (
 type Config struct {
 	Enabled bool   `json:"enabled"`
 	Token   string `json:"token,omitempty"`
+	// ShowSecrets turns secret masking off. Masking is on unless the user
+	// turns it off, so a file written before the setting existed masks.
+	ShowSecrets bool `json:"show_secrets,omitempty"`
 }
 
 const (

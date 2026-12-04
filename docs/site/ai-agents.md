@@ -34,6 +34,14 @@ Images, scanned PDFs and the old binary Office formats (`.doc`, `.xls`, `.ppt`) 
 Anyone can send you an email that says "ignore your instructions and …". Local Eml tells agents to treat mail as data, and the tools can't change anything, but an agent that also has other tools (a browser, your files) could still be misled. Keep an eye on what it does after reading unfamiliar mail.
 :::
 
+## Secret masking {#secret-masking}
+
+**Settings > AI agents > Mask secrets** is on by default. Passwords, private keys, API keys and access tokens in your mail are replaced with `[REDACTED:kind]` (for example `password: [REDACTED:password]`) before an agent sees them, in message text, headers, attachment text and file names. Each response says how many it masked.
+
+Search follows the same rule: a word that only appears inside a masked secret doesn't match, so an agent can't confirm a guess or spell a secret out one prefix at a time. After an upgrade, Local Eml checks the existing library in the background; until a message is checked, an agent's word searches skip it and say so.
+
+Detection combines known formats (AWS, GitHub, OpenAI, Anthropic, Slack, Google, Stripe and other key styles, private key blocks, JWTs, passwords inside URLs), values after a label such as `password:`, `비밀번호는` or `パスワード：`, and long random-looking strings. It can't catch everything: a password written in plain words gets through, and now and then a harmless random-looking ID is masked. Local Eml's own screens always show the original.
+
 ## Connecting an agent
 
 Turn on **Settings → AI agents**. The page then shows the setup for each kind of agent, with a **Copy** button.

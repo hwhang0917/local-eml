@@ -172,6 +172,33 @@ func (im *Importer) BackfillZipEntries(ctx context.Context) (int, error) {
 	return updated, nil
 }
 
+// BackfillSecretScan scans for secrets every row imported before secret
+// masking existed, or scanned by an older rule set (see store/secrets.go).
+// Query-driven like BackfillAttachments: a finished run leaves nothing for
+// the next start. An unreadable blob is skipped, and stays unsearchable by
+// text for AI agents until it can be read.
+func (im *Importer) BackfillSecretScan(ctx context.Context) (int, error) {
+	rows, err := im.Store.ListEmailsNeedingSecretScan(ctx)
+	if err != nil {
+		return 0, err
+	}
+	updated := 0
+	for _, r := range rows {
+		if err := ctx.Err(); err != nil {
+			return updated, err
+		}
+		parsed, ok := im.parseBlob(r.SHA256)
+		if !ok {
+			continue
+		}
+		if err := im.Store.SetSecretScan(ctx, r.ID, parsed.BodyText); err != nil {
+			return updated, err
+		}
+		updated++
+	}
+	return updated, nil
+}
+
 // openBlob re-reads a stored message as an envelope, for repairs that need
 // attachment bytes.
 func (im *Importer) openBlob(sha string) (*enmime.Envelope, bool) {

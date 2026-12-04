@@ -113,16 +113,19 @@ type mcpInfo struct {
 	// to start the bridge through wsl.exe.
 	WSL   bool     `json:"wsl"`
 	Tools []string `json:"tools"`
+	// MaskSecrets: passwords, keys and tokens are masked in what agents read.
+	MaskSecrets bool `json:"mask_secrets"`
 }
 
 func (s *Server) mcpInfo(cfg mcpconf.Config) mcpInfo {
 	exe, _ := os.Executable()
 	info := mcpInfo{
-		Enabled:    cfg.Enabled,
-		URL:        fmt.Sprintf("http://127.0.0.1:%d%s", s.Port, MCPPath),
-		Executable: exe,
-		WSL:        runningInWSL(),
-		Tools:      mcpToolNames(),
+		Enabled:     cfg.Enabled,
+		URL:         fmt.Sprintf("http://127.0.0.1:%d%s", s.Port, MCPPath),
+		Executable:  exe,
+		WSL:         runningInWSL(),
+		Tools:       mcpToolNames(),
+		MaskSecrets: !cfg.ShowSecrets,
 	}
 	// The token is shown only while access is on: off means no agent should
 	// be configured, and the page has nothing to copy.
@@ -142,23 +145,30 @@ func (s *Server) handleGetMCP(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, s.mcpInfo(cfg))
 }
 
-// PUT /api/mcp  {"enabled": bool}
+// PUT /api/mcp  {"enabled": bool, "mask_secrets": bool}, either or both.
 //
 // The first time access is turned on a token is minted. Turning it off keeps
 // the token, so turning it back on doesn't break agents already set up; the
 // endpoint refuses everything while off either way.
 func (s *Server) handlePutMCP(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		Enabled *bool `json:"enabled"`
+		Enabled     *bool `json:"enabled"`
+		MaskSecrets *bool `json:"mask_secrets"`
 	}
 	if !decodeJSON(w, r, &body) {
 		return
 	}
-	if body.Enabled == nil {
-		http.Error(w, "enabled is required", http.StatusBadRequest)
+	if body.Enabled == nil && body.MaskSecrets == nil {
+		http.Error(w, "enabled or mask_secrets is required", http.StatusBadRequest)
 		return
 	}
 	cfg, err := s.updateMCPConfig(func(c *mcpconf.Config) error {
+		if body.MaskSecrets != nil {
+			c.ShowSecrets = !*body.MaskSecrets
+		}
+		if body.Enabled == nil {
+			return nil
+		}
 		c.Enabled = *body.Enabled
 		if c.Enabled && c.Token == "" {
 			t, err := mcpconf.NewToken()
@@ -173,7 +183,7 @@ func (s *Server) handlePutMCP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	slog.Info("ai agent access changed", "enabled", cfg.Enabled)
+	slog.Info("ai agent access changed", "enabled", cfg.Enabled, "mask_secrets", !cfg.ShowSecrets)
 	writeJSON(w, http.StatusOK, s.mcpInfo(cfg))
 }
 

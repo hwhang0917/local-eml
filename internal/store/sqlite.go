@@ -146,6 +146,19 @@ CREATE VIRTUAL TABLE IF NOT EXISTS emails_fts USING fts5(
   content='', tokenize='unicode61 remove_diacritics 2'
 );
 
+-- The search index AI agents use when secret masking is on (see secrets.go):
+-- the same columns with every detected secret replaced, for the few messages
+-- that have one. It keeps its content (only masked text), so a rescan can
+-- replace a row. Messages without secrets are searched in emails_fts as usual.
+CREATE VIRTUAL TABLE IF NOT EXISTS emails_fts_masked USING fts5(
+  subject, from_addr, to_addrs, body_text, cc_addrs UNINDEXED, chosung UNINDEXED,
+  tokenize='unicode61 remove_diacritics 2'
+);
+CREATE TRIGGER IF NOT EXISTS emails_fts_masked_follow_email AFTER DELETE ON emails
+BEGIN
+  DELETE FROM emails_fts_masked WHERE rowid = old.id;
+END;
+
 -- emails_fts is contentless, so SQLite refuses a plain DELETE and the documented
 -- 'delete' command needs the original body_text, which a contentless index does
 -- not keep. Deleting a row therefore has to orphan its index entry, which is
@@ -317,6 +330,14 @@ func (s *Store) migrate(ctx context.Context) error {
 	if _, err := s.DB.ExecContext(ctx,
 		`CREATE INDEX IF NOT EXISTS idx_emails_thread ON emails(thread_id)
 		 WHERE thread_id IS NOT NULL`); err != nil {
+		return err
+	}
+	// secret_scan: the redact.Version that scanned the row for secrets (NULL
+	// before any scan); secret_count: how many it found. See secrets.go.
+	if err := s.ensureColumn(ctx, "emails", "secret_scan", "INTEGER"); err != nil {
+		return err
+	}
+	if err := s.ensureColumn(ctx, "emails", "secret_count", "INTEGER"); err != nil {
 		return err
 	}
 	if err := s.ensureColumn(ctx, "attachments", "entry_count", "INTEGER"); err != nil {
