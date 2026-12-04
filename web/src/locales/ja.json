@@ -241,7 +241,7 @@
     "delete_error": "メールを削除できませんでした",
     "print": "メールを印刷",
     "print_error": "メールを印刷できませんでした",
-    "download": ".eml ファイルをダウンロード",
+    "download_eml": ".eml ファイルをダウンロード",
     "download_type": "メールメッセージ",
     "download_done": "メールを保存しました",
     "download_error": "メールを保存できませんでした",

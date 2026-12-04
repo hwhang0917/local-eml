@@ -519,8 +519,8 @@ function togglePreview(a: PartInfo) {
         <button
           v-if="canDownload"
           type="button"
-          :title="t('viewer.download')"
-          :aria-label="t('viewer.download')"
+          :title="t('viewer.download_eml')"
+          :aria-label="t('viewer.download_eml')"
           :disabled="downloading"
           class="inline-flex items-center justify-center h-8 w-8 rounded-sm hover:bg-accent shrink-0
             text-muted-foreground hover:text-foreground disabled:opacity-50"

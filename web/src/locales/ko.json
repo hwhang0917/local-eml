@@ -241,7 +241,7 @@
     "delete_error": "메일을 삭제하지 못했습니다",
     "print": "메일 인쇄",
     "print_error": "메일을 인쇄하지 못했습니다",
-    "download": ".eml 파일 다운로드",
+    "download_eml": ".eml 파일 다운로드",
     "download_type": "이메일 메시지",
     "download_done": "메일을 저장했습니다",
     "download_error": "메일을 저장하지 못했습니다",
