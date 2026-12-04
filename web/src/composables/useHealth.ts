@@ -1,5 +1,6 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import { APP_VERSION } from '@/version'
+import { API_ROOT } from '@/lib/base'
 
 const ONLINE_INTERVAL_MS = 30_000
 const OFFLINE_INTERVAL_MS = 3_000
@@ -37,7 +38,7 @@ async function probe() {
   const ctrl = new AbortController()
   const t = window.setTimeout(() => ctrl.abort(), PROBE_TIMEOUT_MS)
   try {
-    const res = await fetch('/healthz', { cache: 'no-store', signal: ctrl.signal })
+    const res = await fetch(API_ROOT + '/healthz', { cache: 'no-store', signal: ctrl.signal })
     online.value = res.ok
     if (res.ok) reloadIfServerChanged((await res.json().catch(() => null))?.version)
   } catch {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { attributions } from '@/lib/attributions'
+import { API_ROOT } from '@/lib/base'
 import Card from '@/components/ui/Card.vue'
 import { FileText } from 'lucide-vue-next'
 
@@ -13,7 +14,7 @@ const { t } = useI18n()
     <p class="text-sm text-muted-foreground">{{ t('settings.attributions_intro') }}</p>
     <div class="text-sm">
       <a
-        href="/THIRD_PARTY_NOTICES.txt"
+        :href="`${API_ROOT}/THIRD_PARTY_NOTICES.txt`"
         target="_blank"
         rel="noopener noreferrer"
         class="inline-flex items-center gap-1.5 text-primary hover:underline"

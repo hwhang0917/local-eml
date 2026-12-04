@@ -21,7 +21,10 @@ const canDeleteMail = computed(
   () => session.value != null && (session.value.mode !== 'temporary' || session.value.session_kept),
 )
 
+// The in-browser demo (LOCAL_EML_DEMO=1) hides everything that needs a network.
+const isDemo = computed(() => session.value?.demo === true)
+
 export function useSession() {
   if (!loaded) loaded = refresh()
-  return { session, canDeleteMail, refresh }
+  return { session, canDeleteMail, isDemo, ready: loaded, refresh }
 }

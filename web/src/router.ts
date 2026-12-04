@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { trackLibraryEntry } from '@/lib/libraryReturn'
+import { APP_BASE } from '@/lib/base'
 
 const routes = [
   { path: '/', name: 'library', component: () => import('@/pages/LibraryPage.vue'), meta: { titleKey: 'nav.library' } },
@@ -33,7 +34,7 @@ const routes = [
 ]
 
 export const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHistory(APP_BASE),
   routes,
 })
 

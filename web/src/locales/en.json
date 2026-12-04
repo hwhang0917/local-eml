@@ -8,7 +8,11 @@
     "server_retry": "Retry",
     "server_checking": "Checking…",
     "temporary_banner": "Temporary session: nothing is kept after you close this window.",
-    "temporary_banner_kept": "Temporary session: this window's mail will be added to your library when you close it."
+    "temporary_banner_kept": "Temporary session: this window's mail will be added to your library when you close it.",
+    "demo_banner": "Demo: Local Eml is running inside your browser with sample mail. Nothing is uploaded, and it resets when you close this tab.",
+    "demo_banner_own": "Running in your browser: the files you open stay on this device and are gone when you close this tab.",
+    "demo_download": "Download the app",
+    "demo_badge": "DEMO"
   },
   "auth": {
     "title": "Sign in to Local Eml",

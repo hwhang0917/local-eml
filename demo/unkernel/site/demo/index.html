@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local Eml in your browser</title>
+<link rel="icon" href="https://hwhang0917.github.io/local-eml/icon.png">
+<style>
+  :root { color-scheme: light dark; --bg:#f6f7f9; --card:#fff; --fg:#1d2330; --muted:#6b7280; --line:#e5e7eb; --bar:#2563eb; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111418; --card:#1a1e24; --fg:#e6e8eb; --muted:#9aa3ae; --line:#2a3038; --bar:#60a5fa; } }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, sans-serif; }
+  #boot { max-width:560px; margin:10vh auto 0; padding:0 16px 32px; }
+  h1 { font-size:22px; margin:0 0 6px; }
+  p.sub { color:var(--muted); margin:0 0 24px; }
+  #choice { display:none; gap:12px; flex-direction:column; }
+  body.choosing #choice { display:flex; }
+  body.choosing #progress { display:none; }
+  #choice button { all:unset; cursor:pointer; display:block; padding:14px 16px; border:1px solid var(--line); border-radius:12px; background:var(--card); }
+  #choice button:hover, #choice button:focus-visible { border-color:var(--bar); outline:none; }
+  #choice b { display:block; font-size:16px; }
+  #choice span { color:var(--muted); font-size:13px; }
+  p.note { color:var(--muted); font-size:13px; margin:4px 2px 0; }
+  ol { list-style:none; padding:0; margin:0; }
+  li { padding:7px 0; display:flex; justify-content:space-between; gap:12px; border-bottom:1px solid var(--line); }
+  li .t { color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  li.wait { color:var(--muted); }
+  li.run span:first-child::before { content:"… "; } li.done span:first-child::before { content:"✓ "; }
+  progress { width:100%; height:6px; margin-top:16px; accent-color:var(--bar); }
+  #err { color:#dc2626; white-space:pre-wrap; margin-top:12px; }
+  #fallback { display:none; margin-top:12px; }
+  body.unsupported #fallback { display:block; }
+  body.unsupported #choice, body.unsupported #progress { display:none; }
+  a { color:var(--bar); }
+  iframe { position:fixed; inset:0; width:100%; height:100%; border:0; display:none; background:#fff; }
+  body.ready iframe { display:block; } body.ready #boot { display:none; }
+</style>
+</head>
+<body>
+<div id="boot">
+  <h1 data-t="title">Local Eml in your browser</h1>
+  <p class="sub" data-t="sub">A small Linux computer starts inside this tab and runs the real app.</p>
+  <div id="choice">
+    <button type="button" data-start="sample"><b data-t="sample">Try with sample mail</b><span data-t="sampleHint"></span></button>
+    <button type="button" data-start="own"><b data-t="own">Open my own files</b><span data-t="ownHint"></span></button>
+    <p class="note" data-t="ownNote"></p>
+  </div>
+  <div id="progress">
+    <ol id="steps"></ol>
+    <progress id="bar" max="100" value="0"></progress>
+  </div>
+  <div id="err"></div>
+  <p id="fallback"><a href="https://hwhang0917.github.io/local-eml/" data-t="download_app">Download the app instead</a></p>
+</div>
+<iframe id="app" title="Local Eml"></iframe>
+<script type="module" src="./boot.js"></script>
+</body>
+</html>

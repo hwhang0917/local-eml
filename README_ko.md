@@ -1,6 +1,6 @@
 # Local Eml
 
-[English](README.md) · [한국어](README_ko.md) · [日本語](README_ja.md) · **[문서](https://hwhang0917.github.io/local-eml/docs/ko/)**
+[English](README.md) · [한국어](README_ko.md) · [日本語](README_ja.md) · **[문서](https://hwhang0917.github.io/local-eml/docs/ko/)** · **[데모 체험](https://hwhang0917.github.io/local-eml/demo/)**
 
 [![CI](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml/badge.svg)](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fhwhang0917%2Flocal-eml%2Fbadges%2Fcoverage.json)](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml?query=branch%3Amain)
@@ -15,6 +15,8 @@ Local Eml은 오래된 메일을 내 컴퓨터에 보관해 두고 인터넷 없
 메일 프로그램은 아닙니다. 메일을 쓰거나 보내거나 답장할 수 없고, 메일함의 내용은 전혀 바꾸지 않습니다. IMAP으로는 읽기만 합니다. 데스크톱 전용이며, 내 컴퓨터에서만 접속할 수 있습니다.
 
 ![Local Eml 라이브러리 화면](docs/intro/img/ko/library.webp)
+
+**설치 없이 먼저 써 보세요.** [라이브 데모](https://hwhang0917.github.io/local-eml/demo/)는 실제 앱을 예시 메일함과 함께 브라우저 안에서 실행합니다. 최신 Chrome이나 Edge가 필요하고 약 30MB를 내려받습니다. 아무것도 업로드되지 않으며, 탭을 닫으면 모두 초기화됩니다.
 
 ## 할 수 있는 일
 

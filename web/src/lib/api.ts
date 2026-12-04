@@ -1,3 +1,4 @@
+import { API_ROOT } from '@/lib/base'
 import { locked } from '@/lib/auth'
 export type EmailFlag = '' | 'spam' | 'phishing' | 'safe'
 // Spam and phishing hide the message and strip it to text; safe only mutes
@@ -370,6 +371,10 @@ export interface SessionInfo {
   /** In a temporary session: its mail is added to the library when it closes instead of deleted. */
   session_kept: boolean
   key_storage: KeyStorage
+  /** The in-browser demo: no network, so IMAP, S3, backups, updates and MCP are off. */
+  demo?: boolean
+  /** The demo started empty for the visitor's own files, not the sample mailbox. */
+  demo_own_files?: boolean
 }
 
 export interface ReadTracking {
@@ -451,151 +456,151 @@ function listQuery(params: object): URLSearchParams {
 
 export const api = {
   getSession() {
-    return fetch('/api/session').then(jsonOrThrow<SessionInfo>)
+    return fetch(API_ROOT + '/api/session').then(jsonOrThrow<SessionInfo>)
   },
 
   setTemporaryLaunches(enabled: boolean) {
-    return fetch('/api/session/temporary-launches', jsonBody('PUT', { enabled })).then(okOrThrow)
+    return fetch(API_ROOT + '/api/session/temporary-launches', jsonBody('PUT', { enabled })).then(okOrThrow)
   },
 
   setKeepSession(keep: boolean) {
-    return fetch('/api/session/keep', jsonBody('PUT', { keep })).then(okOrThrow)
+    return fetch(API_ROOT + '/api/session/keep', jsonBody('PUT', { keep })).then(okOrThrow)
   },
 
   getMCP() {
-    return fetch('/api/mcp').then(jsonOrThrow<MCPInfo>)
+    return fetch(API_ROOT + '/api/mcp').then(jsonOrThrow<MCPInfo>)
   },
 
   setMCP(enabled: boolean) {
-    return fetch('/api/mcp', jsonBody('PUT', { enabled })).then(jsonOrThrow<MCPInfo>)
+    return fetch(API_ROOT + '/api/mcp', jsonBody('PUT', { enabled })).then(jsonOrThrow<MCPInfo>)
   },
 
   setMCPMaskSecrets(on: boolean) {
-    return fetch('/api/mcp', jsonBody('PUT', { mask_secrets: on })).then(jsonOrThrow<MCPInfo>)
+    return fetch(API_ROOT + '/api/mcp', jsonBody('PUT', { mask_secrets: on })).then(jsonOrThrow<MCPInfo>)
   },
 
   rotateMCPToken() {
-    return fetch('/api/mcp/token', { method: 'POST' }).then(jsonOrThrow<MCPInfo>)
+    return fetch(API_ROOT + '/api/mcp/token', { method: 'POST' }).then(jsonOrThrow<MCPInfo>)
   },
 
   wipeData() {
-    return fetch('/api/data/wipe', { method: 'POST' }).then(jsonOrThrow<{ emails: number }>)
+    return fetch(API_ROOT + '/api/data/wipe', { method: 'POST' }).then(jsonOrThrow<{ emails: number }>)
   },
 
   listEmails(params: EmailListParams = {}) {
-    return fetch(`/api/emails?${listQuery(params)}`).then(jsonOrThrow<EmailList>)
+    return fetch(`${API_ROOT}/api/emails?${listQuery(params)}`).then(jsonOrThrow<EmailList>)
   },
 
   setStarred(sha: string, starred: boolean) {
-    return fetch(`/api/emails/${sha}/star`, { method: starred ? 'PUT' : 'DELETE' }).then(okOrThrow)
+    return fetch(`${API_ROOT}/api/emails/${sha}/star`, { method: starred ? 'PUT' : 'DELETE' }).then(okOrThrow)
   },
 
   setRead(sha: string, read: boolean) {
-    return fetch(`/api/emails/${sha}/read`, { method: read ? 'PUT' : 'DELETE' }).then(okOrThrow)
+    return fetch(`${API_ROOT}/api/emails/${sha}/read`, { method: read ? 'PUT' : 'DELETE' }).then(okOrThrow)
   },
 
   getReadTracking() {
-    return fetch('/api/read-tracking').then(jsonOrThrow<ReadTracking>)
+    return fetch(API_ROOT + '/api/read-tracking').then(jsonOrThrow<ReadTracking>)
   },
 
   /** `existing` relabels every current message; only sent on the first enable. */
   setReadTracking(enabled: boolean, existing?: ReadTrackingExisting) {
-    return fetch('/api/read-tracking', jsonBody('PUT', { enabled, existing })).then(jsonOrThrow<ReadTracking>)
+    return fetch(API_ROOT + '/api/read-tracking', jsonBody('PUT', { enabled, existing })).then(jsonOrThrow<ReadTracking>)
   },
 
   /** Empty flag clears it. */
   setFlag(sha: string, flag: EmailFlag) {
-    const url = `/api/emails/${sha}/flag`
+    const url = `${API_ROOT}/api/emails/${sha}/flag`
     return fetch(url, flag ? jsonBody('PUT', { flag }) : { method: 'DELETE' }).then(okOrThrow)
   },
 
   listAttachments(params: AttachmentListParams = {}) {
-    return fetch(`/api/attachments?${listQuery(params)}`).then(jsonOrThrow<AttachmentList>)
+    return fetch(`${API_ROOT}/api/attachments?${listQuery(params)}`).then(jsonOrThrow<AttachmentList>)
   },
 
   getStats() {
     const tz = -new Date().getTimezoneOffset()
-    return fetch(`/api/stats?tz_offset=${tz}`).then(jsonOrThrow<Stats>)
+    return fetch(`${API_ROOT}/api/stats?tz_offset=${tz}`).then(jsonOrThrow<Stats>)
   },
   getAppStats() {
-    return fetch('/api/stats/app').then(jsonOrThrow<AppStats>)
+    return fetch(API_ROOT + '/api/stats/app').then(jsonOrThrow<AppStats>)
   },
 
   listCategories() {
-    return fetch('/api/categories').then(jsonOrThrow<Category[]>)
+    return fetch(API_ROOT + '/api/categories').then(jsonOrThrow<Category[]>)
   },
 
   renameCategory(id: number, name: string) {
-    return fetch(`/api/categories/${id}`, jsonBody('PUT', { name })).then(jsonOrThrow<Category>)
+    return fetch(`${API_ROOT}/api/categories/${id}`, jsonBody('PUT', { name })).then(jsonOrThrow<Category>)
   },
 
   /** Adds a user category. 409 when the colour is taken or the list is full. */
   createCategory(name: string, color: string) {
-    return fetch('/api/categories', jsonBody('POST', { name, color })).then(jsonOrThrow<Category>)
+    return fetch(API_ROOT + '/api/categories', jsonBody('POST', { name, color })).then(jsonOrThrow<Category>)
   },
 
   /** Removes a user category; `affected` is how many emails lost it. Built-ins answer 409. */
   deleteCategory(id: number) {
-    return fetch(`/api/categories/${id}`, { method: 'DELETE' }).then(jsonOrThrow<{ affected: number }>)
+    return fetch(`${API_ROOT}/api/categories/${id}`, { method: 'DELETE' }).then(jsonOrThrow<{ affected: number }>)
   },
 
   setCategory(sha: string, categoryId: number | null) {
     const url = categoryId === null
-      ? `/api/emails/${sha}/category`
-      : `/api/emails/${sha}/category/${categoryId}`
+      ? `${API_ROOT}/api/emails/${sha}/category`
+      : `${API_ROOT}/api/emails/${sha}/category/${categoryId}`
     return fetch(url, { method: categoryId === null ? 'DELETE' : 'PUT' }).then(okOrThrow)
   },
 
   getEmail(sha: string) {
-    return fetch(`/api/emails/${sha}`).then(jsonOrThrow<Email>)
+    return fetch(`${API_ROOT}/api/emails/${sha}`).then(jsonOrThrow<Email>)
   },
 
   getThread(sha: string) {
-    return fetch(`/api/emails/${sha}/thread`).then(jsonOrThrow<{ items: Email[] }>)
+    return fetch(`${API_ROOT}/api/emails/${sha}/thread`).then(jsonOrThrow<{ items: Email[] }>)
   },
 
   bulkEmails(action: BulkAction, sha256s: string[], threads = false) {
-    return fetch('/api/emails/bulk', jsonBody('POST', { action, sha256s, threads }))
+    return fetch(API_ROOT + '/api/emails/bulk', jsonBody('POST', { action, sha256s, threads }))
       .then(jsonOrThrow<{ affected: number }>)
   },
 
   /** Bulk-assign one category; null clears it. */
   bulkSetCategory(sha256s: string[], categoryId: number | null, threads = false) {
-    return fetch('/api/emails/bulk', jsonBody('POST', { action: 'category', sha256s, threads, category_id: categoryId }))
+    return fetch(API_ROOT + '/api/emails/bulk', jsonBody('POST', { action: 'category', sha256s, threads, category_id: categoryId }))
       .then(jsonOrThrow<{ affected: number }>)
   },
 
   listDuplicates(limit: number, offset: number) {
     const qs = new URLSearchParams({ limit: String(limit), offset: String(offset) })
-    return fetch(`/api/duplicates?${qs}`)
+    return fetch(`${API_ROOT}/api/duplicates?${qs}`)
       .then(jsonOrThrow<{ summary: DuplicateSummary; groups: DuplicateGroup[] }>)
   },
 
   mergeDuplicates(body: { all: true } | { groups: { group: string; keep?: string }[] }) {
-    return fetch('/api/duplicates/merge', jsonBody('POST', body)).then(jsonOrThrow<{ removed: number }>)
+    return fetch(API_ROOT + '/api/duplicates/merge', jsonBody('POST', body)).then(jsonOrThrow<{ removed: number }>)
   },
 
   deleteEmail(sha: string) {
-    return fetch(`/api/emails/${sha}`, { method: 'DELETE' }).then(okOrThrow)
+    return fetch(`${API_ROOT}/api/emails/${sha}`, { method: 'DELETE' }).then(okOrThrow)
   },
 
   indexEmail(sha: string) {
-    return fetch(`/api/emails/${sha}/index`, { method: 'POST' })
+    return fetch(`${API_ROOT}/api/emails/${sha}/index`, { method: 'POST' })
       .then(jsonOrThrow<{ sha256: string; email_id: number; duplicate: boolean }>)
   },
 
   getParts(sha: string) {
-    return fetch(`/api/emails/${sha}/parts`).then(jsonOrThrow<PartsManifest>)
+    return fetch(`${API_ROOT}/api/emails/${sha}/parts`).then(jsonOrThrow<PartsManifest>)
   },
 
   htmlURL: (sha: string, remote = false, lang = 'en') =>
-    `/api/emails/${sha}/html?lang=${encodeURIComponent(lang)}${remote ? '&remote=1' : ''}`,
+    `${API_ROOT}/api/emails/${sha}/html?lang=${encodeURIComponent(lang)}${remote ? '&remote=1' : ''}`,
   /** inline: serve for display in the page rather than as a download. */
   attachmentURL: (sha: string, idx: number, inline = false) =>
-    `/api/emails/${sha}/attachments/${idx}${inline ? '?inline=1' : ''}`,
+    `${API_ROOT}/api/emails/${sha}/attachments/${idx}${inline ? '?inline=1' : ''}`,
 
   getText(sha: string) {
-    return fetch(`/api/emails/${sha}/text`).then(textOrThrow)
+    return fetch(`${API_ROOT}/api/emails/${sha}/text`).then(textOrThrow)
   },
 
   /** The sanitized HTML body, as the viewer's frame loads it from htmlURL. */
@@ -604,15 +609,15 @@ export const api = {
   },
 
   getRaw(sha: string) {
-    return fetch(`/api/emails/${sha}/raw`).then(textOrThrow)
+    return fetch(`${API_ROOT}/api/emails/${sha}/raw`).then(textOrThrow)
   },
 
   /** The original .eml, served as an attachment named after the subject. */
-  rawDownloadURL: (sha: string) => `/api/emails/${sha}/raw?download=1`,
+  rawDownloadURL: (sha: string) => `${API_ROOT}/api/emails/${sha}/raw?download=1`,
 
   /** The original .eml as a response whose body can be streamed. */
   async fetchRaw(sha: string) {
-    const res = await fetch(`/api/emails/${sha}/raw`)
+    const res = await fetch(`${API_ROOT}/api/emails/${sha}/raw`)
     await okOrThrow(res)
     return res
   },
@@ -623,7 +628,7 @@ export const api = {
 
   /** A zip attachment's file list. Rejects with status 422 when unreadable. */
   getZipEntries(sha: string, idx: number) {
-    return fetch(`/api/emails/${sha}/attachments/${idx}/entries`).then(jsonOrThrow<ZipListing>)
+    return fetch(`${API_ROOT}/api/emails/${sha}/attachments/${idx}/entries`).then(jsonOrThrow<ZipListing>)
   },
 
   async getAttachmentBytes(sha: string, idx: number): Promise<Uint8Array> {
@@ -635,122 +640,122 @@ export const api = {
   upload(files: File[]) {
     const fd = new FormData()
     for (const f of files) fd.append('file', f, f.name)
-    return fetch('/api/imports', { method: 'POST', body: fd }).then(jsonOrThrow<JobStarted>)
+    return fetch(API_ROOT + '/api/imports', { method: 'POST', body: fd }).then(jsonOrThrow<JobStarted>)
   },
 
   uploadS3(cfg: S3ImportConfig) {
-    return fetch('/api/imports/s3', jsonBody('POST', cfg)).then(jsonOrThrow<JobStarted>)
+    return fetch(API_ROOT + '/api/imports/s3', jsonBody('POST', cfg)).then(jsonOrThrow<JobStarted>)
   },
 
   uploadImap(cfg: IMAPImportConfig) {
-    return fetch('/api/imports/imap', jsonBody('POST', cfg)).then(jsonOrThrow<JobStarted>)
+    return fetch(API_ROOT + '/api/imports/imap', jsonBody('POST', cfg)).then(jsonOrThrow<JobStarted>)
   },
 
   resync() {
-    return fetch('/api/imports/resync', { method: 'POST' }).then(jsonOrThrow<JobStarted & { total: number }>)
+    return fetch(API_ROOT + '/api/imports/resync', { method: 'POST' }).then(jsonOrThrow<JobStarted & { total: number }>)
   },
 
   importStatus(id: string) {
-    return fetch(`/api/imports/${id}`).then(jsonOrThrow<ImportStatus>)
+    return fetch(`${API_ROOT}/api/imports/${id}`).then(jsonOrThrow<ImportStatus>)
   },
 
   importEventSource(id: string): EventSource {
-    return new EventSource(`/api/imports/${id}/events`)
+    return new EventSource(`${API_ROOT}/api/imports/${id}/events`)
   },
 
   /** Live "new mail came in" stream; see useMailEvents. */
   mailEventSource(): EventSource {
-    return new EventSource('/api/events')
+    return new EventSource(API_ROOT + '/api/events')
   },
 
   listIMAPProfiles() {
-    return fetch('/api/imap/profiles').then(jsonOrThrow<IMAPProfile[]>)
+    return fetch(API_ROOT + '/api/imap/profiles').then(jsonOrThrow<IMAPProfile[]>)
   },
 
   saveIMAPProfile(p: Pick<IMAPProfile, 'name' | 'host' | 'port' | 'username' | 'folder'> & { sync_enabled?: boolean }) {
-    return fetch('/api/imap/profiles', jsonBody('POST', p)).then(jsonOrThrow<IMAPProfile>)
+    return fetch(API_ROOT + '/api/imap/profiles', jsonBody('POST', p)).then(jsonOrThrow<IMAPProfile>)
   },
 
   deleteIMAPProfile(id: number) {
-    return fetch(`/api/imap/profiles/${id}`, { method: 'DELETE' }).then(okOrThrow)
+    return fetch(`${API_ROOT}/api/imap/profiles/${id}`, { method: 'DELETE' }).then(okOrThrow)
   },
 
   getIMAPSyncInterval() {
-    return fetch('/api/imap/sync-interval').then(jsonOrThrow<{ seconds: number }>)
+    return fetch(API_ROOT + '/api/imap/sync-interval').then(jsonOrThrow<{ seconds: number }>)
   },
 
   setIMAPSyncInterval(seconds: number) {
-    return fetch('/api/imap/sync-interval', jsonBody('PUT', { seconds })).then(okOrThrow)
+    return fetch(API_ROOT + '/api/imap/sync-interval', jsonBody('PUT', { seconds })).then(okOrThrow)
   },
 
   syncIMAPProfile(id: number) {
-    return fetch(`/api/imap/profiles/${id}/sync`, { method: 'POST' }).then(okOrThrow)
+    return fetch(`${API_ROOT}/api/imap/profiles/${id}/sync`, { method: 'POST' }).then(okOrThrow)
   },
 
   /** Jobs of one kind that finished at or after `since` (Unix seconds), oldest first. */
   listFinishedImports(kind: string, since: number) {
     const qs = new URLSearchParams({ kind, since: String(since) })
-    return fetch(`/api/imports?${qs}`).then(jsonOrThrow<ImportStatus[]>)
+    return fetch(`${API_ROOT}/api/imports?${qs}`).then(jsonOrThrow<ImportStatus[]>)
   },
 
   listS3Profiles() {
-    return fetch('/api/s3/profiles').then(jsonOrThrow<S3Profile[]>)
+    return fetch(API_ROOT + '/api/s3/profiles').then(jsonOrThrow<S3Profile[]>)
   },
 
   saveS3Profile(p: Omit<S3Profile, 'id'>) {
-    return fetch('/api/s3/profiles', jsonBody('POST', p)).then(jsonOrThrow<S3Profile>)
+    return fetch(API_ROOT + '/api/s3/profiles', jsonBody('POST', p)).then(jsonOrThrow<S3Profile>)
   },
 
   deleteS3Profile(id: number) {
-    return fetch(`/api/s3/profiles/${id}`, { method: 'DELETE' }).then(okOrThrow)
+    return fetch(`${API_ROOT}/api/s3/profiles/${id}`, { method: 'DELETE' }).then(okOrThrow)
   },
 
-  exportZipURL: () => '/api/exports/zip',
+  exportZipURL: () => API_ROOT + '/api/exports/zip',
   /** Form-post target for a selection or search export (see useSelectionExport). */
-  exportSelectionURL: () => '/api/exports/selection',
+  exportSelectionURL: () => API_ROOT + '/api/exports/selection',
 
   listSavedSearches() {
-    return fetch('/api/saved-searches').then(jsonOrThrow<SavedSearch[]>)
+    return fetch(API_ROOT + '/api/saved-searches').then(jsonOrThrow<SavedSearch[]>)
   },
 
   /** Replaces the whole list; the server returns it as stored. */
   saveSavedSearches(list: SavedSearch[]) {
-    return fetch('/api/saved-searches', jsonBody('PUT', list)).then(jsonOrThrow<SavedSearch[]>)
+    return fetch(API_ROOT + '/api/saved-searches', jsonBody('PUT', list)).then(jsonOrThrow<SavedSearch[]>)
   },
 
   getBackup() {
-    return fetch('/api/backup').then(jsonOrThrow<BackupState>)
+    return fetch(API_ROOT + '/api/backup').then(jsonOrThrow<BackupState>)
   },
 
   saveBackup(cfg: { dir: string; every: BackupEvery }) {
-    return fetch('/api/backup', jsonBody('PUT', cfg)).then(jsonOrThrow<BackupState>)
+    return fetch(API_ROOT + '/api/backup', jsonBody('PUT', cfg)).then(jsonOrThrow<BackupState>)
   },
 
   runBackup() {
-    return fetch('/api/backup/run', { method: 'POST' }).then(okOrThrow)
+    return fetch(API_ROOT + '/api/backup/run', { method: 'POST' }).then(okOrThrow)
   },
 
   restoreBackup(file: File) {
     const form = new FormData()
     form.append('file', file)
-    return fetch('/api/restore', { method: 'POST', body: form }).then(jsonOrThrow<RestoreSummary>)
+    return fetch(API_ROOT + '/api/restore', { method: 'POST', body: form }).then(jsonOrThrow<RestoreSummary>)
   },
 
   exportS3(cfg: S3ImportConfig) {
-    return fetch('/api/exports/s3', jsonBody('POST', cfg)).then(jsonOrThrow<{ export_id: string; kind: string }>)
+    return fetch(API_ROOT + '/api/exports/s3', jsonBody('POST', cfg)).then(jsonOrThrow<{ export_id: string; kind: string }>)
   },
 
   checkUpdate(force = false) {
-    return fetch(`/api/update/check${force ? '?force=1' : ''}`).then(jsonOrThrow<UpdateStatus>)
+    return fetch(`${API_ROOT}/api/update/check${force ? '?force=1' : ''}`).then(jsonOrThrow<UpdateStatus>)
   },
 
   installUpdate() {
-    return fetch('/api/update/install', { method: 'POST' })
+    return fetch(API_ROOT + '/api/update/install', { method: 'POST' })
       .then(jsonOrThrow<{ status: string; from: string; to: string; restarting: boolean }>)
   },
 
   async cancelJob(id: string): Promise<void> {
-    const res = await fetch(`/api/jobs/${id}`, { method: 'DELETE' })
+    const res = await fetch(`${API_ROOT}/api/jobs/${id}`, { method: 'DELETE' })
     // Already finished and forgotten: nothing left to cancel, not an error.
     if (res.status === 404) return
     await okOrThrow(res)

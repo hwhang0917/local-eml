@@ -40,6 +40,12 @@ type Server struct {
 	// PrefsFile is the launch-preferences file in the persistent data folder,
 	// even during a temporary session, so the switch can be turned back off.
 	PrefsFile string
+	// Demo is the in-browser demo (LOCAL_EML_DEMO=1): there is no network,
+	// so IMAP, S3, backups, updates and MCP are refused; see demo.go.
+	Demo bool
+	// DemoOwnFiles is the demo started empty for the visitor's own files
+	// rather than with the sample mailbox; it only changes the banner.
+	DemoOwnFiles bool
 
 	// Background IMAP poll state; see StartIMAPSyncer / SetIMAPSyncInterval.
 	syncIntervalNs atomic.Int64
@@ -79,10 +85,11 @@ func (s *Server) Router() http.Handler {
 	r.Get("/healthz", s.handleHealth)
 	r.Get(AuthPath, s.handleAuth)
 	r.Post(AuthPath, s.handleAuthForm)
-	r.Handle(MCPPath, s.mcpHandler())
+	r.With(s.demoGuard).Handle(MCPPath, s.mcpHandler())
 
 	r.Route("/api", func(api chi.Router) {
 		api.Use(s.requireToken)
+		api.Use(s.demoGuard)
 		api.Post("/imports", s.handleImportUpload)
 		api.Post("/imports/s3", s.handleImportS3)
 		api.Post("/imports/imap", s.handleImportImap)

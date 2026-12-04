@@ -61,6 +61,20 @@ func ephemeralFromEnv() bool {
 	return v == "1" || strings.EqualFold(v, "true")
 }
 
+// demoEnv turns on demo mode for the in-browser demo (demo/unkernel): the
+// app runs inside the visitor's browser with no network, so features that
+// reach the network are refused and hidden. See server.Server.Demo.
+// "1" is the sample mailbox; "own" starts empty for the visitor's own files.
+const demoEnv = "LOCAL_EML_DEMO"
+
+func demoFromEnv() (demo, own bool) {
+	v := strings.ToLower(strings.TrimSpace(os.Getenv(demoEnv)))
+	if v == "own" {
+		return true, true
+	}
+	return v == "1" || v == "true", false
+}
+
 // keyringEnv set to "off" keeps the encryption key in keys/secret.key instead
 // of the OS keychain, moving it back out if an earlier start moved it in.
 const keyringEnv = "LOCAL_EML_KEYRING"
@@ -470,6 +484,7 @@ func run(p paths.Paths, prefsFile string, opts serveOptions) int {
 		PrefsFile:          prefsFile,
 		MCPFile:            p.MCPFile(),
 	}
+	srv.Demo, srv.DemoOwnFiles = demoFromEnv()
 	srv.StartIMAPSyncer(ctx, resolveSyncInterval(ctx, st))
 	srv.StartBackupScheduler(ctx)
 	go runBackfills(ctx, imp)

@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { cn, fieldClass, segmentClass } from '@/lib/utils'
 import { formatBytes } from '@/lib/format'
 import { useImports } from '@/composables/useImports'
+import { useSession } from '@/composables/useSession'
 import { useNewMailNotifier } from '@/composables/useNewMailNotifier'
 import NotifyHelp from '@/components/NotifyHelp.vue'
 import { onMailSignal } from '@/composables/useMailEvents'
@@ -30,6 +31,7 @@ const SYNC_INTERVALS_S = [0, 60, 300, 600, 1800, 3600]
 const DEFAULT_SYNC_INTERVAL_S = 600
 
 const { t } = useI18n()
+const { isDemo } = useSession()
 const { importRuns, importActive, startImport, startS3Import, startImapImport } = useImports()
 
 type Provider = 'local' | 's3' | 'imap'
@@ -377,7 +379,7 @@ async function confirmImap() {
 
 <template>
   <div class="space-y-6">
-    <div class="inline-flex gap-1 p-1 rounded-lg bg-muted">
+    <div v-if="!isDemo" class="inline-flex gap-1 p-1 rounded-lg bg-muted">
       <button :class="segmentClass(provider === 'local')" :aria-pressed="provider === 'local'" @click="provider = 'local'">
         {{ t('import.provider_local') }}
       </button>

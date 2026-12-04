@@ -51,6 +51,8 @@ func (s *Server) handleSession(w http.ResponseWriter, _ *http.Request) {
 		"temporary_launches": p.TemporaryLaunches,
 		"session_kept":       s.sessionKept(),
 		"key_storage":        keyStorage,
+		"demo":               s.Demo,
+		"demo_own_files":     s.DemoOwnFiles,
 	})
 }
 

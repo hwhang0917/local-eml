@@ -8,6 +8,8 @@ import { ConfigProvider } from 'reka-ui'
 import { Toaster } from 'vue-sonner'
 import 'vue-sonner/style.css'
 import { APP_NAME, docsUrl, pageTitle } from '@/lib/app'
+
+const DEMO_HOME = 'https://hwhang0917.github.io/local-eml/'
 import { useHealth } from '@/composables/useHealth'
 import { useTour } from '@/composables/useTour'
 import { useSession } from '@/composables/useSession'
@@ -171,6 +173,21 @@ watchEffect(() => {
         {{ t(session.session_kept ? 'app.temporary_banner_kept' : 'app.temporary_banner') }}
         <RouterLink :to="{ name: 'settings-privacy' }" class="ml-1 underline">{{ t('nav.settings') }}</RouterLink>
       </div>
+      <div
+        v-if="session?.demo"
+        role="status"
+        class="bg-sky-500/15 text-sky-950 dark:text-sky-100 px-6 py-1.5 text-sm text-center"
+      >
+        {{ t(session.demo_own_files ? 'app.demo_banner_own' : 'app.demo_banner') }}
+        <a :href="DEMO_HOME" target="_top" class="ml-1 underline">{{ t('app.demo_download') }}</a>
+      </div>
+    </div>
+    <div
+      v-if="session?.demo"
+      aria-hidden="true"
+      class="fixed bottom-3 right-3 z-50 pointer-events-none select-none rounded-md bg-sky-600/90 px-2.5 py-1 text-xs font-semibold tracking-widest text-white shadow"
+    >
+      {{ t('app.demo_badge') }}
     </div>
     <main class="flex-1 max-w-[1800px] mx-auto w-full px-4 md:px-6 py-6 md:py-10">
       <RouterView />
