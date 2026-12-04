@@ -1,0 +1,54 @@
+# In-browser demo (proof of concept)
+
+Runs the real local-eml binary inside [unkernel](https://github.com/pithings/unkernel),
+a Linux kernel compiled to WebAssembly, so the app works in a browser tab with a
+fictional sample mailbox. Nothing leaves the visitor's device, and everything
+resets when the tab closes.
+
+This is a prototype. It is not published anywhere yet.
+
+## Try it locally
+
+You need Go, Node.js (any recent version for the build; the page itself runs in the
+browser), python3, zip and curl. On WSL, run the build inside WSL and open the page
+in Chrome or Edge on Windows.
+
+```sh
+sh demo/unkernel/build.sh             # about 1-2 minutes; everything goes to demo/unkernel/out/
+node demo/unkernel/out/site/serve.mjs  # static server on 127.0.0.1:8080
+```
+
+Open <http://127.0.0.1:8080/demo/> in Chrome or Edge 137 or newer. These need
+WebAssembly JSPI, which unkernel requires. URL options:
+
+- `?seed=full`: the bigger mailbox (180 emails, large attachments, 17 MB) instead of the lite one (131 emails, 1.8 MB)
+- `?mem=384`: guest memory in MiB (default 768)
+
+If the page seems stuck after a rebuild, hard-reload it, or unregister the
+service worker in DevTools > Application > Service workers.
+
+## How it works
+
+- `site/demo/boot.js` boots unkernel's base system, which needs no distro download
+  and no network. It downloads `local-eml-arm64.gz` and a seeded `~/.local-eml`
+  tarball, mounts them into the guest with a `MemoryFs`, and runs
+  `local-eml serve --port 7878` inside the VM.
+- `site/sw.js` is a service worker that catches every request the app makes and
+  posts it to the page. The page replays the request into the guest with
+  `vm.fetch()`. It adds the session token and rewrites `Host` and `Origin` to
+  `localhost:7878`, so the app's loopback and CSRF guards pass unchanged.
+- The app has to live at `/` for now, because its assets, router and API client
+  use absolute paths.
+
+## Benchmarks
+
+`bench.mjs` compares the same API requests natively and inside unkernel. Run it
+after `build.sh`, with Node 24 or newer:
+`OUT=demo/unkernel/out node demo/unkernel/bench.mjs`.
+
+Measured on 2026-12-04:
+
+- Reads and searches are 12 to 16 times slower than native, but still take 30 to 85 ms.
+- An import is about 13 times slower than native.
+- The download is about 32 MB with the lite mailbox.
+- The app is usable about 1.3 s after the files arrive.

@@ -1,0 +1,59 @@
+#!/bin/sh
+# Builds the in-browser demo (local-eml inside unkernel) into demo/unkernel/out/.
+# Needs Go, Node (npm), python3 and zip. Run from anywhere:
+#   sh demo/unkernel/build.sh && node demo/unkernel/out/site/serve.mjs
+# then open http://127.0.0.1:8080/demo/ in a Chromium-based browser.
+set -eu
+HERE=$(cd "$(dirname "$0")" && pwd)
+ROOT=$(cd "$HERE/../.." && pwd)
+OUT="$HERE/out"
+UNKERNEL_VERSION=${UNKERNEL_VERSION:-0.3.0-261202-b033dc7}
+VERSION=$(tr -d '[:space:]' < "$ROOT/VERSION")
+
+rm -rf "$OUT" && mkdir -p "$OUT/bin" "$OUT/site/demo" "$OUT/seed"
+
+echo "== web UI"
+(cd "$ROOT/web" && npm ci --silent && npx vite build >/dev/null)
+git -C "$ROOT" checkout -- web/dist/.gitkeep 2>/dev/null || true
+
+echo "== binaries (arm64 for the guest, native for seeding)"
+(cd "$ROOT" && CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath \
+  -ldflags "-s -w -X main.version=$VERSION" -o "$OUT/bin/local-eml-arm64" ./cmd/local-eml)
+(cd "$ROOT" && CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "$OUT/bin/local-eml-native" ./cmd/local-eml)
+
+echo "== unkernel $UNKERNEL_VERSION"
+(cd "$OUT" && npm init -y >/dev/null && npm i --silent "unkernel@$UNKERNEL_VERSION")
+cp -r "$OUT/node_modules/unkernel/dist" "$OUT/site/unkernel"
+
+# seed HOMELABEL MAXSIZE: generate the fictional mailbox, import it natively,
+# tag it, and tar the resulting ~/.local-eml.
+seed() {
+  label=$1 max=$2 port=$3
+  home="$OUT/home-$label" dir="$OUT/seed/$label"
+  rm -rf "$home" "$dir" && mkdir -p "$home" "$dir/eml"
+  if [ "$max" = all ]; then cp "$OUT/seed/all/"*.eml "$dir/eml/"
+  else find "$OUT/seed/all" -name '*.eml' -size "-$max" -exec cp {} "$dir/eml/" \; ; fi
+  (cd "$dir" && zip -qr eml.zip eml)
+  HOME="$home" LOCAL_EML_KEYRING=off "$OUT/bin/local-eml-native" serve --port "$port" >"$dir/serve.log" 2>&1 &
+  pid=$!
+  sleep 2
+  HOME="$home" LOCAL_EML_KEYRING=off "$OUT/bin/local-eml-native" token > "$dir/tok"
+  curl -s -H "Authorization: Bearer $(cat "$dir/tok")" -F "file=@$dir/eml.zip" "http://127.0.0.1:$port/api/imports" >/dev/null
+  sleep 6
+  PORT=$port python3 "$HERE/seed/setup.py" "$dir/tok" en | tail -1
+  kill "$pid"; sleep 1
+  (cd "$home" && tar czf "$OUT/site/demo/seed-$label.tar.gz" .local-eml/db .local-eml/eml .local-eml/keys .local-eml/session-token)
+}
+
+echo "== sample mailbox"
+python3 "$HERE/seed/gen.py" "$OUT/seed/all" >/dev/null
+seed lite 150k 7891
+seed full all 7892
+cp "$OUT/seed/full/eml.zip" "$OUT/seed/eml.zip"   # bench.mjs imports this
+
+echo "== site"
+gzip -9c "$OUT/bin/local-eml-arm64" > "$OUT/site/demo/local-eml-arm64.gz"
+cp "$HERE/site/sw.js" "$HERE/site/serve.mjs" "$OUT/site/"
+cp "$HERE/site/demo/index.html" "$HERE/site/demo/boot.js" "$OUT/site/demo/"
+ls -la "$OUT/site/demo"
+echo "done: node $OUT/site/serve.mjs, then open http://127.0.0.1:8080/demo/"
