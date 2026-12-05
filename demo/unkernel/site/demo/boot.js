@@ -8,6 +8,28 @@
 // unkernel is imported only after the phone check (see isMobile), so a phone
 // downloads nothing but this page.
 
+// Firefox (and Zen and other Firefox-based browsers) has no Request.body
+// (https://bugzilla.mozilla.org/show_bug.cgi?id=1387483). unkernel's vm.fetch
+// reads it to find the body it sends, so without this every POST, PUT or
+// PATCH reaches the app empty ("invalid body: EOF"). This getter gives the
+// same bytes as a stream, read from a copy so the request itself stays unused.
+if (typeof Request !== "undefined" && !("body" in Request.prototype)) {
+  Object.defineProperty(Request.prototype, "body", {
+    configurable: true,
+    get() {
+      if (this.method === "GET" || this.method === "HEAD" || this.bodyUsed) return null;
+      const copy = this.clone();
+      return new ReadableStream({
+        async start(c) {
+          const bytes = new Uint8Array(await copy.arrayBuffer());
+          if (bytes.length) c.enqueue(bytes);
+          c.close();
+        },
+      });
+    },
+  });
+}
+
 const params = new URLSearchParams(location.search);
 const MEM = Number(params.get("mem") || 768);
 const t0 = performance.now();
