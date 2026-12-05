@@ -1,6 +1,6 @@
 # Local Eml
 
-[English](README.md) · [한국어](README_ko.md) · [日本語](README_ja.md) · **[문서](https://hwhang0917.github.io/local-eml/docs/ko/)** · **[데모 체험](https://hwhang0917.github.io/local-eml/demo/)**
+[English](README.md) · [한국어](README_ko.md) · [日本語](README_ja.md) · **[문서](https://hwhang0917.github.io/local-eml/docs/ko/)** · **[데모 체험](https://hwhang0917.github.io/local-eml/demo/)** · **[웹 버전(베타)](https://hwhang0917.github.io/local-eml/app/)**
 
 [![CI](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml/badge.svg)](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fhwhang0917%2Flocal-eml%2Fbadges%2Fcoverage.json)](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml?query=branch%3Amain)
@@ -16,7 +16,10 @@ Local Eml은 오래된 메일을 내 컴퓨터에 보관해 두고 인터넷 없
 
 ![Local Eml 라이브러리 화면](docs/intro/img/ko/library.webp)
 
-**설치 없이 먼저 써 보세요.** [라이브 데모](https://hwhang0917.github.io/local-eml/demo/)는 실제 앱을 예시 메일함과 함께 브라우저 안에서 실행합니다. 최신 Chrome이나 Edge가 필요하고 약 30MB를 내려받습니다. 아무것도 업로드되지 않으며, 탭을 닫으면 모두 초기화됩니다.
+**설치 없이 먼저 써 보세요.** 아래 두 가지 모두 실제 앱을 브라우저 안에서 실행합니다. 최신 Chrome이나 Edge가 필요하고 약 30MB를 내려받으며, 아무것도 업로드되지 않습니다.
+
+- [라이브 데모](https://hwhang0917.github.io/local-eml/demo/)는 예시 메일함으로 시작하거나 내 파일을 열 수 있습니다. 탭을 닫으면 모두 초기화됩니다.
+- [웹 버전(베타)](https://hwhang0917.github.io/local-eml/app/)은 메일을 그 컴퓨터의 그 브라우저에 보관해 다음에 열어도 남아 있습니다(다른 브라우저나 컴퓨터에서는 빈 상태로 시작합니다). 다만 인터넷 사용 기록을 지우는 등의 경우 브라우저가 지울 수 있으니, 사본을 보관하고 잃으면 안 되는 메일은 내려받은 앱을 사용하세요.
 
 ## 할 수 있는 일
 

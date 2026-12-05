@@ -9,6 +9,7 @@
       'nav.install': 'Download',
       'nav.features': 'Features',
       'nav.demo': 'Demo',
+      'nav.app': 'Web app',
       'nav.docs': 'Docs',
       'hero.eyebrow': 'Free, open-source EML viewer',
       'hero.title': '<span class="line">Open your old mail.</span><span class="line">Keep it on your own disk.</span>',
@@ -16,6 +17,7 @@
         'A viewer and archive for <code>.eml</code>, <code>.mbox</code> and <code>.pst</code> files on Windows, macOS and Linux. Pull messages out of an overflowing mailbox, search them, and read them any time. One file to run, no account, nothing leaves your machine.',
       'hero.download': 'Download',
       'hero.demo': 'Try it in your browser',
+      'hero.app': 'Web version (beta): keeps your mail in the browser',
       'hero.github': 'View on GitHub',
       'hero.other': 'Other platforms',
       'hero.badges': 'Windows · macOS · Linux · GPL-3.0',
@@ -86,6 +88,7 @@
       'nav.install': '다운로드',
       'nav.features': '기능',
       'nav.demo': '데모',
+      'nav.app': '웹 앱',
       'nav.docs': '문서',
       'hero.eyebrow': '무료 오픈소스 EML 뷰어',
       'hero.title': '<span class="line">오래된 메일을 열어 보고,</span><span class="line">내 PC에 그대로 보관하세요.</span>',
@@ -93,6 +96,7 @@
         'Windows·macOS·Linux에서 <code>.eml</code>, <code>.mbox</code>, <code>.pst</code> 파일을 열어 보고 보관하는 뷰어입니다. 가득 찬 메일함에서 메일을 꺼내 검색하고 언제든 읽으세요. 실행 파일 하나, 계정 없음, 데이터는 내 PC를 벗어나지 않습니다.',
       'hero.download': '다운로드',
       'hero.demo': '브라우저에서 체험하기',
+      'hero.app': '웹 버전(베타): 메일을 브라우저에 보관',
       'hero.github': 'GitHub에서 보기',
       'hero.other': '다른 플랫폼',
       'hero.badges': 'Windows · macOS · Linux · GPL-3.0',
@@ -159,6 +163,7 @@
       'nav.install': 'ダウンロード',
       'nav.features': '機能',
       'nav.demo': 'デモ',
+      'nav.app': 'Web版',
       'nav.docs': 'ドキュメント',
       'hero.eyebrow': '無料・オープンソースのEMLビューア',
       'hero.title': '<span class="line">古いメールを開いて、</span><span class="line">自分のPCに保管する。</span>',
@@ -166,6 +171,7 @@
         'Windows・macOS・Linuxで<code>.eml</code>、<code>.mbox</code>、<code>.pst</code>ファイルを開いて保管できるビューアです。いっぱいになったメールボックスからメールを取り出し、検索して、いつでも読めます。実行ファイルは1つだけ。アカウントは不要で、データがPCの外に出ることはありません。',
       'hero.download': 'ダウンロード',
       'hero.demo': 'ブラウザで試す',
+      'hero.app': 'Web版（ベータ）：メールをブラウザに保存',
       'hero.github': 'GitHubで見る',
       'hero.other': 'ほかのプラットフォーム',
       'hero.badges': 'Windows · macOS · Linux · GPL-3.0',
@@ -268,8 +274,10 @@
       if (v !== undefined) el.innerHTML = v
     })
     $$('.lang button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)))
-    // The demo page picks up the language from its link.
-    $$('a[href^="demo/"]').forEach((el) => (el.href = lang === 'en' ? 'demo/' : `demo/?lang=${lang}`))
+    // The demo and web-version pages pick up the language from their links.
+    for (const page of ['demo/', 'app/']) {
+      $$(`a[href^="${page}"]`).forEach((el) => (el.href = lang === 'en' ? page : `${page}?lang=${lang}`))
+    }
     $('#hero-img').src = shotSrc('library', prefersDark.matches)
     $('#hero-img').alt = t['screens.cap.library'].replace(/<[^>]+>/g, '')
     $('#dl-os').textContent = t.os[detectOS().key] || ''

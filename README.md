@@ -1,6 +1,6 @@
 # Local Eml
 
-[English](README.md) · [한국어](README_ko.md) · [日本語](README_ja.md) · **[Documentation](https://hwhang0917.github.io/local-eml/docs/)** · **[Try the demo](https://hwhang0917.github.io/local-eml/demo/)**
+[English](README.md) · [한국어](README_ko.md) · [日本語](README_ja.md) · **[Documentation](https://hwhang0917.github.io/local-eml/docs/)** · **[Try the demo](https://hwhang0917.github.io/local-eml/demo/)** · **[Web version (beta)](https://hwhang0917.github.io/local-eml/app/)**
 
 [![CI](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml/badge.svg)](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fhwhang0917%2Flocal-eml%2Fbadges%2Fcoverage.json)](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml?query=branch%3Amain)
@@ -16,7 +16,10 @@ It is not an email client. You can't write, send or reply to mail, and it never 
 
 ![The Local Eml library](docs/intro/img/en/library.webp)
 
-**Try it without installing:** the [live demo](https://hwhang0917.github.io/local-eml/demo/) runs the real app with a sample mailbox right in your browser. It needs a recent Chrome or Edge and downloads about 30 MB. Nothing is uploaded, and everything resets when you close the tab.
+**Try it without installing.** Both of these run the real app inside your browser. They need a recent Chrome or Edge and download about 30 MB, and nothing is uploaded.
+
+- The [live demo](https://hwhang0917.github.io/local-eml/demo/) comes with a sample mailbox, or opens your own files. Everything resets when you close the tab.
+- The [web version (beta)](https://hwhang0917.github.io/local-eml/app/) keeps your mail in that browser on that computer between visits (another browser or computer starts empty). The browser can still delete it (for example when you clear browsing data), so keep a copy, and use the downloaded app for mail you can't lose.
 
 ## What you can do
 

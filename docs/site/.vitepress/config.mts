@@ -87,7 +87,7 @@ export default defineConfig({
         nav: [
           { text: 'Home', link: site },
           { text: 'Guide', link: '/install' },
-          { text: 'Demo', link: `${site}demo/` },
+          { text: 'Try in browser', items: [{ text: 'Demo (resets when closed)', link: `${site}demo/` }, { text: 'Web version (beta, keeps your mail)', link: `${site}app/` }] },
           { text: 'Releases', link: `${repo}/releases` },
         ],
         sidebar: [{ text: 'How-to', items: howto.en }, { text: 'Guide', items: pages.en }],
@@ -105,7 +105,7 @@ export default defineConfig({
         nav: [
           { text: '홈', link: site },
           { text: '가이드', link: '/ko/install' },
-          { text: '데모', link: `${site}demo/` },
+          { text: '브라우저에서 쓰기', items: [{ text: '데모 (닫으면 초기화)', link: `${site}demo/` }, { text: '웹 버전 (베타, 메일 보관)', link: `${site}app/` }] },
           { text: '릴리스', link: `${repo}/releases` },
         ],
         sidebar: [{ text: '따라하기', items: howto.ko }, { text: '가이드', items: pages.ko }],
@@ -127,7 +127,7 @@ export default defineConfig({
         nav: [
           { text: 'ホーム', link: site },
           { text: 'ガイド', link: '/ja/install' },
-          { text: 'デモ', link: `${site}demo/` },
+          { text: 'ブラウザで使う', items: [{ text: 'デモ（閉じるとリセット）', link: `${site}demo/` }, { text: 'Web版（ベータ、メールを保存）', link: `${site}app/` }] },
           { text: 'リリース', link: `${repo}/releases` },
         ],
         sidebar: [{ text: '手順ガイド', items: howto.ja }, { text: 'ガイド', items: pages.ja }],

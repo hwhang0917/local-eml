@@ -54,6 +54,19 @@ This installs the program and adds the `local-eml` command. You update it with `
 The winget listing is still waiting for review. Until it's approved, use one of the methods above.
 :::
 
+## Use it in a browser, without installing
+
+Two versions run the real app inside a browser tab. Both need a recent Chrome or Edge on a computer, download about 30 MB, and upload nothing.
+
+| | [Demo](https://hwhang0917.github.io/local-eml/demo/) | [Web version (beta)](https://hwhang0917.github.io/local-eml/app/) |
+|---|---|---|
+| Starts with | A sample mailbox, or your own files | Your own files |
+| After you close the tab | Everything is gone | Your mail is still there next time, in this browser on this computer |
+| In another browser or on another computer | | Starts empty: nothing is synced |
+| IMAP, S3, backups, updates, AI agents | Not available | Not available |
+
+The web version keeps your mail in the browser's own storage, not in a file you control. The browser can delete it, for example when you clear browsing data, use a private window, run low on disk space, or (in Safari) don't open the page for 7 days. Export a copy now and then, and use the downloaded app for mail you can't lose.
+
 ## Updating
 
 - Background service: go to **Settings → About**, check for updates, and install. The service restarts on its own.
