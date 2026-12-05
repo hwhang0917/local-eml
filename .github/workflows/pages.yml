@@ -1,11 +1,13 @@
 name: Pages
 
-# Publishes three things to https://hwhang0917.github.io/local-eml/:
+# Publishes four things to https://hwhang0917.github.io/local-eml/:
 #   /       the landing page, docs/intro, static files copied as-is
 #   /docs/  the guide, docs/site, built with VitePress
 #   /demo/  the in-browser demo, demo/unkernel: the app built for arm64 Linux
 #           and run inside unkernel. Built only when the app or the demo
 #           changes; docs-only runs reuse the cached build.
+#   /app/   the web version: the same build, but its library is kept in the
+#           browser's storage between visits (demo/unkernel/site/app).
 on:
   push:
     branches: [main]
@@ -54,8 +56,10 @@ jobs:
       - id: demo-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: demo/unkernel/out/site/demo
-          key: demo-${{ hashFiles('go.mod', 'go.sum', 'VERSION', 'cmd/**', 'internal/**', 'web/src/**', 'web/public/**', 'web/third-party/**', 'web/index.html', 'web/package-lock.json', 'web/vite.config.ts', 'demo/unkernel/build.sh', 'demo/unkernel/seed/**', 'demo/unkernel/site/demo/**') }}
+          path: |
+            demo/unkernel/out/site/demo
+            demo/unkernel/out/site/app
+          key: demo-app-${{ hashFiles('go.mod', 'go.sum', 'VERSION', 'cmd/**', 'internal/**', 'web/src/**', 'web/public/**', 'web/third-party/**', 'web/index.html', 'web/package-lock.json', 'web/vite.config.ts', 'demo/unkernel/build.sh', 'demo/unkernel/seed/**', 'demo/unkernel/site/demo/**', 'demo/unkernel/site/app/**') }}
       - if: steps.demo-cache.outputs.cache-hit != 'true'
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -70,6 +74,7 @@ jobs:
           cp -r docs/intro/. _site/
           cp -r docs/site/.vitepress/dist _site/docs
           cp -r demo/unkernel/out/site/demo _site/demo
+          cp -r demo/unkernel/out/site/app _site/app
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:

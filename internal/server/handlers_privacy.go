@@ -53,6 +53,7 @@ func (s *Server) handleSession(w http.ResponseWriter, _ *http.Request) {
 		"key_storage":        keyStorage,
 		"demo":               s.Demo,
 		"demo_own_files":     s.DemoOwnFiles,
+		"web_app":            s.WebApp,
 	})
 }
 

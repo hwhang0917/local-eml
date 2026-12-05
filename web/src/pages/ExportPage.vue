@@ -10,6 +10,9 @@ import Button from '@/components/ui/Button.vue'
 import S3FormCard from '@/components/S3FormCard.vue'
 import JobRunCard from '@/components/JobRunCard.vue'
 import BackupCard from '@/components/BackupCard.vue'
+import DesktopOnly from '@/components/DesktopOnly.vue'
+import DesktopOnlyNote from '@/components/DesktopOnlyNote.vue'
+import { desktopOnlyClass } from '@/lib/utils'
 
 const { t } = useI18n()
 const { exportRuns, exportActive, startS3Export } = useImports()
@@ -25,13 +28,22 @@ function downloadZip() {
 
 <template>
   <div class="space-y-6">
-    <div v-if="!isDemo" class="inline-flex gap-1 p-1 rounded-lg bg-muted">
-      <button :class="segmentClass(mode === 'zip')" :aria-pressed="mode === 'zip'" @click="mode = 'zip'">
-        {{ t('export.mode_zip') }}
-      </button>
-      <button :class="segmentClass(mode === 's3')" :aria-pressed="mode === 's3'" @click="mode = 's3'">
-        {{ t('export.mode_s3') }}
-      </button>
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div class="inline-flex gap-1 p-1 rounded-lg bg-muted">
+        <button :class="segmentClass(mode === 'zip')" :aria-pressed="mode === 'zip'" @click="mode = 'zip'">
+          {{ t('export.mode_zip') }}
+        </button>
+        <button
+          :class="[segmentClass(mode === 's3'), isDemo && desktopOnlyClass]"
+          :aria-pressed="mode === 's3'"
+          :aria-disabled="isDemo || undefined"
+          :title="isDemo ? t('app.desktop_only_hint') : undefined"
+          @click="!isDemo && (mode = 's3')"
+        >
+          {{ t('export.mode_s3') }}
+        </button>
+      </div>
+      <DesktopOnlyNote v-if="isDemo" />
     </div>
 
     <Card v-if="mode === 'zip'" class="p-6 space-y-4">
@@ -58,6 +70,6 @@ function downloadZip() {
 
     <JobRunCard v-for="run in exportRuns" :key="run.id" :run="run" label-key="export.export_label" />
 
-    <BackupCard v-if="!isDemo" />
+    <DesktopOnly><BackupCard /></DesktopOnly>
   </div>
 </template>

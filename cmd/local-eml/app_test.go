@@ -73,3 +73,22 @@ func TestBackgroundServe(t *testing.T) {
 		}
 	}
 }
+
+func TestDemoFromEnv(t *testing.T) {
+	for _, tc := range []struct {
+		env  string
+		want demoMode
+	}{
+		{"", demoMode{}},
+		{"0", demoMode{}},
+		{"1", demoMode{on: true}},
+		{"true", demoMode{on: true}},
+		{"own", demoMode{on: true, ownFiles: true}},
+		{" App ", demoMode{on: true, ownFiles: true, webApp: true}},
+	} {
+		t.Setenv(demoEnv, tc.env)
+		if got := demoFromEnv(); got != tc.want {
+			t.Errorf("%s=%q: got %+v, want %+v", demoEnv, tc.env, got, tc.want)
+		}
+	}
+}

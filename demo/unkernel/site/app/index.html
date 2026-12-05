@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local Eml web version</title>
+<link rel="icon" href="https://hwhang0917.github.io/local-eml/icon.png">
+<style>
+  :root { color-scheme: light dark; --bg:#f6f7f9; --card:#fff; --fg:#1d2330; --muted:#6b7280; --line:#e5e7eb; --bar:#2563eb;
+    --warn-bg:#fffbeb; --warn-line:#f59e0b; --warn-fg:#78350f; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111418; --card:#1a1e24; --fg:#e6e8eb; --muted:#9aa3ae; --line:#2a3038; --bar:#60a5fa;
+    --warn-bg:#2a2112; --warn-line:#b45309; --warn-fg:#fde68a; } }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, sans-serif; }
+  #boot { max-width:600px; margin:8vh auto 0; padding:0 16px 32px; }
+  h1 { font-size:22px; margin:0 0 6px; }
+  .beta { font-size:12px; font-weight:600; letter-spacing:.06em; vertical-align:middle; margin-left:6px; padding:2px 8px; border-radius:999px; background:var(--bar); color:#fff; }
+  p.sub { color:var(--muted); margin:0 0 20px; }
+  #warning { display:none; border:1px solid var(--warn-line); background:var(--warn-bg); color:var(--warn-fg); border-radius:12px; padding:16px 18px; }
+  body.splash #warning { display:block; }
+  body.splash #progress { display:none; }
+  #warning h2 { font-size:17px; margin:0 0 8px; }
+  #warning ul { margin:8px 0 12px; padding-left:20px; }
+  #warning li { padding:2px 0; border:0; display:list-item; }
+  #warning p { margin:6px 0; }
+  #stored { color:var(--muted); font-size:13px; margin-top:10px; }
+  .actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
+  .actions button, .actions a { all:unset; cursor:pointer; padding:10px 16px; border-radius:10px; font-weight:600; }
+  #go { background:var(--bar); color:#fff; }
+  #go:focus-visible, .actions a:focus-visible { outline:2px solid var(--fg); outline-offset:2px; }
+  .actions a { border:1px solid var(--line); background:var(--card); color:var(--fg); font-weight:500; }
+  ol { list-style:none; padding:0; margin:0; }
+  #steps li { padding:7px 0; display:flex; justify-content:space-between; gap:12px; border-bottom:1px solid var(--line); }
+  #steps li .t { color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  #steps li.wait { color:var(--muted); }
+  #steps li.run span:first-child::before { content:"… "; } #steps li.done span:first-child::before { content:"✓ "; }
+  progress { width:100%; height:6px; margin-top:16px; accent-color:var(--bar); }
+  #err { color:#dc2626; white-space:pre-wrap; margin-top:12px; }
+  #fallback, #mobile, #othertab { display:none; margin-top:12px; }
+  body.unsupported #fallback { display:block; }
+  body.unsupported #warning, body.unsupported #progress { display:none; }
+  body.mobile #mobile { display:block; }
+  body.mobile #warning, body.mobile #progress, body.mobile p.sub { display:none; }
+  body.othertab #othertab { display:block; }
+  body.othertab #warning, body.othertab #progress { display:none; }
+  #copy { all:unset; cursor:pointer; padding:10px 16px; border:1px solid var(--line); border-radius:12px; background:var(--card); }
+  a { color:var(--bar); }
+  p.credit { color:var(--muted); font-size:12px; margin-top:28px; }
+  .lang { display:flex; justify-content:flex-end; gap:4px; margin-bottom:20px; }
+  .lang button { all:unset; cursor:pointer; padding:3px 10px; border-radius:999px; font-size:13px; color:var(--muted); }
+  .lang button[aria-pressed="true"] { background:var(--fg); color:var(--bg); }
+  .lang button:focus-visible { outline:2px solid var(--bar); }
+  iframe { position:fixed; inset:0; width:100%; height:100%; border:0; display:none; background:#fff; }
+  body.ready iframe { display:block; } body.ready #boot { display:none; }
+</style>
+</head>
+<body class="splash">
+<div id="boot">
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" data-lang="en">EN</button>
+    <button type="button" data-lang="ko">한국어</button>
+    <button type="button" data-lang="ja">日本語</button>
+  </div>
+  <h1><span data-t="title">Local Eml web version</span><span class="beta" data-t="beta">BETA</span></h1>
+  <p class="sub" data-t="sub"></p>
+  <section id="warning" role="alertdialog" aria-labelledby="warn-title" aria-describedby="warn-body">
+    <h2 id="warn-title" data-t="warnTitle">Your data can be lost in the web version</h2>
+    <div id="warn-body">
+      <p data-t="warnIntro"></p>
+      <ul>
+        <li data-t="warnClear"></li>
+        <li data-t="warnPrivate"></li>
+        <li data-t="warnDisk"></li>
+        <li data-t="warnSafari"></li>
+        <li data-t="warnBeta"></li>
+      </ul>
+      <p data-t="warnAdvice"></p>
+    </div>
+    <p id="stored"></p>
+    <div class="actions">
+      <button type="button" id="go" data-t="go">I understand, open the app</button>
+      <a href="https://hwhang0917.github.io/local-eml/" data-t="download_app">Download the app instead</a>
+    </div>
+  </section>
+  <div id="progress">
+    <ol id="steps"></ol>
+    <progress id="bar" max="100" value="0"></progress>
+  </div>
+  <div id="othertab"><p data-t="othertab"></p></div>
+  <div id="mobile">
+    <p data-t="mobile"></p>
+    <button type="button" id="copy" data-t="copy">Copy link</button>
+  </div>
+  <div id="err"></div>
+  <p class="credit"><span data-t="credit">Runs on</span>
+    <a href="https://github.com/pithings/unkernel">unkernel</a>
+    (<a href="unkernel/LICENSE">GPL-2.0</a>, <a href="unkernel/LICENSE-MIT">MIT</a>,
+    <a href="unkernel/THIRD-PARTY.md" data-t="notices">third-party notices</a>)</p>
+  <p id="fallback"><a href="https://hwhang0917.github.io/local-eml/" data-t="download_app">Download the app instead</a></p>
+</div>
+<iframe id="app" title="Local Eml"></iframe>
+<script type="module" src="./boot.js"></script>
+</body>
+</html>

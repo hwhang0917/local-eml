@@ -12,6 +12,7 @@ import { expectRestart } from '@/composables/useHealth'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import DesktopOnly from '@/components/DesktopOnly.vue'
 
 const { t, locale } = useI18n()
 const origin = window.location.origin
@@ -47,7 +48,7 @@ async function installUpdate() {
   }
 }
 
-const { isDemo, ready } = useSession()
+const { isDemo, isWebApp, ready } = useSession()
 // The demo has no network to check for updates over.
 onMounted(async () => {
   await ready
@@ -102,7 +103,7 @@ const latestLabel = computed(() => {
       </dd>
     </dl>
     <p class="text-xs text-muted-foreground">
-      {{ t('settings.data_location', { path: '~/.local-eml/' }) }}
+      {{ isWebApp ? t('settings.data_location_web') : t('settings.data_location', { path: '~/.local-eml/' }) }}
     </p>
     <div class="flex flex-wrap gap-x-5 gap-y-2">
       <a
@@ -147,9 +148,10 @@ const latestLabel = computed(() => {
       <p class="text-xs text-muted-foreground">{{ t('settings.resync_help') }}</p>
     </div>
 
-    <hr v-if="!isDemo" class="border-border" />
+    <hr class="border-border" />
 
-    <div v-if="!isDemo" class="space-y-3">
+    <DesktopOnly>
+    <div class="space-y-3">
       <div class="flex items-center gap-3">
         <h3 class="text-sm font-medium">{{ t('settings.update_section') }}</h3>
         <Button size="sm" variant="outline" :disabled="checking" @click="refreshUpdate(true)">
@@ -208,5 +210,6 @@ const latestLabel = computed(() => {
         </div>
       </div>
     </div>
+    </DesktopOnly>
   </Card>
 </template>

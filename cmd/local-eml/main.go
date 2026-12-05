@@ -64,15 +64,25 @@ func ephemeralFromEnv() bool {
 // demoEnv turns on demo mode for the in-browser demo (demo/unkernel): the
 // app runs inside the visitor's browser with no network, so features that
 // reach the network are refused and hidden. See server.Server.Demo.
-// "1" is the sample mailbox; "own" starts empty for the visitor's own files.
+// "1" is the sample mailbox; "own" starts empty for the visitor's own files;
+// "app" is the browser app, which keeps the library in browser storage
+// between visits (same refusals, its own banner, every commit synced).
 const demoEnv = "LOCAL_EML_DEMO"
 
-func demoFromEnv() (demo, own bool) {
-	v := strings.ToLower(strings.TrimSpace(os.Getenv(demoEnv)))
-	if v == "own" {
-		return true, true
+type demoMode struct {
+	on, ownFiles, webApp bool
+}
+
+func demoFromEnv() demoMode {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv(demoEnv))) {
+	case "own":
+		return demoMode{on: true, ownFiles: true}
+	case "app":
+		return demoMode{on: true, ownFiles: true, webApp: true}
+	case "1", "true":
+		return demoMode{on: true}
 	}
-	return v == "1" || v == "true", false
+	return demoMode{}
 }
 
 // keyringEnv set to "off" keeps the encryption key in keys/secret.key instead
@@ -451,7 +461,12 @@ func run(p paths.Paths, prefsFile string, opts serveOptions) int {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	st, err := store.Open(ctx, p.DBFile())
+	demo := demoFromEnv()
+	var storeOpts []store.Option
+	if demo.webApp {
+		storeOpts = append(storeOpts, store.FullSync())
+	}
+	st, err := store.Open(ctx, p.DBFile(), storeOpts...)
 	if err != nil {
 		slog.Error("open store", "err", err)
 		return 1
@@ -484,7 +499,7 @@ func run(p paths.Paths, prefsFile string, opts serveOptions) int {
 		PrefsFile:          prefsFile,
 		MCPFile:            p.MCPFile(),
 	}
-	srv.Demo, srv.DemoOwnFiles = demoFromEnv()
+	srv.Demo, srv.DemoOwnFiles, srv.WebApp = demo.on, demo.ownFiles, demo.webApp
 	srv.StartIMAPSyncer(ctx, resolveSyncInterval(ctx, st))
 	srv.StartBackupScheduler(ctx)
 	go runBackfills(ctx, imp)

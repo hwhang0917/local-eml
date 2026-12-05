@@ -17,6 +17,9 @@ export function segmentClass(active: boolean) {
   )
 }
 
+/** Added to a segment button that only works in the desktop app (browser versions). */
+export const desktopOnlyClass = 'opacity-50 cursor-not-allowed hover:text-muted-foreground'
+
 /** Native <dialog> shown via showModal(); content supplies its own padding. */
 export const dialogClass =
   'm-auto w-[90vw] max-w-md rounded-lg border bg-background p-0 text-foreground backdrop:bg-black/50'

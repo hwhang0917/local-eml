@@ -20,3 +20,6 @@ export const UNKERNEL = {
   license: 'GPL-2.0, MIT',
   notices: DEMO_ROOT + 'unkernel/THIRD-PARTY.md',
 }
+
+/** Where to get the desktop app, which has everything the web version can't do. */
+export const DESKTOP_APP_URL = 'https://hwhang0917.github.io/local-eml/'

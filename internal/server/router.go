@@ -46,6 +46,10 @@ type Server struct {
 	// DemoOwnFiles is the demo started empty for the visitor's own files
 	// rather than with the sample mailbox; it only changes the banner.
 	DemoOwnFiles bool
+	// WebApp is the browser app (LOCAL_EML_DEMO=app): demo refusals apply,
+	// but the library is kept in browser storage between visits, so the UI
+	// warns that the browser may still delete it.
+	WebApp bool
 
 	// Background IMAP poll state; see StartIMAPSyncer / SetIMAPSyncInterval.
 	syncIntervalNs atomic.Int64

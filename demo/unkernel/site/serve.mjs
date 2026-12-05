@@ -15,14 +15,17 @@ http.createServer((req, res) => {
   // Under /demo/app/ the service worker answers; reaching here means it is
   // not installed yet (a reload of a deep link), so start from the demo page.
   if (p.startsWith("/demo/app/")) { res.writeHead(302, { Location: "/demo/" }); return res.end(); }
+  if (p.startsWith("/app/app/")) { res.writeHead(302, { Location: "/app/" }); return res.end(); }
   if (p.endsWith("/")) p += "index.html";
   const f = join(root, normalize(p));
   try {
     const st = statSync(f);
     if (st.isDirectory()) { res.writeHead(302, { Location: p + "/" }); return res.end(); }
     if (/\.(wasm|mjs|js|html)$/.test(f) && /gzip/.test(req.headers["accept-encoding"] || "")) {
-      if (!gz.has(f)) gz.set(f, gzipSync(readFileSync(f), { level: 9 }));
-      const b = gz.get(f);
+      // Keyed on the modification time, so an edited page is served fresh.
+      const key = f + ":" + st.mtimeMs;
+      if (!gz.has(key)) gz.set(key, gzipSync(readFileSync(f), { level: 9 }));
+      const b = gz.get(key);
       res.writeHead(200, { "Content-Type": types[extname(f)] || "application/octet-stream", "Content-Encoding": "gzip", "Content-Length": b.length, "Cache-Control": "no-cache" });
       return res.end(b);
     }

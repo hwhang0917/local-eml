@@ -8,9 +8,8 @@ import { ConfigProvider } from 'reka-ui'
 import { Toaster } from 'vue-sonner'
 import 'vue-sonner/style.css'
 import { APP_NAME, docsUrl, pageTitle } from '@/lib/app'
-import { UNKERNEL } from '@/lib/base'
+import { DESKTOP_APP_URL, UNKERNEL } from '@/lib/base'
 
-const DEMO_HOME = 'https://hwhang0917.github.io/local-eml/'
 import { useHealth } from '@/composables/useHealth'
 import { useTour } from '@/composables/useTour'
 import { useSession } from '@/composables/useSession'
@@ -179,8 +178,15 @@ watchEffect(() => {
         role="status"
         class="bg-sky-500/15 text-sky-950 dark:text-sky-100 px-6 py-1.5 text-sm text-center"
       >
-        {{ t(session.demo_own_files ? 'app.demo_banner_own' : 'app.demo_banner') }}
-        <a :href="DEMO_HOME" target="_top" class="ml-1 underline">{{ t('app.demo_download') }}</a>
+        <template v-if="session.web_app">
+          {{ t('app.webapp_banner') }}
+          <RouterLink :to="{ name: 'export' }" class="ml-1 underline">{{ t('app.webapp_export') }}</RouterLink>
+          <span aria-hidden="true"> · </span>
+        </template>
+        <template v-else>
+          {{ t(session.demo_own_files ? 'app.demo_banner_own' : 'app.demo_banner') }}
+        </template>
+        <a :href="DESKTOP_APP_URL" target="_top" class="ml-1 underline">{{ t('app.demo_download') }}</a>
       </div>
     </div>
     <div
@@ -188,15 +194,19 @@ watchEffect(() => {
       aria-hidden="true"
       class="fixed bottom-3 right-3 z-50 pointer-events-none select-none rounded-md bg-sky-600/90 px-2.5 py-1 text-xs font-semibold tracking-widest text-white shadow"
     >
-      {{ t('app.demo_badge') }}
+      {{ t(session.web_app ? 'app.webapp_badge' : 'app.demo_badge') }}
     </div>
     <main class="flex-1 max-w-[1800px] mx-auto w-full px-4 md:px-6 py-6 md:py-10">
       <RouterView />
     </main>
     <footer
       v-if="session?.demo"
-      class="border-t border-border px-6 py-3 text-xs text-muted-foreground text-center"
+      class="border-t border-border px-6 sm:px-32 py-3 text-xs text-muted-foreground text-center"
     >
+      <p v-if="session.web_app" class="mb-1.5 text-amber-700 dark:text-amber-300">
+        {{ t('app.webapp_footer_warning') }}
+        <RouterLink :to="{ name: 'export' }" class="underline">{{ t('app.webapp_export') }}</RouterLink>
+      </p>
       {{ t('app.demo_footer') }}
       <a :href="UNKERNEL.url" target="_blank" rel="noopener noreferrer" class="underline">unkernel</a>
       ({{ UNKERNEL.license }}) ·

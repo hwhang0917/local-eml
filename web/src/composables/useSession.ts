@@ -21,10 +21,13 @@ const canDeleteMail = computed(
   () => session.value != null && (session.value.mode !== 'temporary' || session.value.session_kept),
 )
 
-// The in-browser demo (LOCAL_EML_DEMO=1) hides everything that needs a network.
+// The browser versions (LOCAL_EML_DEMO=1, own or app) grey out everything that
+// needs a network or the desktop (see DesktopOnly). isWebApp is the one that
+// keeps its library between visits.
 const isDemo = computed(() => session.value?.demo === true)
+const isWebApp = computed(() => session.value?.web_app === true)
 
 export function useSession() {
   if (!loaded) loaded = refresh()
-  return { session, canDeleteMail, isDemo, ready: loaded, refresh }
+  return { session, canDeleteMail, isDemo, isWebApp, ready: loaded, refresh }
 }
