@@ -13,6 +13,8 @@ import BackupCard from '@/components/BackupCard.vue'
 import DesktopOnly from '@/components/DesktopOnly.vue'
 import DesktopOnlyNote from '@/components/DesktopOnlyNote.vue'
 import { desktopOnlyClass } from '@/lib/utils'
+import { FETCH_DOWNLOADS, fetchDownload } from '@/lib/download'
+import { toast } from 'vue-sonner'
 
 const { t } = useI18n()
 const { exportRuns, exportActive, startS3Export } = useImports()
@@ -21,8 +23,24 @@ const { isDemo } = useSession()
 type Mode = 'zip' | 's3'
 const mode = ref<Mode>('zip')
 
-function downloadZip() {
-  window.location.assign(api.exportZipURL())
+const downloading = ref(false)
+
+async function downloadZip() {
+  if (!FETCH_DOWNLOADS) {
+    window.location.assign(api.exportZipURL())
+    return
+  }
+  // The web version fetches the file itself (see lib/download.ts).
+  downloading.value = true
+  const loading = toast.loading(t('download.preparing'))
+  try {
+    await fetchDownload(api.exportZipURL(), undefined, 'local-eml-export.zip')
+  } catch (err) {
+    toast.error(t('download.failed'), { description: String(err) })
+  } finally {
+    toast.dismiss(loading)
+    downloading.value = false
+  }
 }
 </script>
 
@@ -52,7 +70,7 @@ function downloadZip() {
         <p class="text-sm text-muted-foreground">{{ t('export.zip_hint') }}</p>
       </div>
       <div class="flex justify-end">
-        <Button @click="downloadZip">{{ t('export.zip_download') }}</Button>
+        <Button :disabled="downloading" @click="downloadZip">{{ t('export.zip_download') }}</Button>
       </div>
     </Card>
 

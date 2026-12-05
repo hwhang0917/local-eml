@@ -5,6 +5,8 @@ import { i18n } from './i18n'
 import { APP_NAME, REPO_URL } from './lib/app'
 import { APP_VERSION } from './version'
 import { applyTextSize } from './lib/textSize'
+import { installDownloadLinks } from './lib/download'
+import { toast } from 'vue-sonner'
 import './style.css'
 
 // Easter egg for whoever opens F12.
@@ -17,5 +19,6 @@ console.log(
 )
 
 applyTextSize()
+installDownloadLinks((err) => toast.error(i18n.global.t('download.failed'), { description: String(err) }))
 
 createApp(App).use(router).use(i18n).mount('#app')
