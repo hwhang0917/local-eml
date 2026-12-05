@@ -17,6 +17,7 @@
     "desktop_only_hint": "Only in the downloaded app.",
     "webapp_banner": "Web version (beta): your mail is saved only in this browser on this computer, and the browser can delete it.",
     "webapp_export": "Export a copy",
+    "webapp_move": "Move to the desktop app",
     "webapp_footer_warning": "Your data can be lost in the web version. It lives only in this browser on this computer (other browsers and computers don’t see it), and the browser may delete it when you clear browsing data, use a private window, run low on disk space, or (in Safari) don’t visit for 7 days. Keep a copy, or use the downloaded app for mail you can’t lose.",
     "webapp_badge": "WEB BETA"
   },
