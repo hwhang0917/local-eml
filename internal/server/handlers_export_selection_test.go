@@ -131,3 +131,18 @@ func TestExportSelectionRejectsBadInput(t *testing.T) {
 		}
 	}
 }
+
+// The web version sends the fields in the query string with no body.
+func TestExportSelectionReadsQueryFields(t *testing.T) {
+	s, sha := seedExport(t)
+	q := url.Values{"format": {"mbox"}, "sha": {sha("b")}}
+	req := newLoopbackRequest(http.MethodPost, "/api/exports/selection?"+q.Encode(), nil)
+	rec := httptest.NewRecorder()
+	s.Router().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status %d: %s", rec.Code, rec.Body.String())
+	}
+	if ct := rec.Header().Get("Content-Type"); ct != "application/mbox" {
+		t.Fatalf("content type %q", ct)
+	}
+}
