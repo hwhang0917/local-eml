@@ -31,7 +31,8 @@
   body.unsupported #fallback { display:block; }
   body.unsupported #choice, body.unsupported #progress { display:none; }
   #mobile { display:none; }
-  body.mobile #mobile, body.mobile #fallback { display:block; }
+  body.mobile #mobile { display:block; }
+  body.mobile #fallback { display:none; }
   body.mobile #choice, body.mobile #progress, body.mobile p.sub { display:none; }
   #copy { all:unset; cursor:pointer; padding:10px 16px; border:1px solid var(--line); border-radius:12px; background:var(--card); }
   #copy:focus-visible { outline:2px solid var(--bar); }
