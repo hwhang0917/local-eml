@@ -62,12 +62,19 @@ const (
 // file to disk instead of holding it in memory. Either the form lists shas
 // (the library's checkbox selection, widened to whole conversations when
 // threads=1), or it carries the library's filters and every match goes out.
+//
+// The fields may also come in the query string: the web version (demo/unkernel)
+// sends them there, because a request body relayed through its service worker
+// doesn't reach the server in every browser.
 func (s *Server) handleExportSelection(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "bad form", http.StatusBadRequest)
 		return
 	}
 	f := r.PostForm
+	if len(f) == 0 {
+		f = r.URL.Query()
+	}
 	format := f.Get("format")
 	if format != exportFormatZip && format != exportFormatMbox {
 		http.Error(w, `format must be "zip" or "mbox"`, http.StatusBadRequest)

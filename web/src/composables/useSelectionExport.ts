@@ -137,10 +137,12 @@ export function useSelectionExport() {
       if (FETCH_DOWNLOADS) {
         // The web version can't hand a relayed response to the browser's
         // download manager (see lib/download.ts), so it fetches the file.
+        // The fields go in the query string: a request body relayed through
+        // its service worker doesn't reach the server in every browser.
         busy.value = true
         const loading = toast.loading(t('download.preparing'))
         try {
-          await fetchDownload(api.exportSelectionURL(), { method: 'POST', body: new URLSearchParams(fields) }, `local-eml.${format}`)
+          await fetchDownload(`${api.exportSelectionURL()}?${new URLSearchParams(fields)}`, { method: 'POST' }, `local-eml.${format}`)
           toast.success(t('export_selection.started'))
         } catch (err) {
           toast.error(t('download.failed'), { description: String(err) })
