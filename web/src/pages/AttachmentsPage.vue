@@ -29,6 +29,7 @@ import {
   type ZipFile,
 } from '@/lib/api'
 import { previewKind } from '@/lib/attachmentPreview'
+import { startDownload } from '@/lib/download'
 import { splitPath } from '@/lib/zipPreview'
 import Highlight from '@/components/ui/Highlight.vue'
 import { dateFormat, formatBytes, formatDate, formatDateAbsolute, senderName } from '@/lib/format'
@@ -200,10 +201,8 @@ function openAttachment(a: AttachmentItem) {
   }
 }
 function download(a: AttachmentItem) {
-  const link = document.createElement('a')
-  link.href = downloadURL(a)
-  link.download = a.filename
-  link.click()
+  startDownload(downloadURL(a), a.filename).catch((err) =>
+    toast.error(t('download.failed'), { description: String(err) }))
 }
 
 // --- zips open like threads: a count badge expands the files inside ---

@@ -4,6 +4,7 @@ import { toast } from 'vue-sonner'
 import { api, type Email } from '@/lib/api'
 import { attachmentName, formatBytes, formatDateAbsolute, senderFullName } from '@/lib/format'
 import { buildPrintBundle, printDocument } from '@/lib/printEmail'
+import { FETCH_DOWNLOADS, fetchDownload } from '@/lib/download'
 
 export type ExportFormat = 'zip' | 'mbox' | 'pdf'
 
@@ -132,6 +133,22 @@ export function useSelectionExport() {
         if (target.threads) fields.push(['threads', '1'])
       } else if (target.q) {
         fields.push(['q', target.q])
+      }
+      if (FETCH_DOWNLOADS) {
+        // The web version can't hand a relayed response to the browser's
+        // download manager (see lib/download.ts), so it fetches the file.
+        busy.value = true
+        const loading = toast.loading(t('download.preparing'))
+        try {
+          await fetchDownload(api.exportSelectionURL(), { method: 'POST', body: new URLSearchParams(fields) }, `local-eml.${format}`)
+          toast.success(t('export_selection.started'))
+        } catch (err) {
+          toast.error(t('download.failed'), { description: String(err) })
+        } finally {
+          toast.dismiss(loading)
+          busy.value = false
+        }
+        return
       }
       postDownload(fields)
       toast.success(t('export_selection.started'))

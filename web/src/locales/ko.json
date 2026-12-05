@@ -887,6 +887,10 @@
     "print_title": "내보낸 메일",
     "print_summary": "메일 {count}건 · {date}"
   },
+  "download": {
+    "preparing": "다운로드를 준비하는 중…",
+    "failed": "다운로드하지 못했습니다"
+  },
   "saved_search": {
     "button": "저장한 검색",
     "empty": "저장한 검색이 없습니다. 검색한 다음 여기서 저장하세요.",

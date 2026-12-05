@@ -1,5 +1,6 @@
 import { api } from '@/lib/api'
 import { shortSHA } from '@/lib/format'
+import { startDownload } from '@/lib/download'
 
 // Mirrors maxSubjectRunes in internal/exporter/selection.go.
 const MAX_SUBJECT_CHARS = 60
@@ -80,11 +81,6 @@ export async function saveEml(sha: string, subject: string, typeLabel: string): 
       return 'saved'
     }
   }
-  const a = document.createElement('a')
-  a.href = api.rawDownloadURL(sha)
-  a.download = name
-  document.body.append(a)
-  a.click()
-  a.remove()
+  await startDownload(api.rawDownloadURL(sha), name)
   return 'downloaded'
 }
