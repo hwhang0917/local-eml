@@ -65,7 +65,7 @@ Two versions run the real app inside a browser tab. Both need a recent Chrome or
 | In another browser or on another computer | | Starts empty: nothing is synced |
 | IMAP, S3, backups, updates, AI agents | Not available | Not available |
 
-The web version keeps your mail in the browser's own storage, not in a file you control. The browser can delete it, for example when you clear browsing data, use a private window, run low on disk space, or (in Safari) don't open the page for 7 days. Export a copy now and then, and use the downloaded app for mail you can't lose.
+The web version keeps your mail in the browser's own storage, not in a file you control. The browser can delete it, for example when you clear browsing data, use a private window, run low on disk space, or (in Safari) don't open the page for 7 days. Export a copy now and then, and use the downloaded app for mail you can't lose. To move your library from the web version to the downloaded app, see [the FAQ](/faq#web-to-desktop).
 
 ## Updating
 

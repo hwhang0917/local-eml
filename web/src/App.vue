@@ -7,7 +7,7 @@ import { BookOpen, CircleHelp, Lock, Monitor } from 'lucide-vue-next'
 import { ConfigProvider } from 'reka-ui'
 import { Toaster } from 'vue-sonner'
 import 'vue-sonner/style.css'
-import { APP_NAME, docsUrl, pageTitle } from '@/lib/app'
+import { APP_NAME, docsUrl, pageTitle, webToDesktopUrl } from '@/lib/app'
 import { DESKTOP_APP_URL, UNKERNEL } from '@/lib/base'
 
 import { useHealth } from '@/composables/useHealth'
@@ -182,6 +182,8 @@ watchEffect(() => {
           {{ t('app.webapp_banner') }}
           <RouterLink :to="{ name: 'export' }" class="ml-1 underline">{{ t('app.webapp_export') }}</RouterLink>
           <span aria-hidden="true"> · </span>
+          <a :href="webToDesktopUrl(locale)" target="_blank" rel="noopener noreferrer" class="underline">{{ t('app.webapp_move') }}</a>
+          <span aria-hidden="true"> · </span>
         </template>
         <template v-else>
           {{ t(session.demo_own_files ? 'app.demo_banner_own' : 'app.demo_banner') }}
@@ -206,6 +208,8 @@ watchEffect(() => {
       <p v-if="session.web_app" class="mb-1.5 text-amber-700 dark:text-amber-300">
         {{ t('app.webapp_footer_warning') }}
         <RouterLink :to="{ name: 'export' }" class="underline">{{ t('app.webapp_export') }}</RouterLink>
+        <span aria-hidden="true"> · </span>
+        <a :href="webToDesktopUrl(locale)" target="_blank" rel="noopener noreferrer" class="underline">{{ t('app.webapp_move') }}</a>
       </p>
       {{ t('app.demo_footer') }}
       <a :href="UNKERNEL.url" target="_blank" rel="noopener noreferrer" class="underline">unkernel</a>

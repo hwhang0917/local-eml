@@ -1,0 +1,36 @@
+# FAQ
+
+## How do I move from the web version to the desktop app? {#web-to-desktop}
+
+The [web version](https://hwhang0917.github.io/local-eml/app/) keeps its library in your browser, and the desktop app keeps its own library on your disk. They don't sync. To move, export everything from the web version and bring it into the desktop app. It takes two steps on the desktop side: an import brings the messages, and a restore brings your stars, categories and the rest.
+
+**In the web version**
+
+1. Open **Export**, choose **Download ZIP**, then click **Download .zip**.
+2. Keep the file it saves, `local-eml-export-<date>.zip`. It holds every message as an `.eml` file, plus a copy of the library database with your stars, read marks, categories, spam and phishing marks, saved searches and settings.
+
+**In the desktop app**
+
+1. [Install the desktop app](/install) and open it.
+2. Go to **Import** and drop the `.zip` on the page, or click **Choose files…** and pick it. Wait until the import shows as done in the log. This brings the messages in, but none of their marks yet.
+3. Go to **Settings → Restore from backup**, choose the same `.zip`, and click **Restore**. Stars, read marks, categories, spam and phishing marks, saved searches and settings now match the web version.
+
+The restore only adds marks to messages that are already in the library, and it never deletes anything. If you restore before the import has finished, run the restore again afterwards. Doing either step twice is safe: duplicate messages are skipped.
+
+Once everything is in the desktop app, you can clear the web version: clear the site data for `hwhang0917.github.io` in your browser's settings. That also clears the demo.
+
+::: tip Moving the other way
+The same steps work from the desktop app to the web version: **Export → Download .zip** in the desktop app, then **Import** and **Settings → Restore from backup** in the web version. The web version is slower to import, so it suits up to a few hundred MB of mail.
+:::
+
+## Does the web version sync with the desktop app, or between browsers?
+
+No. The web version keeps your mail only in the browser you use it in, on that computer. Another browser, another computer, and the desktop app each have their own separate library. To carry your mail across, [export and import it](#web-to-desktop).
+
+## Does the web version upload my mail anywhere?
+
+No. The page downloads the app once (about 30 MB) and runs it inside the browser tab. Your files are read in the tab and saved in the browser's own storage on your computer. Nothing is sent to a server.
+
+## Can I lose mail in the web version?
+
+Yes. The browser can delete a site's storage without asking, for example when you clear browsing data, use a private window, run low on disk space, or (in Safari) don't open the page for 7 days. Export a copy now and then, and [move to the desktop app](#web-to-desktop) for mail you can't afford to lose.

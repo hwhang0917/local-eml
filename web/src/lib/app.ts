@@ -9,6 +9,11 @@ export function docsUrl(locale: string): string {
   return DOCS_LOCALES.includes(locale) ? `${DOCS_URL}${locale}/` : DOCS_URL
 }
 
+/** The FAQ entry on moving the web version's library to the desktop app. */
+export function webToDesktopUrl(locale: string): string {
+  return docsUrl(locale) + 'faq#web-to-desktop'
+}
+
 export function pageTitle(part?: string): string {
   return part ? `${APP_NAME} | ${part}` : APP_NAME
 }

@@ -40,6 +40,7 @@ const pages = {
     { text: 'Privacy & your data', link: '/privacy' },
     { text: 'Settings & CLI', link: '/settings-cli' },
     { text: 'Troubleshooting', link: '/troubleshooting' },
+    { text: 'FAQ', link: '/faq' },
   ],
   ko: [
     { text: '설치', link: '/ko/install' },
@@ -53,6 +54,7 @@ const pages = {
     { text: '개인정보와 데이터', link: '/ko/privacy' },
     { text: '설정과 CLI', link: '/ko/settings-cli' },
     { text: '문제 해결', link: '/ko/troubleshooting' },
+    { text: '자주 묻는 질문', link: '/ko/faq' },
   ],
   ja: [
     { text: 'インストール', link: '/ja/install' },
@@ -66,6 +68,7 @@ const pages = {
     { text: 'プライバシーとデータ', link: '/ja/privacy' },
     { text: '設定とCLI', link: '/ja/settings-cli' },
     { text: 'トラブルシューティング', link: '/ja/troubleshooting' },
+    { text: 'よくある質問', link: '/ja/faq' },
   ],
 }
 

@@ -54,6 +54,7 @@ const TEXT = {
     warnSafari: "you use Safari and don't open this page for 7 days",
     warnBeta: "the web version is a beta, and a future update may not be able to read what an older one saved",
     warnAdvice: "Export a copy now and then (Export page), and use the downloaded app for mail you can't afford to lose.",
+    moveGuide: "How to move to the desktop app later",
     importNote: "Importing here is slower than the desktop app, so it suits up to a few hundred MB of mail.",
     stored: (mb) => `Saved in this browser now: about ${mb} MB.`,
     go: "I understand, open the app",
@@ -79,6 +80,7 @@ const TEXT = {
     warnSafari: "Safari에서 7일 동안 이 페이지를 열지 않을 때",
     warnBeta: "웹 버전은 베타라서, 나중 업데이트가 이전 버전이 저장한 데이터를 읽지 못할 수도 있을 때",
     warnAdvice: "가끔 사본을 내보내 두고(내보내기 화면), 잃으면 안 되는 메일은 내려받은 앱을 사용하세요.",
+    moveGuide: "나중에 데스크톱 앱으로 옮기는 방법",
     importNote: "여기서 가져오기는 데스크톱 앱보다 느려서, 수백 MB 정도까지의 메일에 알맞습니다.",
     stored: (mb) => `지금 이 브라우저에 저장된 양: 약 ${mb}MB`,
     go: "이해했습니다. 앱 열기",
@@ -104,6 +106,7 @@ const TEXT = {
     warnSafari: "Safariで7日間このページを開かなかったとき",
     warnBeta: "Web版はベータ版のため、今後の更新で以前のバージョンが保存したデータを読めなくなる可能性があるとき",
     warnAdvice: "ときどきコピーをエクスポートし（エクスポート画面）、失いたくないメールにはダウンロード版のアプリを使ってください。",
+    moveGuide: "あとでデスクトップアプリに移す方法",
     importNote: "ここでのインポートはデスクトップアプリより遅いため、数百MBまでのメールに向いています。",
     stored: (mb) => `現在このブラウザに保存されている量：約${mb}MB`,
     go: "理解しました。アプリを開く",
@@ -145,6 +148,9 @@ function applyLang(next) {
   for (const li of document.querySelectorAll("#steps li")) li.firstElementChild.textContent = T[li.dataset.step];
   for (const b of document.querySelectorAll(".lang button")) b.setAttribute("aria-pressed", String(b.dataset.lang === lang));
   document.getElementById("stored").textContent = storedMB ? T.stored(storedMB) : "";
+  // The docs keep translated pages under /ko/ and /ja/; English is the root.
+  const move = document.getElementById("move");
+  if (move) move.href = `https://hwhang0917.github.io/local-eml/docs/${lang === "en" ? "" : lang + "/"}faq#web-to-desktop`;
 }
 for (const b of document.querySelectorAll(".lang button")) {
   b.addEventListener("click", () => {
