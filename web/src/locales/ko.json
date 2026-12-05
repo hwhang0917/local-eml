@@ -13,7 +13,12 @@
     "demo_banner_own": "브라우저 안에서 실행 중: 여는 파일은 이 기기에만 있고, 이 탭을 닫으면 사라집니다.",
     "demo_footer": "브라우저에서 실행 중 · 기반 기술",
     "demo_download": "앱 내려받기",
-    "demo_badge": "데모"
+    "demo_badge": "데모",
+    "desktop_only_hint": "내려받은 앱에서만 쓸 수 있습니다.",
+    "webapp_banner": "웹 버전(베타): 메일은 이 브라우저에만 저장되며, 브라우저가 지울 수 있습니다.",
+    "webapp_export": "사본 내보내기",
+    "webapp_footer_warning": "웹 버전에서는 데이터가 사라질 수 있습니다. 데이터는 이 브라우저에만 저장되며, 인터넷 사용 기록을 지우거나, 시크릿 창을 쓰거나, 디스크 공간이 부족하거나, (Safari에서) 7일 동안 방문하지 않으면 브라우저가 지울 수 있습니다. 사본을 보관하거나, 잃으면 안 되는 메일은 내려받은 앱을 사용하세요.",
+    "webapp_badge": "웹 베타"
   },
   "auth": {
     "title": "Local Eml에 로그인",
@@ -513,6 +518,7 @@
     "version": "버전",
     "server": "서버",
     "data_location": "데이터 저장 위치: {path}",
+    "data_location_web": "데이터는 컴퓨터의 폴더가 아니라 이 브라우저의 사이트 저장 공간에 있습니다.",
     "docs": "사용 설명서",
     "github": "GitHub",
     "report_issue": "문제 신고하기",

@@ -10,6 +10,7 @@ import Button from '@/components/ui/Button.vue'
 import Switch from '@/components/ui/Switch.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import CopyBlock from '@/components/CopyBlock.vue'
+import DesktopOnly from '@/components/DesktopOnly.vue'
 
 // Lets an AI agent (Claude Desktop, Claude Code, any MCP client) search and
 // read the archive. Off by default; turning it on says plainly that what an
@@ -158,6 +159,7 @@ async function copyPrompt(key: string) {
 </script>
 
 <template>
+  <DesktopOnly>
   <div class="space-y-6">
     <Card class="p-6 space-y-4">
       <div class="flex items-start justify-between gap-4">
@@ -379,4 +381,5 @@ async function copyPrompt(key: string) {
       @confirm="rotate"
     />
   </div>
+  </DesktopOnly>
 </template>

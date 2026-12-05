@@ -10,7 +10,7 @@ OUT="$HERE/out"
 UNKERNEL_VERSION=${UNKERNEL_VERSION:-0.3.0-261202-b033dc7}
 VERSION=$(tr -d '[:space:]' < "$ROOT/VERSION")
 
-rm -rf "$OUT" && mkdir -p "$OUT/bin" "$OUT/site/demo" "$OUT/seed"
+rm -rf "$OUT" && mkdir -p "$OUT/bin" "$OUT/site/demo" "$OUT/site/app/unkernel" "$OUT/seed"
 
 echo "== web UI"
 (cd "$ROOT/web" && npm ci --silent && npx vite build >/dev/null)
@@ -70,5 +70,12 @@ echo "== site"
 gzip -9c "$OUT/bin/local-eml-arm64" > "$OUT/site/demo/local-eml-arm64.gz"
 cp "$HERE/site/serve.mjs" "$OUT/site/"
 cp "$HERE/site/demo/index.html" "$HERE/site/demo/boot.js" "$HERE/site/demo/sw.js" "$OUT/site/demo/"
-ls -la "$OUT/site/demo"
-echo "done: node $OUT/site/serve.mjs, then open http://127.0.0.1:8080/demo/"
+# The web version (/app/) keeps its library in browser storage. It loads
+# unkernel and the binary from ../demo/, so it carries only its pages, the
+# same service worker, and unkernel's license texts for its credit line.
+cp "$HERE/site/app/index.html" "$HERE/site/app/boot.js" "$OUT/site/app/"
+cp "$HERE/site/demo/sw.js" "$OUT/site/app/"
+cp "$OUT/site/demo/unkernel/LICENSE" "$OUT/site/demo/unkernel/LICENSE-MIT" \
+  "$OUT/site/demo/unkernel/THIRD-PARTY.md" "$OUT/site/app/unkernel/"
+ls -la "$OUT/site/demo" "$OUT/site/app"
+echo "done: node $OUT/site/serve.mjs, then open http://127.0.0.1:8080/demo/ or http://127.0.0.1:8080/app/"

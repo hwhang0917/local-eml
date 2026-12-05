@@ -375,6 +375,8 @@ export interface SessionInfo {
   demo?: boolean
   /** The demo started empty for the visitor's own files, not the sample mailbox. */
   demo_own_files?: boolean
+  /** The browser app: like the demo, but the library is kept in browser storage between visits. */
+  web_app?: boolean
 }
 
 export interface ReadTracking {

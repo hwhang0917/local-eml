@@ -25,22 +25,46 @@ type Store struct {
 // writer committed gets SQLITE_BUSY straight away, without the busy wait.
 var connParams = []string{
 	"_pragma=busy_timeout(10000)",
-	"_pragma=synchronous(NORMAL)",
 	"_txlock=immediate",
 }
 
-// withConnParams appends connParams to dsn, which may be a plain path or a
-// file: URI that already carries a query.
-func withConnParams(dsn string) string {
+// withConnParams appends connParams and the synchronous level to dsn, which
+// may be a plain path or a file: URI that already carries a query.
+func withConnParams(dsn string, cfg openConfig) string {
 	sep := "?"
 	if strings.Contains(dsn, "?") {
 		sep = "&"
 	}
-	return dsn + sep + strings.Join(connParams, "&")
+	sync := "_pragma=synchronous(NORMAL)"
+	if cfg.fullSync {
+		sync = "_pragma=synchronous(FULL)"
+	}
+	return dsn + sep + strings.Join(append(connParams, sync), "&")
 }
 
-func Open(ctx context.Context, dsn string) (*Store, error) {
-	db, err := sql.Open("sqlite", withConnParams(dsn))
+type openConfig struct {
+	fullSync bool
+}
+
+// Option changes how Open sets up the database.
+type Option func(*openConfig)
+
+// FullSync makes every commit wait until it is on disk (synchronous=FULL)
+// instead of until the next checkpoint (NORMAL, the default). WAL with
+// NORMAL never corrupts the database, but the last commits before a power
+// cut can be lost. The browser app needs FULL: its "disk" lives in the
+// guest's memory until the kernel writes it out about a second later, and
+// people close tabs at any moment.
+func FullSync() Option {
+	return func(c *openConfig) { c.fullSync = true }
+}
+
+func Open(ctx context.Context, dsn string, opts ...Option) (*Store, error) {
+	var cfg openConfig
+	for _, o := range opts {
+		o(&cfg)
+	}
+	db, err := sql.Open("sqlite", withConnParams(dsn, cfg))
 	if err != nil {
 		return nil, err
 	}

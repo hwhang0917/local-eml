@@ -2,7 +2,6 @@
 import { computed } from 'vue'
 import { RouterLink, RouterView } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { useSession } from '@/composables/useSession'
 import {
   Sidebar,
   SidebarHeader,
@@ -14,7 +13,6 @@ import {
 } from '@/components/ui/sidebar'
 
 const { t } = useI18n()
-const { isDemo } = useSession()
 
 const sections = computed(() => [
   { name: 'settings-about', label: t('settings.section.about') },
@@ -28,7 +26,7 @@ const sections = computed(() => [
   { name: 'settings-privacy', label: t('settings.section.privacy') },
   { name: 'settings-agents', label: t('settings.section.agents') },
   { name: 'settings-attributions', label: t('settings.section.attributions') },
-].filter((s) => !(isDemo.value && s.name === 'settings-agents')))
+])
 </script>
 
 <template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { cn, fieldClass, segmentClass } from '@/lib/utils'
+import { cn, desktopOnlyClass, fieldClass, segmentClass } from '@/lib/utils'
 import { formatBytes } from '@/lib/format'
 import { useImports } from '@/composables/useImports'
 import { useSession } from '@/composables/useSession'
@@ -17,6 +17,7 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import PromptDialog from '@/components/ui/PromptDialog.vue'
 import S3FormCard from '@/components/S3FormCard.vue'
 import JobRunCard from '@/components/JobRunCard.vue'
+import DesktopOnlyNote from '@/components/DesktopOnlyNote.vue'
 import ImapProfileCard from '@/components/ImapProfileCard.vue'
 import NewProfileCard from '@/components/NewProfileCard.vue'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
@@ -379,16 +380,33 @@ async function confirmImap() {
 
 <template>
   <div class="space-y-6">
-    <div v-if="!isDemo" class="inline-flex gap-1 p-1 rounded-lg bg-muted">
-      <button :class="segmentClass(provider === 'local')" :aria-pressed="provider === 'local'" @click="provider = 'local'">
-        {{ t('import.provider_local') }}
-      </button>
-      <button :class="segmentClass(provider === 's3')" :aria-pressed="provider === 's3'" @click="provider = 's3'">
-        {{ t('import.provider_s3') }}
-      </button>
-      <button :class="segmentClass(provider === 'imap')" :aria-pressed="provider === 'imap'" @click="provider = 'imap'">
-        {{ t('import.provider_imap') }}
-      </button>
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div class="inline-flex gap-1 p-1 rounded-lg bg-muted">
+        <button :class="segmentClass(provider === 'local')" :aria-pressed="provider === 'local'" @click="provider = 'local'">
+          {{ t('import.provider_local') }}
+        </button>
+        <!-- In the browser versions these stay visible but greyed out, with a
+             note that they need the desktop app. -->
+        <button
+          :class="[segmentClass(provider === 's3'), isDemo && desktopOnlyClass]"
+          :aria-pressed="provider === 's3'"
+          :aria-disabled="isDemo || undefined"
+          :title="isDemo ? t('app.desktop_only_hint') : undefined"
+          @click="!isDemo && (provider = 's3')"
+        >
+          {{ t('import.provider_s3') }}
+        </button>
+        <button
+          :class="[segmentClass(provider === 'imap'), isDemo && desktopOnlyClass]"
+          :aria-pressed="provider === 'imap'"
+          :aria-disabled="isDemo || undefined"
+          :title="isDemo ? t('app.desktop_only_hint') : undefined"
+          @click="!isDemo && (provider = 'imap')"
+        >
+          {{ t('import.provider_imap') }}
+        </button>
+      </div>
+      <DesktopOnlyNote v-if="isDemo" />
     </div>
 
     <!-- LOCAL provider -->

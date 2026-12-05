@@ -47,10 +47,32 @@ service worker in DevTools > Application > Service workers.
   and the app uses it for its router and its download and message-frame URLs
   (`web/src/lib/base.ts`). Without the tag, the app lives at `/` as usual.
 
+## The web version (/app/)
+
+`site/app/` is the same app, but it keeps its library between visits. It opens
+<http://127.0.0.1:8080/app/> locally and differs from the demo in these ways:
+
+- It boots unkernel in a Web Worker with its persistent data disk in OPFS
+  (`{ kind: "data", template: "bundled", backend: "opfs" }`), an ext4 disk at
+  `/data`. local-eml runs with `HOME=/data/local-eml` and `TMPDIR` on the same
+  disk, so the library and large uploads live there, not in guest memory.
+- local-eml runs with `LOCAL_EML_DEMO=app`. That keeps the demo's refusals, shows
+  a "saved in this browser only" banner and footer warning, and opens SQLite with
+  `synchronous(FULL)`. The guest writes its page cache out about 1 s later, so
+  with NORMAL, a tab closed right after a change lost that change.
+- A warning screen comes first on every visit: browsers can delete site data
+  (clearing data, private windows, low disk, Safari after 7 days without a visit).
+- Only one tab can use the library: a Web Lock (`local-eml-webapp`) is held for
+  the life of the tab, and a second tab says so.
+- It loads unkernel and the binary from `../demo/`, so both are cached once.
+
+To start over locally, clear the site's data in DevTools (Application > Storage).
+
 ## Publishing
 
 The Pages workflow builds this with `build.sh` and publishes `out/site/demo/` at
-<https://hwhang0917.github.io/local-eml/demo/>. The build is cached and keyed on
+<https://hwhang0917.github.io/local-eml/demo/> and `out/site/app/` at
+<https://hwhang0917.github.io/local-eml/app/>. The build is cached and keyed on
 the app's sources and this folder, so a change that only touches the landing
 page or the guide reuses the last build.
 
