@@ -1,10 +1,12 @@
 // Boots unkernel, starts local-eml inside it, and bridges the app's HTTP
 // requests from the service worker into the guest.
 //
-// Two ways in: "sample" loads a pre-imported fictional mailbox, "own" starts
-// with an empty library so visitors can open their own .eml/.mbox/.pst files.
-// Either way everything stays in this tab and is gone when it closes.
-import { createKernel, checkSupport, MemoryFs } from "./unkernel/web.mjs";
+// It opens straight into a pre-imported fictional mailbox. Everything stays in
+// this tab and is gone when it closes. Visitors who want their own files go to
+// the web version (../app/), which keeps them; ?start=own still starts empty.
+//
+// unkernel is imported only after the phone check (see isMobile), so a phone
+// downloads nothing but this page.
 
 const params = new URLSearchParams(location.search);
 const MEM = Number(params.get("mem") || 768);
@@ -17,43 +19,40 @@ const TEXT = {
   en: {
     title: "Local Eml in your browser",
     sub: "A small Linux computer starts inside this tab and runs the real app. Nothing is uploaded, and everything is gone when you close the tab.",
-    sample: "Try with sample mail", sampleHint: "About 30 MB. A fictional mailbox to click around in.",
-    own: "Open my own files", ownHint: "About 30 MB. Start empty and open your .eml, .mbox, .pst or .zip files. They never leave this device.",
-    ownNote: "Importing here is slower than the desktop app, so it suits up to a few hundred MB of mail.",
+    toApp: "Want to open your own mail and keep it between visits? Use the",
+    toAppLink: "web version (beta)",
     kernel: "Start the Linux computer", download: "Download the app", unpack: "Prepare the library",
     server: "Start Local Eml", ui: "Open the app",
     unsupported: "This browser can't run the demo yet. It needs a recent Chrome or Edge (WebAssembly JSPI).",
     download_app: "Download the app instead",
     credit: "Runs on", notices: "third-party notices",
-    mobile: "Local Eml is made for computers, and so is this demo. Open this page in Chrome or Edge on a computer to try it.",
+    mobile: "The demo only works on a computer (PC or Mac). Open this page in Chrome or Edge on a computer to try it. Nothing was downloaded on this device.",
     copy: "Copy link", copied: "Link copied",
   },
   ko: {
     title: "브라우저에서 바로 쓰는 Local Eml",
     sub: "이 탭 안에서 작은 리눅스 컴퓨터가 켜지고 실제 앱이 실행됩니다. 아무것도 업로드되지 않으며, 탭을 닫으면 모두 사라집니다.",
-    sample: "예시 메일로 체험하기", sampleHint: "약 30MB. 둘러보기 좋은 가상의 메일함입니다.",
-    own: "내 파일 열기", ownHint: "약 30MB. 빈 라이브러리에서 시작해 .eml, .mbox, .pst, .zip 파일을 엽니다. 파일은 이 기기를 떠나지 않습니다.",
-    ownNote: "여기서 가져오기는 데스크톱 앱보다 느려서, 수백 MB 정도까지의 메일에 알맞습니다.",
+    toApp: "내 메일을 열고 다음에도 남겨 두고 싶다면 다음을 사용하세요:",
+    toAppLink: "웹 버전(베타)",
     kernel: "리눅스 컴퓨터 켜기", download: "앱 내려받기", unpack: "라이브러리 준비",
     server: "Local Eml 시작", ui: "앱 열기",
     unsupported: "이 브라우저에서는 아직 데모를 실행할 수 없습니다. 최신 Chrome이나 Edge가 필요합니다(WebAssembly JSPI).",
     download_app: "대신 앱 내려받기",
     credit: "사용한 기술:", notices: "서드파티 고지",
-    mobile: "Local Eml은 컴퓨터용 앱이라 이 데모도 컴퓨터에서만 열립니다. 컴퓨터의 Chrome이나 Edge에서 이 페이지를 열어 주세요.",
+    mobile: "데모는 컴퓨터(PC, Mac)에서만 작동합니다. 컴퓨터의 Chrome이나 Edge에서 이 페이지를 열어 주세요. 이 기기에는 아무것도 내려받지 않았습니다.",
     copy: "링크 복사", copied: "링크를 복사했습니다",
   },
   ja: {
     title: "ブラウザで動くLocal Eml",
     sub: "このタブの中で小さなLinuxコンピューターが起動し、本物のアプリが動きます。何もアップロードされず、タブを閉じるとすべて消えます。",
-    sample: "サンプルのメールで試す", sampleHint: "約30MB。自由に触れる架空のメールボックスです。",
-    own: "自分のファイルを開く", ownHint: "約30MB。空のライブラリから始めて、.eml、.mbox、.pst、.zipファイルを開けます。ファイルはこの端末から出ません。",
-    ownNote: "ここでのインポートはデスクトップアプリより遅いため、数百MBまでのメールに向いています。",
+    toApp: "自分のメールを開いて次回も残しておきたい場合は、こちらを使ってください：",
+    toAppLink: "Web版（ベータ）",
     kernel: "Linuxコンピューターを起動", download: "アプリをダウンロード", unpack: "ライブラリを準備",
     server: "Local Emlを起動", ui: "アプリを開く",
     unsupported: "このブラウザではまだデモを動かせません。最新のChromeかEdgeが必要です（WebAssembly JSPI）。",
     download_app: "代わりにアプリをダウンロード",
     credit: "使用技術:", notices: "サードパーティの表示",
-    mobile: "Local Emlはパソコン向けのアプリなので、このデモもパソコンでのみ動きます。パソコンのChromeかEdgeでこのページを開いてください。",
+    mobile: "デモはパソコン（PC・Mac）でのみ動きます。パソコンのChromeかEdgeでこのページを開いてください。この端末には何もダウンロードしていません。",
     copy: "リンクをコピー", copied: "リンクをコピーしました",
   },
 };
@@ -134,26 +133,21 @@ async function download(url) {
   return { bytes: new Uint8Array(raw), wire: len };
 }
 
-// The visitor picks sample mail or their own files; ?start= skips the question.
-function choose() {
-  const preset = params.get("start");
-  if (preset === "sample" || preset === "own") return Promise.resolve(preset);
-  document.body.classList.add("choosing");
-  return new Promise((resolve) => {
-    for (const b of document.querySelectorAll("[data-start]")) {
-      b.addEventListener("click", () => resolve(b.dataset.start), { once: true });
-    }
-  });
-}
-
 // Phones and tablets: the app itself needs a computer-sized window (640 px
 // and up) and a mouse, and the demo needs about 30 MB and 500 MB of memory,
 // so stop here before downloading anything. ?force=1 skips the check.
+// Some phone browsers report a mouse-like pointer, so the user agent counts
+// too (iPadOS says "Macintosh" but has a touch screen).
 const STOP = Symbol("stop");
 function isMobile() {
+  if (params.get("force") === "1") return false;
   const touchOnly = matchMedia("(hover: none) and (pointer: coarse)").matches;
   const smallScreen = Math.min(screen.width, screen.height) < 640;
-  return (touchOnly || smallScreen) && params.get("force") !== "1";
+  const ua = navigator.userAgent || "";
+  const mobileUA = navigator.userAgentData?.mobile === true ||
+    /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(ua) ||
+    (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  return touchOnly || smallScreen || mobileUA;
 }
 document.getElementById("copy").addEventListener("click", async (ev) => {
   const u = new URL(location.href);
@@ -170,14 +164,13 @@ try {
     demo.mobile = true;
     throw STOP;
   }
+  const { createKernel, checkSupport, MemoryFs } = await import("./unkernel/web.mjs");
   const support = await checkSupport();
   if (!support.ok) {
     document.body.classList.add("unsupported");
     throw new Error(T.unsupported + "\n" + support.problems.join("\n"));
   }
 
-  // Start the kernel and the app download right away; they don't depend on
-  // the choice, so the wait after a click is shorter.
   mark("kernel", "run");
   mark("download", "run");
   const app = download("./local-eml-arm64.gz");
@@ -185,9 +178,8 @@ try {
   const booting = createKernel({ memoryMiB: MEM, mounts: { "/opt/demo": payload } });
   booting.then(() => mark("kernel", "done"));
 
-  const mode = await choose();
+  const mode = params.get("start") === "own" ? "own" : "sample";
   demo.mode = mode;
-  document.body.classList.remove("choosing");
   const seedUrl = params.get("seed") === "full" ? "./seed-full.tar.gz" : "./seed-lite.tar.gz";
   const seed = mode === "sample" ? download(seedUrl) : Promise.resolve(null);
 

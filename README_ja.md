@@ -1,6 +1,6 @@
 # Local Eml
 
-[English](README.md) · [한국어](README_ko.md) · [日本語](README_ja.md) · **[ドキュメント](https://hwhang0917.github.io/local-eml/docs/ja/)** · **[デモを試す](https://hwhang0917.github.io/local-eml/demo/)**
+[English](README.md) · [한국어](README_ko.md) · [日本語](README_ja.md) · **[ドキュメント](https://hwhang0917.github.io/local-eml/docs/ja/)** · **[デモを試す](https://hwhang0917.github.io/local-eml/demo/)** · **[Web版（ベータ）](https://hwhang0917.github.io/local-eml/app/)**
 
 [![CI](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml/badge.svg)](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fhwhang0917%2Flocal-eml%2Fbadges%2Fcoverage.json)](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml?query=branch%3Amain)
@@ -16,7 +16,10 @@ Local Emlは古いメールを自分のコンピューターに保管し、オ�
 
 ![Local Emlのライブラリ画面](docs/intro/img/ja/library.webp)
 
-**インストールせずに試せます。** [ライブデモ](https://hwhang0917.github.io/local-eml/demo/)では、本物のアプリがサンプルのメールボックスと一緒にブラウザの中で動きます。最新のChromeかEdgeが必要で、ダウンロードは約30MBです。何もアップロードされず、タブを閉じるとすべてリセットされます。
+**インストールせずに試せます。** 次の2つは、どちらも本物のアプリをブラウザの中で動かします。最新のChromeかEdgeが必要で、ダウンロードは約30MB、何もアップロードされません。
+
+- [ライブデモ](https://hwhang0917.github.io/local-eml/demo/)は、サンプルのメールボックスで始めるか、自分のファイルを開けます。タブを閉じるとすべてリセットされます。
+- [Web版（ベータ）](https://hwhang0917.github.io/local-eml/app/)は、メールをそのパソコンのそのブラウザに保存し、次に開いたときも残っています（別のブラウザやパソコンでは空の状態から始まります）。ただし閲覧データの消去などでブラウザが削除することがあるため、コピーを保管し、失いたくないメールにはダウンロード版のアプリを使ってください。
 
 ## できること
 

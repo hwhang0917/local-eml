@@ -6,8 +6,8 @@
 // site data, so this is a convenience copy, not a safe place for an archive.
 //
 // The unkernel files and the app binary are shared with the demo (../demo/),
-// so a visitor who tried the demo has them cached already.
-import { createKernel, checkSupport, MemoryFs, dataDiskInfo, opfsAvailable } from "../demo/unkernel/web.mjs";
+// so a visitor who tried the demo has them cached already. unkernel is
+// imported only after the phone check, so a phone downloads nothing else.
 
 const params = new URLSearchParams(location.search);
 const MEM = Number(params.get("mem") || 768);
@@ -22,15 +22,17 @@ const webapp = (window.__webapp = { timings, ready: false });
 const TEXT = {
   en: {
     title: "Local Eml web version", beta: "BETA",
-    sub: "The real app, running inside this browser tab. Your mail never leaves this device, and it is still here next time you open this page in this browser.",
+    sub: "The real app, running inside this browser tab. Your mail never leaves this device, and it is still here next time you open this page in this browser on this computer.",
     warnTitle: "Your data can be lost in the web version",
-    warnIntro: "Everything you import is saved only inside this browser, not in a file you control. The browser may delete it without asking, for example when:",
+    warnLocal: "Your mail stays only in this browser on this computer. Opening this page in another browser or on another computer starts with an empty library: nothing is synced or uploaded.",
+    warnIntro: "It is saved inside the browser, not in a file you control, and the browser may delete it without asking, for example when:",
     warnClear: "you clear browsing data, cookies or site data",
     warnPrivate: "you use a private or incognito window (everything is gone when it closes)",
     warnDisk: "your computer runs low on disk space",
     warnSafari: "you use Safari and don't open this page for 7 days",
     warnBeta: "the web version is a beta, and a future update may not be able to read what an older one saved",
     warnAdvice: "Export a copy now and then (Export page), and use the downloaded app for mail you can't afford to lose.",
+    importNote: "Importing here is slower than the desktop app, so it suits up to a few hundred MB of mail.",
     stored: (mb) => `Saved in this browser now: about ${mb} MB.`,
     go: "I understand, open the app",
     kernel: "Start the Linux computer", download: "Download the app", disk: "Open your saved library",
@@ -40,20 +42,22 @@ const TEXT = {
     othertab: "Local Eml is already open in another tab of this browser. Only one tab can use your saved library at a time, so switch to that tab, or close it and reload this one.",
     download_app: "Download the app instead",
     credit: "Runs on", notices: "third-party notices",
-    mobile: "Local Eml is made for computers, and so is the web version. Open this page in Chrome or Edge on a computer.",
+    mobile: "The web version only works on a computer (PC or Mac). Open this page in Chrome or Edge on a computer. Nothing was downloaded on this device.",
     copy: "Copy link", copied: "Link copied",
   },
   ko: {
     title: "Local Eml 웹 버전", beta: "베타",
-    sub: "이 브라우저 탭 안에서 실제 앱이 실행됩니다. 메일은 이 기기를 떠나지 않으며, 이 브라우저에서 다시 열면 그대로 남아 있습니다.",
+    sub: "이 브라우저 탭 안에서 실제 앱이 실행됩니다. 메일은 이 기기를 떠나지 않으며, 이 컴퓨터의 이 브라우저에서 다시 열면 그대로 남아 있습니다.",
     warnTitle: "웹 버전에서는 데이터가 사라질 수 있습니다",
-    warnIntro: "가져온 메일은 직접 관리하는 파일이 아니라 이 브라우저 안에만 저장됩니다. 브라우저는 예를 들어 다음과 같은 경우 묻지 않고 지울 수 있습니다.",
+    warnLocal: "메일은 이 컴퓨터의 이 브라우저에만 남습니다. 다른 브라우저나 다른 컴퓨터에서 이 페이지를 열면 빈 라이브러리로 시작합니다. 동기화되거나 업로드되는 것은 없습니다.",
+    warnIntro: "메일은 직접 관리하는 파일이 아니라 브라우저 안에 저장되며, 브라우저는 예를 들어 다음과 같은 경우 묻지 않고 지울 수 있습니다.",
     warnClear: "인터넷 사용 기록, 쿠키 또는 사이트 데이터를 지울 때",
     warnPrivate: "시크릿 창(비공개 창)을 쓸 때 (창을 닫으면 모두 사라집니다)",
     warnDisk: "컴퓨터의 디스크 공간이 부족할 때",
     warnSafari: "Safari에서 7일 동안 이 페이지를 열지 않을 때",
     warnBeta: "웹 버전은 베타라서, 나중 업데이트가 이전 버전이 저장한 데이터를 읽지 못할 수도 있을 때",
     warnAdvice: "가끔 사본을 내보내 두고(내보내기 화면), 잃으면 안 되는 메일은 내려받은 앱을 사용하세요.",
+    importNote: "여기서 가져오기는 데스크톱 앱보다 느려서, 수백 MB 정도까지의 메일에 알맞습니다.",
     stored: (mb) => `지금 이 브라우저에 저장된 양: 약 ${mb}MB`,
     go: "이해했습니다. 앱 열기",
     kernel: "리눅스 컴퓨터 켜기", download: "앱 내려받기", disk: "저장된 라이브러리 열기",
@@ -63,20 +67,22 @@ const TEXT = {
     othertab: "Local Eml이 이 브라우저의 다른 탭에서 이미 열려 있습니다. 저장된 라이브러리는 한 번에 한 탭에서만 쓸 수 있으니, 그 탭으로 가거나 그 탭을 닫고 이 탭을 새로 고치세요.",
     download_app: "대신 앱 내려받기",
     credit: "사용한 기술:", notices: "서드파티 고지",
-    mobile: "Local Eml은 컴퓨터용 앱이라 웹 버전도 컴퓨터에서만 열립니다. 컴퓨터의 Chrome이나 Edge에서 이 페이지를 열어 주세요.",
+    mobile: "웹 버전은 컴퓨터(PC, Mac)에서만 작동합니다. 컴퓨터의 Chrome이나 Edge에서 이 페이지를 열어 주세요. 이 기기에는 아무것도 내려받지 않았습니다.",
     copy: "링크 복사", copied: "링크를 복사했습니다",
   },
   ja: {
     title: "Local Eml Web版", beta: "ベータ",
-    sub: "このブラウザのタブの中で本物のアプリが動きます。メールはこの端末から出ることはなく、このブラウザで次に開いたときもそのまま残っています。",
+    sub: "このブラウザのタブの中で本物のアプリが動きます。メールはこの端末から出ることはなく、このパソコンのこのブラウザで次に開いたときもそのまま残っています。",
     warnTitle: "Web版ではデータが失われることがあります",
-    warnIntro: "インポートしたメールは、自分で管理するファイルではなく、このブラウザの中にだけ保存されます。ブラウザは、たとえば次のような場合に確認なしで削除することがあります。",
+    warnLocal: "メールはこのパソコンのこのブラウザにだけ残ります。別のブラウザや別のパソコンでこのページを開くと、空のライブラリから始まります。同期やアップロードは一切ありません。",
+    warnIntro: "メールは自分で管理するファイルではなくブラウザの中に保存され、ブラウザは、たとえば次のような場合に確認なしで削除することがあります。",
     warnClear: "閲覧履歴、Cookie、サイトデータを消去したとき",
     warnPrivate: "プライベートウィンドウ（シークレットモード）を使っているとき（閉じるとすべて消えます）",
     warnDisk: "パソコンのディスク容量が少なくなったとき",
     warnSafari: "Safariで7日間このページを開かなかったとき",
     warnBeta: "Web版はベータ版のため、今後の更新で以前のバージョンが保存したデータを読めなくなる可能性があるとき",
     warnAdvice: "ときどきコピーをエクスポートし（エクスポート画面）、失いたくないメールにはダウンロード版のアプリを使ってください。",
+    importNote: "ここでのインポートはデスクトップアプリより遅いため、数百MBまでのメールに向いています。",
     stored: (mb) => `現在このブラウザに保存されている量：約${mb}MB`,
     go: "理解しました。アプリを開く",
     kernel: "Linuxコンピューターを起動", download: "アプリをダウンロード", disk: "保存したライブラリを開く",
@@ -86,7 +92,7 @@ const TEXT = {
     othertab: "Local Emlはこのブラウザの別のタブですでに開いています。保存したライブラリは一度に1つのタブでしか使えないため、そのタブに切り替えるか、そのタブを閉じてからこのタブを再読み込みしてください。",
     download_app: "代わりにアプリをダウンロード",
     credit: "使用技術:", notices: "サードパーティの表示",
-    mobile: "Local Emlはパソコン向けのアプリなので、Web版もパソコンでのみ動きます。パソコンのChromeかEdgeでこのページを開いてください。",
+    mobile: "Web版はパソコン（PC・Mac）でのみ動きます。パソコンのChromeかEdgeでこのページを開いてください。この端末には何もダウンロードしていません。",
     copy: "リンクをコピー", copied: "リンクをコピーしました",
   },
 };
@@ -168,11 +174,19 @@ async function download(url) {
 }
 
 const STOP = Symbol("stop");
+// Same rule as the demo: some phone browsers report a mouse-like pointer, so
+// the user agent counts too (iPadOS says "Macintosh" but has a touch screen).
 function isMobile() {
+  if (params.get("force") === "1") return false;
   const touchOnly = matchMedia("(hover: none) and (pointer: coarse)").matches;
   const smallScreen = Math.min(screen.width, screen.height) < 640;
-  return (touchOnly || smallScreen) && params.get("force") !== "1";
+  const ua = navigator.userAgent || "";
+  const mobileUA = navigator.userAgentData?.mobile === true ||
+    /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(ua) ||
+    (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  return touchOnly || smallScreen || mobileUA;
 }
+let createKernel, checkSupport, MemoryFs, dataDiskInfo, opfsAvailable;
 document.getElementById("copy").addEventListener("click", async (ev) => {
   const u = new URL(location.href);
   u.searchParams.delete("force");
@@ -214,6 +228,7 @@ async function start() {
     webapp.mobile = true;
     throw STOP;
   }
+  ({ createKernel, checkSupport, MemoryFs, dataDiskInfo, opfsAvailable } = await import("../demo/unkernel/web.mjs"));
   const support = await checkSupport();
   if (!support.ok) {
     document.body.className = "unsupported";

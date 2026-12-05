@@ -20,10 +20,13 @@ node demo/unkernel/out/site/serve.mjs  # static server on 127.0.0.1:8080
 ```
 
 Open <http://127.0.0.1:8080/demo/> in Chrome or Edge 137 or newer. These need
-WebAssembly JSPI, which unkernel requires. The page asks whether to start with sample mail or with your own files (an
-empty library that opens on the Import page). URL options:
+WebAssembly JSPI, which unkernel requires. The demo opens straight into the sample
+mailbox and points visitors who want their own mail to the web version (`/app/`).
+On phones and tablets both pages show a "computers only" message and load nothing
+else (unkernel is imported only after that check). URL options:
 
-- `?start=sample` or `?start=own`: skip the question
+- `?start=own`: start with an empty library on the Import page instead
+- `?force=1`: skip the phone check
 - `?seed=full`: the bigger mailbox (180 emails, large attachments, 17 MB) instead of the lite one (131 emails, 1.8 MB). Only when built with `FULL_SEED=1`
 - `?mem=384`: guest memory in MiB (default 768)
 

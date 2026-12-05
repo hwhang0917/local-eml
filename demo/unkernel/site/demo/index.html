@@ -12,14 +12,7 @@
   #boot { max-width:560px; margin:10vh auto 0; padding:0 16px 32px; }
   h1 { font-size:22px; margin:0 0 6px; }
   p.sub { color:var(--muted); margin:0 0 24px; }
-  #choice { display:none; gap:12px; flex-direction:column; }
-  body.choosing #choice { display:flex; }
-  body.choosing #progress { display:none; }
-  #choice button { all:unset; cursor:pointer; display:block; padding:14px 16px; border:1px solid var(--line); border-radius:12px; background:var(--card); }
-  #choice button:hover, #choice button:focus-visible { border-color:var(--bar); outline:none; }
-  #choice b { display:block; font-size:16px; }
-  #choice span { color:var(--muted); font-size:13px; }
-  p.note { color:var(--muted); font-size:13px; margin:4px 2px 0; }
+  p.note { color:var(--muted); font-size:13px; margin:0 0 18px; }
   ol { list-style:none; padding:0; margin:0; }
   li { padding:7px 0; display:flex; justify-content:space-between; gap:12px; border-bottom:1px solid var(--line); }
   li .t { color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
@@ -29,11 +22,11 @@
   #err { color:#dc2626; white-space:pre-wrap; margin-top:12px; }
   #fallback { display:none; margin-top:12px; }
   body.unsupported #fallback { display:block; }
-  body.unsupported #choice, body.unsupported #progress { display:none; }
+  body.unsupported #progress, body.unsupported #toapp { display:none; }
   #mobile { display:none; }
   body.mobile #mobile { display:block; }
   body.mobile #fallback { display:none; }
-  body.mobile #choice, body.mobile #progress, body.mobile p.sub { display:none; }
+  body.mobile #progress, body.mobile #toapp, body.mobile p.sub { display:none; }
   #copy { all:unset; cursor:pointer; padding:10px 16px; border:1px solid var(--line); border-radius:12px; background:var(--card); }
   #copy:focus-visible { outline:2px solid var(--bar); }
   a { color:var(--bar); }
@@ -55,11 +48,8 @@
   </div>
   <h1 data-t="title">Local Eml in your browser</h1>
   <p class="sub" data-t="sub">A small Linux computer starts inside this tab and runs the real app.</p>
-  <div id="choice">
-    <button type="button" data-start="sample"><b data-t="sample">Try with sample mail</b><span data-t="sampleHint"></span></button>
-    <button type="button" data-start="own"><b data-t="own">Open my own files</b><span data-t="ownHint"></span></button>
-    <p class="note" data-t="ownNote"></p>
-  </div>
+  <p class="note" id="toapp"><span data-t="toApp">Want to open your own mail and keep it between visits? Use the</span>
+    <a href="../app/" data-t="toAppLink">web version (beta)</a></p>
   <div id="progress">
     <ol id="steps"></ol>
     <progress id="bar" max="100" value="0"></progress>
