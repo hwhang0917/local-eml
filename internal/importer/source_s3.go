@@ -2,9 +2,11 @@ package importer
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/url"
 	"strings"
 
@@ -196,10 +198,25 @@ func (s *s3Source) Scan(ctx context.Context) ([]Item, error) {
 	})
 	if err != nil {
 		log.Error("s3 list objects failed", slog.String("err", err.Error()))
-		return nil, fmt.Errorf("list objects: %w", err)
+		return nil, fmt.Errorf("list objects: %w%s", err, s3Hint(err, s.cfg))
 	}
 	log.Info("s3 scan complete", slog.Int("objects", scanned), slog.Int("eml", len(items)))
 	return items, nil
+}
+
+// s3Hint turns the SDK's error, which names the failure but not its likely
+// cause, into something to act on. A host that doesn't resolve is almost
+// always a wrong region, bucket name or endpoint, since the host is built
+// from those.
+func s3Hint(err error, cfg S3Config) string {
+	var dnsErr *net.DNSError
+	if !errors.As(err, &dnsErr) || !dnsErr.IsNotFound {
+		return ""
+	}
+	if cfg.Endpoint != "" {
+		return fmt.Sprintf(" (host %s not found: check the endpoint URL)", dnsErr.Name)
+	}
+	return fmt.Sprintf(" (host %s not found: check the region and bucket name)", dnsErr.Name)
 }
 
 func (s *s3Source) getObject(ctx context.Context, key string) (io.ReadCloser, error) {

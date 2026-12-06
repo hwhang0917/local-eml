@@ -2,6 +2,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
 import { api, type S3ImportConfig, type S3Profile } from '@/lib/api'
+import { checkAwsRegion } from '@/lib/s3Region'
 
 export function emptyS3(): S3ImportConfig {
   return {
@@ -17,7 +18,13 @@ export function useS3Form() {
 
   const s3 = ref<S3ImportConfig>(emptyS3())
   const confirming = ref(false)
-  const valid = computed(() => s3.value.bucket.trim().length > 0)
+  // A region that can't exist on AWS would only fail later as a vague retry
+  // error, so it blocks review and saving; an unfamiliar but well-formed one
+  // only warns.
+  const regionCheck = computed(() => checkAwsRegion(s3.value.region, s3.value.endpoint))
+  const valid = computed(() =>
+    s3.value.bucket.trim().length > 0 && regionCheck.value.status !== 'invalid',
+  )
 
   const profiles = ref<S3Profile[]>([])
   const selectedProfileId = ref<number | null>(null)
@@ -143,7 +150,7 @@ export function useS3Form() {
   }
 
   return {
-    s3, confirming, valid, credsLabel, usesEndpoint,
+    s3, confirming, valid, credsLabel, usesEndpoint, regionCheck,
     profiles, selectedProfileId, activeProfile, deleteConfirmOpen,
     selectProfile, saveProfile, saveProfileAs, deleteProfile,
     nameDialogOpen, saving, suggestedName,

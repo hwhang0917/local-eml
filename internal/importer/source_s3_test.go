@@ -2,9 +2,12 @@ package importer
 
 import (
 	"context"
+	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -150,5 +153,39 @@ func TestNewS3ClientCustomEndpointPathStyle(t *testing.T) {
 	}
 	if !strings.Contains(gotAuth, "/us-east-1/s3/") {
 		t.Errorf("authorization %q not signed for the fallback region", gotAuth)
+	}
+}
+
+type failingLister struct{ err error }
+
+func (f failingLister) ListObjectsV2(context.Context, *s3.ListObjectsV2Input, ...func(*s3.Options)) (*s3.ListObjectsV2Output, error) {
+	return nil, f.err
+}
+
+func (f failingLister) GetObject(context.Context, *s3.GetObjectInput, ...func(*s3.Options)) (*s3.GetObjectOutput, error) {
+	return nil, f.err
+}
+
+func TestS3ScanHintsAtRegionWhenHostIsMissing(t *testing.T) {
+	dnsErr := &net.DNSError{Err: "no such host", Name: "b.s3.ap-northeast-02.amazonaws.com", IsNotFound: true}
+	wrapped := &url.Error{Op: "Get", URL: "https://b.s3.ap-northeast-02.amazonaws.com/", Err: &net.OpError{Op: "dial", Err: dnsErr}}
+
+	src := &s3Source{cfg: S3Config{Bucket: "b", Region: "ap-northeast-02"}, client: failingLister{wrapped}}
+	_, err := src.Scan(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "check the region and bucket name") {
+		t.Fatalf("err = %v, want a region hint", err)
+	}
+	if !errors.Is(err, dnsErr) {
+		t.Fatalf("hint must keep the original error wrapped")
+	}
+
+	src = &s3Source{cfg: S3Config{Bucket: "b", Endpoint: "https://minio.invalid"}, client: failingLister{wrapped}}
+	if _, err := src.Scan(context.Background()); err == nil || !strings.Contains(err.Error(), "check the endpoint URL") {
+		t.Fatalf("err = %v, want an endpoint hint", err)
+	}
+
+	src = &s3Source{cfg: S3Config{Bucket: "b"}, client: failingLister{errors.New("AccessDenied")}}
+	if _, err := src.Scan(context.Background()); err == nil || strings.Contains(err.Error(), "check the") {
+		t.Fatalf("err = %v, want no hint for other failures", err)
 	}
 }

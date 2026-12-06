@@ -354,6 +354,9 @@
     "s3_session_token": "セッショントークン",
     "s3_region": "リージョン",
     "s3_region_default": "プロファイル/環境から取得",
+    "s3_region_invalid": "「{region}」はAWSのリージョン名ではありません。",
+    "s3_region_unknown": "「{region}」はこのバージョンが知らないリージョンです。AWSが最近開設したリージョンならそのまま使えます。",
+    "s3_region_use": "{region} に変更",
     "s3_bucket": "バケット",
     "s3_prefix": "プレフィックス",
     "s3_endpoint": "エンドポイントURL",
@@ -464,6 +467,8 @@
     "imap_sync_off_action": "オフにする",
     "abort": "キャンセル",
     "cancel_error": "ジョブをキャンセルできませんでした",
+    "remove_run": "一覧から削除",
+    "clear_finished": "完了したジョブを消去 ({n})",
     "s3_creds_optional": "アクセスキーIDとシークレットアクセスキーを空欄にすると、~/.aws/credentialsまたはAWS_*環境変数の認証情報を使います。"
   },
   "notify": {

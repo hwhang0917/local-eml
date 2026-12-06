@@ -132,6 +132,17 @@ async function cancelRun(id: string) {
   }
 }
 
+/** Drops a finished run's card. Running jobs stay: cancel them first. */
+function dismissRun(id: string) {
+  runs.value = runs.value.filter((r) => r.id !== id || !r.done)
+}
+
+/** Drops every finished card on one page, the import or the export one. */
+function clearFinished(page: 'import' | 'export') {
+  const onPage = page === 'export' ? isExport : (r: ImportRun) => !isExport(r)
+  runs.value = runs.value.filter((r) => !(r.done && onPage(r)))
+}
+
 function track(id: string, kind: string, phaseKey: string, total = 0) {
   const run = reactive<ImportRun>({
     id,
@@ -174,5 +185,6 @@ export function useImports() {
   return {
     importRuns, exportRuns, importActive, exportActive,
     startImport, startS3Import, startImapImport, startS3Export, cancelRun,
+    dismissRun, clearFinished,
   }
 }
