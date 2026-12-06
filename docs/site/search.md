@@ -29,6 +29,7 @@ Click the sliders button at the right of the search box for the full list. Click
 | `from:alice` | was sent by someone whose name or address contains `alice` |
 | `to:bob@example.com` | was sent to that person, including Cc |
 | `cc:bob` | has that person in Cc |
+| `with:ann@example.com` | has that exact address in From, To or Cc; `with:@example.com` covers everyone at that domain. Contact pages use it |
 | `subject:invoice` | has the word in its subject |
 | `filename:pdf` | has an attachment whose file name contains `pdf`, including files inside zip attachments |
 | `has:attachment` | has any attachment |

@@ -17,6 +17,8 @@ var restorableSettings = []string{
 	"saved_searches",
 	"read_tracking",
 	"imap_sync_interval_seconds",
+	settingContactsStarred,
+	settingContactsMe,
 }
 
 // restorableSettingsSQL is restorableSettings as a quoted SQL list. The names

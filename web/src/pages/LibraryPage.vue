@@ -41,6 +41,7 @@ import CategoryMenu, { type CategoryOption } from '@/components/ui/CategoryMenu.
 import DateRangePicker from '@/components/ui/DateRangePicker.vue'
 import Highlight from '@/components/ui/Highlight.vue'
 import SearchHelp from '@/components/SearchHelp.vue'
+import ContactLink from '@/components/ContactLink.vue'
 import SavedSearchMenu from '@/components/SavedSearchMenu.vue'
 import ExportMenu from '@/components/ExportMenu.vue'
 import { useSelectionExport, type ExportFormat } from '@/composables/useSelectionExport'
@@ -987,7 +988,7 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
               >{{ atLeastMd ? formatDate(e.sent_at) : formatDateCompact(e.sent_at) }}</time>
             </td>
             <td v-if="colShown('from')" :class="['px-3 py-2 whitespace-nowrap', !atLeastMd && 'max-w-[8rem] truncate']" :title="e.from">
-              <Highlight :text="senderName(e.from)" :query="fromHighlight" />
+              <ContactLink :header="e.from"><Highlight :text="senderName(e.from)" :query="fromHighlight" /></ContactLink>
             </td>
             <td class="px-3 py-2 truncate w-full max-w-0">
               <button
@@ -1064,7 +1065,7 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
               >{{ atLeastMd ? formatDate(m.sent_at) : formatDateCompact(m.sent_at) }}</time>
             </td>
             <td v-if="colShown('from')" :class="['px-3 py-2 whitespace-nowrap text-muted-foreground', !atLeastMd && 'max-w-[8rem] truncate']" :title="m.from">
-              {{ senderName(m.from) }}
+              <ContactLink :header="m.from">{{ senderName(m.from) }}</ContactLink>
             </td>
             <td class="px-3 py-2 truncate w-full max-w-0">
               <span class="inline-flex max-w-full items-center gap-1.5 pl-5">

@@ -4,7 +4,7 @@
 
 export const SEARCH_OPERATORS = [
   'from', 'to', 'cc', 'subject', 'filename',
-  'has', 'is', 'after', 'before', 'on', 'until', 'larger', 'smaller', 'category',
+  'has', 'is', 'after', 'before', 'on', 'until', 'larger', 'smaller', 'category', 'with',
 ] as const
 export type SearchField = (typeof SEARCH_OPERATORS)[number]
 

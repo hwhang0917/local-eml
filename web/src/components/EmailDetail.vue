@@ -13,6 +13,8 @@ import { useListContext, type Neighbors } from '@/composables/useListContext'
 import { useSession } from '@/composables/useSession'
 import { hasModifier, isTypingTarget } from '@/lib/keys'
 import { pageTitle } from '@/lib/app'
+import { joinRecipients } from '@/lib/contacts'
+import ContactLink from '@/components/ContactLink.vue'
 import { returnToLibrary } from '@/lib/libraryReturn'
 import { dialogClass } from '@/lib/utils'
 import { buildPrintDocument, printDocument } from '@/lib/printEmail'
@@ -568,9 +570,15 @@ function togglePreview(a: PartInfo) {
         </button>
       </div>
       <dl v-show="showMeta" class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-        <dt class="text-muted-foreground">{{ t('viewer.from') }}</dt><dd>{{ email.from }}</dd>
-        <dt class="text-muted-foreground">{{ t('viewer.to') }}</dt><dd>{{ email.to.join(', ') }}</dd>
-        <dt v-if="email.cc.length" class="text-muted-foreground">{{ t('viewer.cc') }}</dt><dd v-if="email.cc.length">{{ email.cc.join(', ') }}</dd>
+        <dt class="text-muted-foreground">{{ t('viewer.from') }}</dt><dd><ContactLink :header="email.from" /></dd>
+        <dt class="text-muted-foreground">{{ t('viewer.to') }}</dt>
+        <dd>
+          <template v-for="(r, i) in joinRecipients(email.to)" :key="i"><ContactLink :header="r" /><span v-if="i < joinRecipients(email.to).length - 1">, </span></template>
+        </dd>
+        <dt v-if="email.cc.length" class="text-muted-foreground">{{ t('viewer.cc') }}</dt>
+        <dd v-if="email.cc.length">
+          <template v-for="(r, i) in joinRecipients(email.cc)" :key="i"><ContactLink :header="r" /><span v-if="i < joinRecipients(email.cc).length - 1">, </span></template>
+        </dd>
         <dt class="text-muted-foreground">{{ t('viewer.date') }}</dt><dd>{{ formatDateAbsolute(email.sent_at) }}</dd>
         <dt class="text-muted-foreground">{{ t('viewer.size') }}</dt><dd>{{ formatBytes(email.size_bytes) }}</dd>
       </dl>

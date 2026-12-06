@@ -12,6 +12,9 @@ const props = defineProps<{
   perMonth: Stats['per_month']
   perYear: Stats['per_year']
   mode: 'month' | 'year'
+  /** Draw months as columns too: sparse data (one person's mail) reads
+   *  better as bars than as an area of spikes. */
+  bars?: boolean
 }>()
 
 const { t, locale } = useI18n()
@@ -73,7 +76,7 @@ const yearPoints = computed<Point[]>(() => {
 })
 
 // A single month can't draw an area; show it as a column instead.
-const asColumns = computed(() => props.mode === 'year' || monthPoints.value.length < 2)
+const asColumns = computed(() => props.bars || props.mode === 'year' || monthPoints.value.length < 2)
 const points = computed(() => (props.mode === 'year' ? yearPoints.value : monthPoints.value))
 
 const plotW = computed(() => Math.max(0, width.value - PAD.left - PAD.right))

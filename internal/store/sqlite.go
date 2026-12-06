@@ -283,6 +283,23 @@ BEGIN
   DELETE FROM zip_entries WHERE email_id = old.id;
 END;
 
+-- Every address on a message, lower-cased, one row per role (0 From, 1 To,
+-- 2 Cc), with the display name it carried there. The contact pages and the
+-- with: search operator read it. Derived from the emails row: filled on
+-- import and by backfillEmailAddrs for older rows.
+CREATE TABLE IF NOT EXISTS email_addrs (
+  email_id INTEGER NOT NULL,
+  role INTEGER NOT NULL,
+  addr TEXT NOT NULL,
+  name TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (email_id, role, addr)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS idx_email_addrs_addr ON email_addrs(addr, role);
+CREATE TRIGGER IF NOT EXISTS email_addrs_follow_email AFTER DELETE ON emails
+BEGIN
+  DELETE FROM email_addrs WHERE email_id = old.id;
+END;
+
 -- User-tunable knobs the UI can change at runtime (e.g. the IMAP poll
 -- interval), as opposed to env vars, which need a restart.
 CREATE TABLE IF NOT EXISTS settings (
@@ -381,6 +398,9 @@ func (s *Store) migrate(ctx context.Context) error {
 		return err
 	}
 	if err := s.backfillChosung(ctx); err != nil {
+		return err
+	}
+	if err := s.backfillEmailAddrs(ctx); err != nil {
 		return err
 	}
 	if _, err := s.DB.ExecContext(ctx,

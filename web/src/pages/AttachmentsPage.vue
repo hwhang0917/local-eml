@@ -41,6 +41,7 @@ import Button from '@/components/ui/Button.vue'
 import Card from '@/components/ui/Card.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import AttachmentPreviewDialog from '@/components/AttachmentPreviewDialog.vue'
+import ContactLink from '@/components/ContactLink.vue'
 import DateRangePicker from '@/components/ui/DateRangePicker.vue'
 import PageNav from '@/components/ui/PageNav.vue'
 import SortHeader from '@/components/ui/SortHeader.vue'
@@ -418,7 +419,7 @@ const colCount = computed(() => 4 + Number(atLeastMd.value) + Number(atLeastLg.v
                 :title="dateFormat === 'relative' ? formatDateAbsolute(isoDate(a.sent_at)) : undefined"
               >{{ formatDate(isoDate(a.sent_at)) }}</time>
             </td>
-            <td class="px-3 py-2 truncate" :title="a.email_from">{{ senderName(a.email_from) }}</td>
+            <td class="px-3 py-2 truncate" :title="a.email_from"><ContactLink :header="a.email_from">{{ senderName(a.email_from) }}</ContactLink></td>
             <td v-if="atLeastXl" class="px-3 py-2 truncate">
               <RouterLink
                 :to="emailRoute(a)"
