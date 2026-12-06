@@ -6,6 +6,10 @@ const routes = [
   { path: '/', name: 'library', component: () => import('@/pages/LibraryPage.vue'), meta: { titleKey: 'nav.library' } },
   { path: '/email/:sha', name: 'viewer', component: () => import('@/pages/ViewerPage.vue'), props: true, meta: { titleKey: 'nav.viewer' } },
   { path: '/attachments', name: 'attachments', component: () => import('@/pages/AttachmentsPage.vue'), meta: { titleKey: 'nav.attachments' } },
+  { path: '/contacts', name: 'contacts', component: () => import('@/pages/ContactsPage.vue'), meta: { titleKey: 'nav.contacts' } },
+  // The address rides in the query: a path ending in ".com" would look like
+  // a file to the server and 404 on reload.
+  { path: '/contacts/person', name: 'contact', component: () => import('@/pages/ContactPage.vue'), meta: { titleKey: 'nav.contacts' } },
   { path: '/import', name: 'import', component: () => import('@/pages/ImportPage.vue'), meta: { titleKey: 'nav.import' } },
   { path: '/export', name: 'export', component: () => import('@/pages/ExportPage.vue'), meta: { titleKey: 'nav.export' } },
   { path: '/stats', name: 'stats', component: () => import('@/pages/StatsPage.vue'), meta: { titleKey: 'nav.stats' } },

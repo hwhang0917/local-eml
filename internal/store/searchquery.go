@@ -20,6 +20,7 @@ import (
 // exact phrase. A leading - excludes. Operators:
 //
 //	from:  to:  cc:  subject:  filename:   text in that field only
+//	with:a@x.com  with:@x.com               an address (or domain) in From, To or Cc
 //	has:attachment                          messages with attachments
 //	is:starred  is:unread  is:read          message state
 //	category:red  category:Work  category:none
@@ -45,6 +46,7 @@ var searchOperators = map[string]bool{
 	"from": true, "to": true, "cc": true, "subject": true, "filename": true,
 	"has": true, "is": true, "after": true, "before": true, "on": true,
 	"until": true, "larger": true, "smaller": true, "category": true,
+	"with": true,
 }
 
 // parseSearch splits a raw query into clauses. Keys are case-insensitive.
@@ -191,6 +193,17 @@ func searchConds(raw string, loc *time.Location, masked bool) ([]string, []any) 
 			add(c.negate, `(id IN (SELECT email_id FROM attachments WHERE filename LIKE ? ESCAPE '\')
 				OR id IN (SELECT email_id FROM zip_entries WHERE name LIKE ? ESCAPE '\'))`,
 				likeContains(c.value), likeContains(c.value))
+		case "with":
+			// A whole address, or @domain for everyone there. It reads the
+			// address table, which holds no message text, so masking has
+			// nothing to hide here.
+			v := strings.ToLower(strings.Trim(c.value, "<>"))
+			if strings.HasPrefix(v, "@") {
+				add(c.negate, `(id IN (SELECT email_id FROM email_addrs WHERE addr LIKE ? ESCAPE '\'))`,
+					strings.TrimSuffix(likeContains(v), "%"))
+				continue
+			}
+			add(c.negate, `(id IN (SELECT email_id FROM email_addrs WHERE addr = ?))`, v)
 		case "has":
 			// has:attach, has:attachment and has:attachments all work.
 			if v := strings.ToLower(c.value); len(v) >= 6 && strings.HasPrefix("attachments", v) {

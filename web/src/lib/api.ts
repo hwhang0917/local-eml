@@ -174,6 +174,8 @@ export interface AttachmentListParams {
   kind?: AttachmentKind
   /** Matches anywhere in the sender. */
   sender?: string
+  /** One exact From address (a contact's files). */
+  sender_addr?: string
   from?: string
   to?: string
   sort?: 'name' | 'type' | 'size' | 'date' | 'sender'
@@ -335,6 +337,57 @@ export interface Stats {
   attachment_bytes: number
   per_kind: { kind: AttachmentKind; count: number; bytes: number }[]
   largest: { sha256: string; subject: string; from: string; sent_at: number; size_bytes: number }[]
+}
+
+/** One address in the archive and what it holds with it. */
+export interface Contact {
+  address: string
+  /** The display name seen most often; '' when the address never had one. */
+  name: string
+  /** Messages the address is on; from_count it sent, to_count it got (To or Cc). */
+  count: number
+  from_count: number
+  to_count: number
+  first_at: string
+  last_at: string
+  starred: boolean
+}
+
+export interface ContactListParams {
+  q?: string
+  starred?: boolean
+  sort?: 'count' | 'name' | 'recent' | 'first'
+  order?: 'asc' | 'desc'
+  limit?: number
+  offset?: number
+}
+
+export interface ContactList {
+  total: number
+  limit: number
+  offset: number
+  items: Contact[]
+  /** The user's own addresses, hidden from the list. */
+  me: string[]
+  /** `me` is a guess: the user never chose. */
+  me_guessed: boolean
+}
+
+export interface ContactDetail extends Contact {
+  domain: string
+  names: { name: string; count: number }[]
+  /** Other addresses that mostly went by the same name. */
+  related: Contact[]
+  per_month: Stats['per_month']
+  per_year: Stats['per_year']
+  is_me: boolean
+  attachment_count: number
+  thread_count: number
+}
+
+/** The search clause that matches every message with an address. */
+export function withClause(address: string): string {
+  return `with:${address}`
 }
 
 export interface AppStats {
@@ -518,6 +571,31 @@ export const api = {
 
   listAttachments(params: AttachmentListParams = {}) {
     return fetch(`${API_ROOT}/api/attachments?${listQuery(params)}`).then(jsonOrThrow<AttachmentList>)
+  },
+
+  listContacts(params: ContactListParams = {}) {
+    return fetch(`${API_ROOT}/api/contacts?${listQuery(params)}`).then(jsonOrThrow<ContactList>)
+  },
+
+  getContact(address: string) {
+    const tz = -new Date().getTimezoneOffset()
+    const qs = new URLSearchParams({ address, tz_offset: String(tz) })
+    return fetch(`${API_ROOT}/api/contacts/one?${qs}`).then(jsonOrThrow<ContactDetail>)
+  },
+
+  setContactStarred(address: string, starred: boolean) {
+    return fetch(API_ROOT + '/api/contacts/star', jsonBody('PUT', { address, starred })).then(okOrThrow)
+  },
+
+  /** Replaces the user's own addresses (hidden from the contact list). */
+  setMyAddresses(addresses: string[]) {
+    return fetch(API_ROOT + '/api/contacts/me', jsonBody('PUT', { addresses })).then(okOrThrow)
+  },
+
+  /** Files every message with the address under a category; null clears it. */
+  setContactCategory(address: string, categoryId: number | null) {
+    return fetch(API_ROOT + '/api/contacts/category', jsonBody('POST', { address, category_id: categoryId }))
+      .then(jsonOrThrow<{ affected: number }>)
   },
 
   getStats() {

@@ -46,6 +46,7 @@ async function replayTour() {
 const nav = computed(() => [
   { to: '/', label: t('nav.library'), tour: 'library' },
   { to: '/attachments', label: t('nav.attachments'), tour: 'attachments' },
+  { to: '/contacts', label: t('nav.contacts'), tour: 'contacts' },
   { to: '/import', label: t('nav.import'), tour: 'import' },
   { to: '/export', label: t('nav.export'), tour: 'export' },
   { to: '/stats', label: t('nav.stats'), tour: 'stats' },
@@ -58,8 +59,9 @@ const pageName = computed(() => {
 })
 
 watchEffect(() => {
-  // EmailDetail owns the title on the viewer route (it writes the subject).
-  if (route.name === 'viewer') return
+  // EmailDetail owns the title on the viewer route (it writes the subject),
+  // and the contact page writes the person's name.
+  if (route.name === 'viewer' || route.name === 'contact') return
   document.title = pageTitle(pageName.value)
 })
 </script>

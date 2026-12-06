@@ -102,6 +102,10 @@ func (s *Store) InsertEmail(ctx context.Context, e EmailRow) (int64, error) {
 		return 0, err
 	}
 
+	if err := insertEmailAddrs(ctx, tx, id, messageAddrs(e.FromAddr, e.ToAddrs, e.CcAddrs)); err != nil {
+		return 0, err
+	}
+
 	if err := tx.Commit(); err != nil {
 		return 0, err
 	}

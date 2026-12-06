@@ -12,6 +12,7 @@ import {
 } from 'lucide-vue-next'
 import { api, type AppStats, type AttachmentKind, type Stats } from '@/lib/api'
 import { formatBytes, senderName } from '@/lib/format'
+import { contactRoute } from '@/lib/contacts'
 import { useCategories } from '@/composables/useCategories'
 import { useReadTracking } from '@/composables/useReadTracking'
 import Card from '@/components/ui/Card.vue'
@@ -98,7 +99,7 @@ const senderRows = computed<BarRow[]>(() => {
     label: x.name || x.address,
     title: x.name ? `${x.name} <${x.address}>` : x.address,
     value: x.count,
-    to: { name: 'library', query: { q: `from:${x.address}` } },
+    to: contactRoute(x.address),
   }))
 })
 

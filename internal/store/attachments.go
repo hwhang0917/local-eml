@@ -354,6 +354,8 @@ type AttachmentListOptions struct {
 	Kind string
 	// Sender matches anywhere in the message's From header.
 	Sender string
+	// SenderAddr is one exact From address (the contact page's files).
+	SenderAddr string
 	// From and To bound the message's sent_at (unix seconds); 0 is unbounded.
 	From, To int64
 	Sort     string // name | type | size | date | sender
@@ -406,6 +408,10 @@ func (s *Store) ListAttachments(ctx context.Context, opts AttachmentListOptions)
 	if snd := strings.TrimSpace(opts.Sender); snd != "" {
 		conds = append(conds, `e.from_addr LIKE ? ESCAPE '\'`)
 		args = append(args, "%"+escapeLike(snd)+"%")
+	}
+	if addr := strings.ToLower(strings.TrimSpace(opts.SenderAddr)); addr != "" {
+		conds = append(conds, `a.email_id IN (SELECT email_id FROM email_addrs WHERE addr = ? AND role = 0)`)
+		args = append(args, addr)
 	}
 	if opts.From > 0 {
 		conds = append(conds, `e.sent_at >= ?`)

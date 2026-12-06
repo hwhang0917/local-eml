@@ -18,15 +18,16 @@ func (s *Server) handleListAttachments(w http.ResponseWriter, r *http.Request) {
 		kind = "" // unknown kinds mean "all", like a junk date filter
 	}
 	opts := store.AttachmentListOptions{
-		Name:   q.Get("q"),
-		Kind:   kind,
-		Sender: q.Get("sender"),
-		From:   dayStart(q.Get("from")),
-		To:     dayEnd(q.Get("to")),
-		Sort:   q.Get("sort"),
-		Order:  q.Get("order"),
-		Limit:  store.ClampPageSize(intParam(q.Get("limit"), store.DefaultPageSize)),
-		Offset: intParam(q.Get("offset"), 0),
+		Name:       q.Get("q"),
+		Kind:       kind,
+		Sender:     q.Get("sender"),
+		SenderAddr: q.Get("sender_addr"),
+		From:       dayStart(q.Get("from")),
+		To:         dayEnd(q.Get("to")),
+		Sort:       q.Get("sort"),
+		Order:      q.Get("order"),
+		Limit:      store.ClampPageSize(intParam(q.Get("limit"), store.DefaultPageSize)),
+		Offset:     intParam(q.Get("offset"), 0),
 	}
 	list, err := s.Store.ListAttachments(r.Context(), opts)
 	if err != nil {
