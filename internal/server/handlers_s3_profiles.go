@@ -47,6 +47,10 @@ func (s *Server) handleSaveS3Profile(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	if err := importer.CheckRegion(strings.TrimSpace(stringOrEmpty(body.Region)), endpoint); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
 	saved, err := s.Store.UpsertS3Profile(r.Context(), store.S3Profile{
 		Name:        name,
 		Bucket:      bucket,

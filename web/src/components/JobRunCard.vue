@@ -4,8 +4,10 @@ import { useI18n } from 'vue-i18n'
 import { useImports, type ImportRun } from '@/composables/useImports'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
+import { X } from 'lucide-vue-next'
 
-// Error messages can be whole stack traces; the log row shows a glimpse.
+// Hashes and other details on ok/dup rows are clipped to keep rows short;
+// error rows show the whole message, since the cause is often at the end.
 const DETAIL_MAX_CHARS = 80
 
 const props = defineProps<{
@@ -15,7 +17,7 @@ const props = defineProps<{
 }>()
 
 const { t, te } = useI18n()
-const { cancelRun } = useImports()
+const { cancelRun, dismissRun } = useImports()
 
 const label = computed(() => t(props.labelKey, { id: props.run.id.slice(0, 8) }))
 // Kinds are server enums; an unknown one is shown as sent rather than hidden.
@@ -36,6 +38,17 @@ const kindLabel = computed(() =>
       </span>
       <Button v-if="!run.done" size="sm" variant="outline" @click="cancelRun(run.id)">
         {{ t('import.abort') }}
+      </Button>
+      <Button
+        v-else
+        size="icon"
+        variant="ghost"
+        class="-my-2 -mr-2"
+        :aria-label="t('import.remove_run')"
+        :title="t('import.remove_run')"
+        @click="dismissRun(run.id)"
+      >
+        <X class="size-4" aria-hidden="true" />
       </Button>
     </div>
 
@@ -78,7 +91,11 @@ const kindLabel = computed(() =>
         }">
           <span class="inline-block w-12">{{ t(`import.log_kind.${e.kind}`) }}</span>
           <span>{{ e.path }}</span>
-          <span v-if="e.detail" class="ml-2 text-muted-foreground">{{ e.detail.slice(0, DETAIL_MAX_CHARS) }}</span>
+          <span
+            v-if="e.detail && e.kind === 'err'"
+            class="block pl-12 whitespace-pre-wrap break-words select-text"
+          >{{ e.detail }}</span>
+          <span v-else-if="e.detail" class="ml-2 text-muted-foreground">{{ e.detail.slice(0, DETAIL_MAX_CHARS) }}</span>
         </li>
       </ul>
     </details>

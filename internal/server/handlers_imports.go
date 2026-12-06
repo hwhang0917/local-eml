@@ -266,7 +266,7 @@ func decodeS3Config(w http.ResponseWriter, r *http.Request) (importer.S3Config, 
 		AccessKeyID:     body.AccessKeyID,
 		SecretAccessKey: body.SecretAccessKey,
 		SessionToken:    body.SessionToken,
-		Region:          body.Region,
+		Region:          strings.TrimSpace(body.Region),
 		Bucket:          strings.TrimSpace(body.Bucket),
 		Prefix:          strings.TrimSpace(body.Prefix),
 		PathStyle:       body.PathStyle,
@@ -281,6 +281,10 @@ func decodeS3Config(w http.ResponseWriter, r *http.Request) (importer.S3Config, 
 		return importer.S3Config{}, false
 	}
 	cfg.Endpoint = endpoint
+	if err := importer.CheckRegion(cfg.Region, cfg.Endpoint); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return importer.S3Config{}, false
+	}
 	return cfg, true
 }
 

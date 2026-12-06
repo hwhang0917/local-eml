@@ -33,7 +33,8 @@ const DEFAULT_SYNC_INTERVAL_S = 600
 
 const { t } = useI18n()
 const { isDemo } = useSession()
-const { importRuns, importActive, startImport, startS3Import, startImapImport } = useImports()
+const { importRuns, clearFinished, importActive, startImport, startS3Import, startImapImport } = useImports()
+const finishedImportCount = computed(() => importRuns.value.filter((r) => r.done).length)
 
 type Provider = 'local' | 's3' | 'imap'
 const provider = ref<Provider>('local')
@@ -649,6 +650,11 @@ async function confirmImap() {
       </Card>
     </template>
 
+    <div v-if="finishedImportCount > 1" class="flex justify-end">
+      <Button size="sm" variant="ghost" @click="clearFinished('import')">
+        {{ t('import.clear_finished', { n: finishedImportCount }) }}
+      </Button>
+    </div>
     <JobRunCard v-for="run in importRuns" :key="run.id" :run="run" label-key="import.import_label" />
   </div>
 </template>

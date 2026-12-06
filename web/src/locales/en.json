@@ -354,6 +354,9 @@
     "s3_session_token": "Session Token",
     "s3_region": "Region",
     "s3_region_default": "from profile/environment",
+    "s3_region_invalid": "\"{region}\" isn't an AWS region name.",
+    "s3_region_unknown": "\"{region}\" isn't a region this version knows. If AWS opened it recently, you can still use it.",
+    "s3_region_use": "Use {region}",
     "s3_bucket": "Bucket",
     "s3_prefix": "Prefix",
     "s3_endpoint": "Endpoint URL",
@@ -464,6 +467,8 @@
     "imap_sync_off_action": "Turn off",
     "abort": "Cancel",
     "cancel_error": "Couldn't cancel job",
+    "remove_run": "Remove from list",
+    "clear_finished": "Clear finished ({n})",
     "s3_creds_optional": "Leave Access Key ID and Secret Access Key blank to use the credentials in ~/.aws/credentials or the AWS_* environment variables."
   },
   "notify": {

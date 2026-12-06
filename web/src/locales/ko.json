@@ -354,6 +354,9 @@
     "s3_session_token": "세션 토큰",
     "s3_region": "리전",
     "s3_region_default": "AWS 설정을 따름",
+    "s3_region_invalid": "\"{region}\"은(는) AWS 리전 이름이 아닙니다.",
+    "s3_region_unknown": "\"{region}\"은(는) 이 버전이 모르는 리전입니다. AWS가 최근에 연 리전이라면 그대로 써도 됩니다.",
+    "s3_region_use": "{region}(으)로 바꾸기",
     "s3_bucket": "버킷",
     "s3_prefix": "접두사",
     "s3_endpoint": "엔드포인트 URL",
@@ -464,6 +467,8 @@
     "imap_sync_off_action": "끄기",
     "abort": "취소",
     "cancel_error": "작업을 취소하지 못했어요",
+    "remove_run": "목록에서 지우기",
+    "clear_finished": "끝난 작업 지우기 ({n})",
     "s3_creds_optional": "액세스 키 ID와 시크릿 액세스 키를 비워두면 ~/.aws/credentials 또는 AWS_* 환경 변수의 자격 증명을 사용합니다."
   },
   "notify": {

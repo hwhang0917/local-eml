@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { segmentClass } from '@/lib/utils'
 import { useImports } from '@/composables/useImports'
@@ -17,7 +17,8 @@ import { FETCH_DOWNLOADS, fetchDownload } from '@/lib/download'
 import { toast } from 'vue-sonner'
 
 const { t } = useI18n()
-const { exportRuns, exportActive, startS3Export } = useImports()
+const { exportRuns, clearFinished, exportActive, startS3Export } = useImports()
+const finishedExportCount = computed(() => exportRuns.value.filter((r) => r.done).length)
 const { isDemo } = useSession()
 
 type Mode = 'zip' | 's3'
@@ -86,6 +87,11 @@ async function downloadZip() {
       :start="startS3Export"
     />
 
+    <div v-if="finishedExportCount > 1" class="flex justify-end">
+      <Button size="sm" variant="ghost" @click="clearFinished('export')">
+        {{ t('import.clear_finished', { n: finishedExportCount }) }}
+      </Button>
+    </div>
     <JobRunCard v-for="run in exportRuns" :key="run.id" :run="run" label-key="export.export_label" />
 
     <DesktopOnly><BackupCard /></DesktopOnly>

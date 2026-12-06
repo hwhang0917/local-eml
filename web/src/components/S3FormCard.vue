@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { fieldClass } from '@/lib/utils'
 import type { S3ImportConfig } from '@/lib/api'
 import { useS3Form } from '@/composables/useS3Form'
+import { awsRegions } from '@/lib/s3Region'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
@@ -25,37 +26,12 @@ const props = defineProps<{
 
 const { t } = useI18n()
 const {
-  s3, confirming, valid, credsLabel, usesEndpoint,
+  s3, confirming, valid, credsLabel, usesEndpoint, regionCheck,
   profiles, selectedProfileId, activeProfile, deleteConfirmOpen,
   selectProfile, saveProfile, saveProfileAs, deleteProfile, review, cancel, confirm: confirmS3,
   nameDialogOpen, saving, suggestedName,
 } = useS3Form()
 
-// Suggestions only — the input still accepts any value, so newly launched
-// regions keep working without a code change.
-const awsRegions: { code: string; name: string }[] = [
-  { code: 'us-east-1', name: 'US East (N. Virginia)' },
-  { code: 'us-east-2', name: 'US East (Ohio)' },
-  { code: 'us-west-1', name: 'US West (N. California)' },
-  { code: 'us-west-2', name: 'US West (Oregon)' },
-  { code: 'ca-central-1', name: 'Canada (Central)' },
-  { code: 'sa-east-1', name: 'South America (São Paulo)' },
-  { code: 'eu-west-1', name: 'Europe (Ireland)' },
-  { code: 'eu-west-2', name: 'Europe (London)' },
-  { code: 'eu-west-3', name: 'Europe (Paris)' },
-  { code: 'eu-central-1', name: 'Europe (Frankfurt)' },
-  { code: 'eu-north-1', name: 'Europe (Stockholm)' },
-  { code: 'eu-south-1', name: 'Europe (Milan)' },
-  { code: 'ap-northeast-1', name: 'Asia Pacific (Tokyo)' },
-  { code: 'ap-northeast-2', name: 'Asia Pacific (Seoul)' },
-  { code: 'ap-northeast-3', name: 'Asia Pacific (Osaka)' },
-  { code: 'ap-southeast-1', name: 'Asia Pacific (Singapore)' },
-  { code: 'ap-southeast-2', name: 'Asia Pacific (Sydney)' },
-  { code: 'ap-south-1', name: 'Asia Pacific (Mumbai)' },
-  { code: 'ap-east-1', name: 'Asia Pacific (Hong Kong)' },
-  { code: 'me-south-1', name: 'Middle East (Bahrain)' },
-  { code: 'af-south-1', name: 'Africa (Cape Town)' },
-]
 </script>
 
 <template>
@@ -151,11 +127,34 @@ const awsRegions: { code: string; name: string }[] = [
           :class="fieldClass"
           list="aws-regions"
           placeholder="us-east-1"
+          :aria-invalid="regionCheck.status === 'invalid' || undefined"
+          :aria-describedby="regionCheck.status !== 'ok' ? 's3-region-hint' : undefined"
           autocomplete="off"
         />
         <datalist id="aws-regions">
           <option v-for="r in awsRegions" :key="r.code" :value="r.code">{{ r.name }}</option>
         </datalist>
+        <span
+          v-if="regionCheck.status !== 'ok'"
+          id="s3-region-hint"
+          class="flex flex-wrap items-center gap-x-2 text-xs"
+          :class="regionCheck.status === 'invalid' ? 'text-destructive' : 'text-muted-foreground'"
+          role="status"
+        >
+          <span>
+            {{ regionCheck.status === 'invalid'
+              ? t('import.s3_region_invalid', { region: s3.region?.trim() })
+              : t('import.s3_region_unknown', { region: s3.region?.trim() }) }}
+          </span>
+          <button
+            v-if="regionCheck.suggestion"
+            type="button"
+            class="underline underline-offset-2 font-medium text-foreground"
+            @click.prevent="s3.region = regionCheck.suggestion!"
+          >
+            {{ t('import.s3_region_use', { region: regionCheck.suggestion }) }}
+          </button>
+        </span>
       </label>
       <label class="space-y-1">
         <span class="text-sm">{{ t('import.s3_bucket') }} *</span>
