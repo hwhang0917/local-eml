@@ -441,9 +441,11 @@ function back() {
         <VolumeChart class="mt-4" :per-month="contact.per_month" :per-year="contact.per_year" :mode="volumeMode" bars />
       </Card>
 
-      <div class="grid gap-6 xl:grid-cols-5 xl:items-start">
+      <!-- grid-cols-1, not the implicit auto track: an auto track grows to
+           the longest unbroken file name or subject, and the cards with it. -->
+      <div class="grid grid-cols-1 gap-6 xl:grid-cols-5 xl:items-start">
         <!-- Conversations -->
-        <Card class="p-5 xl:col-span-3">
+        <Card class="min-w-0 p-5 xl:col-span-3">
           <div class="flex flex-wrap items-center gap-3">
             <h2 class="text-base font-semibold">
               {{ t('contacts.conversations') }}
@@ -471,7 +473,7 @@ function back() {
               </button>
             </div>
           </div>
-          <ol class="mt-3 divide-y divide-hairline text-sm" :aria-busy="threadsLoading">
+          <ol class="mt-3 grid grid-cols-1 divide-y divide-hairline text-sm" :aria-busy="threadsLoading">
             <li v-if="!threadsLoading && threads.length === 0" class="py-6 text-center text-muted-foreground">
               {{ search ? t('contacts.no_matches') : t('contacts.no_conversations') }}
             </li>
@@ -514,7 +516,7 @@ function back() {
         </Card>
 
         <!-- Files they sent -->
-        <Card class="p-5 xl:col-span-2">
+        <Card class="min-w-0 p-5 xl:col-span-2">
           <div class="flex items-center gap-3">
             <h2 class="text-base font-semibold">
               {{ t('contacts.files') }}
@@ -527,7 +529,7 @@ function back() {
             >{{ t('contacts.files_all') }}</RouterLink>
           </div>
           <p v-if="files.length === 0" class="py-6 text-center text-sm text-muted-foreground">{{ t('contacts.no_files') }}</p>
-          <ul v-else class="mt-3 grid gap-1 text-sm">
+          <ul v-else class="mt-3 grid grid-cols-1 gap-1 text-sm">
             <li v-for="a in files" :key="`${a.email_sha256}/${a.index}`">
               <button
                 type="button"
@@ -539,8 +541,8 @@ function back() {
               >
                 <component :is="KIND_ICONS[a.kind]" class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span class="min-w-0 flex-1 truncate" :title="fileName(a)">{{ fileName(a) }}</span>
-                <span class="shrink-0 text-xs tabular-nums text-muted-foreground">{{ formatBytes(a.size) }}</span>
-                <time class="hidden w-24 shrink-0 text-right text-xs text-muted-foreground sm:block" :datetime="isoDate(a.sent_at)">
+                <span class="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">{{ formatBytes(a.size) }}</span>
+                <time class="hidden min-w-20 shrink-0 whitespace-nowrap text-right text-xs text-muted-foreground sm:block" :datetime="isoDate(a.sent_at)">
                   {{ formatDay(isoDate(a.sent_at)) }}
                 </time>
               </button>
