@@ -27,6 +27,7 @@ func (s *Server) handleListContacts(w http.ResponseWriter, r *http.Request) {
 	opts := store.ContactListOptions{
 		Query:       q.Get("q"),
 		StarredOnly: q.Get("starred") == "1",
+		WrittenTo:   q.Get("written_to") == "1",
 		Sort:        q.Get("sort"),
 		Order:       q.Get("order"),
 		Limit:       store.ClampPageSize(intParam(q.Get("limit"), store.DefaultPageSize)),
@@ -139,4 +140,14 @@ func (s *Server) handleContactCategory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, bulkResult{Affected: n})
+}
+
+// handleGetMyAddresses serves the "My addresses" settings page.
+func (s *Server) handleGetMyAddresses(w http.ResponseWriter, r *http.Request) {
+	info, err := s.Store.MyAddressesWithSuggestions(r.Context())
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	writeJSON(w, http.StatusOK, info)
 }

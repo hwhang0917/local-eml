@@ -254,8 +254,8 @@ async function toggleMe() {
   const c = contact.value
   if (!c) return
   try {
-    const list = await api.listContacts({ limit: 1 })
-    const next = c.is_me ? list.me.filter((a) => a !== c.address) : [...list.me, c.address]
+    const mine = (await api.getMyAddresses()).addresses
+    const next = c.is_me ? mine.filter((a) => a !== c.address) : [...mine, c.address]
     await api.setMyAddresses(next)
     c.is_me = !c.is_me
     toast.success(c.is_me ? t('contacts.me_set') : t('contacts.me_unset'))
@@ -391,6 +391,18 @@ function back() {
               testid="contact-export"
               @pick="exportAll"
             />
+            <Button
+              variant="outline"
+              size="sm"
+              :aria-pressed="contact.is_me"
+              :title="t('contacts.is_me_hint')"
+              :class="contact.is_me ? 'text-primary border-primary' : ''"
+              data-testid="contact-me"
+              @click="toggleMe"
+            >
+              <UserRound class="h-4 w-4" />
+              <span class="ml-1.5">{{ contact.is_me ? t('contacts.is_me_on') : t('contacts.is_me_action') }}</span>
+            </Button>
             <RouterLink
               :to="libraryRoute"
               class="inline-flex h-8 items-center gap-2 rounded-sm border border-hairline bg-pearl px-3 text-sm
@@ -536,13 +548,6 @@ function back() {
           </ul>
         </Card>
       </div>
-
-      <p class="text-xs text-muted-foreground">
-        <button type="button" class="underline hover:text-foreground" data-testid="contact-me" @click="toggleMe">
-          {{ contact.is_me ? t('contacts.not_me_action') : t('contacts.is_me_action') }}
-        </button>
-        · {{ t('contacts.is_me_hint') }}
-      </p>
     </template>
     <p v-else class="text-sm text-muted-foreground">{{ t('library.loading') }}</p>
 

@@ -356,10 +356,20 @@ export interface Contact {
 export interface ContactListParams {
   q?: string
   starred?: boolean
+  /** Only people the user sent mail to. */
+  written_to?: boolean
   sort?: 'count' | 'name' | 'recent' | 'first'
   order?: 'asc' | 'desc'
   limit?: number
   offset?: number
+}
+
+export interface MyAddresses {
+  addresses: string[]
+  /** The list is the app's guess; nothing was saved yet. */
+  guessed: boolean
+  /** Likely own addresses not in the list, busiest first. */
+  suggestions: Contact[]
 }
 
 export interface ContactList {
@@ -585,6 +595,10 @@ export const api = {
 
   setContactStarred(address: string, starred: boolean) {
     return fetch(API_ROOT + '/api/contacts/star', jsonBody('PUT', { address, starred })).then(okOrThrow)
+  },
+
+  getMyAddresses() {
+    return fetch(API_ROOT + '/api/contacts/me').then(jsonOrThrow<MyAddresses>)
   },
 
   /** Replaces the user's own addresses (hidden from the contact list). */

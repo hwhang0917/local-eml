@@ -28,6 +28,7 @@ their files with list_attachments (sender = the address).`
 type listContactsIn struct {
 	Query       string `json:"query,omitempty" jsonschema:"text in the name or address"`
 	StarredOnly bool   `json:"starred_only,omitempty" jsonschema:"only contacts the user starred"`
+	WrittenTo   bool   `json:"written_to,omitempty" jsonschema:"only people the user sent mail to; leaves out newsletters and notifications"`
 	Sort        string `json:"sort,omitempty" jsonschema:"count (default, most mail first), name, recent (latest email first) or first (longest known first)"`
 	Limit       int    `json:"limit,omitempty" jsonschema:"results per page, 1 to 50, default 20"`
 	Offset      int    `json:"offset,omitempty"`
@@ -100,6 +101,7 @@ func (s *Server) mcpListContacts(ctx context.Context, in listContactsIn) (listCo
 	list, err := s.Store.ListContacts(ctx, store.ContactListOptions{
 		Query:       in.Query,
 		StarredOnly: in.StarredOnly,
+		WrittenTo:   in.WrittenTo,
 		Sort:        sort,
 		Limit:       mcpPage(in.Limit),
 		Offset:      max(in.Offset, 0),

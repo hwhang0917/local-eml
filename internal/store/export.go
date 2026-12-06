@@ -14,6 +14,9 @@ const exportOrder = ` ORDER BY sent_at ASC, id ASC`
 // ExportMatching returns every message the library would list for opts, with
 // no paging and no grouping. Sort, Limit, Offset and GroupThreads are ignored.
 func (s *Store) ExportMatching(ctx context.Context, opts ListOptions) ([]Email, error) {
+	if err := s.resolveMe(ctx, &opts); err != nil {
+		return nil, err
+	}
 	where, args := listWhere(opts)
 	return queryAll(ctx, s.DB, scanEmailValue,
 		`SELECT `+emailCols+` FROM emails `+where+exportOrder, args...)

@@ -21,6 +21,7 @@ import (
 //
 //	from:  to:  cc:  subject:  filename:   text in that field only
 //	with:a@x.com  with:@x.com               an address (or domain) in From, To or Cc
+//	from:me  to:me  cc:me  with:me          the user's own addresses
 //	has:attachment                          messages with attachments
 //	is:starred  is:unread  is:read          message state
 //	category:red  category:Work  category:none
@@ -118,7 +119,7 @@ func HasTextTerms(raw string) bool {
 //
 // With masked set, every condition that reads message text goes through
 // textCond, which matches masked text for messages that have secrets.
-func searchConds(raw string, loc *time.Location, masked bool) ([]string, []any) {
+func searchConds(raw string, loc *time.Location, masked bool, me []string) ([]string, []any) {
 	var conds []string
 	var args []any
 	add := func(negate bool, cond string, a ...any) {
@@ -148,6 +149,21 @@ func searchConds(raw string, loc *time.Location, masked bool) ([]string, []any) 
 		add(negate, full+")", append(append(a, ma...), ea...)...)
 	}
 	for _, c := range parseSearch(raw) {
+		// from:me, to:me, cc:me and with:me stand for the user's own
+		// addresses (Settings > My addresses), as in Gmail.
+		if roles, ok := meRoles[c.field]; ok && !c.phrase && strings.EqualFold(c.value, "me") {
+			if len(me) == 0 {
+				add(c.negate, `(0)`)
+				continue
+			}
+			args := []any{}
+			for _, a := range me {
+				args = append(args, a)
+			}
+			add(c.negate, `(id IN (SELECT email_id FROM email_addrs WHERE role IN (`+roles+`)
+				AND addr IN (`+strings.TrimSuffix(strings.Repeat("?,", len(me)), ",")+`)))`, args...)
+			continue
+		}
 		switch c.field {
 		case "":
 			if hasJamo(c.value) {
@@ -261,6 +277,21 @@ func searchConds(raw string, loc *time.Location, masked bool) ([]string, []any) 
 		}
 	}
 	return conds, args
+}
+
+// meRoles are the email_addrs roles each operator means with "me". to:
+// covers Cc, as the plain to: operator does.
+var meRoles = map[string]string{"from": "0", "to": "1, 2", "cc": "2", "with": "0, 1, 2"}
+
+// QueryMentionsMe reports whether a query uses from:me, to:me, cc:me or
+// with:me, so callers only look the user's addresses up when needed.
+func QueryMentionsMe(raw string) bool {
+	for _, c := range parseSearch(raw) {
+		if _, ok := meRoles[c.field]; ok && !c.phrase && strings.EqualFold(c.value, "me") {
+			return true
+		}
+	}
+	return false
 }
 
 // ftsPhrase quotes a term for FTS5. A bare word is a prefix match, as the

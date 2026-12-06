@@ -3,7 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
 import { useDebounceFn } from '@vueuse/core'
-import { Star, X } from 'lucide-vue-next'
+import { Send, Star, X } from 'lucide-vue-next'
 import { api, type Contact, type ContactListParams } from '@/lib/api'
 import { contactRoute } from '@/lib/contacts'
 import { formatDateAbsolute, formatDateCompact } from '@/lib/format'
@@ -38,6 +38,7 @@ const { param, pushQuery, offset, limit, goPrevPage, goNextPage, setPageSize, pa
 
 const q = computed(() => param('q'))
 const starredOnly = computed(() => param('starred') === '1')
+const writtenTo = computed(() => param('written') === '1')
 const sort = computed<SortCol>(() => param('sort', 'count') as SortCol)
 const order = computed<Order>(() => param('order', sort.value === 'name' ? 'asc' : 'desc') as Order)
 
@@ -53,6 +54,7 @@ watch(q, (v) => {
 const params = computed<ContactListParams>(() => ({
   q: q.value || undefined,
   starred: starredOnly.value || undefined,
+  written_to: writtenTo.value || undefined,
   sort: sort.value,
   order: order.value,
   limit: limit.value,
@@ -96,17 +98,6 @@ async function toggleStar(c: Contact) {
   } catch (e) {
     c.starred = !next
     toast.error(t('contacts.star_failed'), { description: String(e) })
-  }
-}
-
-// "Not me": bring one of the hidden addresses back into the list. Saving
-// turns the guess into the user's own choice.
-async function unhideMe(address: string) {
-  try {
-    await api.setMyAddresses(me.value.filter((a) => a !== address))
-    await load(true)
-  } catch (e) {
-    toast.error(t('contacts.me_failed'), { description: String(e) })
   }
 }
 
@@ -180,19 +171,23 @@ const colCount = computed(() => 4 + Number(atLeastMd.value) + Number(atLeastLg.v
         <Star class="h-4 w-4" :fill="starredOnly ? 'currentColor' : 'none'" />
         <span class="ml-1.5">{{ t('library.starred') }}</span>
       </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        :aria-pressed="writtenTo"
+        :title="t('contacts.written_to_hint')"
+        :class="writtenTo ? 'text-primary border-primary' : ''"
+        data-testid="contacts-written-to"
+        @click="pushQuery({ written: writtenTo ? undefined : '1', offset: undefined })"
+      >
+        <Send class="h-4 w-4" />
+        <span class="ml-1.5">{{ t('contacts.written_to') }}</span>
+      </Button>
     </div>
 
-    <p v-if="me.length" class="mb-3 text-xs text-muted-foreground" data-testid="contacts-me">
-      {{ meGuessed ? t('contacts.me_hidden_guessed') : t('contacts.me_hidden') }}
-      <template v-for="(a, i) in me" :key="a">
-        <span class="font-medium text-foreground">{{ a }}</span>
-        <button
-          type="button"
-          class="ml-1 underline hover:text-foreground"
-          :aria-label="t('contacts.not_me_named', { address: a })"
-          @click="unhideMe(a)"
-        >{{ t('contacts.not_me') }}</button><span v-if="i < me.length - 1">, </span>
-      </template>
+    <p v-if="me.length" class="mb-3 text-sm text-muted-foreground" data-testid="contacts-me">
+      {{ meGuessed ? t('contacts.me_hidden_guessed_count', { count: me.length }, me.length) : t('contacts.me_hidden_count', { count: me.length }, me.length) }}
+      <RouterLink :to="{ name: 'settings-my-addresses' }" class="ml-1 underline hover:text-foreground">{{ t('contacts.manage_me') }}</RouterLink>
     </p>
 
     <Card class="overflow-hidden" :aria-busy="loading">
@@ -222,7 +217,7 @@ const colCount = computed(() => 4 + Number(atLeastMd.value) + Number(atLeastLg.v
           </tr>
           <tr v-else-if="items.length === 0">
             <td :colspan="colCount" class="px-3 py-6 text-center text-muted-foreground">
-              {{ q || starredOnly ? t('contacts.no_matches') : t('contacts.empty') }}
+              {{ writtenTo && !me.length ? t('contacts.written_to_no_me') : q || starredOnly || writtenTo ? t('contacts.no_matches') : t('contacts.empty') }}
             </td>
           </tr>
           <tr v-for="c in items" :key="c.address" class="border-t hover:bg-accent/50" data-testid="contact-row">
