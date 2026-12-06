@@ -66,7 +66,7 @@ export function parseSearch(raw: string): SearchClause[] {
  */
 export function highlightTerms(raw: string, column: 'subject' | 'from'): string {
   return parseSearch(raw)
-    .filter((c) => !c.negate && (c.field === '' || c.field === column))
+    .filter((c) => !c.negate && (c.field === '' || c.field === column) && !isMeClause(c))
     .map((c) => c.value)
     .join(' ')
 }
@@ -116,4 +116,30 @@ export function toggleClause(raw: string, field: SearchField, value: string): st
     return replaceClauses(raw, (c) => c.field === field && c.value.toLowerCase() === v)
   }
   return replaceClauses(raw, () => false, [clauseToken(field, value)])
+}
+
+/** from:me, to:me, with:me: the user's own addresses, not the text "me". */
+export function isMeClause(c: SearchClause): boolean {
+  return !c.phrase && c.value.toLowerCase() === 'me' && (c.field === 'from' || c.field === 'to' || c.field === 'cc' || c.field === 'with')
+}
+
+export type MeFilter = '' | 'from' | 'to' | 'not_from'
+
+/** Which "me" quick filter the query holds, if exactly one is there. */
+export function meFilter(raw: string): MeFilter {
+  const cs = parseSearch(raw).filter(isMeClause)
+  if (cs.length !== 1) return ''
+  const c = cs[0]!
+  if (c.field === 'from') return c.negate ? 'not_from' : 'from'
+  if (c.field === 'to' && !c.negate) return 'to'
+  return ''
+}
+
+/** Replaces any me clause with the one for mode ('' clears). */
+export function setMeFilter(raw: string, mode: MeFilter): string {
+  const rs = [...raw]
+  for (const c of parseSearch(raw).filter(isMeClause).reverse()) rs.splice(c.start, c.end - c.start)
+  const kept = rs.join('').replace(/\s+/gu, ' ').trim()
+  const token = { '': '', from: 'from:me', to: 'to:me', not_from: '-from:me' }[mode]
+  return [kept, token].filter(Boolean).join(' ')
 }

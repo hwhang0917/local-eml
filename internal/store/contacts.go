@@ -187,10 +187,13 @@ type ContactListOptions struct {
 	// Query matches anywhere in the address or a name, case-insensitively.
 	Query       string
 	StarredOnly bool
-	Sort        string // count (default) | name | recent | first
-	Order       string // asc | desc
-	Limit       int
-	Offset      int
+	// WrittenTo keeps only people the user sent mail to, which leaves out
+	// newsletters, notifications and other senders nobody answers.
+	WrittenTo bool
+	Sort      string // count (default) | name | recent | first
+	Order     string // asc | desc
+	Limit     int
+	Offset    int
 }
 
 // ContactList is one page of contacts.
@@ -332,11 +335,7 @@ func (s *Store) MyAddresses(ctx context.Context) (addrs []string, guessed bool, 
 // owner, who would otherwise top their own contact list.
 func (s *Store) guessMe(ctx context.Context) ([]string, error) {
 	out := []string{}
-	logins, err := queryAll(ctx, s.DB, func(rs rowScanner) (string, error) {
-		var u string
-		err := rs.Scan(&u)
-		return u, err
-	}, `SELECT lower(username) FROM imap_profiles WHERE username LIKE '%_@_%'`)
+	logins, err := s.imapLogins(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -360,6 +359,15 @@ func (s *Store) guessMe(ctx context.Context) ([]string, error) {
 	}
 	sort.Strings(out)
 	return compactStrings(out), nil
+}
+
+// imapLogins are the IMAP profile user names that are email addresses.
+func (s *Store) imapLogins(ctx context.Context) ([]string, error) {
+	return queryAll(ctx, s.DB, func(rs rowScanner) (string, error) {
+		var u string
+		err := rs.Scan(&u)
+		return u, err
+	}, `SELECT lower(username) FROM imap_profiles WHERE username LIKE '%_@_%'`)
 }
 
 func compactStrings(s []string) []string {
@@ -426,6 +434,12 @@ func (s *Store) ListContacts(ctx context.Context, opts ContactListOptions) (*Con
 	}
 	isMe := setOf(me)
 	isStarred := setOf(starred)
+	var writtenTo map[string]bool
+	if opts.WrittenTo {
+		if writtenTo, err = s.addressesWrittenTo(ctx, me); err != nil {
+			return nil, err
+		}
+	}
 	q := strings.ToLower(strings.TrimSpace(opts.Query))
 
 	items := []Contact{}
@@ -435,6 +449,9 @@ func (s *Store) ListContacts(ctx context.Context, opts ContactListOptions) (*Con
 		}
 		c.Starred = isStarred[addr]
 		if opts.StarredOnly && !c.Starred {
+			continue
+		}
+		if opts.WrittenTo && !writtenTo[addr] {
 			continue
 		}
 		if q != "" && !contactMatches(c, q) {
@@ -452,6 +469,104 @@ func (s *Store) ListContacts(ctx context.Context, opts ContactListOptions) (*Con
 		list.Items = []Contact{}
 	}
 	return list, nil
+}
+
+// addressesWrittenTo is every address on the To or Cc of mail sent from
+// one of the user's own addresses.
+func (s *Store) addressesWrittenTo(ctx context.Context, me []string) (map[string]bool, error) {
+	out := map[string]bool{}
+	if len(me) == 0 {
+		return out, nil
+	}
+	args := make([]any, len(me))
+	for i, a := range me {
+		args[i] = a
+	}
+	addrs, err := queryAll(ctx, s.DB, func(rs rowScanner) (string, error) {
+		var a string
+		err := rs.Scan(&a)
+		return a, err
+	}, `SELECT DISTINCT addr FROM email_addrs WHERE role > 0 AND email_id IN (
+		SELECT email_id FROM email_addrs WHERE role = 0
+		AND addr IN (`+strings.TrimSuffix(strings.Repeat("?,", len(me)), ",")+`))`, args...)
+	if err != nil {
+		return nil, err
+	}
+	for _, a := range addrs {
+		out[a] = true
+	}
+	return out, nil
+}
+
+// MyAddressesInfo is what the "My addresses" settings page shows.
+type MyAddressesInfo struct {
+	Addresses []string `json:"addresses"`
+	// Guessed says Addresses is the app's guess; nothing was saved yet.
+	Guessed bool `json:"guessed"`
+	// Suggestions are likely own addresses not in the list: IMAP logins and
+	// the addresses that received the most mail.
+	Suggestions []Contact `json:"suggestions"`
+}
+
+// suggestionLimit caps the "add one of these" list; an address must have
+// received at least 1/suggestShareDiv of the archive to be suggested.
+const (
+	suggestionLimit = 5
+	suggestShareDiv = 20
+)
+
+// MyAddressesWithSuggestions returns the user's addresses and candidates.
+func (s *Store) MyAddressesWithSuggestions(ctx context.Context) (*MyAddressesInfo, error) {
+	me, guessed, err := s.MyAddresses(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if me == nil {
+		me = []string{}
+	}
+	info := &MyAddressesInfo{Addresses: me, Guessed: guessed, Suggestions: []Contact{}}
+	isMe := setOf(me)
+	candidates, err := queryAll(ctx, s.DB, func(rs rowScanner) (string, error) {
+		var a string
+		err := rs.Scan(&a)
+		return a, err
+	}, `SELECT addr FROM (
+			SELECT lower(username) AS addr, 1e18 AS n FROM imap_profiles WHERE username LIKE '%_@_%'
+			UNION ALL
+			SELECT addr, COUNT(DISTINCT email_id) AS n FROM email_addrs WHERE role > 0 GROUP BY addr
+		) GROUP BY addr ORDER BY MAX(n) DESC LIMIT ?`, suggestionLimit+len(me))
+	if err != nil {
+		return nil, err
+	}
+	logins, err := s.imapLogins(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var total int
+	if err := s.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM emails WHERE `+notQuarantined).Scan(&total); err != nil {
+		return nil, err
+	}
+	isLogin := setOf(logins)
+	for _, a := range candidates {
+		if isMe[a] || len(info.Suggestions) >= suggestionLimit {
+			continue
+		}
+		aggs, err := s.aggregateContacts(ctx, a)
+		if err != nil {
+			return nil, err
+		}
+		c := Contact{Address: a}
+		if ag := aggs[a]; ag != nil {
+			c = ag.Contact
+		}
+		// A busy colleague also receives a lot; an own address receives a
+		// good share of the archive and more than it sends.
+		if !isLogin[a] && (c.ToCount*suggestShareDiv < total || c.FromCount > c.ToCount) {
+			continue
+		}
+		info.Suggestions = append(info.Suggestions, c)
+	}
+	return info, nil
 }
 
 func setOf(list []string) map[string]bool {

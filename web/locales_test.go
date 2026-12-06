@@ -73,3 +73,37 @@ func duplicateKeys(t *testing.T, dec *json.Decoder, path string) []string {
 	}
 	return dups
 }
+
+// TestLocalesEscapeAt guards against a bare @ in a message. vue-i18n reads
+// @ as the start of a linked message, so "with:@example.com" throws when the
+// string is first shown; it has to be written {'@'}.
+func TestLocalesEscapeAt(t *testing.T) {
+	files, err := filepath.Glob(filepath.Join("src", "locales", "*.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range files {
+		data, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var root any
+		if err := json.Unmarshal(data, &root); err != nil {
+			t.Fatal(err)
+		}
+		var walk func(path string, v any)
+		walk = func(path string, v any) {
+			switch v := v.(type) {
+			case map[string]any:
+				for k, c := range v {
+					walk(path+"."+k, c)
+				}
+			case string:
+				if strings.Contains(strings.ReplaceAll(v, "{'@'}", ""), "@") {
+					t.Errorf("%s%s: bare @ in %q; write {'@'}", f, path, v)
+				}
+			}
+		}
+		walk("", root)
+	}
+}

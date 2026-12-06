@@ -143,6 +143,7 @@ func (s *Server) Router() http.Handler {
 		api.Get("/contacts", s.handleListContacts)
 		api.Get("/contacts/one", s.handleGetContact)
 		api.Put("/contacts/star", s.handleStarContact)
+		api.Get("/contacts/me", s.handleGetMyAddresses)
 		api.Put("/contacts/me", s.handlePutMyAddresses)
 		api.Post("/contacts/category", s.handleContactCategory)
 

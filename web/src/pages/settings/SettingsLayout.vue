@@ -19,6 +19,7 @@ const sections = computed(() => [
   { name: 'settings-categories', label: t('settings.section.categories') },
   { name: 'settings-appearance', label: t('settings.section.appearance') },
   { name: 'settings-locale', label: t('settings.section.locale') },
+  { name: 'settings-my-addresses', label: t('settings.section.my_addresses') },
   { name: 'settings-reading', label: t('settings.section.reading') },
   { name: 'settings-restore', label: t('settings.section.restore') },
   { name: 'settings-duplicates', label: t('settings.section.duplicates') },

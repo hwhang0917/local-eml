@@ -23,6 +23,7 @@ const routes = [
       { path: 'categories', name: 'settings-categories', component: () => import('@/pages/settings/CategoriesPage.vue'), meta: { titleKey: 'settings.section.categories' } },
       { path: 'appearance', name: 'settings-appearance', component: () => import('@/pages/settings/AppearancePage.vue'), meta: { titleKey: 'settings.section.appearance' } },
       { path: 'locale', name: 'settings-locale', component: () => import('@/pages/settings/LocalePage.vue'), meta: { titleKey: 'settings.section.locale' } },
+      { path: 'my-addresses', name: 'settings-my-addresses', component: () => import('@/pages/settings/MyAddressesPage.vue'), meta: { titleKey: 'settings.section.my_addresses' } },
       { path: 'reading', name: 'settings-reading', component: () => import('@/pages/settings/ReadingPage.vue'), meta: { titleKey: 'settings.section.reading' } },
       { path: 'restore', name: 'settings-restore', component: () => import('@/pages/settings/RestorePage.vue'), meta: { titleKey: 'settings.section.restore' } },
       { path: 'agents', name: 'settings-agents', component: () => import('@/pages/settings/AgentsPage.vue'), meta: { titleKey: 'settings.section.agents' } },

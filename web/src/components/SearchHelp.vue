@@ -18,6 +18,7 @@ const ROWS: Row[] = [
   { example: 'to:me@example.com', key: 'to', insert: 'to:' },
   { example: 'cc:bob', key: 'cc', insert: 'cc:' },
   { example: 'with:alice@example.com', key: 'with', insert: 'with:' },
+  { example: 'from:me  to:me  with:me', key: 'me', insert: 'from:me' },
   { example: 'subject:invoice', key: 'subject', insert: 'subject:' },
   { example: 'filename:pdf', key: 'filename', insert: 'filename:' },
   { example: 'has:attachment', key: 'has_attachment', insert: 'has:attachment' },

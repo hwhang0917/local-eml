@@ -166,3 +166,66 @@ func TestContacts_Backfill(t *testing.T) {
 		t.Errorf("%d address rows left after delete", n)
 	}
 }
+
+func TestContacts_Me(t *testing.T) {
+	s := newTestStore(t)
+	ctx := context.Background()
+	now := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
+	insertContactEmail(t, s, 1, "Me <me@home.org>", []string{"friend@x.com"}, []string{"boss@x.com"}, now)
+	insertContactEmail(t, s, 2, "news@shop.com", []string{"me@home.org"}, nil, now)
+	insertContactEmail(t, s, 3, "friend@x.com", []string{"me@home.org"}, nil, now)
+	insertContactEmail(t, s, 4, "Work Me <me@work.com>", []string{"client@y.com"}, nil, now)
+
+	count := func(q string) int {
+		_, n, err := s.ListEmails(ctx, ListOptions{Query: q})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	// Guessed: me@home.org got half the mail.
+	if n := count("from:me"); n != 1 {
+		t.Errorf("from:me (guessed) = %d, want 1", n)
+	}
+	if err := s.SetMyAddresses(ctx, []string{"me@home.org", "ME@work.com"}); err != nil {
+		t.Fatal(err)
+	}
+	for q, want := range map[string]int{"from:me": 2, "to:me": 2, "cc:me": 0, "with:me": 4, "-from:me": 2, `from:"me"`: 2} {
+		if n := count(q); n != want {
+			t.Errorf("%s = %d, want %d", q, n, want)
+		}
+	}
+	// "me" as a phrase is text: both "Me" and "Work Me" senders match.
+	exp, err := s.ExportMatching(ctx, ListOptions{Query: "to:me"})
+	if err != nil || len(exp) != 2 {
+		t.Errorf("export to:me = %d, %v", len(exp), err)
+	}
+
+	list, err := s.ListContacts(ctx, ContactListOptions{WrittenTo: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := []string{}
+	for _, c := range list.Items {
+		got = append(got, c.Address)
+	}
+	if fmt.Sprint(got) != "[boss@x.com client@y.com friend@x.com]" && len(got) != 3 {
+		t.Errorf("written to = %v", got)
+	}
+	for _, c := range list.Items {
+		if c.Address == "news@shop.com" {
+			t.Errorf("newsletter listed as written to")
+		}
+	}
+
+	if err := s.SetMyAddresses(ctx, []string{}); err != nil {
+		t.Fatal(err)
+	}
+	if n := count("from:me"); n != 0 {
+		t.Errorf("from:me with no addresses = %d, want 0", n)
+	}
+	info, err := s.MyAddressesWithSuggestions(ctx)
+	if err != nil || info.Guessed || len(info.Suggestions) == 0 || info.Suggestions[0].Address != "me@home.org" {
+		t.Errorf("suggestions = %+v, %v", info, err)
+	}
+}

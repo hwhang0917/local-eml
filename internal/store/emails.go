@@ -287,6 +287,18 @@ type ListOptions struct {
 	// MaskSecrets matches words against text with secrets masked (see
 	// secrets.go), so a search can't reveal what an AI agent may not read.
 	MaskSecrets bool
+	// me is what from:me and friends match; filled by resolveMe.
+	me []string
+}
+
+// resolveMe looks the user's own addresses up when the query needs them.
+func (s *Store) resolveMe(ctx context.Context, opts *ListOptions) error {
+	if !QueryMentionsMe(opts.Query) {
+		return nil
+	}
+	me, _, err := s.MyAddresses(ctx)
+	opts.me = me
+	return err
 }
 
 // Page-size bounds for listings. Out-of-range requests fall back to the
@@ -317,6 +329,9 @@ const emailColNames = `id, sha256, filename, subject, from_addr, to_addrs, cc_ad
 
 func (s *Store) ListEmails(ctx context.Context, opts ListOptions) ([]Email, int, error) {
 	opts.Limit = ClampPageSize(opts.Limit)
+	if err := s.resolveMe(ctx, &opts); err != nil {
+		return nil, 0, err
+	}
 	sortCol := "sent_at"
 	switch opts.Sort {
 	case "from_addr", "subject", "size_bytes", "imported_at", "sent_at":
@@ -380,7 +395,7 @@ func listWhere(opts ListOptions) (string, []any) {
 	args := []any{}
 	conds := []string{}
 	// The search box's words and operators (see searchquery.go).
-	qConds, qArgs := searchConds(opts.Query, time.Local, opts.MaskSecrets)
+	qConds, qArgs := searchConds(opts.Query, time.Local, opts.MaskSecrets, opts.me)
 	conds = append(conds, qConds...)
 	args = append(args, qArgs...)
 	if opts.StarredOnly {

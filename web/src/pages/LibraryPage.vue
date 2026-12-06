@@ -3,7 +3,7 @@ import { ref, watch, onBeforeUpdate, onMounted, onUnmounted, computed } from 'vu
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
-import { Check, ChevronDown, ChevronRight, Columns3, Tag, CornerDownRight, Mail, MailOpen, MessagesSquare, RotateCcw, Star, Trash2, TriangleAlert, X } from 'lucide-vue-next'
+import { Check, ChevronDown, ChevronRight, Columns3, Tag, CornerDownRight, Mail, MailOpen, MessagesSquare, RotateCcw, Star, Trash2, TriangleAlert, UserRound, X } from 'lucide-vue-next'
 import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
@@ -30,7 +30,7 @@ import { useListContext } from '@/composables/useListContext'
 import { onMailSignal } from '@/composables/useMailEvents'
 import { useSession } from '@/composables/useSession'
 import { hasModifier, isTypingTarget } from '@/lib/keys'
-import { clauseValue, hasClause, highlightTerms, replaceClauses, toggleClause, type SearchClause } from '@/lib/searchQuery'
+import { clauseValue, hasClause, highlightTerms, meFilter, replaceClauses, setMeFilter, toggleClause, type MeFilter, type SearchClause } from '@/lib/searchQuery'
 import { cn } from '@/lib/utils'
 import Input from '@/components/ui/Input.vue'
 import Button from '@/components/ui/Button.vue'
@@ -352,6 +352,18 @@ function toggleStarredFilter() {
   setQuery(toggleClause(q.value, 'is', 'starred'))
 }
 
+// "Me" quick filter: from:me, to:me or -from:me in the box, like the others.
+const meMode = computed(() => meFilter(q.value))
+const meOptions = computed<CategoryOption[]>(() => [
+  { value: '', label: t('library.me.all') },
+  { value: 'from', label: t('library.me.from') },
+  { value: 'to', label: t('library.me.to') },
+  { value: 'not_from', label: t('library.me.not_from') },
+])
+function setMe(v: string) {
+  setQuery(setMeFilter(q.value, v as MeFilter))
+}
+
 function toggleUnreadFilter() {
   setQuery(toggleClause(q.value, 'is', 'unread'))
 }
@@ -638,6 +650,20 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
         <Mail class="h-4 w-4" />
         <span class="ml-1.5">{{ t('library.unread') }}</span>
       </Button>
+      <CategoryMenu :model-value="meMode" :options="meOptions" @select="setMe">
+        <template #trigger>
+          <button
+            type="button"
+            data-testid="me-filter"
+            :class="['inline-flex h-8 items-center gap-2 rounded-sm border border-hairline bg-pearl px-3 text-sm',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              meMode ? 'text-primary border-primary' : 'text-muted-foreground']"
+          >
+            <UserRound class="h-4 w-4" />
+            <span>{{ meMode ? t(`library.me.${meMode}`) : t('library.me.button') }}</span>
+          </button>
+        </template>
+      </CategoryMenu>
       <DateRangePicker :from="from" :to="to" @change="setDateRange" />
       <CategoryMenu
         :model-value="category || ANY_CATEGORY"
