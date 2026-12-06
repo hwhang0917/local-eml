@@ -5,6 +5,7 @@ import { toast } from 'vue-sonner'
 import { BookOpen, Github, Bug, RefreshCw, Download, CheckCircle2, AlertCircle, FolderSync } from 'lucide-vue-next'
 import { APP_VERSION } from '@/version'
 import { REPO_URL, docsUrl } from '@/lib/app'
+import { UNKERNEL } from '@/lib/base'
 import { api, type UpdateStatus } from '@/lib/api'
 import { useResync } from '@/composables/useResync'
 import { useSession } from '@/composables/useSession'
@@ -91,7 +92,13 @@ const latestLabel = computed(() => {
       <dt class="text-muted-foreground">{{ t('settings.version') }}</dt>
       <dd>v{{ APP_VERSION }}</dd>
       <dt class="text-muted-foreground">{{ t('settings.server') }}</dt>
-      <dd><code>{{ origin }}</code></dd>
+      <!-- In the web version the server runs inside this tab (unkernel), not
+           at the site that served the page. -->
+      <dd v-if="isDemo">
+        {{ t('settings.server_web') }}
+        (<a :href="UNKERNEL.url" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">{{ UNKERNEL.name }}</a>)
+      </dd>
+      <dd v-else><code>{{ origin }}</code></dd>
       <dt class="text-muted-foreground">{{ t('settings.license') }}</dt>
       <dd>
         <a
@@ -103,7 +110,7 @@ const latestLabel = computed(() => {
       </dd>
     </dl>
     <p class="text-xs text-muted-foreground">
-      {{ isWebApp ? t('settings.data_location_web') : t('settings.data_location', { path: '~/.local-eml/' }) }}
+      {{ isWebApp ? t('settings.data_location_web') : isDemo ? t('settings.data_location_demo') : t('settings.data_location', { path: '~/.local-eml/' }) }}
     </p>
     <div class="flex flex-wrap gap-x-5 gap-y-2">
       <a
