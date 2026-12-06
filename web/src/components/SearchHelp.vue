@@ -17,8 +17,8 @@ const ROWS: Row[] = [
   { example: 'from:alice', key: 'from', insert: 'from:' },
   { example: 'to:me@example.com', key: 'to', insert: 'to:' },
   { example: 'cc:bob', key: 'cc', insert: 'cc:' },
-  { example: 'with:alice@example.com', key: 'with', insert: 'with:' },
-  { example: 'from:me  to:me  with:me', key: 'me', insert: 'from:me' },
+  { example: 'with:bob@acme.com', key: 'with', insert: 'with:' },
+  { example: 'from:me', key: 'me', insert: 'from:me' },
   { example: 'subject:invoice', key: 'subject', insert: 'subject:' },
   { example: 'filename:pdf', key: 'filename', insert: 'filename:' },
   { example: 'has:attachment', key: 'has_attachment', insert: 'has:attachment' },
@@ -75,7 +75,7 @@ function pick(r: Row) {
               ]"
               @click="pick(r)"
             >
-              <code class="w-32 shrink-0 font-mono text-xs text-foreground">{{ r.example }}</code>
+              <code class="w-32 shrink-0 font-mono text-xs text-foreground [overflow-wrap:anywhere]">{{ r.example }}</code>
               <span class="text-xs text-muted-foreground">{{ t(`search_help.rows.${r.key}`) }}</span>
             </component>
           </li>
