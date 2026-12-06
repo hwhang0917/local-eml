@@ -34,4 +34,8 @@ features:
     details: Preview Hangul (HWP, HWPX), Word and Excel attachments without leaving the app or installing anything.
   - title: Works with any S3 storage
     details: Import from and export to AWS S3, or S3-compatible storage such as MinIO, Cloudflare R2 and Backblaze B2.
+  - title: Everyone you've written to
+    details: A page for each person with your conversations, the files they sent and when you were in touch. Star the people you look up often.
+  - title: Ask an AI agent (optional)
+    details: Let Claude or another MCP agent search and read your archive, read-only and off by default. Passwords and keys in your mail are masked first.
 ---
