@@ -341,3 +341,43 @@ func TestMCPFlaggedMail(t *testing.T) {
 		t.Errorf("bad id: %q", msg)
 	}
 }
+
+func TestMCPContacts(t *testing.T) {
+	s, ts, sha := newMCPServer(t)
+	cs := connectMCP(t, ts, setMCP(t, s, true).Token)
+
+	var list listContactsOut
+	if msg := call(t, cs, "list_contacts", map[string]any{}, &list); msg != "" {
+		t.Fatal(msg)
+	}
+	// The phishing sender is hidden, like its mail.
+	if list.Total != 3 {
+		t.Fatalf("list_contacts: %+v", list)
+	}
+	for _, c := range list.Contacts {
+		if c.Address == "landlord@evil.example" {
+			t.Errorf("flagged sender listed: %+v", c)
+		}
+	}
+	if msg := call(t, cs, "list_contacts", map[string]any{"sort": "loudest"}, &list); !strings.Contains(msg, "sort must be") {
+		t.Errorf("bad sort: %q", msg)
+	}
+
+	var c getContactOut
+	if msg := call(t, cs, "get_contact", map[string]any{"address": "<Landlord@Example.com>"}, &c); msg != "" {
+		t.Fatal(msg)
+	}
+	if c.Name != "Landlord" || c.Emails != 1 || c.FromThem != 1 || c.FilesSent != 2 || c.Domain != "example.com" ||
+		len(c.PerYear) != 1 || c.SearchWithClause != "with:landlord@example.com" {
+		t.Errorf("get_contact: %+v", c)
+	}
+	if msg := call(t, cs, "get_contact", map[string]any{"address": "nobody@example.com"}, &c); !strings.Contains(msg, "no message") {
+		t.Errorf("unknown contact: %q", msg)
+	}
+
+	var found searchOut
+	if msg := call(t, cs, "search_emails", map[string]any{"query": c.SearchWithClause}, &found); msg != "" ||
+		found.Total != 1 || found.Emails[0].ID != sha("a") {
+		t.Errorf("with: search: %q %+v", msg, found)
+	}
+}

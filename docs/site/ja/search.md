@@ -29,6 +29,7 @@
 | `from:alice` | 差出人の名前またはアドレスに`alice`を含むメール |
 | `to:bob@example.com` | その人に宛てたメール（Ccを含む） |
 | `cc:bob` | その人がCcに入っているメール |
+| `with:ann@example.com` | そのアドレスが差出人・宛先・Ccのどこかに完全一致で入っているメール。`with:@example.com` はそのドメイン全体。連絡先ページはこのフィルターを使います |
 | `subject:請求書` | 件名にその語句を含むメール |
 | `filename:pdf` | ファイル名に`pdf`を含む添付ファイルがあるメール（ZIP 添付ファイル内のファイルを含む） |
 | `has:attachment` | 添付ファイルがあるメール |

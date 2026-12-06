@@ -29,6 +29,7 @@
 | `from:alice` | 보낸 사람 이름이나 주소에 `alice`가 들어간 메일 |
 | `to:bob@example.com` | 그 사람에게 보낸 메일 (참조 포함) |
 | `cc:bob` | 그 사람이 참조에 있는 메일 |
+| `with:ann@example.com` | 그 주소가 보낸 사람·받는 사람·참조 중 어디에든 정확히 있는 메일. `with:@example.com`은 그 도메인 전체. 연락처 페이지가 이 필터를 씁니다 |
 | `subject:청구서` | 제목에 그 단어가 있는 메일 |
 | `filename:pdf` | 첨부파일 이름에 `pdf`가 들어간 메일 (zip 첨부파일 안의 파일 포함) |
 | `has:attachment` | 첨부파일이 있는 메일 |
