@@ -2,6 +2,7 @@ package store
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -41,13 +42,25 @@ type searchClause struct {
 	negate bool
 }
 
-// searchOperators are the keys tokenize recognises. Anything else with a colon
-// (a URL, a time like 10:30) stays a plain term.
-var searchOperators = map[string]bool{
-	"from": true, "to": true, "cc": true, "subject": true, "filename": true,
-	"has": true, "is": true, "after": true, "before": true, "on": true,
-	"until": true, "larger": true, "smaller": true, "category": true,
-	"with": true,
+// searchOperators are the keys parseSearch recognises, each with the
+// condition it adds. Anything else with a colon (a URL, a time like 10:30)
+// stays a plain term.
+var searchOperators = map[string]func(*condBuilder, searchClause){
+	"from":     (*condBuilder).addFromOrSubject,
+	"subject":  (*condBuilder).addFromOrSubject,
+	"to":       (*condBuilder).addTo,
+	"cc":       (*condBuilder).addCc,
+	"filename": (*condBuilder).addFilename,
+	"with":     (*condBuilder).addWith,
+	"has":      (*condBuilder).addHas,
+	"is":       (*condBuilder).addIs,
+	"category": (*condBuilder).addCategory,
+	"after":    (*condBuilder).addPeriod,
+	"before":   (*condBuilder).addPeriod,
+	"on":       (*condBuilder).addPeriod,
+	"until":    (*condBuilder).addPeriod,
+	"larger":   (*condBuilder).addSize,
+	"smaller":  (*condBuilder).addSize,
 }
 
 // parseSearch splits a raw query into clauses. Keys are case-insensitive.
@@ -73,7 +86,7 @@ func parseSearch(raw string) []searchClause {
 		for j < len(rs) && unicode.IsLetter(rs[j]) {
 			j++
 		}
-		if j < len(rs) && rs[j] == ':' && j > i && searchOperators[strings.ToLower(string(rs[i:j]))] {
+		if j < len(rs) && rs[j] == ':' && j > i && searchOperators[strings.ToLower(string(rs[i:j]))] != nil {
 			c.field = strings.ToLower(string(rs[i:j]))
 			i = j + 1
 		}
@@ -117,181 +130,259 @@ func HasTextTerms(raw string) bool {
 // searchConds turns a raw query into WHERE predicates on emails (never a
 // JOIN, see listWhere). Dates are read in loc, as the date picker's are.
 //
-// With masked set, every condition that reads message text goes through
-// textCond, which matches masked text for messages that have secrets.
+// With masked set, every condition that reads message text matches masked
+// text for messages that have secrets (see addText).
 func searchConds(raw string, loc *time.Location, masked bool, me []string) ([]string, []any) {
-	var conds []string
-	var args []any
-	add := func(negate bool, cond string, a ...any) {
-		if negate {
-			cond = "NOT " + cond
-		}
-		conds = append(conds, cond)
-		args = append(args, a...)
-	}
-	// text adds a condition on message text. cond reads emails_fts or emails
-	// columns; maskedCond is the same test on emails_fts_masked, as a SELECT
-	// of rowids. extra is a condition no secret can reach (attachment names),
-	// kept as is in both modes; it may be "".
-	text := func(negate bool, cond string, a []any, maskedCond string, ma []any, extra string, ea []any) {
-		if !masked {
-			if extra != "" {
-				cond = "(" + cond + " OR " + extra + ")"
-			}
-			add(negate, cond, append(a, ea...)...)
-			return
-		}
-		full := fmt.Sprintf(`((IFNULL(secret_scan, 0) = %d AND ((secret_count = 0 AND %s) OR id IN (%s)))`,
-			redact.Version, cond, maskedCond)
-		if extra != "" {
-			full += " OR " + extra
-		}
-		add(negate, full+")", append(append(a, ma...), ea...)...)
-	}
+	b := &condBuilder{loc: loc, masked: masked, me: me}
 	for _, c := range parseSearch(raw) {
-		// from:me, to:me, cc:me and with:me stand for the user's own
-		// addresses (Settings > My addresses), as in Gmail.
-		if roles, ok := meRoles[c.field]; ok && !c.phrase && strings.EqualFold(c.value, "me") {
-			if len(me) == 0 {
-				add(c.negate, `(0)`)
-				continue
-			}
-			args := []any{}
-			for _, a := range me {
-				args = append(args, a)
-			}
-			add(c.negate, `(id IN (SELECT email_id FROM email_addrs WHERE role IN (`+roles+`)
-				AND addr IN (`+strings.TrimSuffix(strings.Repeat("?,", len(me)), ",")+`)))`, args...)
-			continue
-		}
-		switch c.field {
-		case "":
-			if hasJamo(c.value) {
-				ch := "%" + toChosung(c.value) + "%"
-				text(c.negate, `chosung_text LIKE ?`, []any{ch},
-					`SELECT rowid FROM emails_fts_masked WHERE chosung LIKE ?`, []any{ch}, "", nil)
-				continue
-			}
-			q := ftsPhrase(c.value, c.phrase)
-			text(c.negate, `id IN (SELECT rowid FROM emails_fts WHERE emails_fts MATCH ?)`, []any{q},
-				`SELECT rowid FROM emails_fts_masked WHERE emails_fts_masked MATCH ?`, []any{q},
-				`id IN (SELECT email_id FROM attachments WHERE filename LIKE ? ESCAPE '\')
-				OR id IN (SELECT email_id FROM zip_entries WHERE name LIKE ? ESCAPE '\')`,
-				[]any{likeContains(c.value), likeContains(c.value)})
-		case "from", "subject":
-			if hasJamo(c.value) {
-				ch := "%" + toChosung(c.value) + "%"
-				text(c.negate, `chosung_text LIKE ?`, []any{ch},
-					`SELECT rowid FROM emails_fts_masked WHERE chosung LIKE ?`, []any{ch}, "", nil)
-				continue
-			}
-			col := "from_addr"
-			if c.field == "subject" {
-				col = "subject"
-			}
-			q := col + " : " + ftsPhrase(c.value, c.phrase)
-			text(c.negate, `id IN (SELECT rowid FROM emails_fts WHERE emails_fts MATCH ?)`, []any{q},
-				`SELECT rowid FROM emails_fts_masked WHERE emails_fts_masked MATCH ?`, []any{q}, "", nil)
-		case "to":
-			// Like Gmail, to: also covers Cc. Cc isn't in the FTS index, so it's
-			// a substring match on the stored JSON list.
-			q, l := "to_addrs : "+ftsPhrase(c.value, c.phrase), likeContains(c.value)
-			text(c.negate, `(id IN (SELECT rowid FROM emails_fts WHERE emails_fts MATCH ?)
-				OR cc_addrs LIKE ? ESCAPE '\')`, []any{q, l},
-				`SELECT rowid FROM emails_fts_masked WHERE emails_fts_masked MATCH ?
-				UNION SELECT rowid FROM emails_fts_masked WHERE cc_addrs LIKE ? ESCAPE '\'`, []any{q, l}, "", nil)
-		case "cc":
-			l := likeContains(c.value)
-			text(c.negate, `cc_addrs LIKE ? ESCAPE '\'`, []any{l},
-				`SELECT rowid FROM emails_fts_masked WHERE cc_addrs LIKE ? ESCAPE '\'`, []any{l}, "", nil)
-		case "filename":
-			// Files inside zip attachments count too.
-			add(c.negate, `(id IN (SELECT email_id FROM attachments WHERE filename LIKE ? ESCAPE '\')
-				OR id IN (SELECT email_id FROM zip_entries WHERE name LIKE ? ESCAPE '\'))`,
-				likeContains(c.value), likeContains(c.value))
-		case "with":
-			// A whole address, or @domain for everyone there. It reads the
-			// address table, which holds no message text, so masking has
-			// nothing to hide here.
-			v := strings.ToLower(strings.Trim(c.value, "<>"))
-			if strings.HasPrefix(v, "@") {
-				add(c.negate, `(id IN (SELECT email_id FROM email_addrs WHERE addr LIKE ? ESCAPE '\'))`,
-					strings.TrimSuffix(likeContains(v), "%"))
-				continue
-			}
-			add(c.negate, `(id IN (SELECT email_id FROM email_addrs WHERE addr = ?))`, v)
-		case "has":
-			// has:attach, has:attachment and has:attachments all work.
-			if v := strings.ToLower(c.value); len(v) >= 6 && strings.HasPrefix("attachments", v) {
-				add(c.negate, `(has_attachments = 1)`)
-			}
-		case "is":
-			switch strings.ToLower(c.value) {
-			case "starred":
-				add(c.negate, `(starred = 1)`)
-			case "unread":
-				add(c.negate, `(read = 0)`)
-			case "read":
-				add(c.negate, `(read = 1)`)
-			}
-		case "category":
-			// The library's category button writes the colour, which survives a
-			// rename; a name typed by hand works too.
-			if strings.EqualFold(c.value, "none") {
-				add(c.negate, `(category_id IS NULL)`)
-				continue
-			}
-			add(c.negate, `(category_id IN (SELECT id FROM categories WHERE color = lower(?) OR (name <> '' AND lower(name) = lower(?))))`,
-				c.value, c.value)
-		case "after", "before", "on", "until":
-			start, end, ok := parsePeriod(c.value, loc)
-			if !ok {
-				continue
-			}
-			// after: and on: start at the period's first second; before: ends
-			// just before it, so after:2019 before:2020 is exactly 2019. until:
-			// includes the period, which is what the date picker's end day means.
-			var cond string
-			var a []any
-			switch c.field {
-			case "after":
-				cond, a = `sent_at >= ?`, []any{start}
-			case "before":
-				cond, a = `(sent_at > 0 AND sent_at < ?)`, []any{start}
-			case "on":
-				cond, a = `(sent_at >= ? AND sent_at < ?)`, []any{start, end}
-			case "until":
-				cond, a = `(sent_at > 0 AND sent_at < ?)`, []any{end}
-			}
-			add(c.negate, cond, a...)
-		case "larger", "smaller":
-			n, ok := parseSize(c.value)
-			if !ok {
-				continue
-			}
-			op := ">="
-			if c.field == "smaller" {
-				op = "<"
-			}
-			add(c.negate, `(size_bytes `+op+` ?)`, n)
+		switch {
+		case c.mentionsMe():
+			b.addMe(c)
+		case c.field == "":
+			b.addPlainTerm(c)
+		default:
+			searchOperators[c.field](b, c)
 		}
 	}
-	return conds, args
+	return b.conds, b.args
+}
+
+// condBuilder collects the WHERE predicates of one search.
+type condBuilder struct {
+	loc    *time.Location
+	masked bool
+	me     []string
+
+	conds []string
+	args  []any
+}
+
+func (b *condBuilder) add(negate bool, cond string, args ...any) {
+	if negate {
+		cond = "NOT " + cond
+	}
+	b.conds = append(b.conds, cond)
+	b.args = append(b.args, args...)
+}
+
+// textMatch is one test on message text, in the two forms addText needs.
+type textMatch struct {
+	// cond reads emails_fts or emails columns.
+	cond string
+	args []any
+	// maskedRowids is the same test on emails_fts_masked, as a SELECT of rowids.
+	maskedRowids string
+	maskedArgs   []any
+	// extra is a condition no secret can reach (attachment names), kept as is
+	// in both modes; it may be "".
+	extra     string
+	extraArgs []any
+}
+
+// ftsMatch is a full-text MATCH of q, on the plain and the masked index.
+func ftsMatch(q string) textMatch {
+	return textMatch{
+		cond:         `id IN (SELECT rowid FROM emails_fts WHERE emails_fts MATCH ?)`,
+		args:         []any{q},
+		maskedRowids: `SELECT rowid FROM emails_fts_masked WHERE emails_fts_masked MATCH ?`,
+		maskedArgs:   []any{q},
+	}
+}
+
+// addText adds a condition on message text. When masking, a message with
+// secrets is matched on its masked text instead, and one not yet scanned by
+// this redact.Version is not matched on text at all.
+func (b *condBuilder) addText(negate bool, m textMatch) {
+	if !b.masked {
+		cond := m.cond
+		if m.extra != "" {
+			cond = "(" + cond + " OR " + m.extra + ")"
+		}
+		b.add(negate, cond, append(m.args, m.extraArgs...)...)
+		return
+	}
+	full := fmt.Sprintf(`((IFNULL(secret_scan, 0) = %d AND ((secret_count = 0 AND %s) OR id IN (%s)))`,
+		redact.Version, m.cond, m.maskedRowids)
+	if m.extra != "" {
+		full += " OR " + m.extra
+	}
+	b.add(negate, full+")", append(append(m.args, m.maskedArgs...), m.extraArgs...)...)
+}
+
+// addChosung matches initial consonants (ㄴㅅ finds 남산), which the FTS index
+// can't do.
+func (b *condBuilder) addChosung(c searchClause) {
+	ch := "%" + toChosung(c.value) + "%"
+	b.addText(c.negate, textMatch{
+		cond:         `chosung_text LIKE ?`,
+		args:         []any{ch},
+		maskedRowids: `SELECT rowid FROM emails_fts_masked WHERE chosung LIKE ?`,
+		maskedArgs:   []any{ch},
+	})
+}
+
+// addMe handles from:me, to:me, cc:me and with:me, which stand for the
+// user's own addresses (Settings > My addresses), as in Gmail.
+func (b *condBuilder) addMe(c searchClause) {
+	if len(b.me) == 0 {
+		b.add(c.negate, `(0)`)
+		return
+	}
+	args := []any{}
+	for _, a := range b.me {
+		args = append(args, a)
+	}
+	b.add(c.negate, `(id IN (SELECT email_id FROM email_addrs WHERE role IN (`+meRoles[c.field]+`)
+				AND addr IN (`+strings.TrimSuffix(strings.Repeat("?,", len(b.me)), ",")+`)))`, args...)
+}
+
+func (b *condBuilder) addPlainTerm(c searchClause) {
+	if hasJamo(c.value) {
+		b.addChosung(c)
+		return
+	}
+	m := ftsMatch(ftsPhrase(c.value, c.phrase))
+	m.extra = `id IN (SELECT email_id FROM attachments WHERE filename LIKE ? ESCAPE '\')
+				OR id IN (SELECT email_id FROM zip_entries WHERE name LIKE ? ESCAPE '\')`
+	m.extraArgs = []any{likeContains(c.value), likeContains(c.value)}
+	b.addText(c.negate, m)
+}
+
+func (b *condBuilder) addFromOrSubject(c searchClause) {
+	if hasJamo(c.value) {
+		b.addChosung(c)
+		return
+	}
+	col := "from_addr"
+	if c.field == "subject" {
+		col = "subject"
+	}
+	b.addText(c.negate, ftsMatch(col+" : "+ftsPhrase(c.value, c.phrase)))
+}
+
+// addTo also covers Cc, like Gmail. Cc isn't in the FTS index, so it's a
+// substring match on the stored JSON list.
+func (b *condBuilder) addTo(c searchClause) {
+	q, l := "to_addrs : "+ftsPhrase(c.value, c.phrase), likeContains(c.value)
+	b.addText(c.negate, textMatch{
+		cond: `(id IN (SELECT rowid FROM emails_fts WHERE emails_fts MATCH ?)
+				OR cc_addrs LIKE ? ESCAPE '\')`,
+		args: []any{q, l},
+		maskedRowids: `SELECT rowid FROM emails_fts_masked WHERE emails_fts_masked MATCH ?
+				UNION SELECT rowid FROM emails_fts_masked WHERE cc_addrs LIKE ? ESCAPE '\'`,
+		maskedArgs: []any{q, l},
+	})
+}
+
+func (b *condBuilder) addCc(c searchClause) {
+	l := likeContains(c.value)
+	b.addText(c.negate, textMatch{
+		cond:         `cc_addrs LIKE ? ESCAPE '\'`,
+		args:         []any{l},
+		maskedRowids: `SELECT rowid FROM emails_fts_masked WHERE cc_addrs LIKE ? ESCAPE '\'`,
+		maskedArgs:   []any{l},
+	})
+}
+
+// addFilename counts files inside zip attachments too.
+func (b *condBuilder) addFilename(c searchClause) {
+	b.add(c.negate, `(id IN (SELECT email_id FROM attachments WHERE filename LIKE ? ESCAPE '\')
+				OR id IN (SELECT email_id FROM zip_entries WHERE name LIKE ? ESCAPE '\'))`,
+		likeContains(c.value), likeContains(c.value))
+}
+
+// addWith takes a whole address, or @domain for everyone there. It reads the
+// address table, which holds no message text, so masking has nothing to hide
+// here.
+func (b *condBuilder) addWith(c searchClause) {
+	v := strings.ToLower(strings.Trim(c.value, "<>"))
+	if strings.HasPrefix(v, "@") {
+		b.add(c.negate, `(id IN (SELECT email_id FROM email_addrs WHERE addr LIKE ? ESCAPE '\'))`,
+			strings.TrimSuffix(likeContains(v), "%"))
+		return
+	}
+	b.add(c.negate, `(id IN (SELECT email_id FROM email_addrs WHERE addr = ?))`, v)
+}
+
+// minHasAttachmentPrefix is the shortest spelling has: accepts: has:attach,
+// has:attachment and has:attachments all work.
+const minHasAttachmentPrefix = len("attach")
+
+func (b *condBuilder) addHas(c searchClause) {
+	if v := strings.ToLower(c.value); len(v) >= minHasAttachmentPrefix && strings.HasPrefix("attachments", v) {
+		b.add(c.negate, `(has_attachments = 1)`)
+	}
+}
+
+func (b *condBuilder) addIs(c searchClause) {
+	switch strings.ToLower(c.value) {
+	case "starred":
+		b.add(c.negate, `(starred = 1)`)
+	case "unread":
+		b.add(c.negate, `(read = 0)`)
+	case "read":
+		b.add(c.negate, `(read = 1)`)
+	}
+}
+
+// addCategory matches by colour or name. The library's category button
+// writes the colour, which survives a rename; a name typed by hand works too.
+func (b *condBuilder) addCategory(c searchClause) {
+	if strings.EqualFold(c.value, "none") {
+		b.add(c.negate, `(category_id IS NULL)`)
+		return
+	}
+	b.add(c.negate, `(category_id IN (SELECT id FROM categories WHERE color = lower(?) OR (name <> '' AND lower(name) = lower(?))))`,
+		c.value, c.value)
+}
+
+// addPeriod handles the date operators. after: and on: start at the period's
+// first second; before: ends just before it, so after:2019 before:2020 is
+// exactly 2019. until: includes the period, which is what the date picker's
+// end day means.
+func (b *condBuilder) addPeriod(c searchClause) {
+	start, end, ok := parsePeriod(c.value, b.loc)
+	if !ok {
+		return
+	}
+	switch c.field {
+	case "after":
+		b.add(c.negate, `sent_at >= ?`, start)
+	case "before":
+		b.add(c.negate, `(sent_at > 0 AND sent_at < ?)`, start)
+	case "on":
+		b.add(c.negate, `(sent_at >= ? AND sent_at < ?)`, start, end)
+	case "until":
+		b.add(c.negate, `(sent_at > 0 AND sent_at < ?)`, end)
+	}
+}
+
+func (b *condBuilder) addSize(c searchClause) {
+	n, ok := parseSize(c.value)
+	if !ok {
+		return
+	}
+	op := ">="
+	if c.field == "smaller" {
+		op = "<"
+	}
+	b.add(c.negate, `(size_bytes `+op+` ?)`, n)
 }
 
 // meRoles are the email_addrs roles each operator means with "me". to:
 // covers Cc, as the plain to: operator does.
 var meRoles = map[string]string{"from": "0", "to": "1, 2", "cc": "2", "with": "0, 1, 2"}
 
+// mentionsMe reports whether the clause is from:me, to:me, cc:me or with:me.
+func (c searchClause) mentionsMe() bool {
+	_, ok := meRoles[c.field]
+	return ok && !c.phrase && strings.EqualFold(c.value, "me")
+}
+
 // QueryMentionsMe reports whether a query uses from:me, to:me, cc:me or
 // with:me, so callers only look the user's addresses up when needed.
 func QueryMentionsMe(raw string) bool {
-	for _, c := range parseSearch(raw) {
-		if _, ok := meRoles[c.field]; ok && !c.phrase && strings.EqualFold(c.value, "me") {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(parseSearch(raw), searchClause.mentionsMe)
 }
 
 // ftsPhrase quotes a term for FTS5. A bare word is a prefix match, as the
@@ -307,8 +398,7 @@ func ftsPhrase(v string, exact bool) string {
 // likeContains builds a LIKE pattern matching v anywhere, with the wildcard
 // characters in v taken literally (paired with ESCAPE '\').
 func likeContains(v string) string {
-	r := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
-	return "%" + r.Replace(v) + "%"
+	return "%" + escapeLike(v) + "%"
 }
 
 // parsePeriod reads YYYY, YYYY-MM or YYYY-MM-DD (slashes or dots also work)
