@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"log/slog"
 	"strings"
 
 	_ "modernc.org/sqlite"
@@ -91,23 +90,10 @@ func Open(ctx context.Context, dsn string, opts ...Option) (*Store, error) {
 		db.Close()
 		return nil, fmt.Errorf("migrate: %w", err)
 	}
-	// Give the query planner table statistics (sqlite_stat1, stored in the
-	// file, so every pooled connection sees them). Without them it guesses,
-	// and guessed wrong on the stats page: "sent_at > 0" looked selective, so
-	// it walked the date index and fetched all rows one by one. 0x10002 is
-	// SQLite's advice for a connection that stays open: check every table,
-	// analyze only those that need it, and keep the work bounded. Usually a
-	// no-op; a failure only costs speed, so it doesn't stop the app.
-	if _, err := db.ExecContext(ctx, "PRAGMA optimize=0x10002"); err != nil {
-		slog.Warn("PRAGMA optimize", "err", err)
-	}
 	return s, nil
 }
 
-// Close refreshes the planner statistics if the session's queries suggest it
-// (SQLite's recommended "PRAGMA optimize" before closing), then closes.
 func (s *Store) Close() error {
-	_, _ = s.DB.Exec("PRAGMA optimize")
 	return s.DB.Close()
 }
 
