@@ -51,6 +51,17 @@ Tested with mock mailboxes full of real attachments (PDF, Word, Excel, PowerPoin
 
 Attachments stay inside the original `.eml` files, so the library takes up about as much space as your mail does, plus a small index.
 
+Browsing and searching the library, on the same VM. Each figure is the time to load one page of 50 emails, including the total count:
+
+| | 10,000 emails | 100,000 emails |
+|---|---|---|
+| Browse / change page | about 4 ms | about 35 ms |
+| Search for a word | about 3–25 ms | about 20–250 ms |
+| 초성 search | about 6 ms | about 50 ms |
+| Grouped by conversation | about 0.1 s | about 1 s |
+
+A word search is quickest for a rare word and slowest for a word that appears in nearly every email. You can reproduce these numbers with `go test ./internal/store -run '^$' -bench ListEmails` (set `LOCAL_EML_BENCH_N=100000` for the larger library).
+
 ## Download
 
 Get the file for your system from the [latest release](https://github.com/hwhang0917/local-eml/releases/latest) and double-click it. Local Eml opens in its own window and quits when you close it. There's no installer and no account. Windows and macOS warn you the first time you open it; the [install guide](https://hwhang0917.github.io/local-eml/docs/install) shows how to get past that.
