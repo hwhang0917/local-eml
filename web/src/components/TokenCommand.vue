@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useClipboard } from '@vueuse/core'
 import { Check, Copy } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
+import { detectOS } from '@/lib/utils'
 
 // Sign-in help for people who have never opened a terminal: which app to open
 // on their OS, how to find it, and a one-click copy of the command. The token
@@ -11,16 +12,6 @@ import { toast } from 'vue-sonner'
 // it; running the command is the only way short of the launcher.
 
 const COMMAND = 'local-eml token'
-
-type OS = 'windows' | 'mac' | 'other'
-
-function detectOS(): OS {
-  const nav = navigator as Navigator & { userAgentData?: { platform?: string } }
-  const p = (nav.userAgentData?.platform || navigator.platform || navigator.userAgent).toLowerCase()
-  if (p.includes('win')) return 'windows'
-  if (p.includes('mac')) return 'mac'
-  return 'other'
-}
 
 const { t } = useI18n()
 const os = detectOS()

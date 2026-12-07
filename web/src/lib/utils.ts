@@ -52,3 +52,14 @@ export function buttonClass(variant: ButtonVariant = 'default', size: ButtonSize
     buttonSizes[size],
   )
 }
+
+export type OS = 'windows' | 'mac' | 'other'
+
+// For help text that differs per OS; a guess from what the browser reports.
+export function detectOS(): OS {
+  const nav = navigator as Navigator & { userAgentData?: { platform?: string } }
+  const p = (nav.userAgentData?.platform || navigator.platform || navigator.userAgent).toLowerCase()
+  if (p.includes('win')) return 'windows'
+  if (p.includes('mac')) return 'mac'
+  return 'other'
+}
