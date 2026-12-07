@@ -341,7 +341,7 @@ func (s *Store) guessMe(ctx context.Context) ([]string, error) {
 	}
 	out = append(out, logins...)
 	var total int
-	if err := s.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM emails WHERE `+notQuarantined).Scan(&total); err != nil {
+	if total, err = countVisible(ctx, s.DB); err != nil {
 		return nil, err
 	}
 	if total > 0 {
@@ -543,7 +543,7 @@ func (s *Store) MyAddressesWithSuggestions(ctx context.Context) (*MyAddressesInf
 		return nil, err
 	}
 	var total int
-	if err := s.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM emails WHERE `+notQuarantined).Scan(&total); err != nil {
+	if total, err = countVisible(ctx, s.DB); err != nil {
 		return nil, err
 	}
 	isLogin := setOf(logins)

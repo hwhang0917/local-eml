@@ -6,6 +6,9 @@ import (
 	"net/mail"
 	"sort"
 	"strings"
+	"time"
+
+	"golang.org/x/sync/errgroup"
 )
 
 const (
@@ -98,33 +101,33 @@ func (s *Store) Stats(ctx context.Context, tzOffsetMinutes int) (*Stats, error) 
 	if tzOffsetMinutes > maxTZOffsetMinutes || tzOffsetMinutes < -maxTZOffsetMinutes {
 		tzOffsetMinutes = 0
 	}
-	// An SQLite date modifier that moves a unix timestamp into the caller's zone.
-	shift := fmt.Sprintf("%+d minutes", tzOffsetMinutes)
-
+	// The parts read different columns and don't depend on each other, so
+	// they run side by side, each on its own pooled connection (WAL readers
+	// never block one another). The slowest part sets the pace.
 	st := &Stats{}
-	if err := s.statsTotals(ctx, st); err != nil {
-		return nil, err
-	}
-	var err error
-	if st.PerYear, err = s.statsPerYear(ctx, shift); err != nil {
-		return nil, err
-	}
-	if st.PerMonth, err = s.statsPerMonth(ctx, shift); err != nil {
-		return nil, err
-	}
-	if st.Heatmap, err = s.statsHeatmap(ctx, shift); err != nil {
-		return nil, err
-	}
-	if st.TopSenders, st.TopDomains, err = s.statsTopSenders(ctx); err != nil {
-		return nil, err
-	}
-	if st.PerCategory, err = s.statsPerCategory(ctx); err != nil {
-		return nil, err
-	}
-	if st.PerKind, st.AttachmentBytes, err = s.statsPerKind(ctx); err != nil {
-		return nil, err
-	}
-	if st.Largest, err = s.statsLargest(ctx); err != nil {
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error { return s.statsTotals(gctx, st) })
+	g.Go(func() (err error) {
+		st.PerYear, st.PerMonth, st.Heatmap, err = s.statsTimeline(gctx, tzOffsetMinutes)
+		return err
+	})
+	g.Go(func() (err error) {
+		st.TopSenders, st.TopDomains, err = s.statsTopSenders(gctx)
+		return err
+	})
+	g.Go(func() (err error) {
+		st.PerCategory, err = s.statsPerCategory(gctx)
+		return err
+	})
+	g.Go(func() (err error) {
+		st.PerKind, st.AttachmentBytes, err = s.statsPerKind(gctx)
+		return err
+	})
+	g.Go(func() (err error) {
+		st.Largest, err = s.statsLargest(gctx)
+		return err
+	})
+	if err := g.Wait(); err != nil {
 		return nil, err
 	}
 	return st, nil
@@ -146,46 +149,59 @@ func (s *Store) statsTotals(ctx context.Context, st *Stats) error {
 	)
 }
 
-func (s *Store) statsPerYear(ctx context.Context, shift string) ([]YearCount, error) {
-	return queryAll(ctx, s.DB, func(rs rowScanner) (YearCount, error) {
-		var yc YearCount
-		err := rs.Scan(&yc.Year, &yc.Count)
-		return yc, err
-	}, `
-		SELECT strftime('%Y', sent_at, 'unixepoch', ?), COUNT(*)
-		FROM emails WHERE sent_at > 0 GROUP BY 1 ORDER BY 1`, shift)
-}
-
-func (s *Store) statsPerMonth(ctx context.Context, shift string) ([]MonthCount, error) {
-	return queryAll(ctx, s.DB, func(rs rowScanner) (MonthCount, error) {
-		var mc MonthCount
-		err := rs.Scan(&mc.Month, &mc.Count, &mc.Bytes)
-		return mc, err
-	}, `
-		SELECT strftime('%Y-%m', sent_at, 'unixepoch', ?), COUNT(*), IFNULL(SUM(size_bytes), 0)
-		FROM emails WHERE sent_at > 0 GROUP BY 1 ORDER BY 1`, shift)
-}
-
-func (s *Store) statsHeatmap(ctx context.Context, shift string) ([7][24]int, error) {
-	type cell struct{ weekday, hour, count int }
+// statsTimeline buckets dated mail by year, by month and by weekday and hour,
+// all in the caller's zone, from one pass over (sent_at, size_bytes). That
+// pair is a covering index (idx_emails_sent_size), so the pass never touches
+// the wide emails rows; three strftime GROUP BYs over the table cost about ten
+// times as much at 100k messages.
+func (s *Store) statsTimeline(ctx context.Context, tzOffsetMinutes int) ([]YearCount, []MonthCount, [7][24]int, error) {
 	var heatmap [7][24]int
-	cells, err := queryAll(ctx, s.DB, func(rs rowScanner) (cell, error) {
-		var c cell
-		err := rs.Scan(&c.weekday, &c.hour, &c.count)
-		return c, err
-	}, `
-		SELECT CAST(strftime('%w', sent_at, 'unixepoch', ?1) AS INTEGER),
-			CAST(strftime('%H', sent_at, 'unixepoch', ?1) AS INTEGER), COUNT(*)
-		FROM emails WHERE sent_at > 0 GROUP BY 1, 2`, shift)
+	rows, err := s.DB.QueryContext(ctx,
+		`SELECT sent_at, IFNULL(size_bytes, 0) FROM emails WHERE sent_at > 0`)
 	if err != nil {
-		return heatmap, err
+		return nil, nil, heatmap, err
 	}
-	for _, c := range cells {
-		if c.weekday >= 0 && c.weekday < 7 && c.hour >= 0 && c.hour < 24 {
-			heatmap[c.weekday][c.hour] = c.count
+	defer rows.Close()
+	type monthKey struct{ year, month int }
+	perYear := map[int]int{}
+	perMonth := map[monthKey]*MonthCount{}
+	shift := int64(tzOffsetMinutes) * 60
+	for rows.Next() {
+		var sent, size int64
+		if err := rows.Scan(&sent, &size); err != nil {
+			return nil, nil, heatmap, err
 		}
+		t := time.Unix(sent+shift, 0).UTC()
+		y := t.Year()
+		if y > 9999 {
+			continue // strftime has no four-digit year for these either
+		}
+		perYear[y]++
+		k := monthKey{y, int(t.Month())}
+		m := perMonth[k]
+		if m == nil {
+			m = &MonthCount{Month: fmt.Sprintf("%04d-%02d", k.year, k.month)}
+			perMonth[k] = m
+		}
+		m.Count++
+		m.Bytes += size
+		heatmap[t.Weekday()][t.Hour()]++
 	}
-	return heatmap, nil
+	if err := rows.Err(); err != nil {
+		return nil, nil, heatmap, err
+	}
+
+	years := make([]YearCount, 0, len(perYear))
+	for y, n := range perYear {
+		years = append(years, YearCount{Year: fmt.Sprintf("%04d", y), Count: n})
+	}
+	sort.Slice(years, func(i, j int) bool { return years[i].Year < years[j].Year })
+	months := make([]MonthCount, 0, len(perMonth))
+	for _, m := range perMonth {
+		months = append(months, *m)
+	}
+	sort.Slice(months, func(i, j int) bool { return months[i].Month < months[j].Month })
+	return years, months, heatmap, nil
 }
 
 func (s *Store) statsTopSenders(ctx context.Context) ([]SenderCount, []DomainCount, error) {
