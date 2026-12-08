@@ -130,6 +130,9 @@ const sample: Record<TextSize, string> = {
       <p v-if="mailLayout === 'folders'" class="mt-3 max-w-2xl text-sm text-muted-foreground">
         {{ t('appearance.layout_folders_note') }}
       </p>
+      <p class="mt-2 max-w-2xl text-xs text-muted-foreground" data-testid="layout-unsorted-note">
+        * {{ t('appearance.layout_unsorted_note') }}
+      </p>
     </div>
   </Card>
 </template>
