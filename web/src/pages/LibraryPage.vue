@@ -619,7 +619,7 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
          secondary buttons drop their words (keeping a tooltip) before
          anything wraps onto a second line. -->
     <div class="@container/bar">
-    <div class="flex items-center flex-wrap gap-3 mb-4">
+    <div class="flex items-center flex-wrap gap-3 @max-[84rem]/bar:gap-2 mb-4">
       <div class="relative min-w-[14rem] flex-1 max-w-md" data-tour="search">
         <Input
           ref="searchEl"
@@ -644,7 +644,7 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
           <SearchHelp @insert="insertOperator" />
         </div>
       </div>
-      <div class="flex items-center gap-3" data-tour="filters">
+      <div class="flex items-center gap-3 @max-[84rem]/bar:gap-2" data-tour="filters">
         <Button
           variant="outline"
           size="sm"
@@ -654,7 +654,7 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
           @click="toggleStarredFilter"
         >
           <Star class="h-4 w-4" :fill="starredOnly ? 'currentColor' : 'none'" />
-          <span class="ml-1.5 @max-[86rem]/bar:sr-only">{{ t('library.starred') }}</span>
+          <span class="sr-only">{{ t('library.starred') }}</span>
         </Button>
         <Button
           v-if="readTracking"
@@ -666,19 +666,21 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
           @click="toggleUnreadFilter"
         >
           <Mail class="h-4 w-4" />
-          <span class="ml-1.5 @max-[86rem]/bar:sr-only">{{ t('library.unread') }}</span>
+          <span class="sr-only">{{ t('library.unread') }}</span>
         </Button>
         <CategoryMenu :model-value="meMode" :options="meOptions" @select="setMe">
           <template #trigger>
             <button
               type="button"
               data-testid="me-filter"
+              :title="meMode ? t(`library.me.${meMode}`) : t('library.me.button')"
               :class="['inline-flex h-8 items-center gap-2 rounded-sm border border-hairline bg-pearl px-3 text-sm',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 meMode ? 'text-primary border-primary' : 'text-muted-foreground']"
             >
               <UserRound class="h-4 w-4" />
-              <span>{{ meMode ? t(`library.me.${meMode}`) : t('library.me.button') }}</span>
+              <span v-if="meMode">{{ t(`library.me.${meMode}`) }}</span>
+              <span v-else class="sr-only">{{ t('library.me.button') }}</span>
             </button>
           </template>
         </CategoryMenu>
@@ -693,12 +695,14 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
           <button
             type="button"
             data-tour="categories"
+            :title="filterLabel"
             :class="['inline-flex h-8 items-center gap-2 rounded-sm border border-hairline bg-pearl px-3 text-sm',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               category ? 'text-foreground' : 'text-muted-foreground']"
           >
             <CategoryDot v-if="category" :color="filterColor" />
-            <span>{{ filterLabel }}</span>
+            <Tag v-else class="h-4 w-4" />
+            <span :class="category ? '' : 'sr-only'">{{ filterLabel }}</span>
           </button>
         </template>
       </CategoryMenu>
@@ -710,19 +714,20 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
         @click="resetFilters"
       >
         <RotateCcw class="h-4 w-4" />
-        <span class="ml-1.5 @max-[100rem]/bar:sr-only">{{ t('library.reset') }}</span>
+        <span class="sr-only">{{ t('library.reset') }}</span>
       </Button>
-      <SavedSearchMenu :query="q" label-class="@max-[100rem]/bar:sr-only" @apply="setQuery" />
+      <SavedSearchMenu :query="q" label-class="sr-only" @apply="setQuery" />
       <ExportMenu
         v-if="q && total > 0"
+        label-class="sr-only"
         :label="t('export_selection.results_button', { count: total }, total)"
         :trigger-class="filterBtn"
         :disabled="exporter.busy.value"
         testid="export-results"
         @pick="exportResults"
       />
-      <div class="ml-auto flex items-center gap-3">
-        <div class="flex items-center gap-3" data-tour="view">
+      <div class="ml-auto flex items-center gap-3 @max-[84rem]/bar:gap-2">
+        <div class="flex items-center gap-3 @max-[84rem]/bar:gap-2" data-tour="view">
           <button
             type="button"
             :aria-pressed="groupThreads"

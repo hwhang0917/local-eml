@@ -13,7 +13,8 @@ import type { ExportFormat } from '@/composables/useSelectionExport'
 // The three ways to take messages out of the library: as files, as one mbox
 // another mail app can open, or as a printout the browser can save as PDF.
 
-defineProps<{ label: string; triggerClass: string; disabled?: boolean; testid?: string }>()
+// labelClass lets a crowded toolbar hide the words (the title keeps them).
+defineProps<{ label: string; triggerClass: string; disabled?: boolean; testid?: string; labelClass?: string }>()
 const emit = defineEmits<{ pick: [format: ExportFormat] }>()
 const { t } = useI18n()
 
@@ -26,9 +27,9 @@ const ITEMS: { format: ExportFormat; icon: typeof Download }[] = [
 
 <template>
   <DropdownMenuRoot>
-    <DropdownMenuTrigger :class="triggerClass" :disabled="disabled" :data-testid="testid">
+    <DropdownMenuTrigger :class="triggerClass" :disabled="disabled" :data-testid="testid" :title="label">
       <Download class="h-3.5 w-3.5" />
-      {{ label }}
+      <span :class="labelClass">{{ label }}</span>
     </DropdownMenuTrigger>
     <DropdownMenuPortal>
       <DropdownMenuContent
