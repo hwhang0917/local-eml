@@ -488,6 +488,17 @@ export interface SessionInfo {
   demo_own_files?: boolean
   /** The browser app: like the demo, but the library is kept in browser storage between visits. */
   web_app?: boolean
+  /** Whether the database is read through a memory map: now, and from the next start. */
+  database_mmap?: DatabaseMmap
+}
+
+export interface DatabaseMmap {
+  /** What this run of the app uses. */
+  active: boolean
+  /** The Settings switch, applied when the app next starts. */
+  saved: boolean
+  /** LOCAL_EML_MMAP is set and decides instead of the switch. */
+  from_env: boolean
 }
 
 export interface ReadTracking {
@@ -574,6 +585,10 @@ export const api = {
 
   setTemporaryLaunches(enabled: boolean) {
     return fetch(API_ROOT + '/api/session/temporary-launches', jsonBody('PUT', { enabled })).then(okOrThrow)
+  },
+
+  setDatabaseMmap(enabled: boolean) {
+    return fetch(API_ROOT + '/api/session/database-mmap', jsonBody('PUT', { enabled })).then(okOrThrow)
   },
 
   setKeepSession(keep: boolean) {

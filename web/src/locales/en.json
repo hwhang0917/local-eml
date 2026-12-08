@@ -542,7 +542,8 @@
       "flagged": "Spam & phishing",
       "privacy": "Privacy",
       "duplicates": "Duplicates",
-      "agents": "AI agents"
+      "agents": "AI agents",
+      "advanced": "Advanced"
     },
     "flagged_help": "Messages flagged as spam or phishing are hidden from the library and, when opened, shown as plain text only: no HTML, no images, no attachments, no clickable links. Unflag a message to restore it.",
     "flagged_empty": "No flagged messages.",
@@ -1180,5 +1181,16 @@
     "folder": "Folder",
     "other_copy": "Same email, other copy:",
     "unread": "Unread"
+  },
+  "advanced": {
+    "mmap_title": "Database reading",
+    "mmap_help": "Local Eml can read its database through memory mapping: the database file is read straight from the memory your system already uses to cache files, instead of being copied in piece by piece. This makes browsing, searching, Stats and Contacts about 10–35% faster on large libraries.",
+    "mmap_toggle": "Read the database through memory mapping",
+    "mmap_toggle_help": "Turn this off if your data folder is on a network share or a removable drive. With mapping on, if that drive disconnects while Local Eml is reading, the app quits instead of showing an error.",
+    "mmap_restart_off": "Saved. Restart Local Eml to stop memory mapping; until then it stays on.",
+    "mmap_restart_on": "Saved. Restart Local Eml to start memory mapping; until then it stays off.",
+    "mmap_from_env": "Set by the {name} environment variable, which takes priority over this switch.",
+    "mmap_web": "The web version always reads its database without memory mapping.",
+    "mmap_error": "Couldn't save the setting"
   }
 }

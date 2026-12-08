@@ -173,3 +173,59 @@ func TestTurningTemporaryOffKeepsCurrentSession(t *testing.T) {
 		t.Fatal("turning temporary sessions on left this one kept")
 	}
 }
+
+func mmapState(t *testing.T, s *Server) map[string]any {
+	t.Helper()
+	m, ok := sessionMode(t, s)["database_mmap"].(map[string]any)
+	if !ok {
+		t.Fatal("session has no database_mmap")
+	}
+	return m
+}
+
+// The memory-map switch saves for the next start only: what's running stays
+// as it is, and the page can tell the two apart to ask for a restart.
+func TestDatabaseMmapSwitch(t *testing.T) {
+	s, p := newDriftServer(t)
+	s.PrefsFile = filepath.Join(p.Base, "prefs.json")
+	s.RunningInteractive = true
+	s.MmapActive = true
+
+	if m := mmapState(t, s); m["active"] != true || m["saved"] != true || m["from_env"] != false {
+		t.Fatalf("fresh install: %v", m)
+	}
+	if rec := doJSON(t, s, http.MethodPut, "/api/session/database-mmap", `{"enabled":false}`); rec.Code != http.StatusNoContent {
+		t.Fatalf("turn off: %d %s", rec.Code, rec.Body)
+	}
+	if m := mmapState(t, s); m["active"] != true || m["saved"] != false {
+		t.Fatalf("after turning off: %v (running state must not change)", m)
+	}
+	saved, err := prefs.Load(s.PrefsFile)
+	if err != nil || !saved.DatabaseMmapOff {
+		t.Fatalf("prefs = %+v, %v", saved, err)
+	}
+	// Other launch preferences survive the write.
+	saved.TemporaryLaunches = true
+	if err := prefs.Save(s.PrefsFile, saved); err != nil {
+		t.Fatal(err)
+	}
+	if rec := doJSON(t, s, http.MethodPut, "/api/session/database-mmap", `{"enabled":true}`); rec.Code != http.StatusNoContent {
+		t.Fatalf("turn on: %d %s", rec.Code, rec.Body)
+	}
+	if saved, _ = prefs.Load(s.PrefsFile); saved.DatabaseMmapOff || !saved.TemporaryLaunches {
+		t.Fatalf("prefs after turning on = %+v", saved)
+	}
+
+	if rec := doJSON(t, s, http.MethodPut, "/api/session/database-mmap", `{}`); rec.Code != http.StatusBadRequest {
+		t.Fatalf("missing enabled: %d", rec.Code)
+	}
+	s.MmapFromEnv = true
+	if rec := doJSON(t, s, http.MethodPut, "/api/session/database-mmap", `{"enabled":false}`); rec.Code != http.StatusConflict {
+		t.Fatalf("env override must refuse the switch: %d", rec.Code)
+	}
+	s.MmapFromEnv = false
+	s.WebApp = true
+	if rec := doJSON(t, s, http.MethodPut, "/api/session/database-mmap", `{"enabled":false}`); rec.Code != http.StatusConflict {
+		t.Fatalf("web app must refuse the switch: %d", rec.Code)
+	}
+}

@@ -15,6 +15,10 @@ type Prefs struct {
 	// TemporaryLaunches makes every double-click launch run in a throwaway
 	// folder that is deleted on exit. The installed service ignores it.
 	TemporaryLaunches bool `json:"temporary_launches"`
+	// DatabaseMmapOff reads the database with plain reads instead of a memory
+	// map (see store.NoMmap). Read once at startup, so a change applies on
+	// the next start. LOCAL_EML_MMAP, when set, wins over it.
+	DatabaseMmapOff bool `json:"database_mmap_off"`
 }
 
 // The file holds no mail or credentials, but it sits in the private data

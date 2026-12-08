@@ -15,6 +15,7 @@ Open **Settings** from the top bar. The book icon at the right of the top bar op
 | **Duplicates** | Find emails stored more than once, for example after importing a Takeout `.mbox` and then syncing the same account over IMAP, and keep one copy of each. Stars, read state and categories carry over. See [Duplicates](./import#duplicates). |
 | **Spam & phishing** | See the messages you've marked, and turn phishing warnings on or off. |
 | **Privacy** | Temporary sessions, Delete all data, and where the key for saved IMAP passwords is kept. |
+| **Advanced** | Whether the database is read through memory mapping (on by default, faster). Turn it off for a data folder on a network share or removable drive. Takes effect after a restart. |
 | **Attributions** | Licenses of the open-source libraries Local Eml uses. |
 
 ## Command line
@@ -59,6 +60,7 @@ A [temporary session](./privacy#temporary-sessions) gets its own token, and doub
 | `LOCAL_EML_SYNC_INTERVAL` | How often background sync checks for new IMAP mail, for example `5m`, or `off`. A value set in the app takes priority. |
 | `LOCAL_EML_EPHEMERAL` | `1` starts a [temporary session](./privacy#temporary-sessions). The background service ignores it. |
 | `LOCAL_EML_KEYRING` | `off` keeps the key that encrypts saved IMAP passwords in a file instead of your system's secure storage, and moves it back out if it was there. See [What happens to your password](./sync#what-happens-to-your-password). |
+| `LOCAL_EML_MMAP` | `off` or `on` decides whether the app reads its database through memory mapping, overriding **Settings > Advanced**. Mapping is faster, but if the disk stops answering mid-read the app quits instead of showing an error. Turn it off if your data folder is on a network share or a removable drive. Unset, the Settings switch decides (on by default). |
 | `LOCAL_EML_LOG_LEVEL` | `debug`, `info`, `warn` or `error`. Default `info`. |
 
 For the background service, set these in the service's own configuration: the systemd unit on Linux, the LaunchAgent plist on macOS, or the Windows service settings.
