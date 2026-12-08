@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"runtime"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/hwhang0917/local-eml/internal/store"
@@ -54,14 +56,17 @@ func (j *Job) RunSource(ctx context.Context, src Source) {
 
 	var processed, duplicates, errs int
 	cancelled := false
-	for i, it := range items {
+	for o := range j.pipeline(ctx, items) {
 		if ctx.Err() != nil {
 			cancelled = true
-			log.Warn("import job cancelled",
-				slog.Int("processed", processed), slog.Int("total", total))
-			break
+			j.drop(o)
+			continue // drain, so no spooled file outlives the job
 		}
-		ok, dup := j.processItem(ctx, it, i+1, total)
+		ok, dup, stopped := j.finishItem(ctx, o, total)
+		if stopped {
+			cancelled = true
+			continue
+		}
 		processed++
 		if dup {
 			duplicates++
@@ -70,8 +75,9 @@ func (j *Job) RunSource(ctx context.Context, src Source) {
 			errs++
 		}
 	}
-
 	if cancelled {
+		log.Warn("import job cancelled",
+			slog.Int("processed", processed), slog.Int("total", total))
 		j.MarkCancelled(processed, total)
 	} else {
 		j.MarkDone(total)
@@ -86,26 +92,103 @@ func (j *Job) RunSource(ctx context.Context, src Source) {
 	)
 }
 
-func (j *Job) processItem(ctx context.Context, it Item, idx, total int) (ok, duplicate bool) {
-	log := j.Log().With(slog.String("item", it.Name), slog.Int("idx", idx), slog.Int("total", total))
+// importWorkers is how many messages are parsed at once. Parsing is about
+// two thirds of import time and each message is independent, so it scales
+// with cores; four keeps the memory of messages in flight (each held whole
+// while parsed) modest. A var so tests can change it.
+var importWorkers = min(runtime.NumCPU(), 4)
+
+// outcome is one item's result, delivered to the writer in item order.
+type outcome struct {
+	it   Item
+	idx  int
+	pr   prepared
+	err  error
+	done chan struct{} // closed once pr and err are set
+}
+
+// drop releases what an outcome holds without committing it.
+func (j *Job) drop(o *outcome) {
+	<-o.done
+	o.pr.discard()
+}
+
+// pipeline reads items one at a time in order (a source may not allow more),
+// parses up to importWorkers of them at once, and yields their outcomes in
+// item order, so the single database writer and the progress stream see the
+// same sequence as before. At most a few items per worker are in flight.
+func (j *Job) pipeline(ctx context.Context, items []Item) <-chan *outcome {
+	workers := max(importWorkers, 1)
+	ordered := make(chan *outcome, 2*workers)
+	type task struct {
+		o  *outcome
+		sp spooled
+	}
+	work := make(chan task)
+	var wg sync.WaitGroup
+	for w := 0; w < workers; w++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for t := range work {
+				t.o.pr, t.o.err = j.Importer.prepare(ctx, t.sp, t.o.it.Name)
+				close(t.o.done)
+			}
+		}()
+	}
+	go func() {
+		defer close(ordered)
+		defer func() { close(work); wg.Wait() }()
+		for i, it := range items {
+			if ctx.Err() != nil {
+				return
+			}
+			o := &outcome{it: it, idx: i + 1, done: make(chan struct{})}
+			ordered <- o // blocks while the writer is behind: bounds work in flight
+			sp, err := j.spoolItem(ctx, it)
+			if err != nil {
+				o.err = err
+				close(o.done)
+				continue
+			}
+			work <- task{o: o, sp: sp}
+		}
+	}()
+	return ordered
+}
+
+// spoolItem opens one item and copies it next to the blobs.
+func (j *Job) spoolItem(ctx context.Context, it Item) (spooled, error) {
 	rc, err := it.Open(ctx)
 	if err != nil {
-		log.Warn("item open failed", slog.String("err", err.Error()))
-		j.RecordItemError(ctx, it.Name, err, idx, total)
-		return false, false
+		return spooled{}, err
 	}
 	defer rc.Close()
+	return j.Importer.spool(rc)
+}
 
-	res, err := j.Importer.ImportReader(ctx, rc, it.Name)
+// finishItem commits one outcome and records it. An item that failed only
+// because the job was cancelled is not recorded: stopped is true instead.
+func (j *Job) finishItem(ctx context.Context, o *outcome, total int) (ok, duplicate, stopped bool) {
+	<-o.done
+	log := j.Log().With(slog.String("item", o.it.Name), slog.Int("idx", o.idx), slog.Int("total", total))
+	err := o.err
+	var res *Result
+	if err == nil {
+		res, err = j.Importer.commit(ctx, o.pr)
+	}
+	if err != nil && ctx.Err() != nil {
+		return false, false, true
+	}
 	if err != nil {
 		log.Warn("item import failed", slog.String("err", err.Error()))
-		j.RecordItemError(ctx, it.Name, err, idx, total)
-		return false, false
+		j.RecordItemError(ctx, o.it.Name, err, o.idx, total)
+		return false, false, false
 	}
-	j.RecordItem(ctx, it.Name, res.SHA256, res.Duplicate, idx, total)
+	j.RecordItem(ctx, o.it.Name, res.SHA256, res.Duplicate, o.idx, total)
 	log.Debug("item processed",
 		slog.String("sha256", res.SHA256), slog.Bool("duplicate", res.Duplicate))
-	return true, res.Duplicate
+	return true, res.Duplicate, false
 }
 
 // RecordItem counts one processed item and streams it.

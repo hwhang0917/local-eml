@@ -37,27 +37,166 @@ type Result struct {
 }
 
 func (im *Importer) ImportReader(ctx context.Context, r io.Reader, originalName string) (*Result, error) {
-	tmp, err := os.CreateTemp("", "import-*.eml")
+	sp, err := im.spool(r)
 	if err != nil {
-		return nil, fmt.Errorf("tempfile: %w", err)
-	}
-	tmpName := tmp.Name()
-	defer os.Remove(tmpName)
-	// One byte past the cap tells an oversized item apart from an exact fit.
-	n, err := io.Copy(tmp, io.LimitReader(r, MaxMessageBytes+1))
-	if err != nil {
-		tmp.Close()
-		return nil, fmt.Errorf("buffer: %w", err)
-	}
-	if err := tmp.Close(); err != nil {
 		return nil, err
 	}
-	if n > MaxMessageBytes {
-		return nil, ErrMessageTooLarge
+	pr, err := im.prepare(ctx, sp, originalName)
+	if err != nil {
+		return nil, err
 	}
-	return im.ImportFile(ctx, tmpName, originalName)
+	return im.commit(ctx, pr)
 }
 
+// An import goes through three steps, which Job.RunSource runs as a
+// pipeline: spool reads the item (in item order, since a source such as an
+// IMAP connection or an mbox file can only be read one item at a time),
+// prepare parses it (the expensive part, about two thirds of import time, so
+// it runs on several cores), and commit moves the blob into place and writes
+// the row (one writer, in item order).
+
+// spooled is one message copied into the blob folder under a temporary
+// name, with its hash. Exactly one of prepare or discard must follow.
+type spooled struct {
+	path string
+	sha  string
+	size int64
+}
+
+// spool copies r into a temporary file next to the blobs, hashing it on the
+// way, so the message is read once and can later be renamed into place
+// rather than copied again. The name doesn't end in .eml, so a library
+// resync never mistakes a leftover for a message.
+func (im *Importer) spool(r io.Reader) (spooled, error) {
+	tmp, err := os.CreateTemp(im.Paths.EML, ".spool-*")
+	if err != nil {
+		return spooled{}, fmt.Errorf("tempfile: %w", err)
+	}
+	h := sha256.New()
+	// One byte past the cap tells an oversized item apart from an exact fit.
+	n, err := io.Copy(io.MultiWriter(tmp, h), io.LimitReader(r, MaxMessageBytes+1))
+	if cerr := tmp.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil && n > MaxMessageBytes {
+		err = ErrMessageTooLarge
+	} else if err != nil {
+		err = fmt.Errorf("buffer: %w", err)
+	}
+	if err != nil {
+		os.Remove(tmp.Name())
+		return spooled{}, err
+	}
+	return spooled{path: tmp.Name(), sha: hex.EncodeToString(h.Sum(nil)), size: n}, nil
+}
+
+// discard drops a spooled message that won't be prepared.
+func (sp spooled) discard() {
+	if sp.path != "" {
+		_ = os.Remove(sp.path)
+	}
+}
+
+// prepared is a parsed message ready for commit. A duplicate carries only
+// its hash.
+type prepared struct {
+	sha       string
+	duplicate bool
+	row       store.EmailRow
+	// spool is a flushed copy of the message that commit moves to the blob
+	// path; empty when the caller has already put the blob in place.
+	spool string
+	// created says this import put the blob in place, so a failed insert
+	// removes it; a blob that was already there belongs to another row.
+	created bool
+}
+
+// discard drops what a prepared message holds without committing it.
+func (pr prepared) discard() {
+	if pr.spool != "" {
+		_ = os.Remove(pr.spool)
+	}
+}
+
+// prepare parses a spooled message and flushes it to disk. It is safe to run
+// on several messages at once: the blob is placed later, by commit, which
+// runs one message at a time, so two copies of one message in a batch can't
+// race for the same blob path.
+func (im *Importer) prepare(ctx context.Context, sp spooled, originalName string) (pr prepared, err error) {
+	defer func() {
+		if err != nil || pr.duplicate {
+			sp.discard()
+		}
+	}()
+	exists, err := im.Store.EmailExists(ctx, sp.sha)
+	if err != nil {
+		return prepared{}, fmt.Errorf("dup check: %w", err)
+	}
+	if exists {
+		return prepared{sha: sp.sha, duplicate: true}, nil
+	}
+	f, err := os.Open(sp.path)
+	if err != nil {
+		return prepared{}, err
+	}
+	parsed, err := parser.Parse(f)
+	f.Close()
+	if err != nil {
+		return prepared{}, fmt.Errorf("parse: %w", err)
+	}
+	// Flushed here, in parallel, so a power cut can't leave an empty blob
+	// under a real message's name once commit renames it.
+	if err := syncFile(sp.path); err != nil {
+		return prepared{}, fmt.Errorf("blob write: %w", err)
+	}
+	return prepared{sha: sp.sha, row: emailRow(sp.sha, originalName, sp.size, parsed), spool: sp.path}, nil
+}
+
+// commit puts a prepared message's blob in place and inserts its row. It
+// always consumes pr. Not safe to run concurrently.
+func (im *Importer) commit(ctx context.Context, pr prepared) (*Result, error) {
+	defer pr.discard() // a no-op once renamed
+	if pr.duplicate {
+		return &Result{SHA256: pr.sha, Duplicate: true}, nil
+	}
+	if pr.spool != "" {
+		blobPath := im.Paths.BlobFor(pr.sha)
+		if _, err := os.Stat(blobPath); err != nil {
+			if err := os.Rename(pr.spool, blobPath); err != nil {
+				return nil, fmt.Errorf("blob write: %w", err)
+			}
+			pr.created = true
+		}
+	}
+	id, err := im.Store.InsertEmail(ctx, pr.row)
+	if err != nil {
+		if errors.Is(err, store.ErrDuplicate) {
+			return &Result{SHA256: pr.sha, Duplicate: true}, nil
+		}
+		if pr.created {
+			_ = os.Remove(im.Paths.BlobFor(pr.sha))
+		}
+		return nil, fmt.Errorf("insert: %w", err)
+	}
+	return &Result{SHA256: pr.sha, EmailID: id}, nil
+}
+
+// syncFile flushes a file to disk before it is renamed into place, so a
+// power cut can't leave an empty blob under a real message's name.
+func syncFile(path string) error {
+	f, err := os.OpenFile(path, os.O_RDWR, 0)
+	if err != nil {
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		f.Close()
+		return err
+	}
+	return f.Close()
+}
+
+// ImportFile imports a message that is already a file, such as a blob the
+// database lost track of. The file is copied, never moved.
 func (im *Importer) ImportFile(ctx context.Context, srcPath, originalName string) (*Result, error) {
 	f, err := os.Open(srcPath)
 	if err != nil {
@@ -92,13 +231,19 @@ func (im *Importer) ImportFile(ctx context.Context, srcPath, originalName string
 	}
 
 	blobPath := im.Paths.BlobFor(sum)
+	_, statErr := os.Stat(blobPath)
 	if err := atomicCopy(srcPath, blobPath); err != nil {
 		return nil, fmt.Errorf("blob write: %w", err)
 	}
+	return im.commit(ctx, prepared{sha: sum, row: emailRow(sum, originalName, info.Size(), parsed),
+		created: statErr != nil})
+}
 
-	row := store.EmailRow{
+// emailRow builds the database row for a parsed message.
+func emailRow(sha, originalName string, size int64, parsed *parser.Parsed) store.EmailRow {
+	return store.EmailRow{
 		Email: store.Email{
-			SHA256:          sum,
+			SHA256:          sha,
 			Filename:        originalName,
 			Subject:         parsed.Subject,
 			FromAddr:        parsed.From,
@@ -108,7 +253,7 @@ func (im *Importer) ImportFile(ctx context.Context, srcPath, originalName string
 			ThreadID:        parsed.ThreadID,
 			SentAt:          parsed.Date,
 			ReceivedAt:      time.Now(),
-			SizeBytes:       info.Size(),
+			SizeBytes:       size,
 			HasAttachments:  parsed.AttachmentCount > 0,
 			AttachmentCount: parsed.AttachmentCount,
 			Risk:            parsed.Risk,
@@ -116,15 +261,6 @@ func (im *Importer) ImportFile(ctx context.Context, srcPath, originalName string
 		BodyText:    parsed.BodyText,
 		Attachments: attachmentMeta(parsed),
 	}
-	id, err := im.Store.InsertEmail(ctx, row)
-	if err != nil {
-		if errors.Is(err, store.ErrDuplicate) {
-			return &Result{SHA256: sum, Duplicate: true}, nil
-		}
-		_ = os.Remove(blobPath)
-		return nil, fmt.Errorf("insert: %w", err)
-	}
-	return &Result{SHA256: sum, EmailID: id}, nil
 }
 
 // HashFile returns the hex SHA-256 of the file at path: the name its blob is
