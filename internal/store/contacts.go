@@ -326,7 +326,7 @@ func (s *Store) MyAddresses(ctx context.Context) (addrs []string, guessed bool, 
 	if err != nil || set {
 		return addrs, false, err
 	}
-	addrs, err = s.guessMe(ctx)
+	addrs, err = s.cachedGuessMe(ctx)
 	return addrs, true, err
 }
 
@@ -420,7 +420,7 @@ func (s *Store) ListContacts(ctx context.Context, opts ContactListOptions) (*Con
 	if opts.Offset < 0 {
 		opts.Offset = 0
 	}
-	aggs, err := s.aggregateContacts(ctx, "")
+	aggs, err := s.allContacts(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -447,8 +447,10 @@ func (s *Store) ListContacts(ctx context.Context, opts ContactListOptions) (*Con
 		if isMe[addr] {
 			continue
 		}
-		c.Starred = isStarred[addr]
-		if opts.StarredOnly && !c.Starred {
+		// aggs is the shared cache: copy before setting the per-request star.
+		ct := c.Contact
+		ct.Starred = isStarred[addr]
+		if opts.StarredOnly && !ct.Starred {
 			continue
 		}
 		if opts.WrittenTo && !writtenTo[addr] {
@@ -457,7 +459,7 @@ func (s *Store) ListContacts(ctx context.Context, opts ContactListOptions) (*Con
 		if q != "" && !contactMatches(c, q) {
 			continue
 		}
-		items = append(items, c.Contact)
+		items = append(items, ct)
 	}
 	sortContacts(items, opts.Sort, opts.Order)
 

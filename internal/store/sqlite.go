@@ -11,6 +11,9 @@ import (
 
 type Store struct {
 	DB *sql.DB
+
+	// contacts caches whole-archive contact figures; see contacts_cache.go.
+	contacts contactsCache
 }
 
 // connParams are applied by the driver to every connection it opens. They
@@ -392,10 +395,13 @@ func (s *Store) migrate(ctx context.Context) error {
 		return err
 	}
 	// The stats page reads (sent_at, size_bytes) for every dated message and
-	// the five largest by size; both indexes let it skip the wide rows.
+	// the five largest by size; those two indexes let it skip the wide rows.
 	for _, ddl := range []string{
 		`CREATE INDEX IF NOT EXISTS idx_emails_sent_size ON emails(sent_at, size_bytes)`,
 		`CREATE INDEX IF NOT EXISTS idx_emails_size ON emails(size_bytes)`,
+		// GetContact's "goes by the same name" lookup matches names without
+		// regard to case; without this it scanned every address row.
+		`CREATE INDEX IF NOT EXISTS idx_email_addrs_name ON email_addrs(name COLLATE NOCASE)`,
 	} {
 		if _, err := s.DB.ExecContext(ctx, ddl); err != nil {
 			return err
@@ -428,6 +434,9 @@ func (s *Store) migrate(ctx context.Context) error {
 		if err := s.ensureColumn(ctx, "imap_profiles", col.name, col.ddl); err != nil {
 			return err
 		}
+	}
+	if _, err := s.DB.ExecContext(ctx, dataGenSQL); err != nil {
+		return err
 	}
 	return nil
 }

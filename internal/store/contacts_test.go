@@ -229,3 +229,73 @@ func TestContacts_Me(t *testing.T) {
 		t.Errorf("suggestions = %+v, %v", info, err)
 	}
 }
+
+// The contact list is cached between requests; every kind of change it is
+// computed from must show up on the next request.
+func TestContacts_CacheFollowsChanges(t *testing.T) {
+	s := newTestStore(t)
+	ctx := context.Background()
+	now := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
+	insertContactEmail(t, s, 1, "Ann <ann@x.com>", []string{"owner@home.org"}, nil, now)
+	insertContactEmail(t, s, 2, "bob@x.com", []string{"owner@home.org"}, nil, now)
+
+	counts := func() map[string]int {
+		t.Helper()
+		list, err := s.ListContacts(ctx, ContactListOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := map[string]int{}
+		for _, c := range list.Items {
+			out[c.Address] = c.Count
+		}
+		return out
+	}
+	// owner@home.org got all the mail, so it's guessed to be the user's own.
+	if got := counts(); fmt.Sprint(got) != "map[ann@x.com:1 bob@x.com:1]" {
+		t.Fatalf("start: %v", got)
+	}
+
+	insertContactEmail(t, s, 3, "ann@x.com", []string{"owner@home.org"}, nil, now)
+	if got := counts(); got["ann@x.com"] != 2 {
+		t.Errorf("after a new message: %v", got)
+	}
+
+	if err := s.SetEmailFlag(ctx, fmt.Sprintf("%064x", 2), FlagSpam); err != nil {
+		t.Fatal(err)
+	}
+	if got := counts(); got["bob@x.com"] != 0 {
+		t.Errorf("after quarantining bob's mail: %v", got)
+	}
+
+	if err := s.DeleteEmailBySHA(ctx, fmt.Sprintf("%064x", 3)); err != nil {
+		t.Fatal(err)
+	}
+	if got := counts(); got["ann@x.com"] != 1 {
+		t.Errorf("after a delete: %v", got)
+	}
+
+	// Stars are per request, never written into the shared cache.
+	if err := s.SetContactStarred(ctx, "ann@x.com", true); err != nil {
+		t.Fatal(err)
+	}
+	list, err := s.ListContacts(ctx, ContactListOptions{StarredOnly: true})
+	if err != nil || len(list.Items) != 1 || !list.Items[0].Starred {
+		t.Fatalf("starred: %+v, %v", list, err)
+	}
+	if err := s.SetContactStarred(ctx, "ann@x.com", false); err != nil {
+		t.Fatal(err)
+	}
+	if list, _ := s.ListContacts(ctx, ContactListOptions{}); list.Items[0].Starred {
+		t.Errorf("unstarred contact still starred: %+v", list.Items[0])
+	}
+
+	// An IMAP login is part of the "me" guess.
+	if _, err := s.UpsertIMAPProfile(ctx, IMAPProfile{Name: "p", Host: "h", Username: "Ann@x.com"}); err != nil {
+		t.Fatal(err)
+	}
+	me, guessed, err := s.MyAddresses(ctx)
+	if err != nil || !guessed || fmt.Sprint(me) != "[ann@x.com owner@home.org]" {
+		t.Errorf("me after adding an IMAP login = %v (guessed %v), %v", me, guessed, err)
+	}
+}
