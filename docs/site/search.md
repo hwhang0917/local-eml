@@ -112,6 +112,20 @@ The buttons at the top right of a message, from left to right, set its category,
 
 Use the arrows to step to the previous or next message in your list, or click another message in the **Conversation** box. However far you wander, **← Back to library** takes you back to the list just as you left it, with the same search, filters and page.
 
+## Folder view {#folder-view}
+
+If you're used to a mail app with folders on the left, switch the Library to **Folder view** under **Settings → Appearance → Mail layout**. The window then splits into three columns:
+
+- **Accounts and folders** on the left. Each IMAP account, and each `.pst`, `.mbox` or `.zip` file you imported, shows the folders its mail came from, such as Inbox, Sent or Projects. **All inboxes** and **All sent** gather those folders from every account. Click an account's arrow to fold it away, or the collapse button to shrink the column to a strip of icons (hover one to see its name).
+- **The folder's mail** in the middle, with its own search box, checkboxes and the same bulk actions as the classic list.
+- **The open email** on the right. **Open full page** shows it on its own page as before. If the same email is also in another account, for example a message you sent from work to your personal address, a link takes you to the other copy.
+
+Drag the line between the list and the email to resize them; double-click it to go back to the default. Folder view needs a wide window. In a narrower one, the Library goes back to the classic list until you widen it again.
+
+Folders mirror where your mail came from, so you can't make your own or move mail between them. Use [categories](#filters) for that. Mail imported before folder view existed is in **Unsorted**. To sort it, import the same file or account again: mail you already have is filed into its folders, not stored twice. For an IMAP account, run a one-time import on the **Import** page, because background sync only fetches new mail.
+
+The layout is saved in that browser, and the classic list stays the default. The `folder:` [filter](#search-filters) does the same in a search.
+
 ## Speed
 
 Browsing and searching stay instant even with more than 100,000 messages. The one exception is **Group by conversation**, which can take about a second per page on a very large library. If that bothers you, turn grouping off.

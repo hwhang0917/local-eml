@@ -38,4 +38,6 @@ features:
     details: A page for each person with your conversations, the files they sent and when you were in touch. Star the people you look up often.
   - title: Ask an AI agent (optional)
     details: Let Claude or another MCP agent search and read your archive, read-only and off by default. Passwords and keys in your mail are masked first.
+  - title: Classic list or folders
+    details: Keep one list of all your mail, or switch to folder view with accounts, folders and a reading pane side by side. Light and dark themes too.
 ---
