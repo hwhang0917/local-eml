@@ -5,8 +5,9 @@ import { useI18n } from 'vue-i18n'
 import { useDebounceFn, useEventListener, useStorage } from '@vueuse/core'
 import {
   Archive, ChevronRight, FileArchive, FileText, Folder, FolderOpen, HardDrive, Inbox, Layers, Mail,
-  MessagesSquare, Paperclip, RotateCcw, Send, Star, UserRound, X,
+  MessagesSquare, PanelLeftClose, PanelLeftOpen, Paperclip, RotateCcw, Send, Star, UserRound, X,
 } from 'lucide-vue-next'
+import { TooltipContent, TooltipPortal, TooltipProvider, TooltipRoot, TooltipTrigger } from 'reka-ui'
 import { api, type Email, type FolderTree, type MailSource } from '@/lib/api'
 import {
   folderClause, folderNodes, isAccount, parseFolderSel, visibleNodes,
@@ -126,6 +127,105 @@ function badge(c: { total: number, unread: number }) {
 
 const unsortedBadge = computed(() =>
   tree.value ? badge({ total: tree.value.unsorted, unread: tree.value.unsorted_unread }) : null)
+
+// The sidebar can shrink to a rail of icons; hovering one names it.
+const railMode = useStorage('folder-view-rail', false)
+
+interface RailItem {
+  key: string
+  sel?: FolderSel
+  icon?: unknown
+  label?: string
+  count?: { n: number, strong: boolean } | null
+}
+
+/**
+ * The rail shows the same rows as the full sidebar, in the same order, and
+ * follows the same folding; section headers become thin separators.
+ */
+const railItems = computed<RailItem[]>(() => {
+  const out: RailItem[] = [{ key: 'all', sel: 'all', icon: Mail, label: t('folders.all_mail') }]
+  if (hasRole('inbox')) out.push({ key: 'inbox', sel: 'inbox', icon: Inbox, label: t('folders.all_inboxes'), count: badge(roleCount('inbox')) })
+  if (hasRole('sent')) out.push({ key: 'sent', sel: 'sent', icon: Send, label: t('folders.all_sent') })
+  const source = (v: SourceView, open: boolean) => {
+    const name = sourceName(v.src)
+    out.push({ key: `s${v.src.id}`, sel: String(v.root.id) as FolderSel, icon: kindIcon[v.src.kind], label: name, count: badge(v.root) })
+    if (!open) return
+    for (const n of v.rows) {
+      out.push({
+        key: `f${n.id}`, sel: String(n.id) as FolderSel, icon: nodeIcon(n),
+        label: `${name} › ${n.path.replaceAll('/', ' › ')}`, count: nodeBadge(n),
+      })
+    }
+  }
+  for (const v of accounts.value) {
+    out.push({ key: `sep-s${v.src.id}` })
+    source(v, !isFolded(`s${v.src.id}`))
+  }
+  if (files.value.length || (tree.value?.unsorted ?? 0) > 0) {
+    out.push({ key: 'sep-files' })
+    if (!isFolded('g-files')) {
+      for (const v of files.value) source(v, !isFolded(`s${v.src.id}`))
+      if (tree.value && tree.value.unsorted > 0) {
+        out.push({ key: 'none', sel: 'none', icon: Archive, label: t('folders.unsorted'), count: unsortedBadge.value })
+      }
+    }
+  }
+  return out
+})
+
+// The list column's width as a share of the whole grid; the reading pane
+// takes the rest. CSS clamps it so neither the list nor the email gets
+// unusably narrow whatever the window size.
+const LIST_DEFAULT = 30
+const listPct = useStorage('folder-view-list-pct', LIST_DEFAULT)
+const LIST_MIN = '18rem'
+const PANE_MIN = '24rem'
+const gridEl = ref<HTMLElement | null>(null)
+const listSection = ref<HTMLElement | null>(null)
+const gridColumns = computed(() => {
+  const side = railMode.value ? '3.25rem' : 'max(13rem, 16%)'
+  const list = `clamp(${LIST_MIN}, ${listPct.value}%, max(${LIST_MIN}, calc(100% - ${side} - ${PANE_MIN})))`
+  return `${side} ${list} minmax(0, 1fr)`
+})
+const resizing = ref(false)
+
+function clampPct(p: number) {
+  return Math.round(Math.min(75, Math.max(10, p)) * 10) / 10
+}
+function startResize(ev: PointerEvent) {
+  if (ev.button !== 0 || !gridEl.value || !listSection.value) return
+  ev.preventDefault()
+  const handle = ev.currentTarget as HTMLElement
+  handle.setPointerCapture(ev.pointerId)
+  resizing.value = true
+  const gridW = gridEl.value.getBoundingClientRect().width
+  const left = listSection.value.getBoundingClientRect().left
+  const move = (e: PointerEvent) => { listPct.value = clampPct(((e.clientX - left) / gridW) * 100) }
+  const up = () => {
+    resizing.value = false
+    // Store what CSS actually drew, so a drag past a limit doesn't leave a
+    // value that later jumps when the window grows.
+    if (listSection.value && gridEl.value) {
+      listPct.value = clampPct((listSection.value.getBoundingClientRect().width / gridEl.value.getBoundingClientRect().width) * 100)
+    }
+    handle.removeEventListener('pointermove', move)
+    handle.removeEventListener('pointerup', up)
+    handle.removeEventListener('pointercancel', up)
+  }
+  handle.addEventListener('pointermove', move)
+  handle.addEventListener('pointerup', up)
+  handle.addEventListener('pointercancel', up)
+}
+function resizeKey(ev: KeyboardEvent) {
+  const step = ev.shiftKey ? 5 : 1
+  if (ev.key === 'ArrowLeft') listPct.value = clampPct(listPct.value - step)
+  else if (ev.key === 'ArrowRight') listPct.value = clampPct(listPct.value + step)
+  else if (ev.key === 'Home' || ev.key === 'Enter') listPct.value = LIST_DEFAULT
+  else return
+  ev.preventDefault()
+  ev.stopPropagation()
+}
 
 const title = computed(() => {
   const s = sel.value
@@ -438,10 +538,62 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
     </button>
   </div>
   <div
-    class="grid min-h-0 flex-1 grid-cols-[minmax(13rem,16%)_minmax(20rem,30%)_minmax(0,1fr)] overflow-hidden rounded-xl border bg-card"
+    class="grid min-h-0 flex-1 overflow-hidden rounded-xl border bg-card"
+    ref="gridEl"
+    :style="{ gridTemplateColumns: gridColumns }"
   >
+    <!-- 1a. Collapsed: one icon per row, named on hover -->
+    <TooltipProvider v-if="railMode" :delay-duration="150">
+      <nav class="flex flex-col items-center gap-0.5 overflow-y-auto border-r bg-muted/40 py-2" :aria-label="t('folders.sidebar')" data-testid="folder-rail">
+        <button
+          type="button"
+          class="mb-1 rounded-md p-2 text-muted-foreground hover:bg-accent hover:text-foreground"
+          :aria-label="t('folders.expand')"
+          :title="t('folders.expand')"
+          @click="railMode = false"
+        >
+          <PanelLeftOpen class="h-4 w-4" />
+        </button>
+        <template v-for="r in railItems" :key="r.key">
+          <hr v-if="!r.sel" class="my-1 w-6 border-border" />
+          <TooltipRoot v-else>
+            <TooltipTrigger as-child>
+              <button
+                type="button"
+                :class="cn('relative rounded-md p-2 text-muted-foreground hover:bg-accent hover:text-foreground',
+                  sel === r.sel && 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary')"
+                :aria-label="r.count ? `${r.label} (${r.count.n})` : r.label"
+                :aria-current="sel === r.sel ? 'true' : undefined"
+                @click="selectFolder(r.sel!)"
+              >
+                <component :is="r.icon" class="h-4 w-4" />
+                <span v-if="r.count?.strong" class="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-primary" />
+              </button>
+            </TooltipTrigger>
+            <TooltipPortal>
+              <TooltipContent side="right" :side-offset="6" class="z-50 flex items-center gap-2 rounded-md border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md">
+                <span>{{ r.label }}</span>
+                <span v-if="r.count" :class="['tabular-nums', r.count.strong ? 'font-semibold text-primary' : 'text-muted-foreground']">{{ r.count.n }}</span>
+              </TooltipContent>
+            </TooltipPortal>
+          </TooltipRoot>
+        </template>
+      </nav>
+    </TooltipProvider>
     <!-- 1. Accounts and folders -->
-    <nav class="overflow-y-auto border-r bg-muted/40 p-2" :aria-label="t('folders.sidebar')">
+    <nav v-else class="overflow-y-auto border-r bg-muted/40 p-2" :aria-label="t('folders.sidebar')">
+      <div class="-mb-1 flex justify-end">
+        <button
+          type="button"
+          class="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+          :aria-label="t('folders.collapse')"
+          :title="t('folders.collapse')"
+          data-testid="folder-collapse"
+          @click="railMode = true"
+        >
+          <PanelLeftClose class="h-4 w-4" />
+        </button>
+      </div>
       <p v-if="treeError" class="p-2 text-sm text-destructive">{{ treeError }}</p>
 
       <div class="mb-2 space-y-0.5">
@@ -574,7 +726,25 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
     </nav>
 
     <!-- 2. The folder's mail -->
-    <section class="flex min-h-0 flex-col border-r" :aria-label="title">
+    <section ref="listSection" class="relative flex min-h-0 flex-col border-r" :aria-label="title">
+      <!-- Drag to resize the list against the reading pane; double-click resets -->
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        tabindex="0"
+        :aria-label="t('folders.resize')"
+        :title="t('folders.resize')"
+        :aria-valuenow="Math.round(listPct)"
+        aria-valuemin="10"
+        aria-valuemax="75"
+        :class="['group absolute -right-1.5 top-0 z-10 h-full w-3 cursor-col-resize touch-none select-none focus-visible:outline-none']"
+        data-testid="folder-resize"
+        @pointerdown="startResize"
+        @dblclick="listPct = LIST_DEFAULT"
+        @keydown="resizeKey"
+      >
+        <span :class="['absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 transition-colors motion-reduce:transition-none group-hover:bg-primary/50 group-focus-visible:bg-primary', resizing && 'bg-primary']" />
+      </div>
       <header class="border-b p-3">
         <div>
           <h2 class="truncate text-base font-semibold" :title="title">{{ title }}</h2>
