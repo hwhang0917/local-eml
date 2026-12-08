@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { KeyRound, Server } from 'lucide-vue-next'
+import { KeyRound, Server } from '@lucide/vue'
 import type { S3Profile } from '@/lib/api'
 import ProfileCard from '@/components/ProfileCard.vue'
 

@@ -21,7 +21,7 @@ import {
   Tag,
   UserRound,
   X,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import {
   ApiError,
   api,

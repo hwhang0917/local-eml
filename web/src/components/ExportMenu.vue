@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { Download, FileArchive, Mailbox, Printer } from 'lucide-vue-next'
+import { Download, FileArchive, Mailbox, Printer } from '@lucide/vue'
 import {
   DropdownMenuContent,
   DropdownMenuItem,

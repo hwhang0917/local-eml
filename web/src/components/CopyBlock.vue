@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { useClipboard } from '@vueuse/core'
-import { Check, Copy } from 'lucide-vue-next'
+import { Check, Copy } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 
 // A block of text to paste somewhere else (a command, a config file). `shown`
