@@ -14,6 +14,7 @@ type Store struct {
 
 	// contacts caches whole-archive contact figures; see contacts_cache.go.
 	contacts contactsCache
+	searches searchCache
 }
 
 // connParams are applied by the driver to every connection it opens. They
@@ -436,6 +437,9 @@ func (s *Store) migrate(ctx context.Context) error {
 		}
 	}
 	if _, err := s.DB.ExecContext(ctx, dataGenSQL); err != nil {
+		return err
+	}
+	if _, err := s.DB.ExecContext(ctx, listGenSQL); err != nil {
 		return err
 	}
 	return nil
