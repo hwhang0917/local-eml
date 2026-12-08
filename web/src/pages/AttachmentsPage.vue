@@ -19,7 +19,7 @@ import {
   Mail,
   RotateCcw,
   X,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import {
   api,
   ATTACHMENT_KINDS,

@@ -228,6 +228,7 @@ jobs:
             dist/SHA256SUMS
 
       - name: Publish to GitHub Releases
+        id: gh_release
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           files: |
@@ -238,7 +239,22 @@ jobs:
           body_path: dist/RELEASE_NOTES.md
           fail_on_unmatched_files: true
           prerelease: ${{ steps.tag.outputs.prerelease }}
+          # Immutable releases lock assets once a release is published. The
+          # action publishes a stable release only after its uploads, but it
+          # creates a pre-release already published, so uploads then fail
+          # (v0.19.0-rc.2). Pre-releases start as drafts and the next step
+          # publishes them once every asset is attached.
+          draft: ${{ steps.tag.outputs.prerelease }}
           make_latest: ${{ steps.tag.outputs.prerelease == 'true' && 'false' || 'true' }}
+
+      - name: Publish the pre-release draft
+        if: steps.tag.outputs.prerelease == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ steps.gh_release.outputs.id }}
+        run: |
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
+            -F draft=false -F prerelease=true -f make_latest=false
 
       # Stable tags only. Offers the new version to winget as a pull request to
       # microsoft/winget-pkgs from the owner's fork. The action only updates

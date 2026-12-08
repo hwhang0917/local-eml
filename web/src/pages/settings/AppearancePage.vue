@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { Monitor, Moon, Sun } from 'lucide-vue-next'
+import { Monitor, Moon, Sun } from '@lucide/vue'
 import { TEXT_SIZES, textSize, type TextSize } from '@/lib/textSize'
 import { MAIL_LAYOUTS, mailLayout } from '@/lib/mailLayout'
 import { THEMES, theme } from '@/lib/theme'

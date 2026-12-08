@@ -6,7 +6,7 @@ import { useDebounceFn, useEventListener, useStorage } from '@vueuse/core'
 import {
   Archive, ChevronRight, FileArchive, FileText, Folder, FolderOpen, HardDrive, Inbox, Layers, Mail,
   ChevronDown, MailOpen, MessagesSquare, PanelLeftClose, Tag, Trash2, PanelLeftOpen, Paperclip, RotateCcw, Send, Star, UserRound, X,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import { TooltipContent, TooltipPortal, TooltipProvider, TooltipRoot, TooltipTrigger } from 'reka-ui'
 import { api, type BulkAction, type Email, type FolderTree, type MailSource } from '@/lib/api'
 import {
@@ -504,6 +504,25 @@ function onRowCheckboxClick(sha: string, ev: MouseEvent) {
   const el = ev.currentTarget as HTMLInputElement
   el.checked = selected.value.has(sha)
 }
+// Clicking the row itself opens it; with shift it selects a range instead,
+// and ctrl/cmd toggles just that row, as in desktop mail apps. A shift+click
+// with no earlier pick ranges from the email that is open.
+function onRowClick(sha: string, ev: MouseEvent) {
+  if (ev.shiftKey) {
+    const open = openSha.value
+    if (rangeSel.anchor.value === null && open && open !== sha && items.value.some((e) => e.sha256 === open)) {
+      selected.value.add(open)
+      rangeSel.anchor.value = open
+    }
+    toggleSelected(sha, ev)
+    return
+  }
+  if (ev.ctrlKey || ev.metaKey) {
+    toggleSelected(sha)
+    return
+  }
+  openEmail(sha)
+}
 function toggleSelectLoaded() {
   if (allSelected.value) selected.value.clear()
   else for (const e of items.value) selected.value.add(e.sha256)
@@ -585,45 +604,49 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
       variant="outline"
       size="sm"
       :aria-pressed="starredOnly"
+      :title="t('library.starred')"
       :class="starredOnly ? 'text-amber-500 border-amber-500' : ''"
       @click="setQuery(toggleClause(fq, 'is', 'starred'))"
     >
       <Star class="h-4 w-4" :fill="starredOnly ? 'currentColor' : 'none'" />
-      <span class="ml-1.5">{{ t('library.starred') }}</span>
+      <span class="sr-only">{{ t('library.starred') }}</span>
     </Button>
     <Button
       v-if="readTracking"
       variant="outline"
       size="sm"
       :aria-pressed="unreadOnly"
+      :title="t('library.unread')"
       :class="unreadOnly ? 'text-primary border-primary' : ''"
       @click="setQuery(toggleClause(fq, 'is', 'unread'))"
     >
       <Mail class="h-4 w-4" />
-      <span class="ml-1.5">{{ t('library.unread') }}</span>
+      <span class="sr-only">{{ t('library.unread') }}</span>
     </Button>
     <CategoryMenu :model-value="meMode" :options="meOptions" @select="(v) => setQuery(setMeFilter(fq, v as MeFilter))">
       <template #trigger>
-        <button type="button" :class="[filterBtn, meMode ? 'text-primary border-primary' : 'text-muted-foreground']">
+        <button type="button" :class="[filterBtn, meMode ? 'text-primary border-primary' : 'text-muted-foreground']" :title="meMode ? t(`library.me.${meMode}`) : t('library.me.button')">
           <UserRound class="h-4 w-4" />
-          <span>{{ meMode ? t(`library.me.${meMode}`) : t('library.me.button') }}</span>
+          <span v-if="meMode">{{ t(`library.me.${meMode}`) }}</span>
+          <span v-else class="sr-only">{{ t('library.me.button') }}</span>
         </button>
       </template>
     </CategoryMenu>
     <DateRangePicker :from="dayClause('after')" :to="dayClause('until')" @change="setDateRange" />
     <CategoryMenu :model-value="category || ANY_CATEGORY" :options="filterOptions" @select="setCategoryFilter">
       <template #trigger>
-        <button type="button" :class="[filterBtn, category ? 'text-foreground' : 'text-muted-foreground']">
+        <button type="button" :class="[filterBtn, category ? 'text-foreground' : 'text-muted-foreground']" :title="filterLabel">
           <CategoryDot v-if="category" :color="filterColor" />
-          <span>{{ filterLabel }}</span>
+          <Tag v-else class="h-4 w-4" />
+          <span :class="category ? '' : 'sr-only'">{{ filterLabel }}</span>
         </button>
       </template>
     </CategoryMenu>
-    <Button variant="outline" size="sm" :disabled="!fq" @click="setQuery('')">
+    <Button variant="outline" size="sm" :disabled="!fq" :title="t('library.reset')" @click="setQuery('')">
       <RotateCcw class="h-4 w-4" />
-      <span class="ml-1.5">{{ t('library.reset') }}</span>
+      <span class="sr-only">{{ t('library.reset') }}</span>
     </Button>
-    <SavedSearchMenu :query="fq" @apply="setQuery" />
+    <SavedSearchMenu :query="fq" label-class="sr-only" @apply="setQuery" />
     <button
       type="button"
       :aria-pressed="groupThreads"
@@ -940,7 +963,8 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
             :data-sha="e.sha256"
             :aria-current="e.sha256 === openSha ? 'true' : undefined"
             class="block min-w-0 flex-1 py-3 pl-2 pr-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-            @click="openEmail(e.sha256)"
+            @mousedown="rangeSel.preventShiftTextSelect"
+            @click="onRowClick(e.sha256, $event)"
           >
           <span class="flex items-baseline gap-2 text-sm">
             <span :class="['min-w-0 flex-1 truncate', readTracking && !e.read ? 'font-semibold' : '']">{{ rowName(e) }}</span>

@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
-import { CircleAlert, CircleCheck, HardDrive, LoaderCircle } from 'lucide-vue-next'
+import { CircleAlert, CircleCheck, HardDrive, LoaderCircle } from '@lucide/vue'
 import { api, type BackupEvery, type BackupState } from '@/lib/api'
 import { formatDate, formatEpoch } from '@/lib/format'
 import { fieldClass, segmentClass } from '@/lib/utils'

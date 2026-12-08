@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { Monitor } from 'lucide-vue-next'
+import { Monitor } from '@lucide/vue'
 import { DESKTOP_APP_URL } from '@/lib/base'
 
 // "Only in the downloaded app", with a link to get it. Shown next to

@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
-import { Copy, Star } from 'lucide-vue-next'
+import { Copy, Star } from '@lucide/vue'
 import { api, type DuplicateGroup, type DuplicateSummary } from '@/lib/api'
 import { formatBytes, formatDate, formatDateAbsolute, senderFullName } from '@/lib/format'
 import { useSession } from '@/composables/useSession'

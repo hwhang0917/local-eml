@@ -4,7 +4,7 @@ import { attributions } from '@/lib/attributions'
 import { API_ROOT, UNKERNEL } from '@/lib/base'
 import { useSession } from '@/composables/useSession'
 import Card from '@/components/ui/Card.vue'
-import { FileText } from 'lucide-vue-next'
+import { FileText } from '@lucide/vue'
 
 const { t } = useI18n()
 const { isDemo } = useSession()

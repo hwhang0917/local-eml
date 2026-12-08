@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Info } from 'lucide-vue-next'
+import { Info } from '@lucide/vue'
 import { api } from '@/lib/api'
 import type { DocPreviewKind } from '@/lib/docPreview'
 import type { HwpDocument } from '@rhwp/core'

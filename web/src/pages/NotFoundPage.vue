@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { FileQuestion } from 'lucide-vue-next'
+import { FileQuestion } from '@lucide/vue'
 import ErrorState from '@/components/ErrorState.vue'
 import { buttonClass } from '@/lib/utils'
 

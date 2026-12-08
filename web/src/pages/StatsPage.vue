@@ -9,7 +9,7 @@ import {
   Mail,
   ShieldAlert,
   Star,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import { api, type AppStats, type AttachmentKind, type Stats } from '@/lib/api'
 import { formatBytes, senderName } from '@/lib/format'
 import { contactRoute } from '@/lib/contacts'
