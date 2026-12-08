@@ -35,6 +35,7 @@
 | `filename:pdf` | 첨부파일 이름에 `pdf`가 들어간 메일 (zip 첨부파일 안의 파일 포함) |
 | `has:attachment` | 첨부파일이 있는 메일 |
 | `is:starred` | 별표를 붙인 메일 |
+| `folder:inbox` / `folder:sent` | 어느 계정이나 파일이든 받은편지함 또는 보낸편지함에 있는 메일. `folder:none`은 폴더가 없는 메일(미분류). 폴더 보기가 이 필터를 씁니다 |
 | `is:unread` / `is:read` | 읽지 않은 / 읽은 메일 ([읽음 표시](./settings-cli#설정)를 켜야 합니다) |
 | `category:red` | 그 분류에 속한 메일. 색 이름이나 직접 붙인 이름을 씁니다. `category:none`은 분류가 없는 메일입니다 |
 | `after:2019-03` | 그 날짜부터 보낸 메일 (당일 포함) |
