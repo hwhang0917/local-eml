@@ -1125,6 +1125,13 @@
     "other_remove": "To remove it later, delete the local-eml server from that agent’s MCP settings, and make a new token if you want to be sure it can’t connect."
   },
   "appearance": {
+    "theme": "Theme",
+    "theme_help": "System follows your computer's light or dark setting. Saved in this browser.",
+    "themes": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
     "text_size": "Text size",
     "text_size_help": "Makes menus, buttons, lists and plain-text messages larger or smaller. HTML emails keep the sizes their sender chose; use your browser's zoom (Ctrl +) for those. Saved in this browser.",
     "size": {
