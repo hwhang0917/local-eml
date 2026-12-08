@@ -96,6 +96,10 @@ type emailResponse struct {
 	*store.Email
 	BlobMissing bool `json:"blob_missing,omitempty"`
 	NotIndexed  bool `json:"not_indexed,omitempty"`
+	// Folders is where the message is filed (empty: Unsorted), and Copies
+	// the other stored copies of the same email, for the folder view.
+	Folders []store.EmailFolder `json:"folders"`
+	Copies  []store.EmailCopy   `json:"copies"`
 }
 
 func (s *Server) handleGetEmail(w http.ResponseWriter, r *http.Request) {
@@ -107,7 +111,16 @@ func (s *Server) handleGetEmail(w http.ResponseWriter, r *http.Request) {
 
 	e, err := s.Store.GetEmailBySHA(r.Context(), sha)
 	if err == nil {
-		writeJSON(w, http.StatusOK, emailResponse{Email: e, BlobMissing: !onDisk})
+		resp := emailResponse{Email: e, BlobMissing: !onDisk}
+		if resp.Folders, err = s.Store.EmailFolders(r.Context(), sha); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if resp.Copies, err = s.Store.OtherCopies(r.Context(), sha); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		writeJSON(w, http.StatusOK, resp)
 		return
 	}
 	if !onDisk {

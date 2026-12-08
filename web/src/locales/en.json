@@ -955,6 +955,7 @@
       "phrase": "These words in this order",
       "exclude": "Leave out mail with this word (works with filters too)",
       "category": "In a category: its colour (red), its name, or none",
+      "folder": "In a folder (from the folder view), every inbox or sent folder, or none for Unsorted",
       "until": "Sent on or before (includes that day)"
     },
     "dates": "Dates can be a year (2019), a month (2019-03) or a day (2019-03-05). after:2019 before:2020 means all of 2019."
@@ -1142,6 +1143,42 @@
       "lg": "L",
       "xl": "XL"
     },
-    "preview": "This is how text in menus and lists will look. M is the default; S is the size earlier versions used."
+    "preview": "This is how text in menus and lists will look. M is the default; S is the size earlier versions used.",
+    "layout": "Mail layout",
+    "layout_help": "How the Library shows your mail. Saved in this browser. Folder view needs a wide window; in a narrow one the Library stays classic.",
+    "layout_classic": "Classic",
+    "layout_classic_help": "One list of all your mail. An email opens on its own page.",
+    "layout_folders": "Folder view",
+    "layout_folders_help": "Three columns: accounts and folders, the folder’s mail, and the open email beside it.",
+    "layout_folders_note": "Folders come from where mail was imported from: an IMAP account and its mailbox, or a PST, mbox or zip file and the folders inside it.",
+    "layout_unsorted_note": "Mail imported before folder view existed is in Unsorted. To sort it, import the same file or account again: mail you already have is filed into its folders, not stored a second time. For an IMAP account, use a one-time IMAP import on the Import page, because Sync now only fetches new mail."
+  },
+  "folders": {
+    "sidebar": "Accounts and folders",
+    "all_mail": "All mail",
+    "all_inboxes": "All inboxes",
+    "all_sent": "All sent",
+    "imported_files": "Imported files",
+    "uploads": "Dropped-in files",
+    "unsorted": "Unsorted",
+    "unsorted_help": "Mail imported before folders existed. Import its account or file again to sort it.",
+    "everything_in": "Top of {name}",
+    "toggle": "Show or hide subfolders",
+    "count": "No emails | {n} email | {n} emails",
+    "search": "Search this folder",
+    "empty": "No emails in this folder",
+    "no_match": "No emails here match your search",
+    "load_more": "Show more ({n} left)",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar",
+    "resize": "Drag to resize. Double-click to reset.",
+    "select_loaded": "Select all shown",
+    "select_row": "Select “{subject}”",
+    "reading_pane": "Reading pane",
+    "pick_email": "Pick an email to read it here.",
+    "open_full": "Open full page",
+    "folder": "Folder",
+    "other_copy": "Same email, other copy:",
+    "unread": "Unread"
   }
 }

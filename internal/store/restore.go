@@ -32,6 +32,8 @@ type RestoreSummary struct {
 	Settings     int64 `json:"settings"`
 	ImapProfiles int64 `json:"imap_profiles"`
 	S3Profiles   int64 `json:"s3_profiles"`
+	// Folders counts sources, folders and filings added for the folder view.
+	Folders int64 `json:"folders"`
 }
 
 // RestoreMetadata merges metadata from an exported database snapshot into the
@@ -205,6 +207,36 @@ func (s *Store) restoreMetadata(ctx context.Context, snapshotPath string, onlySH
 			 SELECT name, bucket, prefix, region, access_key_id, created_at, updated_at` + s3Cols + `
 			 FROM backup.s3_profiles`},
 	}...)
+	// Folders (see folders.go) are keyed by source kind+key and path, and
+	// filing by the message's hash, so they carry over between libraries
+	// whose row ids differ. Snapshots from before folders have none.
+	hasFolders, err := backupHas("email_folders", "folder_id")
+	if err != nil {
+		return sum, err
+	}
+	if hasFolders {
+		steps = append(steps,
+			step{&sum.Folders, "mail sources",
+				`INSERT OR IGNORE INTO mail_sources (kind, key, name, created_at)
+				 SELECT kind, key, name, created_at FROM backup.mail_sources`},
+			step{&sum.Folders, "folders",
+				`INSERT OR IGNORE INTO folders (source_id, path, role)
+				 SELECT s.id, bf.path, bf.role
+				 FROM backup.folders bf
+				 JOIN backup.mail_sources bs ON bs.id = bf.source_id
+				 JOIN mail_sources s ON s.kind = bs.kind AND s.key = bs.key`},
+			step{&sum.Folders, "email folders",
+				`INSERT OR IGNORE INTO email_folders (email_id, folder_id)
+				 SELECT emails.id, f.id
+				 FROM backup.email_folders bef
+				 JOIN backup.emails be ON be.id = bef.email_id
+				 JOIN emails ON emails.sha256 = be.sha256
+				 JOIN backup.folders bf ON bf.id = bef.folder_id
+				 JOIN backup.mail_sources bs ON bs.id = bf.source_id
+				 JOIN mail_sources s ON s.kind = bs.kind AND s.key = bs.key
+				 JOIN folders f ON f.source_id = s.id AND f.path = bf.path
+				 WHERE 1` + emailFilter})
+	}
 	for _, st := range steps {
 		res, err := conn.ExecContext(ctx, st.sql)
 		if err != nil {

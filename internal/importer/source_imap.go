@@ -8,9 +8,12 @@ import (
 	"log/slog"
 	"net"
 	"strconv"
+	"strings"
 
 	imap "github.com/emersion/go-imap/v2"
+
 	"github.com/emersion/go-imap/v2/imapclient"
+	"github.com/hwhang0917/local-eml/internal/store"
 )
 
 // DefaultIMAPFolder is selected when a config names none.
@@ -83,6 +86,21 @@ func NewIMAPSource(cfg IMAPConfig) SourceCloser {
 	return &imapSource{cfg: cfg, dial: newIMAPSession}
 }
 
+// Origin is the login: one sidebar entry per user@host, with the selected
+// mailbox as the folder.
+func (s *imapSource) Origin() (Origin, bool) {
+	return IMAPOrigin(s.cfg.Username, s.cfg.Host), true
+}
+
+// IMAPOrigin is the folder-view identity of an IMAP login.
+func IMAPOrigin(username, host string) Origin {
+	name := username
+	if !strings.Contains(name, "@") {
+		name += "@" + host
+	}
+	return Origin{Kind: store.SourceIMAP, Key: strings.ToLower(username + "@" + host), Name: name}
+}
+
 func (s *imapSource) Label() string {
 	return fmt.Sprintf("imap://%s@%s/%s", s.cfg.Username, s.cfg.Host, s.cfg.Mailbox())
 }
@@ -123,7 +141,8 @@ func (s *imapSource) Scan(_ context.Context) ([]Item, error) {
 			maxUID = uint32(u)
 		}
 		items = append(items, Item{
-			Name: fmt.Sprintf("uid-%d.eml", u),
+			Name:   fmt.Sprintf("uid-%d.eml", u),
+			Folder: s.cfg.Mailbox(),
 			Open: func(context.Context) (io.ReadCloser, error) {
 				b, err := sess.Fetch(u)
 				if err != nil {

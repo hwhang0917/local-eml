@@ -247,7 +247,7 @@ func TestRunSourceS3DownloadsInParallelInOrder(t *testing.T) {
 	if err := st.CreateImport(ctx, importStub("imp")); err != nil {
 		t.Fatal(err)
 	}
-	fake := &slowS3{delay: 20 * time.Millisecond, fakeS3: fakeS3{objects: map[string]string{}}}
+	fake := &slowS3{delay: 50 * time.Millisecond, fakeS3: fakeS3{objects: map[string]string{}}}
 	var contents []types.Object
 	for i := 0; i < 40; i++ {
 		key := fmt.Sprintf("mail/m%02d.eml", i)
@@ -287,8 +287,10 @@ func TestRunSourceS3DownloadsInParallelInOrder(t *testing.T) {
 	if m := fake.maxFlight.Load(); m < 2 || m > int32(s3FetchConcurrency) {
 		t.Errorf("max concurrent GETs = %d, want 2..%d", m, s3FetchConcurrency)
 	}
-	// One at a time would take 40 × 20 ms = 800 ms.
-	if elapsed > 600*time.Millisecond {
+	// One at a time would take 40 × 50 ms = 2 s. The delay is long next to
+	// the per-message commit (about 12 ms under -race), so the bound tests
+	// download overlap and not how fast the CI runner writes SQLite.
+	if elapsed > 1500*time.Millisecond {
 		t.Errorf("import took %v: downloads did not overlap", elapsed)
 	}
 	imp, err := st.GetImport(ctx, "imp")

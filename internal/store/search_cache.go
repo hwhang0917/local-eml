@@ -17,7 +17,7 @@ import (
 //
 // listGenSQL keeps a counter that moves on any write a search can see:
 // messages (including read, star and category changes), their attachments,
-// zip listings and addresses, and categories. A cached list is used only
+// zip listings and addresses, folder membership, and categories. A cached list is used only
 // while the counter hasn't moved. Triggers do the counting, so no write path
 // can forget to.
 var listGenSQL = `
@@ -30,7 +30,7 @@ INSERT OR IGNORE INTO list_gen (id, n) VALUES (1, 0);
 
 var listGenTriggers = func() string {
 	var b strings.Builder
-	for _, t := range []string{"emails", "attachments", "zip_entries", "email_addrs", "categories"} {
+	for _, t := range []string{"emails", "attachments", "zip_entries", "email_addrs", "categories", "email_folders"} {
 		for _, ev := range []string{"INSERT", "DELETE", "UPDATE"} {
 			fmt.Fprintf(&b, "CREATE TRIGGER IF NOT EXISTS list_gen_%s_%s AFTER %s ON %s\n"+
 				"BEGIN UPDATE list_gen SET n = n + 1 WHERE id = 1; END;\n",

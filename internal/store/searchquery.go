@@ -29,6 +29,10 @@ import (
 //	                                        a category by colour or name
 //	after:  before:  on:  until:            YYYY, YYYY-MM or YYYY-MM-DD
 //	larger:  smaller:                       size, e.g. 500K, 2M, 1G
+//	folder:12  folder:inbox  folder:sent  folder:none
+//	                                        a folder (by id; an account's or
+//	                                        file's top folder takes all of it),
+//	                                        every inbox or sent folder, or Unsorted
 //
 // Anything that doesn't parse as an operator (an unknown key, a bad date, an
 // empty value while the person is still typing) is searched as plain text or
@@ -55,6 +59,7 @@ var searchOperators = map[string]func(*condBuilder, searchClause){
 	"has":      (*condBuilder).addHas,
 	"is":       (*condBuilder).addIs,
 	"category": (*condBuilder).addCategory,
+	"folder":   (*condBuilder).addFolder,
 	"after":    (*condBuilder).addPeriod,
 	"before":   (*condBuilder).addPeriod,
 	"on":       (*condBuilder).addPeriod,
@@ -334,6 +339,33 @@ func (b *condBuilder) addCategory(c searchClause) {
 	}
 	b.add(c.negate, `(category_id IN (SELECT id FROM categories WHERE color = lower(?) OR (name <> '' AND lower(name) = lower(?))))`,
 		c.value, c.value)
+}
+
+// addFolder reads the folder tables (see folders.go), which hold no message
+// text. An id takes that folder's own mail, as a mail program shows a folder;
+// the source's own folder (path ”) takes the whole account or file. Unknown
+// values match nothing rather than everything, so a stale link shows an
+// empty list.
+func (b *condBuilder) addFolder(c searchClause) {
+	v := strings.ToLower(c.value)
+	switch v {
+	case "none":
+		b.add(c.negate, `(id NOT IN (SELECT email_id FROM email_folders))`)
+		return
+	case RoleInbox, RoleSent:
+		b.add(c.negate, `(id IN (SELECT ef.email_id FROM email_folders ef
+			JOIN folders f ON f.id = ef.folder_id WHERE f.role = ?))`, v)
+		return
+	}
+	id, err := strconv.ParseInt(v, 10, 64)
+	if err != nil || id <= 0 {
+		b.add(c.negate, `(0)`)
+		return
+	}
+	b.add(c.negate, `(id IN (SELECT ef.email_id FROM email_folders ef
+		JOIN folders f ON f.id = ef.folder_id
+		JOIN folders p ON p.source_id = f.source_id
+		WHERE p.id = ? AND (p.path = '' OR f.id = p.id)))`, id)
 }
 
 // addPeriod handles the date operators. after: and on: start at the period's

@@ -43,7 +43,7 @@ func (s *Server) handleImportUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	src := uploadSource(kind, sourceName, paths, names)
+	src := uploadSource(kind, sourceName, paths, names, uploadDirs(r, len(files)))
 	slog.Info("import requested",
 		slog.String("import_id", id),
 		slog.String("kind", kind),
@@ -197,21 +197,65 @@ func detectKind(files []*multipart.FileHeader) string {
 	return kindFile
 }
 
-// uploadSource opens the saved uploads as the importer source for kind. An
-// archive kind always holds exactly one file.
-func uploadSource(kind, sourceName string, paths, names []string) importer.Source {
+// uploadSource opens the saved uploads as the importer source for kind, with
+// the origin the folder view files them under. An archive kind always holds
+// exactly one file, named by the upload; loose files go to Uploads, and a
+// picked folder becomes a source of its own named after its top folder.
+func uploadSource(kind, sourceName string, paths, names []string, dirs []string) importer.Source {
 	switch kind {
 	case kindZip:
-		return importer.NewZipSource(paths[0])
+		return importer.WithOrigin(importer.NewZipSource(paths[0]), importer.FileOrigin(store.SourceZip, names[0]))
 	case kindMbox:
-		return importer.NewMboxSource(paths[0])
+		return importer.WithOrigin(importer.NewMboxSource(paths[0]), importer.FileOrigin(store.SourceMbox, names[0]))
 	case kindPst:
-		return importer.NewPstSource(paths[0])
+		return importer.WithOrigin(importer.NewPstSource(paths[0]), importer.FileOrigin(store.SourcePST, names[0]))
 	case kindFile:
-		return importer.NewLocalSource(sourceName, paths, names)
+		return importer.WithOrigin(importer.NewLocalSource(sourceName, paths, names), importer.UploadsOrigin())
 	default: // kindDir
-		return importer.NewLocalEMLSource(sourceName, paths, names)
+		if top, sub, ok := splitPickedFolder(dirs); ok {
+			return importer.WithOrigin(importer.NewLocalFolderSource(sourceName, paths, names, sub),
+				importer.FileOrigin(store.SourceFolder, top))
+		}
+		return importer.WithOrigin(importer.NewLocalEMLSource(sourceName, paths, names), importer.UploadsOrigin())
 	}
+}
+
+// uploadDirField carries each file's folder inside a picked folder, in the
+// same order as the files: the browser's webkitRelativePath without the file
+// name. Go's multipart reader keeps only a file's base name, so the path
+// can't ride on the file part itself.
+const uploadDirField = "dir"
+
+// uploadDirs returns the dir values when there is one per file, else nil.
+func uploadDirs(r *http.Request, n int) []string {
+	if r.MultipartForm == nil {
+		return nil
+	}
+	dirs := r.MultipartForm.Value[uploadDirField]
+	if len(dirs) != n {
+		return nil
+	}
+	return dirs
+}
+
+// splitPickedFolder splits the dirs of a picked folder into the folder's own
+// name and each file's path below it. It reports false unless every file
+// shares one top folder, as a folder picked in the browser always does.
+func splitPickedFolder(dirs []string) (string, []string, bool) {
+	if len(dirs) == 0 {
+		return "", nil, false
+	}
+	top := ""
+	sub := make([]string, len(dirs))
+	for i, d := range dirs {
+		d = store.CleanFolderPath(d)
+		head, rest, _ := strings.Cut(d, "/")
+		if head == "" || (top != "" && head != top) {
+			return "", nil, false
+		}
+		top, sub[i] = head, rest
+	}
+	return top, sub, true
 }
 
 func saveUploads(files []*multipart.FileHeader) ([]string, []string, error) {

@@ -615,8 +615,12 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
 
 <template>
   <section class="flex-1 min-w-0">
+    <!-- The toolbar is a size container: when it runs short of room, the
+         secondary buttons drop their words (keeping a tooltip) before
+         anything wraps onto a second line. -->
+    <div class="@container/bar">
     <div class="flex items-center flex-wrap gap-3 mb-4">
-      <div class="relative w-full max-w-md" data-tour="search">
+      <div class="relative min-w-[14rem] flex-1 max-w-md" data-tour="search">
         <Input
           ref="searchEl"
           v-model="searchInput"
@@ -650,7 +654,7 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
           @click="toggleStarredFilter"
         >
           <Star class="h-4 w-4" :fill="starredOnly ? 'currentColor' : 'none'" />
-          <span class="ml-1.5">{{ t('library.starred') }}</span>
+          <span class="ml-1.5 @max-[86rem]/bar:sr-only">{{ t('library.starred') }}</span>
         </Button>
         <Button
           v-if="readTracking"
@@ -662,7 +666,7 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
           @click="toggleUnreadFilter"
         >
           <Mail class="h-4 w-4" />
-          <span class="ml-1.5">{{ t('library.unread') }}</span>
+          <span class="ml-1.5 @max-[86rem]/bar:sr-only">{{ t('library.unread') }}</span>
         </Button>
         <CategoryMenu :model-value="meMode" :options="meOptions" @select="setMe">
           <template #trigger>
@@ -706,9 +710,9 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
         @click="resetFilters"
       >
         <RotateCcw class="h-4 w-4" />
-        <span class="ml-1.5">{{ t('library.reset') }}</span>
+        <span class="ml-1.5 @max-[100rem]/bar:sr-only">{{ t('library.reset') }}</span>
       </Button>
-      <SavedSearchMenu :query="q" @apply="setQuery" />
+      <SavedSearchMenu :query="q" label-class="@max-[100rem]/bar:sr-only" @apply="setQuery" />
       <ExportMenu
         v-if="q && total > 0"
         :label="t('export_selection.results_button', { count: total }, total)"
@@ -769,8 +773,8 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
             </DropdownMenuPortal>
           </DropdownMenuRoot>
         </div>
-        <label class="flex items-center gap-2 text-sm text-muted-foreground">
-          <span>{{ t('library.per_page') }}</span>
+        <label class="flex items-center gap-2 text-sm text-muted-foreground" :title="t('library.per_page')">
+          <span class="@max-[100rem]/bar:sr-only">{{ t('library.per_page') }}</span>
           <Select :model-value="String(limit)" @update:model-value="(v) => setPageSize(v)">
             <SelectTrigger class="w-24 h-8">
               <SelectValue>{{ limit }}</SelectValue>
@@ -790,6 +794,8 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
           @next="goNextPage"
         />
       </div>
+    </div>
+
     </div>
 
     <p class="sr-only" aria-live="polite">{{ liveAnnouncement }}</p>
