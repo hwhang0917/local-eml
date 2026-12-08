@@ -109,7 +109,9 @@ watchEffect(() => {
     <p class="max-w-sm text-sm text-muted-foreground">{{ t('app.narrow_body') }}</p>
   </div>
   <div class="hidden sm:flex print:flex min-h-screen flex-col">
-    <div class="sticky top-0 z-50 shadow-sm">
+    <!-- bg-canvas-parchment: the banners below use translucent tints, so without an
+         opaque base the page scrolled under this bar showed through them. -->
+    <div class="sticky top-0 z-50 bg-canvas-parchment shadow-sm">
       <div
         v-if="!online"
         class="bg-destructive text-destructive-foreground px-6 py-2 text-sm flex items-center gap-3"
