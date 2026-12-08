@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -86,19 +87,17 @@ func (e *Exporter) BackupToFolder(ctx context.Context, dir string) (BackupResult
 		return res, fmt.Errorf("list emails: %w", err)
 	}
 	res.Total = len(entries)
+	var todo []string
 	for _, em := range entries {
-		if err := ctx.Err(); err != nil {
-			return res, err
+		if !have[em.SHA256] {
+			have[em.SHA256] = true // a message listed twice is copied once
+			todo = append(todo, em.SHA256)
 		}
-		if have[em.SHA256] {
-			continue
-		}
-		if err := copyAtomic(e.Paths.BlobFor(em.SHA256), filepath.Join(emailsDir, s3ObjectName(em.SHA256))); err != nil {
-			slog.Warn("backup copy failed", slog.String("sha256", em.SHA256), slog.String("err", err.Error()))
-			res.Failed++
-			continue
-		}
-		res.Added++
+	}
+	added, failed := e.copyToBackup(ctx, todo, emailsDir)
+	res.Added, res.Failed = added, failed
+	if err := ctx.Err(); err != nil {
+		return res, err
 	}
 
 	// The snapshot goes to a temp name in the folder and is renamed over the
@@ -117,6 +116,52 @@ func (e *Exporter) BackupToFolder(ctx context.Context, dir string) (BackupResult
 
 	res.Elapsed = time.Since(start)
 	return res, nil
+}
+
+// backupWorkers is how many messages a backup copies at once. On a local
+// disk one at a time is already about as fast as the disk, but on a network
+// share, NAS or USB drive every file costs a few milliseconds of round trips
+// (create, write, close, rename) that overlapping copies hide.
+var backupWorkers = 8
+
+// copyFile is copyAtomic; tests and benchmarks may wrap it.
+var copyFile = copyAtomic
+
+// copyToBackup copies the given messages into dir, several at once. It stops
+// starting new copies once ctx is cancelled; a copy under way finishes, and
+// one stopped half way never leaves a partial .eml (see copyAtomic).
+func (e *Exporter) copyToBackup(ctx context.Context, shas []string, dir string) (added, failed int) {
+	var mu sync.Mutex
+	work := make(chan string)
+	var wg sync.WaitGroup
+	for w := 0; w < min(max(backupWorkers, 1), max(len(shas), 1)); w++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for sha := range work {
+				err := copyFile(e.Paths.BlobFor(sha), filepath.Join(dir, s3ObjectName(sha)))
+				mu.Lock()
+				if err != nil {
+					failed++
+				} else {
+					added++
+				}
+				mu.Unlock()
+				if err != nil {
+					slog.Warn("backup copy failed", slog.String("sha256", sha), slog.String("err", err.Error()))
+				}
+			}
+		}()
+	}
+	for _, sha := range shas {
+		if ctx.Err() != nil {
+			break
+		}
+		work <- sha
+	}
+	close(work)
+	wg.Wait()
+	return added, failed
 }
 
 // copyAtomic copies src to dst through a temp file, so a crash mid-copy leaves
