@@ -846,6 +846,7 @@
     "open": "Open the selected email",
     "star": "Star / unstar the selected email",
     "select": "Tick / untick the email for bulk actions",
+    "select_range": "Tick / untick every email from the last ticked one (also Shift + click)",
     "search": "Focus the search box",
     "prev_next": "Previous / next email in the viewer",
     "escape": "Leave the search box",
