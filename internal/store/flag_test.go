@@ -84,3 +84,30 @@ func TestSafeFlagStaysVisible(t *testing.T) {
 		t.Fatalf("safe mail must not count as flagged: total=%d err=%v", total, err)
 	}
 }
+
+// The unfiltered library count is the table total minus quarantined mail; a
+// "safe" verdict must not be subtracted, and it must agree with the filtered
+// path's count.
+func TestListEmailsUnfilteredCountSkipsOnlyQuarantined(t *testing.T) {
+	st := newTestStore(t)
+	ctx := context.Background()
+	for i, flag := range []string{"", FlagSafe, FlagSpam, FlagPhishing, ""} {
+		sha := strings.Repeat(string(rune('a'+i)), 64)
+		if _, err := st.InsertEmail(ctx, EmailRow{Email: Email{SHA256: sha, Subject: "s"}}); err != nil {
+			t.Fatal(err)
+		}
+		if err := st.SetEmailFlag(ctx, sha, flag); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, total, err := st.ListEmails(ctx, ListOptions{}); err != nil || total != 3 {
+		t.Fatalf("unfiltered total = %d, err = %v; want 3", total, err)
+	}
+	// Same rows through the general COUNT(*) path (a filter every row passes).
+	if _, total, err := st.ListEmails(ctx, ListOptions{Query: "larger:0"}); err != nil || total != 3 {
+		t.Fatalf("filtered total = %d, err = %v; want 3", total, err)
+	}
+	if _, total, err := st.ListEmails(ctx, ListOptions{FlaggedOnly: true}); err != nil || total != 2 {
+		t.Fatalf("flagged total = %d, err = %v; want 2", total, err)
+	}
+}

@@ -316,15 +316,9 @@ func ClampPageSize(limit int) int {
 	return limit
 }
 
-// emailCols is the projection scanEmail expects, in order. The COALESCE is
-// aliased so the grouped query's outer SELECT can re-list these columns
-// against the subquery by name (emailColNames).
+// emailCols is the projection scanEmail expects, in order.
 const emailCols = `id, sha256, filename, subject, from_addr, to_addrs, cc_addrs,
 	message_id, COALESCE(thread_id, '') AS thread_id, sent_at, received_at, size_bytes,
-	has_attachments, attachment_count, imported_at, starred, category_id, flag, risk, read`
-
-const emailColNames = `id, sha256, filename, subject, from_addr, to_addrs, cc_addrs,
-	message_id, thread_id, sent_at, received_at, size_bytes,
 	has_attachments, attachment_count, imported_at, starred, category_id, flag, risk, read`
 
 func (s *Store) ListEmails(ctx context.Context, opts ListOptions) ([]Email, int, error) {
@@ -340,52 +334,157 @@ func (s *Store) ListEmails(ctx context.Context, opts ListOptions) ([]Email, int,
 	order := sqlOrder(opts.Order)
 	where, args := listWhere(opts)
 
-	// Rows without a thread key group with themselves, so singletons still list.
-	const gkey = `COALESCE(thread_id, 'solo:' || id)`
-
-	countQ := "SELECT COUNT(*) FROM emails " + where
-	listQ := `SELECT ` + emailCols + ` FROM emails ` + where +
-		` ORDER BY ` + sortCol + ` ` + order + ` LIMIT ? OFFSET ?`
 	if opts.GroupThreads {
-		countQ = "SELECT COUNT(DISTINCT " + gkey + ") FROM emails " + where
-		listQ = `SELECT ` + emailColNames + `, cnt FROM (
-			SELECT ` + emailCols + `,
-				COUNT(*) OVER (PARTITION BY ` + gkey + `) AS cnt,
-				ROW_NUMBER() OVER (PARTITION BY ` + gkey + ` ORDER BY sent_at DESC, id DESC) AS rn
-			FROM emails ` + where + `
-		) WHERE rn = 1 ORDER BY ` + sortCol + ` ` + order + ` LIMIT ? OFFSET ?`
+		return s.listGrouped(ctx, where, args, sortCol, order, opts.Limit, opts.Offset)
 	}
 
 	var total int
-	if err := s.DB.QueryRowContext(ctx, countQ, args...).Scan(&total); err != nil {
-		return nil, 0, err
+	var err error
+	if where == "WHERE "+notQuarantined {
+		// Nothing to filter on but quarantine: take the cheap count.
+		total, err = countVisible(ctx, s.DB)
+	} else {
+		err = s.DB.QueryRowContext(ctx, "SELECT COUNT(*) FROM emails "+where, args...).Scan(&total)
 	}
-
-	args = append(args, opts.Limit, opts.Offset)
-	rows, err := s.DB.QueryContext(ctx, listQ, args...)
 	if err != nil {
 		return nil, 0, err
 	}
-	defer rows.Close()
-
-	out := []Email{}
-	for rows.Next() {
-		var cnt int
-		var sc rowScanner = rows
-		if opts.GroupThreads {
-			sc = extraScanner{rows: rows, extra: []any{&cnt}}
-		}
-		e, err := scanEmail(sc)
-		if err != nil {
-			return nil, 0, err
-		}
-		e.ThreadCount = cnt
-		out = append(out, *e)
-	}
-	if err := rows.Err(); err != nil {
+	out, err := queryAll(ctx, s.DB, scanEmailValue, `SELECT `+emailCols+` FROM emails `+where+
+		` ORDER BY `+sortCol+` `+order+` LIMIT ? OFFSET ?`, append(args, opts.Limit, opts.Offset)...)
+	if err != nil {
 		return nil, 0, err
 	}
 	return out, total, nil
+}
+
+// groupWalkMin is the number of conversations from which listGrouped walks
+// the sort order instead of ranking every match; see there. A var so tests
+// can drive both paths.
+var groupWalkMin = 1000
+
+// listGrouped lists conversations: each one shows as its newest matching
+// message (ties broken by the higher id), with ThreadCount set to how many of
+// its messages match. Messages without a thread key stand alone.
+//
+// It used to rank every match with window functions, carrying every column
+// through the sort: 0.8 s for the whole archive at 100k messages. Now the
+// count comes first and picks one of two page queries:
+//
+//   - Many conversations (the plain listing, a common word): walk the sort
+//     order and keep a message when no newer message of its conversation also
+//     matches. A page fills after a few dozen rows, so this stops early
+//     (under 1 ms instead of 0.8 s for the plain listing). The filters repeat
+//     inside NOT EXISTS, where their bare column names bind to the inner
+//     emails AS n, the innermost table, so the same text tests the newer
+//     message.
+//   - Few conversations (a rare word, a negated common word): a walk would
+//     read most of the archive to fill a page, so rank the matches instead,
+//     on ids alone, then fetch only the page's rows.
+func (s *Store) listGrouped(ctx context.Context, where string, args []any, sortCol, order string, limit, offset int) ([]Email, int, error) {
+	and := andConds(where)
+	// Standalone messages plus distinct conversations. Unfiltered, two
+	// queries that each use an index win; with a search, one pass keeps the
+	// search from running twice.
+	countQ, countArgs := `SELECT COUNT(DISTINCT thread_id) + COUNT(*) - COUNT(thread_id)
+		FROM emails `+where, args
+	if where == "WHERE "+notQuarantined {
+		countQ = `SELECT (SELECT COUNT(*) FROM emails WHERE thread_id IS NULL` + and + `)
+			+ (SELECT COUNT(DISTINCT thread_id) FROM emails WHERE thread_id IS NOT NULL` + and + `)`
+		countArgs = nil
+	}
+	var total int
+	if err := s.DB.QueryRowContext(ctx, countQ, countArgs...).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+
+	var q string
+	if total >= groupWalkMin {
+		from := `emails`
+		if sortCol == "sent_at" {
+			// Left to itself the planner starts from the search's match list
+			// and sorts all of it, which defeats stopping early.
+			from = `emails INDEXED BY idx_emails_sent_at`
+		}
+		cond := `(thread_id IS NULL OR NOT EXISTS (
+			SELECT 1 FROM emails AS n INDEXED BY idx_emails_thread
+			WHERE n.thread_id = emails.thread_id
+				AND (n.sent_at > emails.sent_at OR (n.sent_at = emails.sent_at AND n.id > emails.id))` + and + `))`
+		if where == "" {
+			where = "WHERE " + cond
+		} else {
+			where += " AND " + cond
+		}
+		q = `SELECT ` + emailCols + ` FROM ` + from + ` ` + where
+	} else {
+		q = `SELECT ` + emailCols + ` FROM emails WHERE id IN (
+			SELECT id FROM (
+				SELECT id, ROW_NUMBER() OVER (PARTITION BY COALESCE(thread_id, 'solo:' || id)
+					ORDER BY sent_at DESC, id DESC) AS rn
+				FROM emails ` + where + `
+			) WHERE rn = 1)`
+	}
+	pageArgs := append([]any{}, args...)
+	if total >= groupWalkMin {
+		pageArgs = append(pageArgs, args...)
+	}
+	out, err := queryAll(ctx, s.DB, scanEmailValue,
+		q+` ORDER BY `+sortCol+` `+order+` LIMIT ? OFFSET ?`, append(pageArgs, limit, offset)...)
+	if err != nil {
+		return nil, 0, err
+	}
+	if err := s.fillThreadCounts(ctx, out, and, args); err != nil {
+		return nil, 0, err
+	}
+	return out, total, nil
+}
+
+// andConds turns listWhere's "WHERE a AND b" into " AND a AND b", to append
+// to a query that has a WHERE of its own; "" stays "".
+func andConds(where string) string {
+	if where == "" {
+		return ""
+	}
+	return " AND " + strings.TrimPrefix(where, "WHERE ")
+}
+
+// fillThreadCounts sets ThreadCount on a page of conversation heads: how
+// many messages of each conversation match the same filters (and, from
+// andConds), 1 for a message without one. One query for the page.
+func (s *Store) fillThreadCounts(ctx context.Context, page []Email, and string, args []any) error {
+	rowsOf := map[string][]int{}
+	var tids []any
+	for i := range page {
+		page[i].ThreadCount = 1
+		if t := page[i].ThreadID; t != "" {
+			if _, seen := rowsOf[t]; !seen {
+				tids = append(tids, t)
+			}
+			rowsOf[t] = append(rowsOf[t], i)
+		}
+	}
+	if len(tids) == 0 {
+		return nil
+	}
+	type threadCount struct {
+		tid string
+		n   int
+	}
+	counts, err := queryAll(ctx, s.DB, func(rs rowScanner) (threadCount, error) {
+		var c threadCount
+		err := rs.Scan(&c.tid, &c.n)
+		return c, err
+	}, `SELECT thread_id, COUNT(*) FROM emails WHERE thread_id IN (`+
+		strings.TrimSuffix(strings.Repeat("?,", len(tids)), ",")+`)`+and+
+		` GROUP BY thread_id`, append(tids, args...)...)
+	if err != nil {
+		return err
+	}
+	for _, c := range counts {
+		for _, i := range rowsOf[c.tid] {
+			page[i].ThreadCount = c.n
+		}
+	}
+	return nil
 }
 
 // listWhere builds the WHERE clause both the count and the page query share.
@@ -430,17 +529,6 @@ func listWhere(opts ListOptions) (string, []any) {
 		return "", args
 	}
 	return "WHERE " + strings.Join(conds, " AND "), args
-}
-
-// extraScanner appends fixed destinations to every Scan, so scanEmail's column
-// list can be reused by queries that select trailing extras.
-type extraScanner struct {
-	rows  *sql.Rows
-	extra []any
-}
-
-func (s extraScanner) Scan(dest ...any) error {
-	return s.rows.Scan(append(dest, s.extra...)...)
 }
 
 // scanEmailValue adapts scanEmail to queryAll.
@@ -538,11 +626,25 @@ const (
 )
 
 // SQL predicates for the two flag classes; every listing must agree on them.
+// The not-empty test inside quarantined adds nothing logically, but it is
+// what lets SQLite use the partial index idx_emails_flag, whose WHERE is that
+// same test: the planner cannot work out on its own that IN (...) implies it.
 const (
 	quarantineSet  = `('` + FlagSpam + `', '` + FlagPhishing + `')`
-	quarantined    = `flag IN ` + quarantineSet
+	quarantined    = `(flag != '' AND flag IN ` + quarantineSet + `)`
 	notQuarantined = `flag NOT IN ` + quarantineSet
 )
+
+// countVisible counts every message that is not quarantined. A plain
+// COUNT(*) ... WHERE notQuarantined reads every row of emails (24 ms at 100k
+// messages); the total minus the few quarantined ones comes from SQLite's
+// whole-table count and the partial flag index instead (well under 1 ms).
+func countVisible(ctx context.Context, q queryRower) (int, error) {
+	var n int
+	err := q.QueryRowContext(ctx, `SELECT (SELECT COUNT(*) FROM emails)
+		- (SELECT COUNT(*) FROM emails WHERE `+quarantined+`)`).Scan(&n)
+	return n, err
+}
 
 // Quarantined reports whether flag hides the message and strips it to text.
 func Quarantined(flag string) bool {

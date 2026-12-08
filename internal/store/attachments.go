@@ -525,7 +525,7 @@ func (s *Store) attachmentKindCounts(ctx context.Context, base string, args []an
 		return nil, err
 	}
 	err := add(-1, `SELECT kind, COUNT(*), IFNULL(SUM(size_bytes), 0) FROM attachments
-		WHERE email_id IN (SELECT id FROM emails WHERE flag != '' AND `+quarantined+`) GROUP BY kind`)
+		WHERE email_id IN (SELECT id FROM emails WHERE `+quarantined+`) GROUP BY kind`)
 	return out, err
 }
 

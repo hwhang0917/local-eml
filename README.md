@@ -55,10 +55,10 @@ Browsing and searching the library, on the same VM. Each figure is the time to l
 
 | | 10,000 emails | 100,000 emails |
 |---|---|---|
-| Browse / change page | about 4 ms | about 35 ms |
+| Browse / change page | under 1 ms | under 1 ms |
 | Search for a word | about 3–25 ms | about 20–250 ms |
 | 초성 search | about 6 ms | about 50 ms |
-| Grouped by conversation | about 0.1 s | about 1 s |
+| Grouped by conversation | about 6 ms | about 60 ms |
 
 A word search is quickest for a rare word and slowest for a word that appears in nearly every email. You can reproduce these numbers with `go test ./internal/store -run '^$' -bench ListEmails` (set `LOCAL_EML_BENCH_N=100000` for the larger library).
 
