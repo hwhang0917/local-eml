@@ -90,19 +90,35 @@ func demoFromEnv() demoMode {
 const keyringEnv = "LOCAL_EML_KEYRING"
 
 // mmapEnv set to "off" makes the database use plain reads instead of a
-// memory map. With a map, a disk that fails or vanishes mid-read (a network
-// share, a USB stick) ends the process instead of returning an error.
+// memory map, and "on" forces the map; either overrides the Settings switch
+// (prefs.DatabaseMmapOff). With a map, a disk that fails or vanishes
+// mid-read (a network share, a USB stick) ends the process instead of
+// returning an error.
 const mmapEnv = "LOCAL_EML_MMAP"
 
-func mmapOff() bool {
-	return envOff(os.Getenv(mmapEnv))
+// mmapChoice decides whether the database is memory-mapped, and whether the
+// environment made that choice (the Settings switch then can't change it).
+func mmapChoice(env string, pref prefs.Prefs) (on, fromEnv bool) {
+	switch {
+	case envOff(env):
+		return false, true
+	case envOn(env):
+		return true, true
+	default:
+		return !pref.DatabaseMmapOff, false
+	}
 }
 
-// envOff reads an on/off environment value; only an explicit "off" turns a
-// default-on feature off.
+// envOff and envOn read an on/off environment value; anything else, like an
+// unset variable, is neither.
 func envOff(v string) bool {
 	v = strings.ToLower(strings.TrimSpace(v))
 	return v == "off" || v == "0" || v == "false" || v == "no"
+}
+
+func envOn(v string) bool {
+	v = strings.ToLower(strings.TrimSpace(v))
+	return v == "on" || v == "1" || v == "true" || v == "yes"
 }
 
 func keyringOff() bool {
@@ -479,10 +495,16 @@ func run(p paths.Paths, prefsFile string, opts serveOptions) int {
 
 	demo := demoFromEnv()
 	var storeOpts []store.Option
+	pref, err := prefs.Load(prefsFile)
+	if err != nil {
+		slog.Warn("ignoring unreadable prefs", "file", prefsFile, "err", err)
+	}
+	mmapOn, mmapFromEnv := mmapChoice(os.Getenv(mmapEnv), pref)
 	if demo.webApp {
 		storeOpts = append(storeOpts, store.FullSync(), store.NoMmap())
-	} else if mmapOff() {
-		slog.Info("database memory map off", "env", mmapEnv)
+		mmapOn = false
+	} else if !mmapOn {
+		slog.Info("database memory map off", "set_by_env", mmapFromEnv)
 		storeOpts = append(storeOpts, store.NoMmap())
 	}
 	st, err := store.Open(ctx, p.DBFile(), storeOpts...)
@@ -519,6 +541,7 @@ func run(p paths.Paths, prefsFile string, opts serveOptions) int {
 		MCPFile:            p.MCPFile(),
 	}
 	srv.Demo, srv.DemoOwnFiles, srv.WebApp = demo.on, demo.ownFiles, demo.webApp
+	srv.MmapActive, srv.MmapFromEnv = mmapOn, mmapFromEnv
 	srv.StartIMAPSyncer(ctx, resolveSyncInterval(ctx, st))
 	srv.StartBackupScheduler(ctx)
 	go runBackfills(ctx, imp)
