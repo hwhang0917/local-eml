@@ -226,10 +226,12 @@ function clear() {
 
 <template>
   <PopoverRoot v-model:open="open">
-    <!-- No aria-label: the visible label text is the accessible name, so the
-         two can't drift apart (Lighthouse label-content-name-mismatch). -->
+    <!-- No aria-label: the label text is the accessible name, so the two can't
+         drift apart (Lighthouse label-content-name-mismatch). With no range
+         chosen the words are visually hidden and the icon stands alone. -->
     <PopoverTrigger
       data-tour="dates"
+      :title="label"
       :class="[
         'inline-flex h-8 items-center gap-2 rounded-sm border border-hairline bg-pearl px-3 text-sm',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
@@ -237,7 +239,7 @@ function clear() {
       ]"
     >
       <CalendarDays class="h-4 w-4" />
-      <span>{{ label }}</span>
+      <span :class="hasRange ? '' : 'sr-only'">{{ label }}</span>
     </PopoverTrigger>
 
     <PopoverPortal>

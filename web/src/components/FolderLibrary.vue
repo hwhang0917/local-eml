@@ -604,45 +604,49 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
       variant="outline"
       size="sm"
       :aria-pressed="starredOnly"
+      :title="t('library.starred')"
       :class="starredOnly ? 'text-amber-500 border-amber-500' : ''"
       @click="setQuery(toggleClause(fq, 'is', 'starred'))"
     >
       <Star class="h-4 w-4" :fill="starredOnly ? 'currentColor' : 'none'" />
-      <span class="ml-1.5">{{ t('library.starred') }}</span>
+      <span class="sr-only">{{ t('library.starred') }}</span>
     </Button>
     <Button
       v-if="readTracking"
       variant="outline"
       size="sm"
       :aria-pressed="unreadOnly"
+      :title="t('library.unread')"
       :class="unreadOnly ? 'text-primary border-primary' : ''"
       @click="setQuery(toggleClause(fq, 'is', 'unread'))"
     >
       <Mail class="h-4 w-4" />
-      <span class="ml-1.5">{{ t('library.unread') }}</span>
+      <span class="sr-only">{{ t('library.unread') }}</span>
     </Button>
     <CategoryMenu :model-value="meMode" :options="meOptions" @select="(v) => setQuery(setMeFilter(fq, v as MeFilter))">
       <template #trigger>
-        <button type="button" :class="[filterBtn, meMode ? 'text-primary border-primary' : 'text-muted-foreground']">
+        <button type="button" :class="[filterBtn, meMode ? 'text-primary border-primary' : 'text-muted-foreground']" :title="meMode ? t(`library.me.${meMode}`) : t('library.me.button')">
           <UserRound class="h-4 w-4" />
-          <span>{{ meMode ? t(`library.me.${meMode}`) : t('library.me.button') }}</span>
+          <span v-if="meMode">{{ t(`library.me.${meMode}`) }}</span>
+          <span v-else class="sr-only">{{ t('library.me.button') }}</span>
         </button>
       </template>
     </CategoryMenu>
     <DateRangePicker :from="dayClause('after')" :to="dayClause('until')" @change="setDateRange" />
     <CategoryMenu :model-value="category || ANY_CATEGORY" :options="filterOptions" @select="setCategoryFilter">
       <template #trigger>
-        <button type="button" :class="[filterBtn, category ? 'text-foreground' : 'text-muted-foreground']">
+        <button type="button" :class="[filterBtn, category ? 'text-foreground' : 'text-muted-foreground']" :title="filterLabel">
           <CategoryDot v-if="category" :color="filterColor" />
-          <span>{{ filterLabel }}</span>
+          <Tag v-else class="h-4 w-4" />
+          <span :class="category ? '' : 'sr-only'">{{ filterLabel }}</span>
         </button>
       </template>
     </CategoryMenu>
-    <Button variant="outline" size="sm" :disabled="!fq" @click="setQuery('')">
+    <Button variant="outline" size="sm" :disabled="!fq" :title="t('library.reset')" @click="setQuery('')">
       <RotateCcw class="h-4 w-4" />
-      <span class="ml-1.5">{{ t('library.reset') }}</span>
+      <span class="sr-only">{{ t('library.reset') }}</span>
     </Button>
-    <SavedSearchMenu :query="fq" @apply="setQuery" />
+    <SavedSearchMenu :query="fq" label-class="sr-only" @apply="setQuery" />
     <button
       type="button"
       :aria-pressed="groupThreads"
