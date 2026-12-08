@@ -15,6 +15,7 @@ import (
 	"github.com/kardianos/service"
 
 	"github.com/hwhang0917/local-eml/internal/server"
+	"github.com/hwhang0917/local-eml/internal/updater"
 )
 
 type stubProgram struct{}
@@ -63,6 +64,9 @@ func backgroundArgs(port int) []string {
 
 func newService(port int) (service.Service, error) {
 	cfg := &service.Config{
+		// Homebrew keeps each version in its own Cellar folder and deletes
+		// old ones, so the service must start the stable opt/ path instead.
+		Executable:  serviceExecutable(),
 		Name:        server.ServiceName,
 		DisplayName: "Local Eml",
 		Description: "Local EML viewer (loopback-only HTTP server)",
@@ -75,6 +79,17 @@ func newService(port int) (service.Service, error) {
 		},
 	}
 	return service.New(stubProgram{}, cfg)
+}
+
+// serviceExecutable is the binary the service starts: this one, through the
+// path that survives package-manager upgrades. Empty lets kardianos use
+// os.Executable, as before.
+func serviceExecutable() string {
+	exe, err := updater.StableSelf()
+	if err != nil {
+		return ""
+	}
+	return exe
 }
 
 func describePlatform() string {
@@ -145,7 +160,7 @@ func runInstall(args []string) int {
 		fmt.Fprintln(os.Stderr, "service config:", err)
 		return 1
 	}
-	exe, _ := os.Executable()
+	exe, _ := updater.StableSelf()
 
 	fmt.Println("Install Local Eml as a background service:")
 	fmt.Println("  Platform:    ", describePlatform())

@@ -129,3 +129,19 @@ git push --follow-tags         # push the commit + tag when ready
 ```
 
 GitHub Actions (`.github/workflows/release.yml`) then builds the release: it cross-compiles six binaries (`linux|darwin|windows`-`amd64|arm64`), generates `SHA256SUMS`, and attaches everything to a Release whose body is auto-generated from PR titles since the previous tag.
+
+The release also carries `.deb` and `.rpm` packages for Linux amd64/arm64, built from `packaging/nfpm.yaml` with [nfpm](https://nfpm.goreleaser.com) and installed on Ubuntu and Fedora before publishing.
+
+### Package managers
+
+For a stable tag, `release.yml` then calls `.github/workflows/packages.yml`, which renders the Homebrew formula, Scoop manifest and AUR `PKGBUILD` with `packaging/render.sh`, installs each one on its own platform, and pushes them:
+
+| Channel | Where | Secret |
+|---|---|---|
+| Homebrew | `hwhang0917/homebrew-tap`, `Formula/local-eml.rb` | `TAP_GITHUB_TOKEN` |
+| Scoop | `hwhang0917/scoop-bucket`, `bucket/local-eml.json` | `TAP_GITHUB_TOKEN` |
+| AUR | `aur.archlinux.org/local-eml-bin` | `AUR_SSH_PRIVATE_KEY` |
+
+`TAP_GITHUB_TOKEN` is a fine-grained personal access token with Contents read and write on the two repositories. A channel whose secret is missing is tested and then skipped. To publish a tag that's already released, or to retry, run **Actions → Packages → Run workflow** with the tag (for example `v0.19.0`); pushing the same version twice changes nothing. Pre-releases are never sent to these channels.
+
+Copies installed by any package manager (and anything in `/usr/bin`) turn the in-app updater off and say which command updates them (`internal/updater/managed.go`). `local-eml install` and the AI-agent setup use the path that survives upgrades: Homebrew's `opt/local-eml` instead of the versioned `Cellar` folder, Scoop's `current` instead of the version folder.

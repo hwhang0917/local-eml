@@ -66,7 +66,19 @@ Local Emlは古いメールを自分のコンピューターに保管し、オ�
 
 [最新リリース](https://github.com/hwhang0917/local-eml/releases/latest)からお使いのシステム用のファイルを入手し、ダブルクリックします。Local Emlは専用のウィンドウで開き、ウィンドウを閉じると終了します。インストーラーもアカウントも不要です。WindowsとmacOSでは初めて開くときに警告が表示されます。対処方法は[インストールガイド](https://hwhang0917.github.io/local-eml/docs/ja/install)にあります。
 
-Windowsでは、wingetへの登録が承認されれば`winget install hwhang0917.LocalEml`も使えるようになります。
+パッケージマネージャーでもインストールできます。その場合、アップデートもパッケージマネージャーが行います。
+
+```bash
+brew install hwhang0917/tap/local-eml            # macOS、Linux（Homebrew）
+yay -S local-eml-bin                             # Arch、Manjaro（AUR）
+```
+
+```powershell
+scoop bucket add hwhang0917 https://github.com/hwhang0917/scoop-bucket
+scoop install hwhang0917/local-eml               # Windows（Scoop）
+```
+
+Debian、Ubuntu、Fedoraではリリースページの`.deb`または`.rpm`でインストールでき、wingetは登録が承認されれば`winget install hwhang0917.LocalEml`で使えるようになります。正確なコマンドは[インストールガイド](https://hwhang0917.github.io/local-eml/docs/ja/install#package-managers)にあります。
 
 常に起動しておきたい場合は、バックグラウンドサービスとしてインストールできます。コンピューターの起動と同時に立ち上がり、IMAPアカウントの新着メールを受信し続けます。
 

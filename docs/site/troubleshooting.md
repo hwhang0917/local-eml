@@ -27,13 +27,17 @@ To keep a fixed address instead, reinstall with a different port by setting `LOC
 
 That's on purpose. When the background service is running, double-clicking opens a window onto it instead of starting a second copy. If you want a separate session that doesn't touch the service's library, use a [temporary session](./privacy#temporary-sessions).
 
-## The updater says to use winget
+## The updater says to use winget, Scoop, Homebrew or your package manager
 
-You installed this copy with winget, so winget handles its updates. Run:
+You installed this copy with a package manager, so that package manager handles its updates. The message names the command, for example:
 
-```powershell
-winget upgrade hwhang0917.LocalEml
+```bash
+winget upgrade hwhang0917.LocalEml   # winget
+scoop update local-eml               # Scoop
+brew upgrade local-eml               # Homebrew
 ```
+
+For a .deb or .rpm, run the [install commands](./install#package-managers) again. For the AUR, use your AUR helper.
 
 ## A normal message shows a phishing warning
 
