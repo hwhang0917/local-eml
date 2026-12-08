@@ -1172,6 +1172,8 @@
     "collapse": "サイドバーを折りたたむ",
     "expand": "サイドバーを展開",
     "resize": "ドラッグでサイズ変更、ダブルクリックで元に戻す",
+    "select_loaded": "表示中のメールをすべて選択",
+    "select_row": "「{subject}」を選択",
     "reading_pane": "閲覧ウィンドウ",
     "pick_email": "メールを選ぶとここで読めます。",
     "open_full": "ページ全体で開く",

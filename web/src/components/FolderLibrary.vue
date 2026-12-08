@@ -5,10 +5,10 @@ import { useI18n } from 'vue-i18n'
 import { useDebounceFn, useEventListener, useStorage } from '@vueuse/core'
 import {
   Archive, ChevronRight, FileArchive, FileText, Folder, FolderOpen, HardDrive, Inbox, Layers, Mail,
-  MessagesSquare, PanelLeftClose, PanelLeftOpen, Paperclip, RotateCcw, Send, Star, UserRound, X,
+  ChevronDown, MailOpen, MessagesSquare, PanelLeftClose, Tag, Trash2, PanelLeftOpen, Paperclip, RotateCcw, Send, Star, UserRound, X,
 } from 'lucide-vue-next'
 import { TooltipContent, TooltipPortal, TooltipProvider, TooltipRoot, TooltipTrigger } from 'reka-ui'
-import { api, type Email, type FolderTree, type MailSource } from '@/lib/api'
+import { api, type BulkAction, type Email, type FolderTree, type MailSource } from '@/lib/api'
 import {
   folderClause, folderNodes, isAccount, parseFolderSel, visibleNodes,
   type FolderNode, type FolderSel,
@@ -17,7 +17,13 @@ import { formatDateCompact, senderFullName } from '@/lib/format'
 import { hasModifier, isTypingTarget } from '@/lib/keys'
 import { cn } from '@/lib/utils'
 import { useReadTracking } from '@/composables/useReadTracking'
-import { ANY_CATEGORY, NO_CATEGORY, useCategories } from '@/composables/useCategories'
+import { ANY_CATEGORY, NO_CATEGORY, parseCategoryValue, useCategories } from '@/composables/useCategories'
+import { useRangeSelection } from '@/composables/useRangeSelection'
+import { useSelectionExport, type ExportFormat } from '@/composables/useSelectionExport'
+import { useSession } from '@/composables/useSession'
+import ExportMenu from '@/components/ExportMenu.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import { toast } from 'vue-sonner'
 import { clauseValue, hasClause, meFilter, replaceClauses, setMeFilter, toggleClause, type MeFilter, type SearchClause } from '@/lib/searchQuery'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
@@ -41,7 +47,7 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { enabled: readTracking } = useReadTracking()
-const { categories, byId: categoryById, options: assignOptions, load: loadCategories } = useCategories()
+const { categories, byId: categoryById, labelFor, options: assignOptions, load: loadCategories } = useCategories()
 
 const tree = ref<FolderTree | null>(null)
 const treeError = ref('')
@@ -356,6 +362,10 @@ async function loadTree() {
 }
 
 let listSeq = 0
+// Selected rows (see the bulk actions below); declared before the first load.
+const selected = ref(new Set<string>())
+const rangeSel = useRangeSelection(selected, () => items.value.map((e) => e.sha256))
+
 async function loadList(append = false) {
   const seq = ++listSeq
   loading.value = true
@@ -369,6 +379,9 @@ async function loadList(append = false) {
     if (seq !== listSeq) return
     items.value = append ? [...items.value, ...res.items] : res.items
     total.value = res.total
+    // A selection outlives a refresh or "load more", but only for rows still listed.
+    const listed = new Set(items.value.map((e) => e.sha256))
+    for (const sha of selected.value) if (!listed.has(sha)) selected.value.delete(sha)
     // The open message is read by now, even if the list came after it.
     const open = items.value.find((e) => e.sha256 === openSha.value)
     if (open && readTracking.value) open.read = true
@@ -379,6 +392,11 @@ async function loadList(append = false) {
   }
 }
 
+// Another folder or search is another list: its selection starts empty.
+watch([sel, fq, groupThreads], () => {
+  selected.value.clear()
+  rangeSel.resetAnchor()
+})
 watch([sel, fq], () => loadList(), { immediate: true })
 onMounted(() => {
   void loadTree()
@@ -428,6 +446,15 @@ useEventListener(window, 'keydown', (e: KeyboardEvent) => {
     searchInputEl()?.focus()
     return
   }
+  if (e.key === 'x' || e.key === 'X') {
+    // Select the open row; shift+x extends from the last toggled row.
+    if (openSha.value && items.value.some((r) => r.sha256 === openSha.value)) toggleSelected(openSha.value, e)
+    return
+  }
+  if (e.key === 'Escape' && selected.value.size) {
+    selected.value.clear()
+    return
+  }
   if (e.key === 'ArrowDown' || e.key === 'j') {
     e.preventDefault()
     step(1)
@@ -450,6 +477,79 @@ const isSentView = computed(() => {
   }
   return false
 })
+
+// --- selection and bulk actions, as in the classic list ---
+// Keyed by sha over the loaded rows. With conversations grouped a row stands
+// for its conversation, and the server widens each action to every member.
+const allSelected = computed(() => items.value.length > 0 && items.value.every((e) => selected.value.has(e.sha256)))
+const someSelected = computed(() => selected.value.size > 0 && !allSelected.value)
+const selectionHasThreads = computed(
+  () => groupThreads.value && items.value.some((e) => selected.value.has(e.sha256) && (e.thread_count ?? 0) > 1),
+)
+const bulkBusy = ref(false)
+const deleteConfirmOpen = ref(false)
+const { canDeleteMail: canDelete } = useSession()
+const exporter = useSelectionExport()
+const bulkBtn = 'inline-flex h-7 items-center gap-1 rounded-sm border border-hairline bg-pearl px-2 text-xs '
+  + 'text-foreground hover:bg-accent disabled:opacity-50 disabled:pointer-events-none '
+  + 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+
+function toggleSelected(sha: string, ev?: { shiftKey?: boolean }) {
+  rangeSel.toggle(sha, ev)
+}
+// The box has flipped itself before this runs; after a range it may disagree
+// with the state the range gave it, so put it back in line.
+function onRowCheckboxClick(sha: string, ev: MouseEvent) {
+  toggleSelected(sha, ev)
+  const el = ev.currentTarget as HTMLInputElement
+  el.checked = selected.value.has(sha)
+}
+function toggleSelectLoaded() {
+  if (allSelected.value) selected.value.clear()
+  else for (const e of items.value) selected.value.add(e.sha256)
+}
+function exportSelected(format: ExportFormat) {
+  void exporter.run(format, { kind: 'selection', shas: [...selected.value], threads: groupThreads.value }, items.value)
+}
+
+// After a bulk change, refetch the list and the counts; if the open email
+// went away (deleted, or filtered out), close the reading pane.
+async function afterBulk() {
+  selected.value.clear()
+  await Promise.all([loadList(), loadTree()])
+  if (openSha.value && !items.value.some((e) => e.sha256 === openSha.value)) openEmail('')
+}
+async function runBulk(action: BulkAction) {
+  const shas = [...selected.value]
+  if (shas.length === 0 || bulkBusy.value) return
+  bulkBusy.value = true
+  try {
+    const r = await api.bulkEmails(action, shas, groupThreads.value)
+    toast.success(t(`library.bulk_${action}_done`, { count: r.affected }, r.affected))
+    await afterBulk()
+  } catch (err) {
+    toast.error(t('library.bulk_error'), { description: String(err) })
+  } finally {
+    bulkBusy.value = false
+  }
+}
+async function bulkSetCategory(value: string) {
+  const shas = [...selected.value]
+  if (shas.length === 0 || bulkBusy.value) return
+  const id = parseCategoryValue(value)
+  bulkBusy.value = true
+  try {
+    const r = await api.bulkSetCategory(shas, id, groupThreads.value)
+    toast.success(id === null
+      ? t('library.bulk_category_cleared', { count: r.affected }, r.affected)
+      : t('library.bulk_category_done', { count: r.affected, name: labelFor(categoryById.value.get(id)) }, r.affected))
+    await afterBulk()
+  } catch (err) {
+    toast.error(t('library.bulk_error'), { description: String(err) })
+  } finally {
+    bulkBusy.value = false
+  }
+}
 
 const rowBtn = 'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
@@ -745,8 +845,68 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
       >
         <span :class="['absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 transition-colors motion-reduce:transition-none group-hover:bg-primary/50 group-focus-visible:bg-primary', resizing && 'bg-primary']" />
       </div>
-      <header class="border-b p-3">
-        <div>
+      <header class="flex min-h-[4.25rem] items-center gap-3 border-b py-2 pl-4 pr-3">
+        <input
+          type="checkbox"
+          class="h-4 w-4 shrink-0 cursor-pointer accent-primary disabled:cursor-default"
+          :checked="allSelected"
+          :indeterminate="someSelected"
+          :disabled="items.length === 0"
+          :aria-label="t('folders.select_loaded')"
+          :title="t('folders.select_loaded')"
+          data-testid="folder-select-all"
+          @change="toggleSelectLoaded"
+        />
+        <!-- With a selection, the folder name gives way to the actions on it -->
+        <div v-if="selected.size" role="toolbar" :aria-label="t('library.bulk_actions')" class="flex min-w-0 flex-1 flex-wrap items-center gap-1.5" data-testid="folder-bulk">
+          <span class="mr-auto whitespace-nowrap text-sm font-medium tabular-nums" :title="selectionHasThreads ? t('library.selected_threads_hint') : undefined">
+            {{ t('library.selected_count', { count: selected.size }) }}
+          </span>
+          <template v-if="readTracking">
+            <button type="button" :class="bulkBtn" :disabled="bulkBusy" :title="t('library.bulk_mark_read')" :aria-label="t('library.bulk_mark_read')" @click="runBulk('read')">
+              <MailOpen class="h-3.5 w-3.5" />
+            </button>
+            <button type="button" :class="bulkBtn" :disabled="bulkBusy" :title="t('library.bulk_mark_unread')" :aria-label="t('library.bulk_mark_unread')" @click="runBulk('unread')">
+              <Mail class="h-3.5 w-3.5" />
+            </button>
+          </template>
+          <CategoryMenu model-value="" :options="assignOptions" @select="bulkSetCategory">
+            <template #trigger>
+              <button type="button" :class="bulkBtn" :disabled="bulkBusy" :title="t('library.bulk_category')" :aria-label="t('library.bulk_category')" data-testid="folder-bulk-category">
+                <Tag class="h-3.5 w-3.5" /><ChevronDown class="h-3 w-3 opacity-60" />
+              </button>
+            </template>
+          </CategoryMenu>
+          <ExportMenu
+            :label="t('export_selection.selected_button')"
+            :trigger-class="bulkBtn"
+            :disabled="bulkBusy || exporter.busy.value"
+            testid="folder-export-selected"
+            @pick="exportSelected"
+          />
+          <button
+            v-if="canDelete"
+            type="button"
+            :class="cn(bulkBtn, 'border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/95')"
+            :disabled="bulkBusy"
+            :title="t('library.bulk_delete')"
+            :aria-label="t('library.bulk_delete')"
+            @click="deleteConfirmOpen = true"
+          >
+            <Trash2 class="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            :class="cn(bulkBtn, 'border-transparent bg-transparent')"
+            :title="t('library.clear_selection')"
+            :aria-label="t('library.clear_selection')"
+            :disabled="bulkBusy"
+            @click="selected.clear()"
+          >
+            <X class="h-4 w-4" />
+          </button>
+        </div>
+        <div v-else class="min-w-0">
           <h2 class="truncate text-base font-semibold" :title="title">{{ title }}</h2>
           <p class="text-xs text-muted-foreground">{{ t('folders.count', { n: total }, total) }}</p>
         </div>
@@ -756,17 +916,32 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
         <p v-else-if="!loading && items.length === 0" class="p-6 text-center text-sm text-muted-foreground">
           {{ fq ? t('folders.no_match') : t('folders.empty') }}
         </p>
-        <button
+        <div
           v-for="e in items"
           :key="e.sha256"
-          type="button"
-          :data-sha="e.sha256"
-          :aria-current="e.sha256 === openSha ? 'true' : undefined"
-          :class="cn('relative block w-full border-b px-4 py-3 text-left hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+          :class="cn('relative flex border-b hover:bg-accent/60',
+            selected.has(e.sha256) && 'bg-accent/50',
             e.sha256 === openSha && 'bg-primary/10 hover:bg-primary/15')"
-          @click="openEmail(e.sha256)"
         >
-          <span v-if="readTracking && !e.read" class="absolute left-1.5 top-4 h-1.5 w-1.5 rounded-full bg-primary" :aria-label="t('folders.unread')" />
+          <span v-if="readTracking && !e.read" class="pointer-events-none absolute left-1 top-[1.1rem] h-1.5 w-1.5 rounded-full bg-primary" :aria-label="t('folders.unread')" />
+          <!-- The checkbox has its own hit area, so selecting never opens the email -->
+          <label class="flex shrink-0 cursor-pointer items-start pl-4 pr-1 pt-[0.95rem]" @mousedown="rangeSel.preventShiftTextSelect">
+            <input
+              type="checkbox"
+              class="h-4 w-4 cursor-pointer accent-primary"
+              :checked="selected.has(e.sha256)"
+              :aria-label="t('folders.select_row', { subject: e.subject || t('library.no_subject') })"
+              data-testid="folder-row-check"
+              @click.stop="onRowCheckboxClick(e.sha256, $event)"
+            />
+          </label>
+          <button
+            type="button"
+            :data-sha="e.sha256"
+            :aria-current="e.sha256 === openSha ? 'true' : undefined"
+            class="block min-w-0 flex-1 py-3 pl-2 pr-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            @click="openEmail(e.sha256)"
+          >
           <span class="flex items-baseline gap-2 text-sm">
             <span :class="['min-w-0 flex-1 truncate', readTracking && !e.read ? 'font-semibold' : '']">{{ rowName(e) }}</span>
             <time class="shrink-0 whitespace-nowrap text-xs text-muted-foreground">{{ formatDateCompact(e.sent_at) }}</time>
@@ -780,7 +955,8 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
             <Star v-if="e.starred" class="h-3.5 w-3.5 shrink-0 text-amber-500" fill="currentColor" />
             <CategoryDot v-if="e.category_id && categoryById.get(e.category_id)" :color="categoryById.get(e.category_id)!.color" />
           </span>
-        </button>
+          </button>
+        </div>
         <div v-if="items.length < total" class="p-3 text-center">
           <button type="button" class="text-sm text-primary hover:underline disabled:opacity-50" :disabled="loading" @click="loadList(true)">
             {{ t('folders.load_more', { n: total - items.length }) }}
@@ -798,5 +974,16 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
       </div>
     </section>
   </div>
+  <ConfirmDialog
+    v-model:open="deleteConfirmOpen"
+    :title="selectionHasThreads
+      ? t('library.bulk_delete_title_threads', { count: selected.size }, selected.size)
+      : t('library.bulk_delete_title', { count: selected.size }, selected.size)"
+    :description="t('library.bulk_delete_body')"
+    :confirm-label="t('library.bulk_delete_confirm')"
+    :cancel-label="t('library.bulk_delete_cancel')"
+    destructive
+    @confirm="runBulk('delete')"
+  />
   </div>
 </template>

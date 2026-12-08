@@ -1172,6 +1172,8 @@
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
     "resize": "Drag to resize. Double-click to reset.",
+    "select_loaded": "Select all shown",
+    "select_row": "Select “{subject}”",
     "reading_pane": "Reading pane",
     "pick_email": "Pick an email to read it here.",
     "open_full": "Open full page",
