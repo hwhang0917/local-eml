@@ -56,7 +56,7 @@ func (j *Job) RunSource(ctx context.Context, src Source) {
 
 	var processed, duplicates, errs int
 	cancelled := false
-	for o := range j.pipeline(ctx, items) {
+	for o := range j.pipeline(ctx, items, fetchConcurrency(src)) {
 		if ctx.Err() != nil {
 			cancelled = true
 			j.drop(o)
@@ -113,45 +113,80 @@ func (j *Job) drop(o *outcome) {
 	o.pr.discard()
 }
 
-// pipeline reads items one at a time in order (a source may not allow more),
-// parses up to importWorkers of them at once, and yields their outcomes in
-// item order, so the single database writer and the progress stream see the
-// same sequence as before. At most a few items per worker are in flight.
-func (j *Job) pipeline(ctx context.Context, items []Item) <-chan *outcome {
+// ParallelFetcher is a Source whose items may be opened and read at the
+// same time, such as objects in an S3 bucket. Other sources are read one
+// item at a time, in order.
+type ParallelFetcher interface {
+	// FetchConcurrency is how many items may be downloaded at once.
+	FetchConcurrency() int
+}
+
+// fetchConcurrency is how many items of src the pipeline reads at once.
+func fetchConcurrency(src Source) int {
+	if pf, ok := src.(ParallelFetcher); ok {
+		return max(pf.FetchConcurrency(), 1)
+	}
+	return 1
+}
+
+// pipeline reads items (one at a time in order, unless the source allows
+// more), parses up to importWorkers of them at once, and yields their
+// outcomes in item order, so the single database writer and the progress
+// stream see the same sequence as before. Only a few items per worker and
+// fetcher are in flight; downloads go to disk, not memory.
+func (j *Job) pipeline(ctx context.Context, items []Item, fetchers int) <-chan *outcome {
 	workers := max(importWorkers, 1)
-	ordered := make(chan *outcome, 2*workers)
+	fetchers = max(fetchers, 1)
+	ordered := make(chan *outcome, 2*workers+fetchers)
 	type task struct {
 		o  *outcome
 		sp spooled
 	}
+	fetch := make(chan *outcome)
 	work := make(chan task)
-	var wg sync.WaitGroup
+	var fetchWG, parseWG sync.WaitGroup
 	for w := 0; w < workers; w++ {
-		wg.Add(1)
+		parseWG.Add(1)
 		go func() {
-			defer wg.Done()
+			defer parseWG.Done()
 			for t := range work {
 				t.o.pr, t.o.err = j.Importer.prepare(ctx, t.sp, t.o.it.Name)
 				close(t.o.done)
 			}
 		}()
 	}
+	// With one fetcher, items are opened strictly in order: an IMAP
+	// connection or an mbox file can only be read that way.
+	for f := 0; f < fetchers; f++ {
+		fetchWG.Add(1)
+		go func() {
+			defer fetchWG.Done()
+			for o := range fetch {
+				sp, err := j.spoolItem(ctx, o.it)
+				if err != nil {
+					o.err = err
+					close(o.done)
+					continue
+				}
+				work <- task{o: o, sp: sp}
+			}
+		}()
+	}
 	go func() {
 		defer close(ordered)
-		defer func() { close(work); wg.Wait() }()
+		defer func() {
+			close(fetch)
+			fetchWG.Wait()
+			close(work)
+			parseWG.Wait()
+		}()
 		for i, it := range items {
 			if ctx.Err() != nil {
 				return
 			}
 			o := &outcome{it: it, idx: i + 1, done: make(chan struct{})}
 			ordered <- o // blocks while the writer is behind: bounds work in flight
-			sp, err := j.spoolItem(ctx, it)
-			if err != nil {
-				o.err = err
-				close(o.done)
-				continue
-			}
-			work <- task{o: o, sp: sp}
+			fetch <- o
 		}
 	}()
 	return ordered
@@ -185,7 +220,8 @@ func (j *Job) finishItem(ctx context.Context, o *outcome, total int) (ok, duplic
 		j.RecordItemError(ctx, o.it.Name, err, o.idx, total)
 		return false, false, false
 	}
-	j.RecordItem(ctx, o.it.Name, res.SHA256, res.Duplicate, o.idx, total)
+	// The row is in, so count it even if the job was cancelled meanwhile.
+	j.RecordItem(context.WithoutCancel(ctx), o.it.Name, res.SHA256, res.Duplicate, o.idx, total)
 	log.Debug("item processed",
 		slog.String("sha256", res.SHA256), slog.Bool("duplicate", res.Duplicate))
 	return true, res.Duplicate, false

@@ -162,6 +162,15 @@ func (c S3Config) Label() string {
 
 func (s *s3Source) Label() string { return s.cfg.Label() }
 
+// s3FetchConcurrency is how many objects an S3 import downloads at once.
+// Each GET is independent, and over a slow or distant link the wait for the
+// first byte, not the bandwidth, is what limits one-at-a-time downloads.
+// Downloads are written to disk as they arrive, so this costs no memory.
+var s3FetchConcurrency = 8
+
+// FetchConcurrency lets the import pipeline download several objects at once.
+func (s *s3Source) FetchConcurrency() int { return s3FetchConcurrency }
+
 func (s *s3Source) ensureClient(ctx context.Context) error {
 	if s.client != nil {
 		return nil
