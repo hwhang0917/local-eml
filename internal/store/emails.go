@@ -47,6 +47,9 @@ type EmailRow struct {
 	BodyText string
 	// Attachments fill the attachments table alongside the row.
 	Attachments []AttachmentMeta
+	// FolderID, when set, files the message in that folder in the same
+	// transaction (see folders.go), so filing costs an import no extra commit.
+	FolderID int64
 }
 
 var ErrDuplicate = errors.New("email already exists")
@@ -104,6 +107,13 @@ func (s *Store) InsertEmail(ctx context.Context, e EmailRow) (int64, error) {
 
 	if err := insertEmailAddrs(ctx, tx, id, messageAddrs(e.FromAddr, e.ToAddrs, e.CcAddrs)); err != nil {
 		return 0, err
+	}
+
+	if e.FolderID > 0 {
+		if _, err := tx.ExecContext(ctx,
+			`INSERT OR IGNORE INTO email_folders (email_id, folder_id) VALUES (?, ?)`, id, e.FolderID); err != nil {
+			return 0, err
+		}
 	}
 
 	if err := tx.Commit(); err != nil {

@@ -210,7 +210,10 @@ func (j *Job) finishItem(ctx context.Context, o *outcome, total int, folders *fo
 	log := j.Log().With(slog.String("item", o.it.Name), slog.Int("idx", o.idx), slog.Int("total", total))
 	err := o.err
 	var res *Result
+	var folderID int64
 	if err == nil {
+		folderID = folders.folderID(context.WithoutCancel(ctx), o.it.Folder)
+		o.pr.row.FolderID = folderID
 		res, err = j.Importer.commit(ctx, o.pr)
 	}
 	if err != nil && ctx.Err() != nil {
@@ -222,7 +225,9 @@ func (j *Job) finishItem(ctx context.Context, o *outcome, total int, folders *fo
 		return false, false, false
 	}
 	// The row is in, so count and file it even if the job was cancelled meanwhile.
-	folders.link(context.WithoutCancel(ctx), o.it.Folder, res.SHA256)
+	if res.Duplicate {
+		folders.linkDuplicate(context.WithoutCancel(ctx), folderID, res.SHA256)
+	}
 	j.RecordItem(context.WithoutCancel(ctx), o.it.Name, res.SHA256, res.Duplicate, o.idx, total)
 	log.Debug("item processed",
 		slog.String("sha256", res.SHA256), slog.Bool("duplicate", res.Duplicate))

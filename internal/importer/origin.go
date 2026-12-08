@@ -82,37 +82,51 @@ func newFolderLinker(src Source, st *store.Store, log *slog.Logger) *folderLinke
 	return &folderLinker{store: st, origin: o, folders: map[string]int64{}, log: log}
 }
 
-// link files the message with this hash, new or a duplicate alike: a
-// duplicate is how mail imported before folders existed gets filed, by
-// importing its account or file again. A failure is logged, never fatal: the
-// message is in the library either way, only Unsorted.
-func (l *folderLinker) link(ctx context.Context, folder, sha string) {
+// folderID returns the id of folder in this source, creating the source and
+// folder rows on first use. 0 means "don't file": no linker, or a failure,
+// which is logged and never fatal (the message is imported, only Unsorted).
+func (l *folderLinker) folderID(ctx context.Context, folder string) int64 {
 	if l == nil {
-		return
+		return 0
 	}
-	if err := l.tryLink(ctx, folder, sha); err != nil {
-		l.log.Warn("file in folder failed",
-			slog.String("folder", folder), slog.String("sha256", sha), slog.String("err", err.Error()))
+	id, err := l.tryFolderID(ctx, folder)
+	if err != nil {
+		l.log.Warn("folder lookup failed", slog.String("folder", folder), slog.String("err", err.Error()))
+		return 0
 	}
+	return id
 }
 
-func (l *folderLinker) tryLink(ctx context.Context, folder, sha string) error {
+func (l *folderLinker) tryFolderID(ctx context.Context, folder string) (int64, error) {
 	if l.srcID == 0 {
 		id, err := l.store.EnsureMailSource(ctx, l.origin.Kind, l.origin.Key, l.origin.Name)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		l.srcID = id
 	}
 	folder = store.CleanFolderPath(folder)
-	fid, ok := l.folders[folder]
-	if !ok {
-		id, err := l.store.EnsureFolder(ctx, l.srcID, folder)
-		if err != nil {
-			return err
-		}
-		fid = id
-		l.folders[folder] = fid
+	if fid, ok := l.folders[folder]; ok {
+		return fid, nil
 	}
-	return l.store.LinkEmailFolder(ctx, sha, fid)
+	fid, err := l.store.EnsureFolder(ctx, l.srcID, folder)
+	if err != nil {
+		return 0, err
+	}
+	l.folders[folder] = fid
+	return fid, nil
+}
+
+// linkDuplicate files a message that was already in the library. A new
+// message is filed inside its own insert (EmailRow.FolderID); a duplicate is
+// how mail imported before folders existed gets filed, by importing its
+// account or file again.
+func (l *folderLinker) linkDuplicate(ctx context.Context, folderID int64, sha string) {
+	if l == nil || folderID == 0 {
+		return
+	}
+	if err := l.store.LinkEmailFolder(ctx, sha, folderID); err != nil {
+		l.log.Warn("file in folder failed", slog.Int64("folder_id", folderID),
+			slog.String("sha256", sha), slog.String("err", err.Error()))
+	}
 }
