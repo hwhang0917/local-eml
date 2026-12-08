@@ -27,7 +27,7 @@ func (e *Exporter) WriteZip(ctx context.Context, w io.Writer) (written, skipped 
 	}
 	defer cleanup()
 
-	zw := zip.NewWriter(w)
+	zw := newZipWriter(w)
 	defer func() {
 		if cerr := zw.Close(); cerr != nil && err == nil {
 			err = cerr

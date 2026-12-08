@@ -32,7 +32,7 @@ const maxSubjectRunes = 60
 // WriteSelectionZip streams the given messages as .eml files plus index.csv.
 // Entries are named date first, so a file browser lists them in order.
 func (e *Exporter) WriteSelectionZip(ctx context.Context, w io.Writer, emails []store.Email) (written, skipped int, err error) {
-	zw := zip.NewWriter(w)
+	zw := newZipWriter(w)
 	defer func() {
 		if cerr := zw.Close(); cerr != nil && err == nil {
 			err = cerr
