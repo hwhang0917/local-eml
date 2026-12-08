@@ -82,7 +82,9 @@ func FullSync() Option {
 
 // NoMmap reads the database with plain reads only. The browser app uses it:
 // its disk and memory are the same few hundred MB inside the tab, and mapping
-// the file there would only count the same pages twice.
+// the file there would only count the same pages twice. LOCAL_EML_MMAP=off
+// sets it too, for a library on a network share or removable drive: with a
+// map, a read the disk can't serve ends the process instead of failing.
 func NoMmap() Option {
 	return func(c *openConfig) { c.noMmap = true }
 }

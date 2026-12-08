@@ -59,6 +59,7 @@ A [temporary session](./privacy#temporary-sessions) gets its own token, and doub
 | `LOCAL_EML_SYNC_INTERVAL` | How often background sync checks for new IMAP mail, for example `5m`, or `off`. A value set in the app takes priority. |
 | `LOCAL_EML_EPHEMERAL` | `1` starts a [temporary session](./privacy#temporary-sessions). The background service ignores it. |
 | `LOCAL_EML_KEYRING` | `off` keeps the key that encrypts saved IMAP passwords in a file instead of your system's secure storage, and moves it back out if it was there. See [What happens to your password](./sync#what-happens-to-your-password). |
+| `LOCAL_EML_MMAP` | `off` makes the app read its database with ordinary file reads instead of mapping it into memory. Mapping is faster, but if the disk stops answering mid-read the app quits instead of showing an error. Turn it off if your data folder is on a network share or a removable drive. Default on. |
 | `LOCAL_EML_LOG_LEVEL` | `debug`, `info`, `warn` or `error`. Default `info`. |
 
 For the background service, set these in the service's own configuration: the systemd unit on Linux, the LaunchAgent plist on macOS, or the Windows service settings.

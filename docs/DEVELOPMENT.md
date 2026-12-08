@@ -75,6 +75,8 @@ tail -F ~/.local-eml/logs/local-eml.log
 
 Set `LOCAL_EML_LOG_LEVEL=debug|info|warn|error` in the service environment to tune verbosity.
 
+The database is read through a 256 MB memory map (`mmap_size` in the DSN, `internal/store/sqlite.go`). `LOCAL_EML_MMAP=off` turns it off (`store.NoMmap()`), for a data folder on a network share or removable drive, where a failed read under a map kills the process (SIGBUS) instead of returning an error. The browser app always runs without it.
+
 ## Architecture
 
 ```

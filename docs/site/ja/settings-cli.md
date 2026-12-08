@@ -59,6 +59,7 @@ Local Emlに接続できるのは自分のコンピューターだけですが�
 | `LOCAL_EML_SYNC_INTERVAL` | バックグラウンド同期が新着IMAPメールを確認する間隔。たとえば`5m`、または`off`。アプリ内で設定した値が優先されます。 |
 | `LOCAL_EML_EPHEMERAL` | `1`にすると[一時セッション](./privacy#temporary-sessions)で起動します。バックグラウンドサービスでは無視されます。 |
 | `LOCAL_EML_KEYRING` | `off`にすると、IMAPパスワードの暗号鍵をシステムの安全な保管場所ではなくファイルに置きます。すでに保管場所にある場合はファイルに戻します。[パスワードの扱い](./sync#what-happens-to-your-password)を参照してください。 |
+| `LOCAL_EML_MMAP` | `off`にすると、データベースをメモリにマップせず、通常のファイル読み込みで読みます。マップしたほうが速いのですが、読み込み中にディスクが応答しなくなると、エラーを表示せずにアプリが終了します。データフォルダーがネットワーク共有やリムーバブルドライブにある場合はオフにしてください。既定値はオン。 |
 | `LOCAL_EML_LOG_LEVEL` | `debug`、`info`、`warn`、`error`のいずれか。既定値は`info`。 |
 
 バックグラウンドサービスの場合は、サービス自体の設定に指定します。Linuxではsystemdのユニット、macOSではLaunchAgentのplist、Windowsではサービスの設定です。

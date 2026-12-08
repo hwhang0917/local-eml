@@ -59,6 +59,7 @@ Local Eml에는 내 컴퓨터에서만 접속할 수 있지만, 같은 컴퓨터
 | `LOCAL_EML_SYNC_INTERVAL` | 백그라운드 동기화로 새 IMAP 메일을 확인하는 간격. 예: `5m`, `off`. 앱에서 정한 값이 우선 |
 | `LOCAL_EML_EPHEMERAL` | `1`이면 [임시 세션](./privacy#임시-세션)으로 시작. 백그라운드 서비스는 무시 |
 | `LOCAL_EML_KEYRING` | `off`이면 IMAP 비밀번호 암호화 키를 시스템 보안 저장소 대신 파일에 둡니다. 이미 보안 저장소에 있었다면 파일로 다시 옮깁니다. [비밀번호는 어떻게 되나요](./sync#비밀번호는-어떻게-되나요) 참고 |
+| `LOCAL_EML_MMAP` | `off`이면 데이터베이스를 메모리에 매핑하지 않고 일반 파일 읽기로 읽습니다. 매핑하는 쪽이 빠르지만, 읽는 도중 디스크가 응답하지 않으면 오류를 보여 주는 대신 앱이 종료됩니다. 데이터 폴더가 네트워크 공유나 이동식 드라이브에 있다면 꺼 두세요. 기본값은 켜짐 |
 | `LOCAL_EML_LOG_LEVEL` | `debug`, `info`, `warn`, `error` 중 하나. 기본값 `info` |
 
 백그라운드 서비스에 적용하려면 서비스 설정에 넣어야 합니다. Linux는 systemd 유닛, macOS는 LaunchAgent plist, Windows는 서비스 설정입니다.

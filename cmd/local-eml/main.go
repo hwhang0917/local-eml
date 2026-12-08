@@ -89,6 +89,22 @@ func demoFromEnv() demoMode {
 // of the OS keychain, moving it back out if an earlier start moved it in.
 const keyringEnv = "LOCAL_EML_KEYRING"
 
+// mmapEnv set to "off" makes the database use plain reads instead of a
+// memory map. With a map, a disk that fails or vanishes mid-read (a network
+// share, a USB stick) ends the process instead of returning an error.
+const mmapEnv = "LOCAL_EML_MMAP"
+
+func mmapOff() bool {
+	return envOff(os.Getenv(mmapEnv))
+}
+
+// envOff reads an on/off environment value; only an explicit "off" turns a
+// default-on feature off.
+func envOff(v string) bool {
+	v = strings.ToLower(strings.TrimSpace(v))
+	return v == "off" || v == "0" || v == "false" || v == "no"
+}
+
 func keyringOff() bool {
 	v := strings.ToLower(strings.TrimSpace(os.Getenv(keyringEnv)))
 	return v == "off" || v == "0" || v == "false" || v == "file"
@@ -465,6 +481,9 @@ func run(p paths.Paths, prefsFile string, opts serveOptions) int {
 	var storeOpts []store.Option
 	if demo.webApp {
 		storeOpts = append(storeOpts, store.FullSync(), store.NoMmap())
+	} else if mmapOff() {
+		slog.Info("database memory map off", "env", mmapEnv)
+		storeOpts = append(storeOpts, store.NoMmap())
 	}
 	st, err := store.Open(ctx, p.DBFile(), storeOpts...)
 	if err != nil {
