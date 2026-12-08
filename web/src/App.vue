@@ -33,7 +33,7 @@ const largeText = computed(() => textSize.value === 'lg' || textSize.value === '
 // Listens for new mail the server announces; notifies only when turned on.
 onMounted(startNewMailWatcher)
 
-// Two of the steps point at library controls, so the tour has to run from the
+// Most of the steps point at library controls, so the tour has to run from the
 // library route or those steps would highlight nothing.
 async function replayTour() {
   if (route.name !== 'library') {

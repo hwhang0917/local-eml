@@ -63,17 +63,26 @@
     "next": "Next",
     "prev": "Back",
     "done": "Done",
+    "progress": "{current} of {total}",
     "library": {
       "title": "Your library",
       "body": "Every message you've imported lives here. Click a subject to read it, or middle-click to open it in a new tab."
     },
+    "attachments": {
+      "title": "Every file in one place",
+      "body": "All attachments from all your mail in one list. Filter by type or sender, search file names (even inside .zip files), preview them, or jump to the email a file came with."
+    },
+    "contacts": {
+      "title": "The people in your archive",
+      "body": "Everyone you've exchanged mail with. Open a person to see your conversations and the files they sent, or star the people you come back to."
+    },
     "import": {
       "title": "Import your mail",
-      "body": "Drop .eml files, folders, .zip archives, .mbox files (Google Takeout) or Outlook .pst files here — or pull straight from an S3 bucket or IMAP mailbox. Duplicates are skipped automatically."
+      "body": "Drop .eml files, folders, .zip archives, .mbox files (Google Takeout) or Outlook .pst files here, or pull straight from an S3 bucket (AWS or S3-compatible) or an IMAP mailbox. Save connection details as profiles to reuse them. Duplicates are skipped automatically."
     },
     "export": {
-      "title": "Export your library",
-      "body": "Download everything as a single .zip, or upload to an S3 bucket. Re-running an export skips what's already there."
+      "title": "Export and back up",
+      "body": "Download everything as a single .zip, or upload it to an S3 bucket. Automatic backup copies new mail into a folder of your choice every day or week."
     },
     "stats": {
       "title": "Library stats",
@@ -81,31 +90,43 @@
     },
     "settings": {
       "title": "Make it yours",
-      "body": "Switch the interface language, change date display, and manage saved IMAP and S3 profiles."
+      "body": "Change the language, dates and text size, manage categories and your own addresses, merge duplicates, restore from a backup, and connect AI agents."
     },
     "search": {
       "title": "Search everything",
-      "body": "Find messages by sender, subject, body or attachment name. Add filters like from:, has:attachment or after:2019 — the sliders button lists them all. Hangul initial consonants work too: type ㅎㄱ to find 한국."
+      "body": "Find messages by sender, subject, body or attachment name. Add filters like from:, with:, has:attachment or after:2019; the sliders button lists them all. Hangul initial consonants work too: type ㅎㄱ to find 한국."
     },
-    "starred": {
-      "title": "Star what matters",
-      "body": "Star messages from the list or the viewer, then use this filter to see only starred mail."
+    "filters": {
+      "title": "Quick filters",
+      "body": "Starred shows only mail you starred. Unread appears once read tracking is on in Settings. Me narrows to mail you sent or received, using your addresses from Settings → My addresses."
     },
     "dates": {
       "title": "Narrow by date",
       "body": "Pick a start and end date to show only mail sent in that window. Both ends are included."
     },
-    "help": {
-      "title": "Need this again?",
-      "body": "Press the question mark any time to replay this tour."
-    },
     "categories": {
       "title": "Sort with categories",
-      "body": "Give mail a coloured label, then filter to it here. Create and rename categories under Settings → Categories; each email can carry one."
+      "body": "Give mail a coloured label, then filter to it here. Make your own categories in any colour under Settings → Categories; each email can carry one."
+    },
+    "saved": {
+      "title": "Save a search",
+      "body": "Save the current search and filters under a name and open it again with one click. When a search has results, the export button next to it downloads just those."
+    },
+    "view": {
+      "title": "Change the view",
+      "body": "Group messages into conversations, and choose which columns the list shows."
+    },
+    "select": {
+      "title": "Act on many at once",
+      "body": "Tick emails, or this box for the whole page, to mark them read, put them in a category, export them or delete them in one go."
     },
     "shortcuts": {
       "title": "Keyboard shortcuts",
-      "body": "Browse without the mouse: j/k move through the list, Enter opens, / jumps to search, and ←/→ step between emails in the viewer. Press ? anytime for the full list."
+      "body": "Browse without the mouse: j/k move through the list, Enter opens, s stars, x ticks, / jumps to search, and ←/→ step between emails in the viewer. Press ? anytime for the full list."
+    },
+    "help": {
+      "title": "Need this again?",
+      "body": "Press the question mark any time to replay this tour."
     }
   },
   "library": {

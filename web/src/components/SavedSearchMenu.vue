@@ -111,6 +111,7 @@ async function save(name: string) {
   <DropdownMenuRoot v-model:open="menuOpen">
     <DropdownMenuTrigger
       data-testid="saved-searches"
+      data-tour="saved"
       :class="['inline-flex h-8 items-center gap-2 rounded-sm border px-3 text-sm',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         active ? 'border-primary text-primary bg-pearl' : 'border-hairline bg-pearl text-muted-foreground hover:text-foreground']"
