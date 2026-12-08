@@ -356,7 +356,7 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
 </script>
 
 <template>
-  <div class="flex h-[calc(100dvh-2.75rem-3rem)] md:h-[calc(100dvh-2.75rem-5rem)] min-h-[32rem] flex-col gap-3" data-testid="folder-view">
+  <div class="flex h-[calc(100dvh-2.75rem-2rem)] min-h-[32rem] flex-col gap-3" data-testid="folder-view">
   <div class="flex flex-wrap items-center gap-3">
     <div class="relative w-full max-w-md">
       <Input
@@ -438,7 +438,7 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
     </button>
   </div>
   <div
-    class="grid min-h-0 flex-1 grid-cols-[minmax(12rem,15rem)_minmax(16rem,24rem)_minmax(0,1fr)] overflow-hidden rounded-xl border bg-card"
+    class="grid min-h-0 flex-1 grid-cols-[minmax(13rem,16%)_minmax(20rem,30%)_minmax(0,1fr)] overflow-hidden rounded-xl border bg-card"
   >
     <!-- 1. Accounts and folders -->
     <nav class="overflow-y-auto border-r bg-muted/40 p-2" :aria-label="t('folders.sidebar')">
@@ -592,7 +592,7 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
           type="button"
           :data-sha="e.sha256"
           :aria-current="e.sha256 === openSha ? 'true' : undefined"
-          :class="cn('relative block w-full border-b px-4 py-2.5 text-left hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+          :class="cn('relative block w-full border-b px-4 py-3 text-left hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
             e.sha256 === openSha && 'bg-primary/10 hover:bg-primary/15')"
           @click="openEmail(e.sha256)"
         >
@@ -621,7 +621,7 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
 
     <!-- 3. Reading pane -->
     <section class="min-h-0 overflow-y-auto p-4 md:p-5" :aria-label="t('folders.reading_pane')" data-testid="reading-pane">
-      <EmailDetail v-if="openSha" :sha="openSha" embedded @open="openEmail" @deleted="onDeleted" />
+      <EmailDetail v-if="openSha" class="mx-auto max-w-[64rem]" :sha="openSha" embedded @open="openEmail" @deleted="onDeleted" />
       <div v-else class="flex h-full flex-col items-center justify-center gap-2 text-center text-sm text-muted-foreground">
         <Mail class="h-8 w-8 opacity-40" />
         <p>{{ t('folders.pick_email') }}</p>
