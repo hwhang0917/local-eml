@@ -39,15 +39,32 @@ func withConnParams(dsn string, cfg openConfig) string {
 	if strings.Contains(dsn, "?") {
 		sep = "&"
 	}
-	sync := "_pragma=synchronous(NORMAL)"
+	params := append([]string{}, connParams...)
 	if cfg.fullSync {
-		sync = "_pragma=synchronous(FULL)"
+		params = append(params, "_pragma=synchronous(FULL)")
+	} else {
+		params = append(params, "_pragma=synchronous(NORMAL)")
 	}
-	return dsn + sep + strings.Join(append(connParams, sync), "&")
+	if !cfg.noMmap {
+		params = append(params, fmt.Sprintf("_pragma=mmap_size(%d)", mmapSize))
+	}
+	return dsn + sep + strings.Join(params, "&")
 }
+
+// mmapSize is how much of the database file SQLite reads through memory
+// mapping instead of read calls. Its own page cache is 2 MB per connection,
+// while a 100k-message library's database is about 120 MB, so most reads went
+// to the OS every time. Mapped pages are the OS's file cache itself, shared
+// by every connection, so this adds no memory of its own the way a larger
+// per-connection cache_size would (that one made the Stats page slower: its
+// parallel queries each warmed a cache of their own). At 100k messages it
+// made listings, searches, Stats and Contacts 10 to 35% faster. Only address
+// space is reserved; every release is 64-bit.
+const mmapSize = 256 << 20
 
 type openConfig struct {
 	fullSync bool
+	noMmap   bool
 }
 
 // Option changes how Open sets up the database.
@@ -61,6 +78,13 @@ type Option func(*openConfig)
 // people close tabs at any moment.
 func FullSync() Option {
 	return func(c *openConfig) { c.fullSync = true }
+}
+
+// NoMmap reads the database with plain reads only. The browser app uses it:
+// its disk and memory are the same few hundred MB inside the tab, and mapping
+// the file there would only count the same pages twice.
+func NoMmap() Option {
+	return func(c *openConfig) { c.noMmap = true }
 }
 
 func Open(ctx context.Context, dsn string, opts ...Option) (*Store, error) {

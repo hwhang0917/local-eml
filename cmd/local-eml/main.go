@@ -464,7 +464,7 @@ func run(p paths.Paths, prefsFile string, opts serveOptions) int {
 	demo := demoFromEnv()
 	var storeOpts []store.Option
 	if demo.webApp {
-		storeOpts = append(storeOpts, store.FullSync())
+		storeOpts = append(storeOpts, store.FullSync(), store.NoMmap())
 	}
 	st, err := store.Open(ctx, p.DBFile(), storeOpts...)
 	if err != nil {
