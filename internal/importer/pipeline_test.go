@@ -9,6 +9,11 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
+
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 )
 
 func withWorkers(t *testing.T, n int) {
@@ -186,5 +191,188 @@ func TestRunSourcePipelineCancelLeavesNoStrays(t *testing.T) {
 	}
 	if blobs != rows {
 		t.Errorf("blobs = %d but rows = %d: blobs without rows (or rows without blobs)", blobs, rows)
+	}
+}
+
+// slowS3 serves objects with a delay and records how many GETs overlap.
+type slowS3 struct {
+	fakeS3
+	delay     time.Duration
+	inFlight  atomic.Int32
+	maxFlight atomic.Int32
+}
+
+func (f *slowS3) GetObject(ctx context.Context, in *s3.GetObjectInput, opts ...func(*s3.Options)) (*s3.GetObjectOutput, error) {
+	n := f.inFlight.Add(1)
+	defer f.inFlight.Add(-1)
+	for {
+		m := f.maxFlight.Load()
+		if n <= m || f.maxFlight.CompareAndSwap(m, n) {
+			break
+		}
+	}
+	time.Sleep(f.delay)
+	return f.fakeS3.GetObject(ctx, in, opts...)
+}
+
+// trackOpens wraps items to record how many are open at once.
+func trackOpens(items []Item, inFlight, maxFlight *atomic.Int32) []Item {
+	out := make([]Item, len(items))
+	for i, it := range items {
+		open := it.Open
+		out[i] = Item{Name: it.Name, Open: func(ctx context.Context) (io.ReadCloser, error) {
+			n := inFlight.Add(1)
+			defer inFlight.Add(-1)
+			for {
+				m := maxFlight.Load()
+				if n <= m || maxFlight.CompareAndSwap(m, n) {
+					break
+				}
+			}
+			time.Sleep(2 * time.Millisecond)
+			return open(ctx)
+		}}
+	}
+	return out
+}
+
+// An S3 import downloads several objects at once but still reports and
+// stores them in listing order.
+func TestRunSourceS3DownloadsInParallelInOrder(t *testing.T) {
+	withWorkers(t, 2)
+	st := newTestStore(t)
+	im := &Importer{Store: st, Paths: newTestPaths(t)}
+	hub := NewHub()
+	ctx := context.Background()
+	if err := st.CreateImport(ctx, importStub("imp")); err != nil {
+		t.Fatal(err)
+	}
+	fake := &slowS3{delay: 20 * time.Millisecond, fakeS3: fakeS3{objects: map[string]string{}}}
+	var contents []types.Object
+	for i := 0; i < 40; i++ {
+		key := fmt.Sprintf("mail/m%02d.eml", i)
+		fake.objects[key] = emlNumbered(i)
+		contents = append(contents, types.Object{Key: aws.String(key)})
+	}
+	fake.pages = []*s3.ListObjectsV2Output{{Contents: contents}}
+	src := &s3Source{cfg: S3Config{Bucket: "bkt"}, client: fake}
+
+	events, unsub := hub.Subscribe("imp")
+	defer unsub()
+	got := make(chan []string, 1)
+	go func() {
+		var names []string
+		for ev := range events {
+			if ev.Type == EventItem {
+				names = append(names, ev.Path)
+			}
+		}
+		got <- names
+	}()
+
+	start := time.Now()
+	job := &Job{Importer: im, Hub: hub, Store: st, ID: "imp"}
+	job.RunSource(ctx, src)
+	elapsed := time.Since(start)
+
+	names := <-got
+	if len(names) != 40 {
+		t.Fatalf("%d item events, want 40", len(names))
+	}
+	for i, n := range names {
+		if want := fmt.Sprintf("mail/m%02d.eml", i); n != want {
+			t.Fatalf("event %d = %s, want %s", i, n, want)
+		}
+	}
+	if m := fake.maxFlight.Load(); m < 2 || m > int32(s3FetchConcurrency) {
+		t.Errorf("max concurrent GETs = %d, want 2..%d", m, s3FetchConcurrency)
+	}
+	// One at a time would take 40 × 20 ms = 800 ms.
+	if elapsed > 600*time.Millisecond {
+		t.Errorf("import took %v: downloads did not overlap", elapsed)
+	}
+	imp, err := st.GetImport(ctx, "imp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if imp.Status != "done" || imp.Processed != 40 || imp.Errors != 0 {
+		t.Errorf("import = %+v", imp)
+	}
+	if blobs, spools := blobDirState(t, im.Paths.EML); blobs != 40 || spools != 0 {
+		t.Errorf("blobs=%d spools=%d, want 40 and 0", blobs, spools)
+	}
+}
+
+// Sources that don't allow it (IMAP, mbox, zip) are still opened one item
+// at a time, even with several parse workers.
+func TestRunSourceOpensSequentialSourcesOneAtATime(t *testing.T) {
+	withWorkers(t, 4)
+	st := newTestStore(t)
+	im := &Importer{Store: st, Paths: newTestPaths(t)}
+	ctx := context.Background()
+	if err := st.CreateImport(ctx, importStub("imp")); err != nil {
+		t.Fatal(err)
+	}
+	var items []Item
+	for i := 0; i < 30; i++ {
+		items = append(items, textItem(fmt.Sprintf("m%02d.eml", i), emlNumbered(i)))
+	}
+	var inFlight, maxFlight atomic.Int32
+	job := &Job{Importer: im, Hub: NewHub(), Store: st, ID: "imp"}
+	job.RunSource(ctx, stubSource{label: "stub", items: trackOpens(items, &inFlight, &maxFlight)})
+	if m := maxFlight.Load(); m != 1 {
+		t.Errorf("max items open at once = %d, want 1", m)
+	}
+}
+
+// Cancelling while several downloads are running leaves nothing behind.
+func TestRunSourceS3CancelLeavesNoStrays(t *testing.T) {
+	withWorkers(t, 2)
+	st := newTestStore(t)
+	im := &Importer{Store: st, Paths: newTestPaths(t)}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	if err := st.CreateImport(ctx, importStub("imp")); err != nil {
+		t.Fatal(err)
+	}
+	fake := &slowS3{delay: 10 * time.Millisecond, fakeS3: fakeS3{objects: map[string]string{}}}
+	var contents []types.Object
+	for i := 0; i < 200; i++ {
+		key := fmt.Sprintf("m%03d.eml", i)
+		fake.objects[key] = emlNumbered(i)
+		contents = append(contents, types.Object{Key: aws.String(key)})
+	}
+	fake.pages = []*s3.ListObjectsV2Output{{Contents: contents}}
+	time.AfterFunc(60*time.Millisecond, cancel)
+	job := &Job{Importer: im, Hub: NewHub(), Store: st, ID: "imp"}
+	job.RunSource(ctx, &s3Source{cfg: S3Config{Bucket: "bkt"}, client: fake})
+
+	imp, err := st.GetImport(context.Background(), "imp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if imp.Processed >= 200 {
+		t.Fatalf("processed = %d, cancel had no effect", imp.Processed)
+	}
+	if imp.Errors != 0 {
+		t.Errorf("errors = %d: items stopped by the cancel were counted as failures", imp.Errors)
+	}
+	blobs, spools := blobDirState(t, im.Paths.EML)
+	if spools != 0 {
+		t.Errorf("%d spool files left behind", spools)
+	}
+	rows := 0
+	for key := range fake.objects {
+		sp, err := im.spool(strings.NewReader(fake.objects[key]))
+		if err != nil {
+			t.Fatal(err)
+		}
+		sp.discard()
+		if ok, _ := st.EmailExists(context.Background(), sp.sha); ok {
+			rows++
+		}
+	}
+	if blobs != rows || imp.Processed != rows {
+		t.Errorf("blobs = %d, rows = %d, processed = %d", blobs, rows, imp.Processed)
 	}
 }
