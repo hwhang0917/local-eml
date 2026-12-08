@@ -70,6 +70,9 @@ type Server struct {
 	// Automatic folder backups; see backup.go.
 	backup backupRunner
 
+	// Recently parsed messages, shared by the viewer's requests; see envcache.go.
+	envs envCache
+
 	// MCPFile holds the AI-agent switch and token (see package mcpconf);
 	// empty disables agent access entirely.
 	MCPFile string
