@@ -571,7 +571,7 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
               </button>
             </TooltipTrigger>
             <TooltipPortal>
-              <TooltipContent side="right" :side-offset="6" class="z-50 flex items-center gap-2 rounded-md border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md">
+              <TooltipContent side="right" :side-offset="6" class="z-50 flex items-center gap-2 rounded-md border border-hairline bg-background px-2 py-1 text-xs text-foreground shadow-lg">
                 <span>{{ r.label }}</span>
                 <span v-if="r.count" :class="['tabular-nums', r.count.strong ? 'font-semibold text-primary' : 'text-muted-foreground']">{{ r.count.n }}</span>
               </TooltipContent>
@@ -582,24 +582,24 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
     </TooltipProvider>
     <!-- 1. Accounts and folders -->
     <nav v-else class="overflow-y-auto border-r bg-muted/40 p-2" :aria-label="t('folders.sidebar')">
-      <div class="-mb-1 flex justify-end">
-        <button
-          type="button"
-          class="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-          :aria-label="t('folders.collapse')"
-          :title="t('folders.collapse')"
-          data-testid="folder-collapse"
-          @click="railMode = true"
-        >
-          <PanelLeftClose class="h-4 w-4" />
-        </button>
-      </div>
       <p v-if="treeError" class="p-2 text-sm text-destructive">{{ treeError }}</p>
 
       <div class="mb-2 space-y-0.5">
-        <button type="button" :class="cn(rowBtn, sel === 'all' && rowOn)" @click="selectFolder('all')">
-          <Mail class="h-4 w-4 shrink-0" /><span class="truncate">{{ t('folders.all_mail') }}</span>
-        </button>
+        <div class="flex items-center gap-1">
+          <button type="button" :class="cn(rowBtn, sel === 'all' && rowOn)" @click="selectFolder('all')">
+            <Mail class="h-4 w-4 shrink-0" /><span class="truncate">{{ t('folders.all_mail') }}</span>
+          </button>
+          <button
+            type="button"
+            class="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+            :aria-label="t('folders.collapse')"
+            :title="t('folders.collapse')"
+            data-testid="folder-collapse"
+            @click="railMode = true"
+          >
+            <PanelLeftClose class="h-4 w-4" />
+          </button>
+        </div>
         <button v-if="hasRole('inbox')" type="button" :class="cn(rowBtn, sel === 'inbox' && rowOn)" @click="selectFolder('inbox')">
           <Inbox class="h-4 w-4 shrink-0" /><span class="truncate">{{ t('folders.all_inboxes') }}</span>
           <span v-if="badge(roleCount('inbox'))" :class="['ml-auto text-xs tabular-nums', badge(roleCount('inbox'))!.strong ? 'font-semibold text-primary' : 'text-muted-foreground']">{{ badge(roleCount('inbox'))!.n }}</span>

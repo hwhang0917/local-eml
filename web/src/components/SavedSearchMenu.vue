@@ -19,7 +19,7 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 // writes into the box, the query is the whole view, and applying one is just
 // putting its text back.
 
-const props = defineProps<{ query: string }>()
+const props = defineProps<{ query: string, labelClass?: string }>()
 const emit = defineEmits<{ apply: [query: string] }>()
 const { t } = useI18n()
 
@@ -112,12 +112,13 @@ async function save(name: string) {
     <DropdownMenuTrigger
       data-testid="saved-searches"
       data-tour="saved"
+      :title="t('saved_search.button')"
       :class="['inline-flex h-8 items-center gap-2 rounded-sm border px-3 text-sm',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         active ? 'border-primary text-primary bg-pearl' : 'border-hairline bg-pearl text-muted-foreground hover:text-foreground']"
     >
       <Bookmark class="h-4 w-4" :fill="active ? 'currentColor' : 'none'" />
-      <span class="max-w-40 truncate">{{ active ? active.name : t('saved_search.button') }}</span>
+      <span :class="['max-w-40 truncate', !active && labelClass]">{{ active ? active.name : t('saved_search.button') }}</span>
     </DropdownMenuTrigger>
     <DropdownMenuPortal>
       <DropdownMenuContent
