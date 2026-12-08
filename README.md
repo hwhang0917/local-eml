@@ -41,7 +41,7 @@ Tested with mock mailboxes full of real attachments (PDF, Word, Excel, PowerPoin
 | | 10,000 emails | 50,000 emails |
 |---|---|---|
 | Mail on disk | 4.2 GB | 24 GB |
-| Import time | about 2 minutes | about 12 minutes |
+| Import time | about 1 minute | about 6 minutes |
 | Extra disk used by the index | 19 MB | 74 MB |
 | Memory while importing | about 230 MB | about 235 MB |
 | Memory when idle | about 33 MB | about 33 MB |
