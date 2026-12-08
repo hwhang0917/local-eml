@@ -626,44 +626,45 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
           <SearchHelp @insert="insertOperator" />
         </div>
       </div>
-      <Button
-        variant="outline"
-        size="sm"
-        data-tour="starred"
-        :aria-pressed="starredOnly"
-        :title="starredOnly ? t('library.show_all') : t('library.show_starred')"
-        :class="starredOnly ? 'text-amber-500 border-amber-500' : ''"
-        @click="toggleStarredFilter"
-      >
-        <Star class="h-4 w-4" :fill="starredOnly ? 'currentColor' : 'none'" />
-        <span class="ml-1.5">{{ t('library.starred') }}</span>
-      </Button>
-      <Button
-        v-if="readTracking"
-        variant="outline"
-        size="sm"
-        :aria-pressed="unreadOnly"
-        :title="unreadOnly ? t('library.show_all') : t('library.show_unread')"
-        :class="unreadOnly ? 'text-primary border-primary' : ''"
-        @click="toggleUnreadFilter"
-      >
-        <Mail class="h-4 w-4" />
-        <span class="ml-1.5">{{ t('library.unread') }}</span>
-      </Button>
-      <CategoryMenu :model-value="meMode" :options="meOptions" @select="setMe">
-        <template #trigger>
-          <button
-            type="button"
-            data-testid="me-filter"
-            :class="['inline-flex h-8 items-center gap-2 rounded-sm border border-hairline bg-pearl px-3 text-sm',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              meMode ? 'text-primary border-primary' : 'text-muted-foreground']"
-          >
-            <UserRound class="h-4 w-4" />
-            <span>{{ meMode ? t(`library.me.${meMode}`) : t('library.me.button') }}</span>
-          </button>
-        </template>
-      </CategoryMenu>
+      <div class="flex items-center gap-3" data-tour="filters">
+        <Button
+          variant="outline"
+          size="sm"
+          :aria-pressed="starredOnly"
+          :title="starredOnly ? t('library.show_all') : t('library.show_starred')"
+          :class="starredOnly ? 'text-amber-500 border-amber-500' : ''"
+          @click="toggleStarredFilter"
+        >
+          <Star class="h-4 w-4" :fill="starredOnly ? 'currentColor' : 'none'" />
+          <span class="ml-1.5">{{ t('library.starred') }}</span>
+        </Button>
+        <Button
+          v-if="readTracking"
+          variant="outline"
+          size="sm"
+          :aria-pressed="unreadOnly"
+          :title="unreadOnly ? t('library.show_all') : t('library.show_unread')"
+          :class="unreadOnly ? 'text-primary border-primary' : ''"
+          @click="toggleUnreadFilter"
+        >
+          <Mail class="h-4 w-4" />
+          <span class="ml-1.5">{{ t('library.unread') }}</span>
+        </Button>
+        <CategoryMenu :model-value="meMode" :options="meOptions" @select="setMe">
+          <template #trigger>
+            <button
+              type="button"
+              data-testid="me-filter"
+              :class="['inline-flex h-8 items-center gap-2 rounded-sm border border-hairline bg-pearl px-3 text-sm',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                meMode ? 'text-primary border-primary' : 'text-muted-foreground']"
+            >
+              <UserRound class="h-4 w-4" />
+              <span>{{ meMode ? t(`library.me.${meMode}`) : t('library.me.button') }}</span>
+            </button>
+          </template>
+        </CategoryMenu>
+      </div>
       <DateRangePicker :from="from" :to="to" @change="setDateRange" />
       <CategoryMenu
         :model-value="category || ANY_CATEGORY"
@@ -703,55 +704,57 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
         @pick="exportResults"
       />
       <div class="ml-auto flex items-center gap-3">
-        <button
-          type="button"
-          :aria-pressed="groupThreads"
-          :title="t('library.group_threads')"
-          :aria-label="t('library.group_threads')"
-          :class="['inline-flex h-8 w-8 items-center justify-center rounded-sm border',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            groupThreads
-              ? 'border-primary bg-primary text-primary-foreground'
-              : 'border-hairline bg-pearl text-muted-foreground hover:text-foreground']"
-          @click="toggleGroupThreads"
-        >
-          <MessagesSquare class="h-4 w-4" />
-        </button>
-        <DropdownMenuRoot>
-          <DropdownMenuTrigger
-            :title="t('library.columns')"
-            :aria-label="t('library.columns')"
-            class="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-hairline bg-pearl
-              text-muted-foreground hover:text-foreground
-              focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        <div class="flex items-center gap-3" data-tour="view">
+          <button
+            type="button"
+            :aria-pressed="groupThreads"
+            :title="t('library.group_threads')"
+            :aria-label="t('library.group_threads')"
+            :class="['inline-flex h-8 w-8 items-center justify-center rounded-sm border',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              groupThreads
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-hairline bg-pearl text-muted-foreground hover:text-foreground']"
+            @click="toggleGroupThreads"
           >
-            <Columns3 class="h-4 w-4" />
-          </DropdownMenuTrigger>
-          <DropdownMenuPortal>
-            <DropdownMenuContent
-              :side-offset="6"
-              align="end"
-              class="z-50 min-w-44 rounded-lg border border-hairline bg-background p-1 shadow-lg"
+            <MessagesSquare class="h-4 w-4" />
+          </button>
+          <DropdownMenuRoot>
+            <DropdownMenuTrigger
+              :title="t('library.columns')"
+              :aria-label="t('library.columns')"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-hairline bg-pearl
+                text-muted-foreground hover:text-foreground
+                focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <DropdownMenuCheckboxItem
-                v-for="c in menuCols"
-                :key="c"
-                :model-value="colShown(c)"
-                class="flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none
-                  data-[highlighted]:bg-accent"
-                @update:model-value="toggleCol(c)"
-                @select.prevent
+              <Columns3 class="h-4 w-4" />
+            </DropdownMenuTrigger>
+            <DropdownMenuPortal>
+              <DropdownMenuContent
+                :side-offset="6"
+                align="end"
+                class="z-50 min-w-44 rounded-lg border border-hairline bg-background p-1 shadow-lg"
               >
-                <span class="inline-flex h-4 w-4 items-center justify-center">
-                  <DropdownMenuItemIndicator>
-                    <Check class="h-4 w-4" />
-                  </DropdownMenuItemIndicator>
-                </span>
-                <span>{{ t(`library.col.${c}`) }}</span>
-              </DropdownMenuCheckboxItem>
-            </DropdownMenuContent>
-          </DropdownMenuPortal>
-        </DropdownMenuRoot>
+                <DropdownMenuCheckboxItem
+                  v-for="c in menuCols"
+                  :key="c"
+                  :model-value="colShown(c)"
+                  class="flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none
+                    data-[highlighted]:bg-accent"
+                  @update:model-value="toggleCol(c)"
+                  @select.prevent
+                >
+                  <span class="inline-flex h-4 w-4 items-center justify-center">
+                    <DropdownMenuItemIndicator>
+                      <Check class="h-4 w-4" />
+                    </DropdownMenuItemIndicator>
+                  </span>
+                  <span>{{ t(`library.col.${c}`) }}</span>
+                </DropdownMenuCheckboxItem>
+              </DropdownMenuContent>
+            </DropdownMenuPortal>
+          </DropdownMenuRoot>
+        </div>
         <label class="flex items-center gap-2 text-sm text-muted-foreground">
           <span>{{ t('library.per_page') }}</span>
           <Select :model-value="String(limit)" @update:model-value="(v) => setPageSize(v)">
@@ -795,6 +798,7 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
                 :disabled="items.length === 0"
                 :aria-label="t('library.select_page')"
                 :title="t('library.select_page')"
+                data-tour="select"
                 @change="toggleSelectPage"
               />
               <div
