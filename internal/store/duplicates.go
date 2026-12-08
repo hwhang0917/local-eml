@@ -133,6 +133,7 @@ type MergeRequest struct {
 // copies it removed, so the caller deletes their files. What the person did to
 // any copy survives on the kept one: starred if any copy was, read if any was,
 // and the kept copy's category, else the first category among the others.
+// The kept copy is also filed in every folder any copy was in.
 // A group that no longer has two copies, or whose Keep isn't in it, is skipped.
 func (s *Store) MergeDuplicates(ctx context.Context, reqs []MergeRequest) ([]string, error) {
 	tx, err := s.DB.BeginTx(ctx, nil)
@@ -183,6 +184,13 @@ func (s *Store) MergeDuplicates(ctx context.Context, reqs []MergeRequest) ([]str
 		for _, e := range items {
 			if e.ID == keep.ID {
 				continue
+			}
+			// The kept copy inherits every folder the others were filed in:
+			// a@ Sent and b@ Inbox copies of one message merge into a message
+			// that still shows in both.
+			if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO email_folders (email_id, folder_id)
+				SELECT ?, folder_id FROM email_folders WHERE email_id = ?`, keep.ID, e.ID); err != nil {
+				return nil, err
 			}
 			if _, err := tx.ExecContext(ctx, `DELETE FROM emails WHERE id = ?`, e.ID); err != nil {
 				return nil, err

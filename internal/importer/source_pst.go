@@ -25,6 +25,7 @@ import (
 // body and attachments. Scan walks every folder collecting message ids so
 // progress gets a real total; Open then loads one message at a time.
 type pstSource struct {
+	origin
 	path string
 	f    *os.File
 	pf   *pst.File
@@ -46,30 +47,39 @@ func (s *pstSource) Scan(_ context.Context) ([]Item, error) {
 	}
 	s.f, s.pf = f, pf
 
-	var ids []pst.Identifier
-	err = pf.WalkFolders(func(folder *pst.Folder) error {
-		it, err := folder.GetMessageIterator()
-		if err != nil {
-			// go-pst reports an empty folder as an error; nothing to import there.
-			return nil
-		}
-		for it.Next() {
-			// ponytail: only mail items; contacts, appointments and tasks are
-			// not emails and have no .eml shape to land in.
-			if _, ok := it.Value().Properties.(*properties.Message); ok {
-				ids = append(ids, it.Value().Identifier)
+	type ref struct {
+		id     pst.Identifier
+		folder string
+	}
+	var refs []ref
+	root, err := pf.GetRootFolder()
+	if err == nil {
+		err = walkPstFolders(&root, 0, "", func(folder *pst.Folder, path string) error {
+			it, err := folder.GetMessageIterator()
+			if err != nil {
+				// go-pst reports an empty folder as an error; nothing to import there.
+				return nil
 			}
-		}
-		return it.Err()
-	})
+			for it.Next() {
+				// ponytail: only mail items; contacts, appointments and tasks are
+				// not emails and have no .eml shape to land in.
+				if _, ok := it.Value().Properties.(*properties.Message); ok {
+					refs = append(refs, ref{it.Value().Identifier, path})
+				}
+			}
+			return it.Err()
+		})
+	}
 	if err != nil {
 		return nil, fmt.Errorf("scan pst: %w", err)
 	}
 
-	items := make([]Item, len(ids))
-	for i, id := range ids {
+	items := make([]Item, len(refs))
+	for i, r := range refs {
+		id := r.id
 		items[i] = Item{
-			Name: archiveItemName(s.path, i+1),
+			Name:   archiveItemName(s.path, i+1),
+			Folder: r.folder,
 			Open: func(context.Context) (io.ReadCloser, error) {
 				m, err := pf.GetMessage(id)
 				if err != nil {
@@ -84,6 +94,33 @@ func (s *pstSource) Scan(_ context.Context) ([]Item, error) {
 		}
 	}
 	return items, nil
+}
+
+// walkPstFolders visits folder and everything under it with its path. The
+// root (depth 0) and the "Top of Personal Folders" level under it (depth 1)
+// are the file itself, as Outlook shows them, so their mail lands at the
+// source's top and their children start the paths: "Inbox", "Inbox/Projects".
+func walkPstFolders(folder *pst.Folder, depth int, path string, fn func(*pst.Folder, string) error) error {
+	if err := fn(folder, path); err != nil {
+		return err
+	}
+	if !folder.HasSubFolders {
+		return nil
+	}
+	subs, err := folder.GetSubFolders()
+	if err != nil {
+		return fmt.Errorf("sub folders of %q: %w", folder.Name, err)
+	}
+	for i := range subs {
+		p := path
+		if depth >= 1 {
+			p = strings.TrimPrefix(path+"/"+strings.ReplaceAll(subs[i].Name, "/", "∕"), "/")
+		}
+		if err := walkPstFolders(&subs[i], depth+1, p, fn); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *pstSource) Close() error {

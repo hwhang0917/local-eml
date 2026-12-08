@@ -153,6 +153,7 @@ func (s *Server) Router() http.Handler {
 		api.Get("/stats", s.handleStats)
 		api.Get("/stats/app", s.handleAppStats)
 
+		api.Get("/folders", s.handleFolderTree)
 		api.Get("/categories", s.handleListCategories)
 		api.Post("/categories", s.handleCreateCategory)
 		api.Put("/categories/{id}", s.handleRenameCategory)

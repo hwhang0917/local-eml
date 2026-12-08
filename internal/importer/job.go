@@ -56,13 +56,14 @@ func (j *Job) RunSource(ctx context.Context, src Source) {
 
 	var processed, duplicates, errs int
 	cancelled := false
+	folders := newFolderLinker(src, j.Store, log)
 	for o := range j.pipeline(ctx, items, fetchConcurrency(src)) {
 		if ctx.Err() != nil {
 			cancelled = true
 			j.drop(o)
 			continue // drain, so no spooled file outlives the job
 		}
-		ok, dup, stopped := j.finishItem(ctx, o, total)
+		ok, dup, stopped := j.finishItem(ctx, o, total, folders)
 		if stopped {
 			cancelled = true
 			continue
@@ -204,7 +205,7 @@ func (j *Job) spoolItem(ctx context.Context, it Item) (spooled, error) {
 
 // finishItem commits one outcome and records it. An item that failed only
 // because the job was cancelled is not recorded: stopped is true instead.
-func (j *Job) finishItem(ctx context.Context, o *outcome, total int) (ok, duplicate, stopped bool) {
+func (j *Job) finishItem(ctx context.Context, o *outcome, total int, folders *folderLinker) (ok, duplicate, stopped bool) {
 	<-o.done
 	log := j.Log().With(slog.String("item", o.it.Name), slog.Int("idx", o.idx), slog.Int("total", total))
 	err := o.err
@@ -220,7 +221,8 @@ func (j *Job) finishItem(ctx context.Context, o *outcome, total int) (ok, duplic
 		j.RecordItemError(ctx, o.it.Name, err, o.idx, total)
 		return false, false, false
 	}
-	// The row is in, so count it even if the job was cancelled meanwhile.
+	// The row is in, so count and file it even if the job was cancelled meanwhile.
+	folders.link(context.WithoutCancel(ctx), o.it.Folder, res.SHA256)
 	j.RecordItem(context.WithoutCancel(ctx), o.it.Name, res.SHA256, res.Duplicate, o.idx, total)
 	log.Debug("item processed",
 		slog.String("sha256", res.SHA256), slog.Bool("duplicate", res.Duplicate))

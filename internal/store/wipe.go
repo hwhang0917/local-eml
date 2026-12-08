@@ -36,6 +36,13 @@ func (s *Store) WipeLibrary(ctx context.Context) (int64, error) {
 		return 0, fmt.Errorf("wipe emails: %w", err)
 	}
 	n, _ := res.RowsAffected()
+	// Folders describe mail that is now gone. Sources go with them, so the
+	// sidebar starts empty; the next import of an account brings it back.
+	for _, q := range []string{`DELETE FROM folders`, `DELETE FROM mail_sources`} {
+		if _, err := tx.ExecContext(ctx, q); err != nil {
+			return 0, fmt.Errorf("wipe: %w", err)
+		}
+	}
 	if err := tx.Commit(); err != nil {
 		return 0, err
 	}

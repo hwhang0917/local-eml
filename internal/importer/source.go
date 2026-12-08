@@ -11,6 +11,9 @@ import (
 type Item struct {
 	Name string
 	Open func(ctx context.Context) (io.ReadCloser, error)
+	// Folder is where the item sits inside its source ("Inbox",
+	// "Archive/2019"); "" is the source itself. See Origin.
+	Folder string
 }
 
 // Source enumerates .eml items from a provider (local upload, zip, S3, …).

@@ -14,6 +14,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+
+	"github.com/hwhang0917/local-eml/internal/store"
 )
 
 type S3Config struct {
@@ -162,6 +164,25 @@ func (c S3Config) Label() string {
 
 func (s *s3Source) Label() string { return s.cfg.Label() }
 
+// Origin is the bucket (and endpoint, for S3-compatible services); folders
+// are the key's directories below the prefix.
+func (s *s3Source) Origin() (Origin, bool) {
+	key := s.cfg.Bucket
+	if u, err := url.Parse(s.cfg.Endpoint); err == nil && u.Host != "" {
+		key = u.Host + "/" + key
+	}
+	return Origin{Kind: store.SourceS3, Key: strings.ToLower(key), Name: s.cfg.Bucket}, true
+}
+
+// s3Folder is the directory of key below prefix.
+func s3Folder(prefix, key string) string {
+	rel := strings.TrimPrefix(key, prefix)
+	if i := strings.LastIndex(rel, "/"); i >= 0 {
+		return rel[:i]
+	}
+	return ""
+}
+
 // s3FetchConcurrency is how many objects an S3 import downloads at once.
 // Each GET is independent, and over a slow or distant link the wait for the
 // first byte, not the bandwidth, is what limits one-at-a-time downloads.
@@ -199,7 +220,8 @@ func (s *s3Source) Scan(ctx context.Context) ([]Item, error) {
 			return
 		}
 		items = append(items, Item{
-			Name: key,
+			Name:   key,
+			Folder: s3Folder(s.cfg.Prefix, key),
 			Open: func(ctx context.Context) (io.ReadCloser, error) {
 				return s.getObject(ctx, key)
 			},

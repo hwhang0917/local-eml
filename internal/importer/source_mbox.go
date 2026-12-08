@@ -13,6 +13,7 @@ import (
 // Thunderbird). Scan counts messages in a first pass so progress gets a real
 // total, then reopens the file and hands each message out in order.
 type mboxSource struct {
+	origin
 	path string
 	f    *os.File
 	mr   *mbox.Reader
