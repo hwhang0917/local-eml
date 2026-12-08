@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useDebounceFn, useEventListener, useStorage } from '@vueuse/core'
 import {
   Archive, ChevronRight, FileArchive, FileText, Folder, FolderOpen, HardDrive, Inbox, Layers, Mail,
-  Paperclip, Search, Send, Star,
+  MessagesSquare, Paperclip, RotateCcw, Send, Star, UserRound, X,
 } from 'lucide-vue-next'
 import { api, type Email, type FolderTree, type MailSource } from '@/lib/api'
 import {
@@ -16,7 +16,14 @@ import { formatDateCompact, senderFullName } from '@/lib/format'
 import { hasModifier, isTypingTarget } from '@/lib/keys'
 import { cn } from '@/lib/utils'
 import { useReadTracking } from '@/composables/useReadTracking'
-import { useCategories } from '@/composables/useCategories'
+import { ANY_CATEGORY, NO_CATEGORY, useCategories } from '@/composables/useCategories'
+import { clauseValue, hasClause, meFilter, replaceClauses, setMeFilter, toggleClause, type MeFilter, type SearchClause } from '@/lib/searchQuery'
+import Button from '@/components/ui/Button.vue'
+import Input from '@/components/ui/Input.vue'
+import CategoryMenu, { type CategoryOption } from '@/components/ui/CategoryMenu.vue'
+import DateRangePicker from '@/components/ui/DateRangePicker.vue'
+import SearchHelp from '@/components/SearchHelp.vue'
+import SavedSearchMenu from '@/components/SavedSearchMenu.vue'
 import { onMailSignal } from '@/composables/useMailEvents'
 import EmailDetail from '@/components/EmailDetail.vue'
 import CategoryDot from '@/components/ui/CategoryDot.vue'
@@ -33,7 +40,7 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { enabled: readTracking } = useReadTracking()
-const { byId: categoryById, load: loadCategories } = useCategories()
+const { categories, byId: categoryById, options: assignOptions, load: loadCategories } = useCategories()
 
 const tree = ref<FolderTree | null>(null)
 const treeError = ref('')
@@ -148,15 +155,95 @@ function openEmail(sha: string, folderId?: number) {
   router.replace({ query: { ...route.query, m: sha || undefined } })
 }
 
-// --- search within the folder ---
+// --- search and filters ---
+// The same search box and filter buttons as the classic Library, applied
+// inside the chosen folder. As there, the buttons only write operators into
+// the query (?fq=), so the box always shows the whole filter.
 const searchInput = ref(fq.value)
+let lastPushed: string | null = null
 const pushSearch = useDebounceFn((v: string) => {
+  lastPushed = v
   router.replace({ query: { ...route.query, fq: v || undefined, m: undefined } })
 }, SEARCH_DEBOUNCE_MS)
-watch(searchInput, (v) => pushSearch(v))
+watch(searchInput, (v) => {
+  if (v !== lastPushed) pushSearch(v)
+})
 watch(fq, (v) => {
   if (v !== searchInput.value) searchInput.value = v
 })
+
+/** Writes the query at once: a click is final, unlike typing. */
+function setQuery(next: string) {
+  lastPushed = next
+  searchInput.value = next
+  router.replace({ query: { ...route.query, fq: next || undefined, m: undefined } })
+}
+
+const searchEl = ref<InstanceType<typeof Input> | null>(null)
+function searchInputEl(): HTMLInputElement | null {
+  const el = (searchEl.value as { $el?: HTMLElement } | null)?.$el
+  return el instanceof HTMLInputElement ? el : (el?.querySelector('input') ?? null)
+}
+function insertOperator(text: string) {
+  const cur = searchInput.value.trimEnd()
+  const complete = !text.endsWith(':')
+  searchInput.value = (cur ? cur + ' ' : '') + text + (complete ? ' ' : '')
+  requestAnimationFrame(() => {
+    const el = searchInputEl()
+    if (!el) return
+    el.focus()
+    el.setSelectionRange(el.value.length, el.value.length)
+  })
+}
+
+const starredOnly = computed(() => hasClause(fq.value, 'is', 'starred'))
+const unreadOnly = computed(() => hasClause(fq.value, 'is', 'unread'))
+const meMode = computed(() => meFilter(fq.value))
+const meOptions = computed<CategoryOption[]>(() => [
+  { value: '', label: t('library.me.all') },
+  { value: 'from', label: t('library.me.from') },
+  { value: 'to', label: t('library.me.to') },
+  { value: 'not_from', label: t('library.me.not_from') },
+])
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
+const dayClause = (field: 'after' | 'until') => {
+  const v = clauseValue(fq.value, field)
+  return ISO_DAY.test(v) ? v : ''
+}
+const DATE_FIELDS = new Set(['after', 'until', 'before', 'on'])
+function setDateRange(range: { from: string; to: string }) {
+  const tokens = [range.from && `after:${range.from}`, range.to && `until:${range.to}`].filter(Boolean) as string[]
+  setQuery(replaceClauses(fq.value, (c: SearchClause) => DATE_FIELDS.has(c.field), tokens))
+}
+
+const category = computed(() => {
+  const v = clauseValue(fq.value, 'category').toLowerCase()
+  if (!v) return ''
+  if (v === NO_CATEGORY) return NO_CATEGORY
+  const c = categories.value.find((x) => x.color === v || (x.name && x.name.toLowerCase() === v))
+  return c ? String(c.id) : ''
+})
+const filterOptions = computed<CategoryOption[]>(() => [
+  { value: ANY_CATEGORY, label: t('library.category_any') },
+  ...assignOptions.value,
+])
+const filterLabel = computed(() => filterOptions.value.find((o) => o.value === (category.value || ANY_CATEGORY))?.label ?? '')
+const filterColor = computed(() => filterOptions.value.find((o) => o.value === category.value)?.color)
+function setCategoryFilter(v: string) {
+  let token: string | null = null
+  if (v === NO_CATEGORY) token = 'category:none'
+  else if (v && v !== ANY_CATEGORY) {
+    const c = categoryById.value.get(Number(v))
+    token = c ? `category:${c.color}` : null
+  }
+  setQuery(replaceClauses(fq.value, (c) => c.field === 'category', token ? [token] : []))
+}
+
+// Shared with the classic Library: one conversation per row, newest message.
+const groupThreads = useStorage('library-group-threads', true)
+watch(groupThreads, () => loadList())
+
+const filterBtn = 'inline-flex h-8 items-center gap-2 rounded-sm border border-hairline bg-pearl px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 // --- loading ---
 async function loadTree() {
@@ -177,6 +264,7 @@ async function loadList(append = false) {
     const q = [folderClause(sel.value), fq.value].filter(Boolean).join(' ')
     const res = await api.listEmails({
       q: q || undefined, sort: 'sent_at', order: 'desc', limit: PAGE, offset: append ? items.value.length : 0,
+      group: groupThreads.value ? 'thread' : undefined,
     })
     if (seq !== listSeq) return
     items.value = append ? [...items.value, ...res.items] : res.items
@@ -235,6 +323,11 @@ function step(delta: number) {
 }
 useEventListener(window, 'keydown', (e: KeyboardEvent) => {
   if (hasModifier(e) || isTypingTarget(e)) return
+  if (e.key === '/') {
+    e.preventDefault()
+    searchInputEl()?.focus()
+    return
+  }
   if (e.key === 'ArrowDown' || e.key === 'j') {
     e.preventDefault()
     step(1)
@@ -263,10 +356,89 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
 </script>
 
 <template>
+  <div class="flex h-[calc(100dvh-2.75rem-3rem)] md:h-[calc(100dvh-2.75rem-5rem)] min-h-[32rem] flex-col gap-3" data-testid="folder-view">
+  <div class="flex flex-wrap items-center gap-3">
+    <div class="relative w-full max-w-md">
+      <Input
+        ref="searchEl"
+        v-model="searchInput"
+        type="search"
+        :placeholder="t('folders.search')"
+        :aria-label="t('folders.search')"
+        class="w-full pr-16 [&::-webkit-search-cancel-button]:appearance-none"
+      />
+      <div class="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-0.5">
+        <button
+          v-if="searchInput"
+          type="button"
+          :aria-label="t('library.clear_search')"
+          :title="t('library.clear_search')"
+          class="inline-flex h-6 w-6 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          @click="setQuery('')"
+        >
+          <X class="h-4 w-4" />
+        </button>
+        <SearchHelp @insert="insertOperator" />
+      </div>
+    </div>
+    <Button
+      variant="outline"
+      size="sm"
+      :aria-pressed="starredOnly"
+      :class="starredOnly ? 'text-amber-500 border-amber-500' : ''"
+      @click="setQuery(toggleClause(fq, 'is', 'starred'))"
+    >
+      <Star class="h-4 w-4" :fill="starredOnly ? 'currentColor' : 'none'" />
+      <span class="ml-1.5">{{ t('library.starred') }}</span>
+    </Button>
+    <Button
+      v-if="readTracking"
+      variant="outline"
+      size="sm"
+      :aria-pressed="unreadOnly"
+      :class="unreadOnly ? 'text-primary border-primary' : ''"
+      @click="setQuery(toggleClause(fq, 'is', 'unread'))"
+    >
+      <Mail class="h-4 w-4" />
+      <span class="ml-1.5">{{ t('library.unread') }}</span>
+    </Button>
+    <CategoryMenu :model-value="meMode" :options="meOptions" @select="(v) => setQuery(setMeFilter(fq, v as MeFilter))">
+      <template #trigger>
+        <button type="button" :class="[filterBtn, meMode ? 'text-primary border-primary' : 'text-muted-foreground']">
+          <UserRound class="h-4 w-4" />
+          <span>{{ meMode ? t(`library.me.${meMode}`) : t('library.me.button') }}</span>
+        </button>
+      </template>
+    </CategoryMenu>
+    <DateRangePicker :from="dayClause('after')" :to="dayClause('until')" @change="setDateRange" />
+    <CategoryMenu :model-value="category || ANY_CATEGORY" :options="filterOptions" @select="setCategoryFilter">
+      <template #trigger>
+        <button type="button" :class="[filterBtn, category ? 'text-foreground' : 'text-muted-foreground']">
+          <CategoryDot v-if="category" :color="filterColor" />
+          <span>{{ filterLabel }}</span>
+        </button>
+      </template>
+    </CategoryMenu>
+    <Button variant="outline" size="sm" :disabled="!fq" @click="setQuery('')">
+      <RotateCcw class="h-4 w-4" />
+      <span class="ml-1.5">{{ t('library.reset') }}</span>
+    </Button>
+    <SavedSearchMenu :query="fq" @apply="setQuery" />
+    <button
+      type="button"
+      :aria-pressed="groupThreads"
+      :title="t('library.group_threads')"
+      :aria-label="t('library.group_threads')"
+      :class="['ml-auto inline-flex h-8 w-8 items-center justify-center rounded-sm border',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        groupThreads ? 'border-primary bg-primary text-primary-foreground' : 'border-hairline bg-pearl text-muted-foreground hover:text-foreground']"
+      @click="groupThreads = !groupThreads"
+    >
+      <MessagesSquare class="h-4 w-4" />
+    </button>
+  </div>
   <div
-    class="grid h-[calc(100dvh-2.75rem-3rem)] md:h-[calc(100dvh-2.75rem-5rem)] min-h-[28rem]
-      grid-cols-[minmax(12rem,15rem)_minmax(16rem,24rem)_minmax(0,1fr)] overflow-hidden rounded-xl border bg-card"
-    data-testid="folder-view"
+    class="grid min-h-0 flex-1 grid-cols-[minmax(12rem,15rem)_minmax(16rem,24rem)_minmax(0,1fr)] overflow-hidden rounded-xl border bg-card"
   >
     <!-- 1. Accounts and folders -->
     <nav class="overflow-y-auto border-r bg-muted/40 p-2" :aria-label="t('folders.sidebar')">
@@ -403,21 +575,11 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
 
     <!-- 2. The folder's mail -->
     <section class="flex min-h-0 flex-col border-r" :aria-label="title">
-      <header class="space-y-2 border-b p-3">
+      <header class="border-b p-3">
         <div>
           <h2 class="truncate text-base font-semibold" :title="title">{{ title }}</h2>
           <p class="text-xs text-muted-foreground">{{ t('folders.count', { n: total }, total) }}</p>
         </div>
-        <label class="relative block">
-          <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            v-model="searchInput"
-            type="search"
-            :placeholder="t('folders.search')"
-            :aria-label="t('folders.search')"
-            class="h-9 w-full rounded-full border bg-background pl-9 pr-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          />
-        </label>
       </header>
       <div ref="listEl" class="min-h-0 flex-1 overflow-y-auto" data-testid="folder-list">
         <p v-if="listError" class="p-4 text-sm text-destructive">{{ listError }}</p>
@@ -443,6 +605,7 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
             <span :class="['min-w-0 flex-1 truncate', readTracking && !e.read ? 'font-semibold' : 'text-muted-foreground']">
               {{ e.subject || t('library.no_subject') }}
             </span>
+            <span v-if="(e.thread_count ?? 1) > 1" class="shrink-0 rounded-full border px-1.5 text-xs tabular-nums text-muted-foreground">{{ e.thread_count }}</span>
             <Paperclip v-if="e.has_attachments" class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
             <Star v-if="e.starred" class="h-3.5 w-3.5 shrink-0 text-amber-500" fill="currentColor" />
             <CategoryDot v-if="e.category_id && categoryById.get(e.category_id)" :color="categoryById.get(e.category_id)!.color" />
@@ -464,5 +627,6 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
         <p>{{ t('folders.pick_email') }}</p>
       </div>
     </section>
+  </div>
   </div>
 </template>
