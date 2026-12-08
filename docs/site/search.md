@@ -85,7 +85,7 @@ Messages come out oldest first. Unlike the full export on the **Export** page, t
 
 ## Selecting several messages
 
-Tick the box at the start of a row to select a message, or press `x` on the highlighted one. The box in the header selects everything on the current page. Once something is selected, the header shows what you can do with it:
+Tick the box at the start of a row to select a message, or press `x` on the highlighted one. To select a run of rows, tick one, then hold Shift and tick another: every row in between gets the same state as the first one, so Shift works for clearing a run too. `Shift`+`x` does the same from the keyboard. The box in the header selects everything on the current page. Once something is selected, the header shows what you can do with it:
 
 - **Mark all as read** and **Mark all as unread**, if read tracking is on (see [Settings](./settings-cli#settings)).
 - **Categorize**, which puts every selected message in one category, or clears it with **No category**.
