@@ -504,6 +504,25 @@ function onRowCheckboxClick(sha: string, ev: MouseEvent) {
   const el = ev.currentTarget as HTMLInputElement
   el.checked = selected.value.has(sha)
 }
+// Clicking the row itself opens it; with shift it selects a range instead,
+// and ctrl/cmd toggles just that row, as in desktop mail apps. A shift+click
+// with no earlier pick ranges from the email that is open.
+function onRowClick(sha: string, ev: MouseEvent) {
+  if (ev.shiftKey) {
+    const open = openSha.value
+    if (rangeSel.anchor.value === null && open && open !== sha && items.value.some((e) => e.sha256 === open)) {
+      selected.value.add(open)
+      rangeSel.anchor.value = open
+    }
+    toggleSelected(sha, ev)
+    return
+  }
+  if (ev.ctrlKey || ev.metaKey) {
+    toggleSelected(sha)
+    return
+  }
+  openEmail(sha)
+}
 function toggleSelectLoaded() {
   if (allSelected.value) selected.value.clear()
   else for (const e of items.value) selected.value.add(e.sha256)
@@ -940,7 +959,8 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
             :data-sha="e.sha256"
             :aria-current="e.sha256 === openSha ? 'true' : undefined"
             class="block min-w-0 flex-1 py-3 pl-2 pr-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-            @click="openEmail(e.sha256)"
+            @mousedown="rangeSel.preventShiftTextSelect"
+            @click="onRowClick(e.sha256, $event)"
           >
           <span class="flex items-baseline gap-2 text-sm">
             <span :class="['min-w-0 flex-1 truncate', readTracking && !e.read ? 'font-semibold' : '']">{{ rowName(e) }}</span>
