@@ -61,7 +61,7 @@ func TestFolderSearchAndTree(t *testing.T) {
 	}
 
 	for q, want := range map[string][]string{
-		"folder:" + itoa(inbox): {"in", "proj"}, // subfolders included
+		"folder:" + itoa(inbox): {"in"}, // its own mail, not its subfolders'.
 		"folder:" + itoa(root):  {"in", "proj", "sent"},
 		"folder:inbox":          {"in"},
 		"folder:sent":           {"pst", "sent"},
@@ -105,7 +105,7 @@ func TestFolderSearchAndTree(t *testing.T) {
 	if err := s.DeleteEmailBySHA(ctx, "proj"); err != nil {
 		t.Fatal(err)
 	}
-	if got := listSHAs(t, s, "folder:"+itoa(inbox)); !slices.Equal(got, []string{"in"}) {
+	if got := listSHAs(t, s, "folder:"+itoa(root)); !slices.Equal(got, []string{"in", "sent"}) {
 		t.Fatalf("after delete %v", got)
 	}
 	if _, err := s.WipeLibrary(ctx); err != nil {

@@ -44,6 +44,54 @@ export interface Email {
   category_id?: number
 }
 
+/** Where a message is filed in the folder view: a folder of one account or imported file. */
+export interface EmailFolder {
+  folder_id: number
+  source_id: number
+  source_kind: MailSourceKind
+  source_name: string
+  /** "" is the account or file itself. */
+  path: string
+}
+
+/** Another stored copy of the same email (same Message-ID and date, different bytes). */
+export interface EmailCopy {
+  sha256: string
+  folders: EmailFolder[] | null
+}
+
+/** What GET /api/emails/:sha adds to an Email. */
+export interface EmailDetailInfo extends Email {
+  /** Empty or null: Unsorted. */
+  folders?: EmailFolder[] | null
+  copies?: EmailCopy[] | null
+}
+
+export type MailSourceKind = 'imap' | 's3' | 'pst' | 'mbox' | 'zip' | 'folder' | 'upload'
+
+export interface FolderCount {
+  id: number
+  /** "/"-separated; "" is the source itself. */
+  path: string
+  role?: 'inbox' | 'sent'
+  /** Messages filed directly here, not in subfolders. */
+  total: number
+  unread: number
+}
+
+export interface MailSource {
+  id: number
+  kind: MailSourceKind
+  name: string
+  folders: FolderCount[]
+}
+
+export interface FolderTree {
+  sources: MailSource[]
+  unsorted: number
+  unsorted_unread: number
+}
+
 export type BackupEvery = 'off' | 'daily' | 'weekly'
 
 export interface BackupState {
@@ -646,7 +694,11 @@ export const api = {
   },
 
   getEmail(sha: string) {
-    return fetch(`${API_ROOT}/api/emails/${sha}`).then(jsonOrThrow<Email>)
+    return fetch(`${API_ROOT}/api/emails/${sha}`).then(jsonOrThrow<EmailDetailInfo>)
+  },
+
+  getFolders() {
+    return fetch(`${API_ROOT}/api/folders`).then(jsonOrThrow<FolderTree>)
   },
 
   getThread(sha: string) {
@@ -734,6 +786,10 @@ export const api = {
   upload(files: File[]) {
     const fd = new FormData()
     for (const f of files) fd.append('file', f, f.name)
+    // A picked folder's files carry their path inside it, which the folder
+    // view keeps as folders. Sent only when every file has one, in order.
+    const dirs = files.map((f) => f.webkitRelativePath?.split('/').slice(0, -1).join('/') ?? '')
+    if (files.length > 1 && dirs.every((d) => d)) for (const d of dirs) fd.append('dir', d)
     return fetch(API_ROOT + '/api/imports', { method: 'POST', body: fd }).then(jsonOrThrow<JobStarted>)
   },
 

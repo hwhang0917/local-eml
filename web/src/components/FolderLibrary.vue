@@ -1,0 +1,468 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import { useDebounceFn, useEventListener, useStorage } from '@vueuse/core'
+import {
+  Archive, ChevronRight, FileArchive, FileText, Folder, FolderOpen, HardDrive, Inbox, Layers, Mail,
+  Paperclip, Search, Send, Star,
+} from 'lucide-vue-next'
+import { api, type Email, type FolderTree, type MailSource } from '@/lib/api'
+import {
+  folderClause, folderNodes, isAccount, parseFolderSel, visibleNodes,
+  type FolderNode, type FolderSel,
+} from '@/lib/folders'
+import { formatDateCompact, senderFullName } from '@/lib/format'
+import { hasModifier, isTypingTarget } from '@/lib/keys'
+import { cn } from '@/lib/utils'
+import { useReadTracking } from '@/composables/useReadTracking'
+import { useCategories } from '@/composables/useCategories'
+import { onMailSignal } from '@/composables/useMailEvents'
+import EmailDetail from '@/components/EmailDetail.vue'
+import CategoryDot from '@/components/ui/CategoryDot.vue'
+
+// The folder view (Settings > Appearance > Folder view): accounts and
+// folders on the left, the chosen folder's mail in the middle, the open
+// email on the right. The address keeps the folder (?f=), the search (?fq=)
+// and the open email (?m=), so Back from the full page returns here.
+
+const PAGE = 100
+const SEARCH_DEBOUNCE_MS = 250
+
+const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
+const { enabled: readTracking } = useReadTracking()
+const { byId: categoryById, load: loadCategories } = useCategories()
+
+const tree = ref<FolderTree | null>(null)
+const treeError = ref('')
+const items = ref<Email[]>([])
+const total = ref(0)
+const loading = ref(false)
+const listError = ref('')
+
+const sel = computed<FolderSel>(() => parseFolderSel(String(route.query.f ?? 'all')))
+const fq = computed(() => String(route.query.fq ?? ''))
+const openSha = computed(() => String(route.query.m ?? ''))
+
+// Folded sections and folders, kept across visits. Keys: "s<id>" for an
+// account section or a file row, "g-files" for the imported-files group,
+// "f<id>" for a folder with subfolders.
+const folded = useStorage<string[]>('folder-view-folded', [])
+const foldedSet = computed(() => new Set(folded.value))
+function isFolded(key: string) {
+  return foldedSet.value.has(key)
+}
+function toggleFold(key: string) {
+  folded.value = isFolded(key) ? folded.value.filter((k) => k !== key) : [...folded.value, key]
+}
+
+interface SourceView {
+  src: MailSource
+  root: FolderNode
+  rows: FolderNode[]
+}
+
+function viewOf(src: MailSource): SourceView {
+  const { root, children } = folderNodes(src)
+  const foldedFolders = new Set(children.filter((n) => isFolded(`f${n.id}`)).map((n) => n.id))
+  return { src, root, rows: visibleNodes(children, foldedFolders) }
+}
+
+const accounts = computed(() => (tree.value?.sources ?? []).filter(isAccount)
+  .map(viewOf).sort((a, b) => a.src.name.localeCompare(b.src.name)))
+const files = computed(() => (tree.value?.sources ?? []).filter((s) => !isAccount(s)).map(viewOf))
+const hasRole = (role: 'inbox' | 'sent') =>
+  (tree.value?.sources ?? []).some((s) => s.folders.some((f) => f.role === role))
+const roleCount = (role: 'inbox' | 'sent') => {
+  let total = 0
+  let unread = 0
+  for (const s of tree.value?.sources ?? []) {
+    for (const f of s.folders) {
+      if (f.role === role) {
+        total += f.total
+        unread += f.unread
+      }
+    }
+  }
+  return { total, unread }
+}
+
+function sourceName(src: MailSource) {
+  return src.kind === 'upload' ? t('folders.uploads') : src.name
+}
+
+const kindIcon = {
+  imap: Mail, s3: HardDrive, pst: FileArchive, mbox: FileText, zip: FileArchive, folder: Folder, upload: Layers,
+} as const
+
+function nodeIcon(n: FolderNode) {
+  if (n.role === 'inbox') return Inbox
+  if (n.role === 'sent') return Send
+  return isFolded(`f${n.id}`) || !n.hasChildren ? Folder : FolderOpen
+}
+
+/**
+ * A folder row counts its own mail, like the list it opens; folded, it
+ * counts everything under it too, so nothing unread hides.
+ */
+function nodeBadge(n: FolderNode) {
+  return badge(n.hasChildren && isFolded(`f${n.id}`) ? n : n.own)
+}
+
+/** The count beside a row: unread with read tracking on, else the total. */
+function badge(c: { total: number, unread: number }) {
+  if (readTracking.value) return c.unread > 0 ? { n: c.unread, strong: true } : null
+  return c.total > 0 ? { n: c.total, strong: false } : null
+}
+
+const unsortedBadge = computed(() =>
+  tree.value ? badge({ total: tree.value.unsorted, unread: tree.value.unsorted_unread }) : null)
+
+const title = computed(() => {
+  const s = sel.value
+  if (s === 'all') return t('folders.all_mail')
+  if (s === 'inbox') return t('folders.all_inboxes')
+  if (s === 'sent') return t('folders.all_sent')
+  if (s === 'none') return t('folders.unsorted')
+  for (const src of tree.value?.sources ?? []) {
+    const f = src.folders.find((x) => String(x.id) === s)
+    if (f) return f.path ? `${sourceName(src)} › ${f.path.replaceAll('/', ' › ')}` : sourceName(src)
+  }
+  return ''
+})
+
+function selectFolder(s: FolderSel) {
+  router.push({ query: { ...route.query, f: s === 'all' ? undefined : s, m: undefined } })
+}
+
+function openEmail(sha: string, folderId?: number) {
+  // A message outside this list (another account's copy) opens in its own
+  // folder, so the list and sidebar show where it is.
+  if (folderId && sha && !items.value.some((e) => e.sha256 === sha)) {
+    router.push({ query: { ...route.query, f: String(folderId), m: sha } })
+    return
+  }
+  // replace: stepping through mail shouldn't fill the history.
+  router.replace({ query: { ...route.query, m: sha || undefined } })
+}
+
+// --- search within the folder ---
+const searchInput = ref(fq.value)
+const pushSearch = useDebounceFn((v: string) => {
+  router.replace({ query: { ...route.query, fq: v || undefined, m: undefined } })
+}, SEARCH_DEBOUNCE_MS)
+watch(searchInput, (v) => pushSearch(v))
+watch(fq, (v) => {
+  if (v !== searchInput.value) searchInput.value = v
+})
+
+// --- loading ---
+async function loadTree() {
+  try {
+    tree.value = await api.getFolders()
+    treeError.value = ''
+  } catch (err) {
+    treeError.value = String(err)
+  }
+}
+
+let listSeq = 0
+async function loadList(append = false) {
+  const seq = ++listSeq
+  loading.value = true
+  listError.value = ''
+  try {
+    const q = [folderClause(sel.value), fq.value].filter(Boolean).join(' ')
+    const res = await api.listEmails({
+      q: q || undefined, sort: 'sent_at', order: 'desc', limit: PAGE, offset: append ? items.value.length : 0,
+    })
+    if (seq !== listSeq) return
+    items.value = append ? [...items.value, ...res.items] : res.items
+    total.value = res.total
+    // The open message is read by now, even if the list came after it.
+    const open = items.value.find((e) => e.sha256 === openSha.value)
+    if (open && readTracking.value) open.read = true
+  } catch (err) {
+    if (seq === listSeq) listError.value = String(err)
+  } finally {
+    if (seq === listSeq) loading.value = false
+  }
+}
+
+watch([sel, fq], () => loadList(), { immediate: true })
+onMounted(() => {
+  void loadTree()
+  void loadCategories()
+})
+
+// New mail from a sync or import: refresh counts and the list in place.
+const off = onMailSignal(() => {
+  void loadTree()
+  void loadList()
+})
+onUnmounted(off)
+
+// Opening a message marks it read (EmailDetail does that on the server);
+// mirror it in the row and the counts without a refetch.
+watch(openSha, (sha) => {
+  const row = items.value.find((e) => e.sha256 === sha)
+  if (!row || row.read || !readTracking.value) return
+  row.read = true
+  void loadTree()
+})
+
+function onDeleted(sha: string) {
+  const i = items.value.findIndex((e) => e.sha256 === sha)
+  const next = items.value[i + 1] ?? items.value[i - 1]
+  items.value = items.value.filter((e) => e.sha256 !== sha)
+  total.value = Math.max(total.value - 1, 0)
+  openEmail(next?.sha256 ?? '')
+  void loadTree()
+}
+
+// --- keyboard: up/down (or j/k) move through the list ---
+const listEl = ref<HTMLElement | null>(null)
+function step(delta: number) {
+  if (items.value.length === 0) return
+  const i = items.value.findIndex((e) => e.sha256 === openSha.value)
+  const j = i < 0 ? 0 : Math.min(Math.max(i + delta, 0), items.value.length - 1)
+  const target = items.value[j]
+  if (!target || target.sha256 === openSha.value) return
+  openEmail(target.sha256)
+  void nextTick(() => listEl.value?.querySelector(`[data-sha="${target.sha256}"]`)?.scrollIntoView({ block: 'nearest' }))
+}
+useEventListener(window, 'keydown', (e: KeyboardEvent) => {
+  if (hasModifier(e) || isTypingTarget(e)) return
+  if (e.key === 'ArrowDown' || e.key === 'j') {
+    e.preventDefault()
+    step(1)
+  } else if (e.key === 'ArrowUp' || e.key === 'k') {
+    e.preventDefault()
+    step(-1)
+  }
+})
+
+function rowName(e: Email) {
+  // In a sent folder the other side is the recipient.
+  if (isSentView.value && e.to.length) return '→ ' + senderFullName(e.to[0])
+  return senderFullName(e.from)
+}
+const isSentView = computed(() => {
+  if (sel.value === 'sent') return true
+  for (const src of tree.value?.sources ?? []) {
+    const f = src.folders.find((x) => String(x.id) === sel.value)
+    if (f) return f.role === 'sent'
+  }
+  return false
+})
+
+const rowBtn = 'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
+</script>
+
+<template>
+  <div
+    class="grid h-[calc(100dvh-2.75rem-3rem)] md:h-[calc(100dvh-2.75rem-5rem)] min-h-[28rem]
+      grid-cols-[minmax(12rem,15rem)_minmax(16rem,24rem)_minmax(0,1fr)] overflow-hidden rounded-xl border bg-card"
+    data-testid="folder-view"
+  >
+    <!-- 1. Accounts and folders -->
+    <nav class="overflow-y-auto border-r bg-muted/40 p-2" :aria-label="t('folders.sidebar')">
+      <p v-if="treeError" class="p-2 text-sm text-destructive">{{ treeError }}</p>
+
+      <div class="mb-2 space-y-0.5">
+        <button type="button" :class="cn(rowBtn, sel === 'all' && rowOn)" @click="selectFolder('all')">
+          <Mail class="h-4 w-4 shrink-0" /><span class="truncate">{{ t('folders.all_mail') }}</span>
+        </button>
+        <button v-if="hasRole('inbox')" type="button" :class="cn(rowBtn, sel === 'inbox' && rowOn)" @click="selectFolder('inbox')">
+          <Inbox class="h-4 w-4 shrink-0" /><span class="truncate">{{ t('folders.all_inboxes') }}</span>
+          <span v-if="badge(roleCount('inbox'))" :class="['ml-auto text-xs tabular-nums', badge(roleCount('inbox'))!.strong ? 'font-semibold text-primary' : 'text-muted-foreground']">{{ badge(roleCount('inbox'))!.n }}</span>
+        </button>
+        <button v-if="hasRole('sent')" type="button" :class="cn(rowBtn, sel === 'sent' && rowOn)" @click="selectFolder('sent')">
+          <Send class="h-4 w-4 shrink-0" /><span class="truncate">{{ t('folders.all_sent') }}</span>
+        </button>
+      </div>
+
+      <!-- One foldable section per account -->
+      <section v-for="v in accounts" :key="v.src.id" class="mb-1" data-testid="folder-account">
+        <div class="flex items-center">
+          <button
+            type="button"
+            class="flex min-w-0 flex-1 items-center gap-1 rounded-md px-1 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+            :aria-expanded="!isFolded(`s${v.src.id}`)"
+            @click="toggleFold(`s${v.src.id}`)"
+          >
+            <ChevronRight :class="['h-3.5 w-3.5 shrink-0 transition-transform motion-reduce:transition-none', isFolded(`s${v.src.id}`) ? '' : 'rotate-90']" />
+            <component :is="kindIcon[v.src.kind]" class="h-3.5 w-3.5 shrink-0" />
+            <span class="truncate" :title="v.src.name">{{ sourceName(v.src) }}</span>
+            <span
+              v-if="isFolded(`s${v.src.id}`) && badge(v.root)"
+              :class="['ml-auto pl-1 tabular-nums', badge(v.root)!.strong ? 'font-semibold text-primary' : '']"
+            >{{ badge(v.root)!.n }}</span>
+          </button>
+        </div>
+        <div v-show="!isFolded(`s${v.src.id}`)" class="space-y-0.5">
+          <!-- Mail at the account's own top (an S3 prefix's root) -->
+          <button
+            v-if="v.root.total - v.rows.reduce((n, r) => n + (r.depth === 0 ? r.total : 0), 0) > 0"
+            type="button" :class="cn(rowBtn, sel === String(v.root.id) && rowOn)" @click="selectFolder(`${v.root.id}`)"
+          >
+            <Folder class="h-4 w-4 shrink-0" /><span class="truncate">{{ t('folders.everything_in', { name: sourceName(v.src) }) }}</span>
+          </button>
+          <div v-for="n in v.rows" :key="n.id" class="flex items-center" :style="{ paddingLeft: `${n.depth * 0.9}rem` }">
+            <button
+              v-if="n.hasChildren"
+              type="button"
+              class="-mr-1 rounded p-0.5 text-muted-foreground hover:text-foreground"
+              :aria-label="t('folders.toggle')"
+              :aria-expanded="!isFolded(`f${n.id}`)"
+              @click="toggleFold(`f${n.id}`)"
+            >
+              <ChevronRight :class="['h-3 w-3 transition-transform motion-reduce:transition-none', isFolded(`f${n.id}`) ? '' : 'rotate-90']" />
+            </button>
+            <span v-else class="w-3.5" />
+            <button type="button" :class="cn(rowBtn, sel === String(n.id) && rowOn)" :data-folder="n.path" @click="selectFolder(`${n.id}`)">
+              <component :is="nodeIcon(n)" class="h-4 w-4 shrink-0" />
+              <span class="truncate" :title="n.path">{{ n.name }}</span>
+              <span v-if="nodeBadge(n)" :class="['ml-auto text-xs tabular-nums', nodeBadge(n)!.strong ? 'font-semibold text-primary' : 'text-muted-foreground']">{{ nodeBadge(n)!.n }}</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Imported files: one row per file, its folders under it -->
+      <section v-if="files.length || (tree?.unsorted ?? 0) > 0" class="mt-1">
+        <button
+          type="button"
+          class="flex w-full items-center gap-1 rounded-md px-1 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+          :aria-expanded="!isFolded('g-files')"
+          @click="toggleFold('g-files')"
+        >
+          <ChevronRight :class="['h-3.5 w-3.5 shrink-0 transition-transform motion-reduce:transition-none', isFolded('g-files') ? '' : 'rotate-90']" />
+          <span class="truncate">{{ t('folders.imported_files') }}</span>
+        </button>
+        <div v-show="!isFolded('g-files')" class="space-y-0.5">
+          <template v-for="v in files" :key="v.src.id">
+            <div class="flex items-center">
+              <button
+                v-if="v.rows.length"
+                type="button"
+                class="-mr-1 rounded p-0.5 text-muted-foreground hover:text-foreground"
+                :aria-label="t('folders.toggle')"
+                :aria-expanded="!isFolded(`s${v.src.id}`)"
+                @click="toggleFold(`s${v.src.id}`)"
+              >
+                <ChevronRight :class="['h-3 w-3 transition-transform motion-reduce:transition-none', isFolded(`s${v.src.id}`) ? '' : 'rotate-90']" />
+              </button>
+              <span v-else class="w-3.5" />
+              <button type="button" :class="cn(rowBtn, sel === String(v.root.id) && rowOn)" @click="selectFolder(`${v.root.id}`)">
+                <component :is="kindIcon[v.src.kind]" class="h-4 w-4 shrink-0" />
+                <span class="truncate" :title="v.src.name">{{ sourceName(v.src) }}</span>
+                <span v-if="badge(v.root)" :class="['ml-auto text-xs tabular-nums', badge(v.root)!.strong ? 'font-semibold text-primary' : 'text-muted-foreground']">{{ badge(v.root)!.n }}</span>
+              </button>
+            </div>
+            <template v-if="!isFolded(`s${v.src.id}`)">
+              <div v-for="n in v.rows" :key="n.id" class="flex items-center" :style="{ paddingLeft: `${(n.depth + 1) * 0.9}rem` }">
+                <button
+                  v-if="n.hasChildren"
+                  type="button"
+                  class="-mr-1 rounded p-0.5 text-muted-foreground hover:text-foreground"
+                  :aria-label="t('folders.toggle')"
+                  :aria-expanded="!isFolded(`f${n.id}`)"
+                  @click="toggleFold(`f${n.id}`)"
+                >
+                  <ChevronRight :class="['h-3 w-3 transition-transform motion-reduce:transition-none', isFolded(`f${n.id}`) ? '' : 'rotate-90']" />
+                </button>
+                <span v-else class="w-3.5" />
+                <button type="button" :class="cn(rowBtn, sel === String(n.id) && rowOn)" :data-folder="n.path" @click="selectFolder(`${n.id}`)">
+                  <component :is="nodeIcon(n)" class="h-4 w-4 shrink-0" />
+                  <span class="truncate" :title="n.path">{{ n.name }}</span>
+                  <span v-if="nodeBadge(n)" :class="['ml-auto text-xs tabular-nums', nodeBadge(n)!.strong ? 'font-semibold text-primary' : 'text-muted-foreground']">{{ nodeBadge(n)!.n }}</span>
+                </button>
+              </div>
+            </template>
+          </template>
+          <button
+            v-if="tree && tree.unsorted > 0"
+            type="button"
+            :class="cn(rowBtn, 'pl-[1.375rem]', sel === 'none' && rowOn)"
+            :title="t('folders.unsorted_help')"
+            data-testid="folder-unsorted"
+            @click="selectFolder('none')"
+          >
+            <Archive class="h-4 w-4 shrink-0" /><span class="truncate">{{ t('folders.unsorted') }}</span>
+            <span v-if="unsortedBadge" :class="['ml-auto text-xs tabular-nums', unsortedBadge.strong ? 'font-semibold text-primary' : 'text-muted-foreground']">
+              {{ unsortedBadge.n }}
+            </span>
+          </button>
+        </div>
+      </section>
+    </nav>
+
+    <!-- 2. The folder's mail -->
+    <section class="flex min-h-0 flex-col border-r" :aria-label="title">
+      <header class="space-y-2 border-b p-3">
+        <div>
+          <h2 class="truncate text-base font-semibold" :title="title">{{ title }}</h2>
+          <p class="text-xs text-muted-foreground">{{ t('folders.count', { n: total }, total) }}</p>
+        </div>
+        <label class="relative block">
+          <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            v-model="searchInput"
+            type="search"
+            :placeholder="t('folders.search')"
+            :aria-label="t('folders.search')"
+            class="h-9 w-full rounded-full border bg-background pl-9 pr-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          />
+        </label>
+      </header>
+      <div ref="listEl" class="min-h-0 flex-1 overflow-y-auto" data-testid="folder-list">
+        <p v-if="listError" class="p-4 text-sm text-destructive">{{ listError }}</p>
+        <p v-else-if="!loading && items.length === 0" class="p-6 text-center text-sm text-muted-foreground">
+          {{ fq ? t('folders.no_match') : t('folders.empty') }}
+        </p>
+        <button
+          v-for="e in items"
+          :key="e.sha256"
+          type="button"
+          :data-sha="e.sha256"
+          :aria-current="e.sha256 === openSha ? 'true' : undefined"
+          :class="cn('relative block w-full border-b px-4 py-2.5 text-left hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+            e.sha256 === openSha && 'bg-primary/10 hover:bg-primary/15')"
+          @click="openEmail(e.sha256)"
+        >
+          <span v-if="readTracking && !e.read" class="absolute left-1.5 top-4 h-1.5 w-1.5 rounded-full bg-primary" :aria-label="t('folders.unread')" />
+          <span class="flex items-baseline gap-2 text-sm">
+            <span :class="['min-w-0 flex-1 truncate', readTracking && !e.read ? 'font-semibold' : '']">{{ rowName(e) }}</span>
+            <time class="shrink-0 whitespace-nowrap text-xs text-muted-foreground">{{ formatDateCompact(e.sent_at) }}</time>
+          </span>
+          <span class="mt-0.5 flex items-center gap-1.5 text-sm">
+            <span :class="['min-w-0 flex-1 truncate', readTracking && !e.read ? 'font-semibold' : 'text-muted-foreground']">
+              {{ e.subject || t('library.no_subject') }}
+            </span>
+            <Paperclip v-if="e.has_attachments" class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            <Star v-if="e.starred" class="h-3.5 w-3.5 shrink-0 text-amber-500" fill="currentColor" />
+            <CategoryDot v-if="e.category_id && categoryById.get(e.category_id)" :color="categoryById.get(e.category_id)!.color" />
+          </span>
+        </button>
+        <div v-if="items.length < total" class="p-3 text-center">
+          <button type="button" class="text-sm text-primary hover:underline disabled:opacity-50" :disabled="loading" @click="loadList(true)">
+            {{ t('folders.load_more', { n: total - items.length }) }}
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Reading pane -->
+    <section class="min-h-0 overflow-y-auto p-4 md:p-5" :aria-label="t('folders.reading_pane')" data-testid="reading-pane">
+      <EmailDetail v-if="openSha" :sha="openSha" embedded @open="openEmail" @deleted="onDeleted" />
+      <div v-else class="flex h-full flex-col items-center justify-center gap-2 text-center text-sm text-muted-foreground">
+        <Mail class="h-8 w-8 opacity-40" />
+        <p>{{ t('folders.pick_email') }}</p>
+      </div>
+    </section>
+  </div>
+</template>

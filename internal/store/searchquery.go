@@ -30,7 +30,8 @@ import (
 //	after:  before:  on:  until:            YYYY, YYYY-MM or YYYY-MM-DD
 //	larger:  smaller:                       size, e.g. 500K, 2M, 1G
 //	folder:12  folder:inbox  folder:sent  folder:none
-//	                                        a folder and its subfolders (by id),
+//	                                        a folder (by id; an account's or
+//	                                        file's top folder takes all of it),
 //	                                        every inbox or sent folder, or Unsorted
 //
 // Anything that doesn't parse as an operator (an unknown key, a bad date, an
@@ -341,9 +342,10 @@ func (b *condBuilder) addCategory(c searchClause) {
 }
 
 // addFolder reads the folder tables (see folders.go), which hold no message
-// text. An id takes the folder and everything under it; the source's own
-// folder (path ”) therefore takes the whole account or file. Unknown values
-// match nothing rather than everything, so a stale link shows an empty list.
+// text. An id takes that folder's own mail, as a mail program shows a folder;
+// the source's own folder (path ”) takes the whole account or file. Unknown
+// values match nothing rather than everything, so a stale link shows an
+// empty list.
 func (b *condBuilder) addFolder(c searchClause) {
 	v := strings.ToLower(c.value)
 	switch v {
@@ -363,8 +365,7 @@ func (b *condBuilder) addFolder(c searchClause) {
 	b.add(c.negate, `(id IN (SELECT ef.email_id FROM email_folders ef
 		JOIN folders f ON f.id = ef.folder_id
 		JOIN folders p ON p.source_id = f.source_id
-		WHERE p.id = ? AND (p.path = '' OR f.path = p.path
-		      OR substr(f.path, 1, length(p.path) + 1) = p.path || '/')))`, id)
+		WHERE p.id = ? AND (p.path = '' OR f.id = p.id)))`, id)
 }
 
 // addPeriod handles the date operators. after: and on: start at the period's

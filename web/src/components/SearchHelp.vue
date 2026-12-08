@@ -25,6 +25,7 @@ const ROWS: Row[] = [
   { example: 'is:starred', key: 'is_starred', insert: 'is:starred' },
   { example: 'is:unread', key: 'is_unread', insert: 'is:unread' },
   { example: 'category:red', key: 'category', insert: 'category:' },
+  { example: 'folder:inbox', key: 'folder', insert: 'folder:' },
   { example: 'after:2019-03', key: 'after', insert: 'after:' },
   { example: 'before:2020', key: 'before', insert: 'before:' },
   { example: 'on:2024-05-17', key: 'on', insert: 'on:' },
