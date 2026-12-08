@@ -45,6 +45,7 @@ import ContactLink from '@/components/ContactLink.vue'
 import SavedSearchMenu from '@/components/SavedSearchMenu.vue'
 import ExportMenu from '@/components/ExportMenu.vue'
 import { useSelectionExport, type ExportFormat } from '@/composables/useSelectionExport'
+import { useRangeSelection } from '@/composables/useRangeSelection'
 import PageNav from '@/components/ui/PageNav.vue'
 import SortHeader from '@/components/ui/SortHeader.vue'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
@@ -293,9 +294,11 @@ function onKeydown(e: KeyboardEvent) {
       if (cur >= 0) toggleStar(items.value[cur])
       break
     }
-    case 'x': {
+    case 'x':
+    case 'X': {
+      // Shift+x extends from the last toggled row, like shift+click.
       const cur = focusedRow()
-      if (cur >= 0) toggleSelected(items.value[cur].sha256)
+      if (cur >= 0) toggleSelected(items.value[cur].sha256, e)
       break
     }
     case '/':
@@ -478,10 +481,21 @@ const bulkBtn = 'inline-flex h-7 items-center gap-1.5 rounded-sm border border-h
   + 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 const deleteConfirmOpen = ref(false)
 
-function toggleSelected(sha: string) {
-  const s = selected.value
-  if (s.has(sha)) s.delete(sha)
-  else s.add(sha)
+// Shift+click (or shift+x) selects or clears every row between the last
+// toggled row and this one. Grouped rows count once, like a single checkbox.
+const rangeSel = useRangeSelection(selected, () => items.value.map((e) => e.sha256))
+
+function toggleSelected(sha: string, ev?: { shiftKey?: boolean }) {
+  rangeSel.toggle(sha, ev)
+}
+
+// The checkbox has already flipped itself by the time its click runs; after a
+// range it may disagree with the state the range gave it, and Vue won't
+// re-patch a :checked that didn't change. Put it back in line.
+function onRowCheckboxClick(sha: string, ev: MouseEvent) {
+  toggleSelected(sha, ev)
+  const el = ev.currentTarget as HTMLInputElement
+  el.checked = selected.value.has(sha)
 }
 
 function toggleSelectPage() {
@@ -927,14 +941,18 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
             @mousedown.middle.prevent
           >
             <!-- The whole cell toggles, so a near miss doesn't open the email. -->
-            <td class="px-3 py-2" @click.stop="toggleSelected(e.sha256)" @auxclick.stop>
+            <td
+              class="px-3 py-2"
+              @click.stop="toggleSelected(e.sha256, $event)"
+              @auxclick.stop
+              @mousedown="rangeSel.preventShiftTextSelect"
+            >
               <input
                 type="checkbox"
                 class="h-4 w-4 align-middle accent-primary cursor-pointer"
                 :checked="selected.has(e.sha256)"
                 :aria-label="t('library.select_row')"
-                @click.stop
-                @change="toggleSelected(e.sha256)"
+                @click.stop="onRowCheckboxClick(e.sha256, $event)"
               />
             </td>
             <td v-if="colShown('starred')" class="px-3 py-2">
