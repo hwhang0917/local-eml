@@ -1151,7 +1151,7 @@
     "layout_folders": "Folder view",
     "layout_folders_help": "Three columns: accounts and folders, the folder’s mail, and the open email beside it.",
     "layout_folders_note": "Folders come from where mail was imported from: an IMAP account and its mailbox, or a PST, mbox or zip file and the folders inside it.",
-    "layout_unsorted_note": "Mail imported before this version is in Unsorted. To sort it into its folders, import the same file or account again; nothing is stored twice. For an IMAP account, Sync now only fetches new mail, so run an IMAP import from the Import page instead."
+    "layout_unsorted_note": "Mail imported before this version is in Unsorted. To sort it into its folders, import the same file or account again; nothing is stored twice. For an IMAP account, don't use Sync now on a saved profile, which only fetches new mail: run a new import from Import from IMAP on the Import page instead."
   },
   "folders": {
     "sidebar": "Accounts and folders",
