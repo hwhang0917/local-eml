@@ -338,6 +338,32 @@ func (s *Store) ListEmails(ctx context.Context, opts ListOptions) ([]Email, int,
 		return s.listGrouped(ctx, where, args, sortCol, order, opts.Limit, opts.Offset)
 	}
 
+	cacheable := usesSearchCache(where, opts)
+	if cacheable {
+		ids, ok, err := s.cachedSearch(ctx, where, args, sortCol, order)
+		if err != nil {
+			return nil, 0, err
+		}
+		if !ok && sortCol == "sent_at" {
+			ids, err = s.fillSearch(ctx, where, args, sortCol, order)
+			if err != nil {
+				return nil, 0, err
+			}
+			ok = true
+		}
+		if ok {
+			lo := min(max(opts.Offset, 0), len(ids))
+			hi := min(lo+opts.Limit, len(ids))
+			out, err := s.emailsByID(ctx, ids[lo:hi])
+			if err != nil {
+				return nil, 0, err
+			}
+			return out, len(ids), nil
+		}
+		// Served the old way below; the next page will find it cached.
+		defer s.fillSearchLater(where, args, sortCol, order)
+	}
+
 	var total int
 	var err error
 	if where == "WHERE "+notQuarantined {
@@ -350,7 +376,7 @@ func (s *Store) ListEmails(ctx context.Context, opts ListOptions) ([]Email, int,
 		return nil, 0, err
 	}
 	out, err := queryAll(ctx, s.DB, scanEmailValue, `SELECT `+emailCols+` FROM emails `+where+
-		` ORDER BY `+sortCol+` `+order+` LIMIT ? OFFSET ?`, append(args, opts.Limit, opts.Offset)...)
+		` ORDER BY `+sortCol+` `+order+`, id `+order+` LIMIT ? OFFSET ?`, append(args, opts.Limit, opts.Offset)...)
 	if err != nil {
 		return nil, 0, err
 	}
