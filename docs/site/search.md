@@ -35,6 +35,7 @@ Click the sliders button at the right of the search box for the full list. Click
 | `filename:pdf` | has an attachment whose file name contains `pdf`, including files inside zip attachments |
 | `has:attachment` | has any attachment |
 | `is:starred` | you starred |
+| `folder:inbox` / `folder:sent` | is in an Inbox or Sent folder of any account or file; `folder:none` is mail in no folder (Unsorted). Folder view uses it |
 | `is:unread` / `is:read` | you haven't opened / have opened (needs [read tracking](./settings-cli#settings)) |
 | `category:red` | is in that category. Use the colour or the name you gave it; `category:none` finds mail with no category |
 | `after:2019-03` | was sent on or after that date |
@@ -85,7 +86,7 @@ Messages come out oldest first. Unlike the full export on the **Export** page, t
 
 ## Selecting several messages
 
-Tick the box at the start of a row to select a message, or press `x` on the highlighted one. The box in the header selects everything on the current page. Once something is selected, the header shows what you can do with it:
+Tick the box at the start of a row to select a message, or press `x` on the highlighted one. To select a run of rows, tick one, then hold Shift and tick another: every row in between gets the same state as the first one, so Shift works for clearing a run too. `Shift`+`x` does the same from the keyboard. The box in the header selects everything on the current page. Once something is selected, the header shows what you can do with it:
 
 - **Mark all as read** and **Mark all as unread**, if read tracking is on (see [Settings](./settings-cli#settings)).
 - **Categorize**, which puts every selected message in one category, or clears it with **No category**.

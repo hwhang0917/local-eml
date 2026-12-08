@@ -4,8 +4,8 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useEventListener, useStorage } from '@vueuse/core'
 import { toast } from 'vue-sonner'
-import { ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Download, FileWarning, Mail, MailQuestionMark, MailWarning, MailOpen, Printer, ShieldAlert, ShieldCheck, Star, Trash2, TriangleAlert } from 'lucide-vue-next'
-import { api, ApiError, quarantined, type Email, type EmailFlag, type PartInfo, type PartsManifest } from '@/lib/api'
+import { ArrowLeftRight, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Download, ExternalLink, FileWarning, Mail, MailQuestionMark, MailWarning, MailOpen, Printer, ShieldAlert, ShieldCheck, Star, Trash2, TriangleAlert } from 'lucide-vue-next'
+import { api, ApiError, quarantined, type Email, type EmailDetailInfo, type EmailFlag, type PartInfo, type PartsManifest } from '@/lib/api'
 import { NO_CATEGORY, useCategories } from '@/composables/useCategories'
 import { useEmailActions } from '@/composables/useEmailActions'
 import { useReadTracking } from '@/composables/useReadTracking'
@@ -13,6 +13,7 @@ import { useListContext, type Neighbors } from '@/composables/useListContext'
 import { useSession } from '@/composables/useSession'
 import { hasModifier, isTypingTarget } from '@/lib/keys'
 import { pageTitle } from '@/lib/app'
+import { folderLabel } from '@/lib/folders'
 import { joinRecipients } from '@/lib/contacts'
 import ContactLink from '@/components/ContactLink.vue'
 import { returnToLibrary } from '@/lib/libraryReturn'
@@ -29,14 +30,31 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import AttachmentPreview from '@/components/AttachmentPreview.vue'
 import { previewKind } from '@/lib/attachmentPreview'
 
-const props = defineProps<{ sha: string }>()
+const props = defineProps<{
+  sha: string
+  /**
+   * Shown inside the folder view's reading pane instead of on its own page:
+   * no back link or prev/next (the list sits beside it), no arrow keys or
+   * page title, and moving to another message is left to the parent.
+   */
+  embedded?: boolean
+}>()
+const emit = defineEmits<{
+  /**
+   * Embedded only: show this message in the pane instead. folderId, when
+   * given, is a folder it is in, for a message outside the current list.
+   */
+  open: [sha: string, folderId?: number]
+  /** Embedded only: the message was deleted. */
+  deleted: [sha: string]
+}>()
 const { t, locale } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const { toggleStar, toggleRead, setCategory: assignCategory } = useEmailActions()
 const { enabled: readTracking } = useReadTracking()
 
-const email = ref<Email | null>(null)
+const email = ref<EmailDetailInfo | null>(null)
 const parts = ref<PartsManifest | null>(null)
 const thread = ref<Email[]>([])
 const tab = ref<'html' | 'text' | 'raw' | 'attachments'>('html')
@@ -141,7 +159,7 @@ async function load() {
   } catch (err) {
     notFound.value = err instanceof ApiError && (err.status === 404 || err.status === 400)
     error.value = err instanceof Error ? err.message : String(err)
-    document.title = pageTitle(notFound.value ? t('viewer.not_found_title') : t('viewer.load_error_title'))
+    if (!props.embedded) document.title = pageTitle(notFound.value ? t('viewer.not_found_title') : t('viewer.load_error_title'))
   }
 }
 
@@ -158,8 +176,23 @@ watch([tab, () => email.value?.sha256], async ([tb, sha]) => {
 })
 
 watch(() => email.value?.subject, (subject) => {
-  document.title = pageTitle(subject)
+  if (!props.embedded) document.title = pageTitle(subject)
 })
+
+// Where this message is filed, and its other copies (a@'s Sent copy of what
+// b@ received), for the Folder row. Unsorted when it is in no folder.
+const uploadsName = computed(() => t('folders.uploads'))
+const folderNames = computed(() => (email.value?.folders ?? []).map((f) => folderLabel(f, uploadsName.value)))
+const copies = computed(() => (email.value?.copies ?? []).map((c) => ({
+  sha: c.sha256,
+  label: (c.folders ?? []).map((f) => folderLabel(f, uploadsName.value)).join(', ') || t('folders.unsorted'),
+  folderId: c.folders?.[0]?.folder_id,
+})))
+
+function openCopy(sha: string, folderId?: number) {
+  if (props.embedded) emit('open', sha, folderId)
+  else router.push({ name: 'viewer', params: { sha } })
+}
 
 // The button promises "back to library", so that is where it must go, even
 // after stepping through several emails. See lib/libraryReturn.ts.
@@ -190,13 +223,14 @@ function goSibling(target: Email | null, delta: number) {
 
 function onKeydown(e: KeyboardEvent) {
   // Ctrl/Cmd+P prints the message, not the app page with its clipped frame.
+  // In the folder view's pane the list owns the arrow keys.
   if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'p') {
     if (!canPrint.value) return
     e.preventDefault()
     void printEmail()
     return
   }
-  if (hasModifier(e) || isTypingTarget(e) || !nav.value) return
+  if (props.embedded || hasModifier(e) || isTypingTarget(e) || !nav.value) return
   if (e.key === 'ArrowLeft') goSibling(nav.value.prev, -1)
   else if (e.key === 'ArrowRight') goSibling(nav.value.next, 1)
 }
@@ -273,6 +307,10 @@ async function deleteThis() {
     deleting.value = false
   }
   toast.success(t('viewer.delete_done'))
+  if (props.embedded) {
+    emit('deleted', props.sha)
+    return
+  }
   // The list shrank by one, so the next message now sits at this index.
   if (next) router.replace({ name: 'viewer', params: { sha: next.sha256 } })
   else if (prev) goSibling(prev, -1)
@@ -391,7 +429,7 @@ function togglePreview(a: PartInfo) {
     :title="t('viewer.not_found_title')"
     :body="t('viewer.not_found_body')"
   >
-    <Button @click="goBack">{{ t('not_found.to_library') }}</Button>
+    <Button v-if="!embedded" @click="goBack">{{ t('not_found.to_library') }}</Button>
   </ErrorState>
   <ErrorState
     v-else-if="error"
@@ -401,13 +439,23 @@ function togglePreview(a: PartInfo) {
     :detail="error"
   >
     <Button variant="secondary" @click="load">{{ t('viewer.load_error_retry') }}</Button>
-    <Button @click="goBack">{{ t('not_found.to_library') }}</Button>
+    <Button v-if="!embedded" @click="goBack">{{ t('not_found.to_library') }}</Button>
   </ErrorState>
 
   <div v-else-if="email" class="space-y-4">
     <!-- min-h-7 matches the nav buttons, so the row keeps its height when the
          prev/next nav hides (direct links, thread jumps outside the list ctx). -->
-    <div class="flex min-h-7 items-center gap-2">
+    <div v-if="embedded" class="flex min-h-7 items-center justify-end">
+      <RouterLink
+        :to="{ name: 'viewer', params: { sha: email.sha256 } }"
+        class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        data-testid="pane-open-full"
+      >
+        <ExternalLink class="h-3.5 w-3.5" />
+        {{ t('folders.open_full') }}
+      </RouterLink>
+    </div>
+    <div v-else class="flex min-h-7 items-center gap-2">
       <button
         type="button"
         @click="goBack"
@@ -443,8 +491,10 @@ function togglePreview(a: PartInfo) {
     </div>
 
     <Card class="p-5">
-      <div :class="['flex items-start gap-3', showMeta ? 'mb-3' : '']">
-        <h1 class="text-xl font-semibold flex-1 min-w-0">
+      <div :class="['flex items-start gap-3', embedded ? 'flex-wrap' : '', showMeta ? 'mb-3' : '']">
+        <!-- In the narrower reading pane the title takes its own line and the
+             actions wrap under it, rather than squeezing it to a few words. -->
+        <h1 :class="['text-xl font-semibold flex-1 min-w-0', embedded ? 'basis-full' : '']">
           {{ email.subject || t('library.no_subject') }}
           <!-- One inline-flex wrapper so the icon centres on the hash text
                rather than the h1's much taller line box. -->
@@ -581,7 +631,24 @@ function togglePreview(a: PartInfo) {
         </dd>
         <dt class="text-muted-foreground">{{ t('viewer.date') }}</dt><dd>{{ formatDateAbsolute(email.sent_at) }}</dd>
         <dt class="text-muted-foreground">{{ t('viewer.size') }}</dt><dd>{{ formatBytes(email.size_bytes) }}</dd>
+        <template v-if="!email.not_indexed">
+          <dt class="text-muted-foreground">{{ t('folders.folder') }}</dt>
+          <dd data-testid="viewer-folders">{{ folderNames.length ? folderNames.join(', ') : t('folders.unsorted') }}</dd>
+        </template>
       </dl>
+      <div v-if="showMeta && copies.length" class="mt-3 space-y-1">
+        <button
+          v-for="c in copies"
+          :key="c.sha"
+          type="button"
+          class="flex w-full items-center gap-2 rounded-md border border-dashed px-3 py-1.5 text-left text-sm text-primary hover:bg-accent"
+          data-testid="viewer-copy"
+          @click="openCopy(c.sha, c.folderId)"
+        >
+          <ArrowLeftRight class="h-3.5 w-3.5 shrink-0" />
+          <span class="min-w-0 truncate">{{ t('folders.other_copy') }} <span class="font-medium">{{ c.label }}</span></span>
+        </button>
+      </div>
     </Card>
 
     <Card v-if="thread.length > 1" class="p-4">
@@ -604,6 +671,7 @@ function togglePreview(a: PartInfo) {
           <RouterLink
             :to="{ name: 'viewer', params: { sha: m.sha256 } }"
             :aria-current="m.sha256 === email.sha256 ? 'page' : undefined"
+            @click="(ev: MouseEvent) => { if (embedded && !(ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button !== 0)) { ev.preventDefault(); emit('open', m.sha256) } }"
             :class="['flex items-baseline gap-3 rounded-sm px-2 py-1 hover:bg-accent/60',
               m.sha256 === email.sha256 ? 'bg-accent' : '']"
           >
@@ -694,7 +762,7 @@ function togglePreview(a: PartInfo) {
            entry per email, so Back (and "Back to library") would step through
            earlier emails. A fresh iframe's first load adds none. -->
       <iframe v-if="parts?.has_html" :key="htmlSrc" :src="htmlSrc" sandbox="allow-same-origin"
-        class="w-full h-[70vh]" referrerpolicy="no-referrer" @load="guardIframeLinks"></iframe>
+        :class="['w-full', embedded ? 'h-[60vh]' : 'h-[70vh]']" referrerpolicy="no-referrer" @load="guardIframeLinks"></iframe>
       <p v-else class="p-6 text-muted-foreground">{{ t('viewer.no_html') }}</p>
     </div>
 

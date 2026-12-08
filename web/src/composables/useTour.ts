@@ -3,6 +3,14 @@ import { useI18n } from 'vue-i18n'
 
 const seen = useStorage('tour-seen', false)
 
+// Each key needs tour.<key>.title and tour.<key>.body in every locale, and,
+// except 'shortcuts', an element with data-tour="<key>".
+export const STEPS = [
+  'library', 'attachments', 'contacts', 'import', 'export', 'stats', 'settings',
+  'search', 'filters', 'dates', 'categories', 'saved', 'view', 'select',
+  'shortcuts', 'help',
+] as const
+
 export function useTour() {
   const { t } = useI18n()
 
@@ -19,11 +27,14 @@ export function useTour() {
       nextBtnText: t('tour.next'),
       prevBtnText: t('tour.prev'),
       doneBtnText: t('tour.done'),
+      // driver.js fills in {{current}} and {{total}} itself.
+      progressText: t('tour.progress', { current: '{{current}}', total: '{{total}}' }),
       // Nav first, left to right, then the library controls in the order they
-      // sit in the filter bar, then how to get the tour back. 'shortcuts' has
-      // no element on purpose: keyboard keys live nowhere on screen, so
-      // driver.js shows it as a centered popover.
-      steps: ['library', 'import', 'export', 'stats', 'settings', 'search', 'starred', 'dates', 'categories', 'shortcuts', 'help'].map(
+      // sit in the filter bar, the selection checkbox at the head of the table,
+      // then how to get the tour back. 'shortcuts' has no element on purpose:
+      // keyboard keys live nowhere on screen, so driver.js shows it as a
+      // centered popover.
+      steps: STEPS.map(
         (key) => ({
           ...(key === 'shortcuts' ? {} : { element: `[data-tour="${key}"]` }),
           popover: { title: t(`tour.${key}.title`), description: t(`tour.${key}.body`) },

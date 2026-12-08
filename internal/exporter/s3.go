@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -80,28 +81,29 @@ func (j *S3Job) Run(ctx context.Context) {
 
 	var uploaded, duplicates, errs int
 	cancelled := false
-	for i, em := range entries {
-		if err := ctx.Err(); err != nil {
-			cancelled = true
-			log.Warn("export cancelled", slog.Int("processed", i))
-			break
+	for r := range j.uploads(ctx, client, entries, dedup) {
+		<-r.done
+		if r.err != nil && ctx.Err() != nil {
+			cancelled = true // stopped by the cancel, not a failed upload
+			continue
 		}
-		key := j.Cfg.Prefix + s3ObjectName(em.SHA256)
-		idx := i + 1
-		if dedup.has(em.SHA256) {
+		switch {
+		case r.dup:
 			duplicates++
-			j.RecordItem(ctx, key, em.SHA256, true, idx, total)
-			continue
-		}
-		if err := j.uploadOne(ctx, client, em, key); err != nil {
+			j.RecordItem(ctx, r.key, r.sha, true, r.idx, total)
+		case r.err != nil:
 			errs++
-			j.RecordItemError(ctx, key, err, idx, total)
+			j.RecordItemError(ctx, r.key, r.err, r.idx, total)
 			log.Warn("upload failed",
-				slog.String("key", key), slog.String("err", err.Error()))
-			continue
+				slog.String("key", r.key), slog.String("err", r.err.Error()))
+		default:
+			uploaded++
+			j.RecordItem(context.WithoutCancel(ctx), r.key, r.sha, false, r.idx, total)
 		}
-		uploaded++
-		j.RecordItem(ctx, key, em.SHA256, false, idx, total)
+	}
+	if ctx.Err() != nil && uploaded+duplicates+errs < total {
+		cancelled = true
+		log.Warn("export cancelled", slog.Int("processed", uploaded+duplicates+errs))
 	}
 
 	if cancelled {
@@ -120,6 +122,57 @@ func (j *S3Job) Run(ctx context.Context) {
 		slog.Int("uploaded", uploaded), slog.Int("duplicates", duplicates),
 		slog.Int("errors", errs), slog.Int("total", total),
 		slog.Duration("elapsed", time.Since(start)))
+}
+
+// s3UploadConcurrency is how many emails an S3 export uploads at once. Each
+// PUT waits a full round trip before the next could start, so over a slow or
+// distant link one-at-a-time uploads spend most of their time waiting. Each
+// upload streams from its file, so this costs little memory.
+var s3UploadConcurrency = 8
+
+// upload is one entry's outcome, delivered in entry order.
+type upload struct {
+	idx      int
+	key, sha string
+	dup      bool
+	err      error
+	done     chan struct{} // closed once dup and err are set
+}
+
+// uploads starts up to s3UploadConcurrency uploads at once and yields their
+// outcomes in entry order, so progress counts up as before. It stops
+// starting new ones once ctx is cancelled.
+func (j *S3Job) uploads(ctx context.Context, client s3UploadAPI, entries []store.ExportEntry, dedup *s3Dedup) <-chan *upload {
+	n := max(s3UploadConcurrency, 1)
+	ordered := make(chan *upload, 2*n)
+	sem := make(chan struct{}, n)
+	go func() {
+		var wg sync.WaitGroup
+		defer close(ordered)
+		defer wg.Wait()
+		for i, em := range entries {
+			if ctx.Err() != nil {
+				return
+			}
+			u := &upload{idx: i + 1, key: j.Cfg.Prefix + s3ObjectName(em.SHA256), sha: em.SHA256,
+				done: make(chan struct{})}
+			ordered <- u // blocks while the recorder is behind
+			if dedup.has(em.SHA256) {
+				u.dup = true
+				close(u.done)
+				continue
+			}
+			sem <- struct{}{}
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				u.err = j.uploadOne(ctx, client, em, u.key)
+				<-sem
+				close(u.done)
+			}()
+		}
+	}()
+	return ordered
 }
 
 func (j *S3Job) uploadOne(ctx context.Context, client s3UploadAPI, em store.ExportEntry, key string) error {

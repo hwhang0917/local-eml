@@ -403,11 +403,11 @@ func (s *Store) ListAttachments(ctx context.Context, opts AttachmentListOptions)
 		// A zip matches when its own name or any file inside it does.
 		conds = append(conds, `(a.filename LIKE ? ESCAPE '\' OR EXISTS (SELECT 1 FROM zip_entries z
 			WHERE z.email_id = a.email_id AND z.att_idx = a.idx AND z.name LIKE ? ESCAPE '\'))`)
-		args = append(args, "%"+escapeLike(n)+"%", "%"+escapeLike(n)+"%")
+		args = append(args, likeContains(n), likeContains(n))
 	}
 	if snd := strings.TrimSpace(opts.Sender); snd != "" {
 		conds = append(conds, `e.from_addr LIKE ? ESCAPE '\'`)
-		args = append(args, "%"+escapeLike(snd)+"%")
+		args = append(args, likeContains(snd))
 	}
 	if addr := strings.ToLower(strings.TrimSpace(opts.SenderAddr)); addr != "" {
 		conds = append(conds, `a.email_id IN (SELECT email_id FROM email_addrs WHERE addr = ? AND role = 0)`)
@@ -525,13 +525,13 @@ func (s *Store) attachmentKindCounts(ctx context.Context, base string, args []an
 		return nil, err
 	}
 	err := add(-1, `SELECT kind, COUNT(*), IFNULL(SUM(size_bytes), 0) FROM attachments
-		WHERE email_id IN (SELECT id FROM emails WHERE flag != '' AND `+quarantined+`) GROUP BY kind`)
+		WHERE email_id IN (SELECT id FROM emails WHERE `+quarantined+`) GROUP BY kind`)
 	return out, err
 }
 
 // matchZipEntries returns the files of one zip whose names contain name.
 func (s *Store) matchZipEntries(ctx context.Context, emailID int64, idx int, name string) ([]ZipEntry, int, error) {
-	pattern := "%" + escapeLike(name) + "%"
+	pattern := likeContains(name)
 	var total int
 	if err := s.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM zip_entries
 		WHERE email_id = ? AND att_idx = ? AND name LIKE ? ESCAPE '\'`, emailID, idx, pattern).Scan(&total); err != nil {

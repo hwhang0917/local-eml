@@ -20,10 +20,15 @@ import Button from '@/components/ui/Button.vue'
 import { fieldClass } from '@/lib/utils'
 import { locked, unlock } from '@/lib/auth'
 import { textSize } from '@/lib/textSize'
+import { mailLayout } from '@/lib/mailLayout'
+import { atLeastLg } from '@/composables/useWidth'
 
 const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
+// Folder view is a three-pane app layout; it takes the whole window width
+// instead of the 1800px reading column the other pages use.
+const fullWidth = computed(() => route.name === 'library' && mailLayout.value === 'folders' && atLeastLg.value)
 const { online, checking, retry } = useHealth()
 const tour = useTour()
 const { session } = useSession()
@@ -33,7 +38,7 @@ const largeText = computed(() => textSize.value === 'lg' || textSize.value === '
 // Listens for new mail the server announces; notifies only when turned on.
 onMounted(startNewMailWatcher)
 
-// Two of the steps point at library controls, so the tour has to run from the
+// Most of the steps point at library controls, so the tour has to run from the
 // library route or those steps would highlight nothing.
 async function replayTour() {
   if (route.name !== 'library') {
@@ -104,7 +109,9 @@ watchEffect(() => {
     <p class="max-w-sm text-sm text-muted-foreground">{{ t('app.narrow_body') }}</p>
   </div>
   <div class="hidden sm:flex print:flex min-h-screen flex-col">
-    <div class="sticky top-0 z-50 shadow-sm">
+    <!-- bg-canvas-parchment: the banners below use translucent tints, so without an
+         opaque base the page scrolled under this bar showed through them. -->
+    <div class="sticky top-0 z-50 bg-canvas-parchment shadow-sm">
       <div
         v-if="!online"
         class="bg-destructive text-destructive-foreground px-6 py-2 text-sm flex items-center gap-3"
@@ -122,7 +129,7 @@ watchEffect(() => {
         </button>
       </div>
       <header class="bg-black text-white">
-        <div :class="['max-w-[1800px] mx-auto px-4 md:px-6 h-11 flex items-center text-xs whitespace-nowrap', largeText ? 'gap-2 lg:gap-6' : 'gap-3 md:gap-6']">
+        <div :class="['mx-auto px-4 h-11', fullWidth ? '' : 'max-w-[1800px] md:px-6', ' flex items-center text-xs whitespace-nowrap', largeText ? 'gap-2 lg:gap-6' : 'gap-3 md:gap-6']">
           <RouterLink to="/" :aria-label="APP_NAME" class="flex items-center gap-2 font-semibold tracking-tight text-white/90 hover:text-white">
             <img src="/icon-64.png" srcset="/favicon.png 1x, /icon-64.png 2x" alt="" class="h-6 w-6 rounded-sm" />
             <!-- Below md the name gives its room to the nav; the icon stays. At
@@ -200,7 +207,7 @@ watchEffect(() => {
     >
       {{ t(session.web_app ? 'app.webapp_badge' : 'app.demo_badge') }}
     </div>
-    <main class="flex-1 max-w-[1800px] mx-auto w-full px-4 md:px-6 py-6 md:py-10">
+    <main :class="['flex-1 mx-auto w-full', fullWidth ? 'px-4 py-4' : 'max-w-[1800px] px-4 md:px-6 py-6 md:py-10']">
       <RouterView />
     </main>
     <footer

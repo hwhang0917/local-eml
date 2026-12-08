@@ -3,7 +3,7 @@ import { trackLibraryEntry } from '@/lib/libraryReturn'
 import { APP_BASE } from '@/lib/base'
 
 const routes = [
-  { path: '/', name: 'library', component: () => import('@/pages/LibraryPage.vue'), meta: { titleKey: 'nav.library' } },
+  { path: '/', name: 'library', component: () => import('@/pages/LibraryHome.vue'), meta: { titleKey: 'nav.library' } },
   { path: '/email/:sha', name: 'viewer', component: () => import('@/pages/ViewerPage.vue'), props: true, meta: { titleKey: 'nav.viewer' } },
   { path: '/attachments', name: 'attachments', component: () => import('@/pages/AttachmentsPage.vue'), meta: { titleKey: 'nav.attachments' } },
   { path: '/contacts', name: 'contacts', component: () => import('@/pages/ContactsPage.vue'), meta: { titleKey: 'nav.contacts' } },

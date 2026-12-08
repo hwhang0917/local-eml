@@ -45,6 +45,7 @@ import ContactLink from '@/components/ContactLink.vue'
 import SavedSearchMenu from '@/components/SavedSearchMenu.vue'
 import ExportMenu from '@/components/ExportMenu.vue'
 import { useSelectionExport, type ExportFormat } from '@/composables/useSelectionExport'
+import { useRangeSelection } from '@/composables/useRangeSelection'
 import PageNav from '@/components/ui/PageNav.vue'
 import SortHeader from '@/components/ui/SortHeader.vue'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
@@ -293,9 +294,11 @@ function onKeydown(e: KeyboardEvent) {
       if (cur >= 0) toggleStar(items.value[cur])
       break
     }
-    case 'x': {
+    case 'x':
+    case 'X': {
+      // Shift+x extends from the last toggled row, like shift+click.
       const cur = focusedRow()
-      if (cur >= 0) toggleSelected(items.value[cur].sha256)
+      if (cur >= 0) toggleSelected(items.value[cur].sha256, e)
       break
     }
     case '/':
@@ -478,10 +481,21 @@ const bulkBtn = 'inline-flex h-7 items-center gap-1.5 rounded-sm border border-h
   + 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 const deleteConfirmOpen = ref(false)
 
-function toggleSelected(sha: string) {
-  const s = selected.value
-  if (s.has(sha)) s.delete(sha)
-  else s.add(sha)
+// Shift+click (or shift+x) selects or clears every row between the last
+// toggled row and this one. Grouped rows count once, like a single checkbox.
+const rangeSel = useRangeSelection(selected, () => items.value.map((e) => e.sha256))
+
+function toggleSelected(sha: string, ev?: { shiftKey?: boolean }) {
+  rangeSel.toggle(sha, ev)
+}
+
+// The checkbox has already flipped itself by the time its click runs; after a
+// range it may disagree with the state the range gave it, and Vue won't
+// re-patch a :checked that didn't change. Put it back in line.
+function onRowCheckboxClick(sha: string, ev: MouseEvent) {
+  toggleSelected(sha, ev)
+  const el = ev.currentTarget as HTMLInputElement
+  el.checked = selected.value.has(sha)
 }
 
 function toggleSelectPage() {
@@ -601,8 +615,12 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
 
 <template>
   <section class="flex-1 min-w-0">
+    <!-- The toolbar is a size container: when it runs short of room, the
+         secondary buttons drop their words (keeping a tooltip) before
+         anything wraps onto a second line. -->
+    <div class="@container/bar">
     <div class="flex items-center flex-wrap gap-3 mb-4">
-      <div class="relative w-full max-w-md" data-tour="search">
+      <div class="relative min-w-[14rem] flex-1 max-w-md" data-tour="search">
         <Input
           ref="searchEl"
           v-model="searchInput"
@@ -626,44 +644,45 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
           <SearchHelp @insert="insertOperator" />
         </div>
       </div>
-      <Button
-        variant="outline"
-        size="sm"
-        data-tour="starred"
-        :aria-pressed="starredOnly"
-        :title="starredOnly ? t('library.show_all') : t('library.show_starred')"
-        :class="starredOnly ? 'text-amber-500 border-amber-500' : ''"
-        @click="toggleStarredFilter"
-      >
-        <Star class="h-4 w-4" :fill="starredOnly ? 'currentColor' : 'none'" />
-        <span class="ml-1.5">{{ t('library.starred') }}</span>
-      </Button>
-      <Button
-        v-if="readTracking"
-        variant="outline"
-        size="sm"
-        :aria-pressed="unreadOnly"
-        :title="unreadOnly ? t('library.show_all') : t('library.show_unread')"
-        :class="unreadOnly ? 'text-primary border-primary' : ''"
-        @click="toggleUnreadFilter"
-      >
-        <Mail class="h-4 w-4" />
-        <span class="ml-1.5">{{ t('library.unread') }}</span>
-      </Button>
-      <CategoryMenu :model-value="meMode" :options="meOptions" @select="setMe">
-        <template #trigger>
-          <button
-            type="button"
-            data-testid="me-filter"
-            :class="['inline-flex h-8 items-center gap-2 rounded-sm border border-hairline bg-pearl px-3 text-sm',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              meMode ? 'text-primary border-primary' : 'text-muted-foreground']"
-          >
-            <UserRound class="h-4 w-4" />
-            <span>{{ meMode ? t(`library.me.${meMode}`) : t('library.me.button') }}</span>
-          </button>
-        </template>
-      </CategoryMenu>
+      <div class="flex items-center gap-3" data-tour="filters">
+        <Button
+          variant="outline"
+          size="sm"
+          :aria-pressed="starredOnly"
+          :title="starredOnly ? t('library.show_all') : t('library.show_starred')"
+          :class="starredOnly ? 'text-amber-500 border-amber-500' : ''"
+          @click="toggleStarredFilter"
+        >
+          <Star class="h-4 w-4" :fill="starredOnly ? 'currentColor' : 'none'" />
+          <span class="ml-1.5 @max-[86rem]/bar:sr-only">{{ t('library.starred') }}</span>
+        </Button>
+        <Button
+          v-if="readTracking"
+          variant="outline"
+          size="sm"
+          :aria-pressed="unreadOnly"
+          :title="unreadOnly ? t('library.show_all') : t('library.show_unread')"
+          :class="unreadOnly ? 'text-primary border-primary' : ''"
+          @click="toggleUnreadFilter"
+        >
+          <Mail class="h-4 w-4" />
+          <span class="ml-1.5 @max-[86rem]/bar:sr-only">{{ t('library.unread') }}</span>
+        </Button>
+        <CategoryMenu :model-value="meMode" :options="meOptions" @select="setMe">
+          <template #trigger>
+            <button
+              type="button"
+              data-testid="me-filter"
+              :class="['inline-flex h-8 items-center gap-2 rounded-sm border border-hairline bg-pearl px-3 text-sm',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                meMode ? 'text-primary border-primary' : 'text-muted-foreground']"
+            >
+              <UserRound class="h-4 w-4" />
+              <span>{{ meMode ? t(`library.me.${meMode}`) : t('library.me.button') }}</span>
+            </button>
+          </template>
+        </CategoryMenu>
+      </div>
       <DateRangePicker :from="from" :to="to" @change="setDateRange" />
       <CategoryMenu
         :model-value="category || ANY_CATEGORY"
@@ -691,9 +710,9 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
         @click="resetFilters"
       >
         <RotateCcw class="h-4 w-4" />
-        <span class="ml-1.5">{{ t('library.reset') }}</span>
+        <span class="ml-1.5 @max-[100rem]/bar:sr-only">{{ t('library.reset') }}</span>
       </Button>
-      <SavedSearchMenu :query="q" @apply="setQuery" />
+      <SavedSearchMenu :query="q" label-class="@max-[100rem]/bar:sr-only" @apply="setQuery" />
       <ExportMenu
         v-if="q && total > 0"
         :label="t('export_selection.results_button', { count: total }, total)"
@@ -703,57 +722,59 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
         @pick="exportResults"
       />
       <div class="ml-auto flex items-center gap-3">
-        <button
-          type="button"
-          :aria-pressed="groupThreads"
-          :title="t('library.group_threads')"
-          :aria-label="t('library.group_threads')"
-          :class="['inline-flex h-8 w-8 items-center justify-center rounded-sm border',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            groupThreads
-              ? 'border-primary bg-primary text-primary-foreground'
-              : 'border-hairline bg-pearl text-muted-foreground hover:text-foreground']"
-          @click="toggleGroupThreads"
-        >
-          <MessagesSquare class="h-4 w-4" />
-        </button>
-        <DropdownMenuRoot>
-          <DropdownMenuTrigger
-            :title="t('library.columns')"
-            :aria-label="t('library.columns')"
-            class="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-hairline bg-pearl
-              text-muted-foreground hover:text-foreground
-              focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        <div class="flex items-center gap-3" data-tour="view">
+          <button
+            type="button"
+            :aria-pressed="groupThreads"
+            :title="t('library.group_threads')"
+            :aria-label="t('library.group_threads')"
+            :class="['inline-flex h-8 w-8 items-center justify-center rounded-sm border',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              groupThreads
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-hairline bg-pearl text-muted-foreground hover:text-foreground']"
+            @click="toggleGroupThreads"
           >
-            <Columns3 class="h-4 w-4" />
-          </DropdownMenuTrigger>
-          <DropdownMenuPortal>
-            <DropdownMenuContent
-              :side-offset="6"
-              align="end"
-              class="z-50 min-w-44 rounded-lg border border-hairline bg-background p-1 shadow-lg"
+            <MessagesSquare class="h-4 w-4" />
+          </button>
+          <DropdownMenuRoot>
+            <DropdownMenuTrigger
+              :title="t('library.columns')"
+              :aria-label="t('library.columns')"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-hairline bg-pearl
+                text-muted-foreground hover:text-foreground
+                focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <DropdownMenuCheckboxItem
-                v-for="c in menuCols"
-                :key="c"
-                :model-value="colShown(c)"
-                class="flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none
-                  data-[highlighted]:bg-accent"
-                @update:model-value="toggleCol(c)"
-                @select.prevent
+              <Columns3 class="h-4 w-4" />
+            </DropdownMenuTrigger>
+            <DropdownMenuPortal>
+              <DropdownMenuContent
+                :side-offset="6"
+                align="end"
+                class="z-50 min-w-44 rounded-lg border border-hairline bg-background p-1 shadow-lg"
               >
-                <span class="inline-flex h-4 w-4 items-center justify-center">
-                  <DropdownMenuItemIndicator>
-                    <Check class="h-4 w-4" />
-                  </DropdownMenuItemIndicator>
-                </span>
-                <span>{{ t(`library.col.${c}`) }}</span>
-              </DropdownMenuCheckboxItem>
-            </DropdownMenuContent>
-          </DropdownMenuPortal>
-        </DropdownMenuRoot>
-        <label class="flex items-center gap-2 text-sm text-muted-foreground">
-          <span>{{ t('library.per_page') }}</span>
+                <DropdownMenuCheckboxItem
+                  v-for="c in menuCols"
+                  :key="c"
+                  :model-value="colShown(c)"
+                  class="flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none
+                    data-[highlighted]:bg-accent"
+                  @update:model-value="toggleCol(c)"
+                  @select.prevent
+                >
+                  <span class="inline-flex h-4 w-4 items-center justify-center">
+                    <DropdownMenuItemIndicator>
+                      <Check class="h-4 w-4" />
+                    </DropdownMenuItemIndicator>
+                  </span>
+                  <span>{{ t(`library.col.${c}`) }}</span>
+                </DropdownMenuCheckboxItem>
+              </DropdownMenuContent>
+            </DropdownMenuPortal>
+          </DropdownMenuRoot>
+        </div>
+        <label class="flex items-center gap-2 text-sm text-muted-foreground" :title="t('library.per_page')">
+          <span class="@max-[100rem]/bar:sr-only">{{ t('library.per_page') }}</span>
           <Select :model-value="String(limit)" @update:model-value="(v) => setPageSize(v)">
             <SelectTrigger class="w-24 h-8">
               <SelectValue>{{ limit }}</SelectValue>
@@ -773,6 +794,8 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
           @next="goNextPage"
         />
       </div>
+    </div>
+
     </div>
 
     <p class="sr-only" aria-live="polite">{{ liveAnnouncement }}</p>
@@ -795,6 +818,7 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
                 :disabled="items.length === 0"
                 :aria-label="t('library.select_page')"
                 :title="t('library.select_page')"
+                data-tour="select"
                 @change="toggleSelectPage"
               />
               <div
@@ -917,14 +941,18 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
             @mousedown.middle.prevent
           >
             <!-- The whole cell toggles, so a near miss doesn't open the email. -->
-            <td class="px-3 py-2" @click.stop="toggleSelected(e.sha256)" @auxclick.stop>
+            <td
+              class="px-3 py-2"
+              @click.stop="toggleSelected(e.sha256, $event)"
+              @auxclick.stop
+              @mousedown="rangeSel.preventShiftTextSelect"
+            >
               <input
                 type="checkbox"
                 class="h-4 w-4 align-middle accent-primary cursor-pointer"
                 :checked="selected.has(e.sha256)"
                 :aria-label="t('library.select_row')"
-                @click.stop
-                @change="toggleSelected(e.sha256)"
+                @click.stop="onRowCheckboxClick(e.sha256, $event)"
               />
             </td>
             <td v-if="colShown('starred')" class="px-3 py-2">

@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CircleHelp } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import { cn, dialogClass, segmentClass } from '@/lib/utils'
+import { cn, detectOS, dialogClass, segmentClass } from '@/lib/utils'
 import { useNewMailNotifier } from '@/composables/useNewMailNotifier'
 import Button from '@/components/ui/Button.vue'
 
@@ -12,18 +12,12 @@ import Button from '@/components/ui/Button.vue'
 // off for the browser), so the steps are per OS. Linux desktops vary too much
 // to list, and their users tend to know where the switch is.
 
-type OS = 'windows' | 'mac'
-
-function detectOS(): OS {
-  const nav = navigator as Navigator & { userAgentData?: { platform?: string } }
-  const p = (nav.userAgentData?.platform || navigator.platform || navigator.userAgent).toLowerCase()
-  return p.includes('mac') ? 'mac' : 'windows'
-}
+type HelpOS = 'windows' | 'mac'
 
 const { t } = useI18n()
 const notifier = useNewMailNotifier()
 const dialog = ref<HTMLDialogElement | null>(null)
-const os = ref<OS>(detectOS())
+const os = ref<HelpOS>(detectOS() === 'mac' ? 'mac' : 'windows')
 
 const STEP_COUNT = 3
 const steps = computed(() =>

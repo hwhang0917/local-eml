@@ -70,6 +70,9 @@ type Server struct {
 	// Automatic folder backups; see backup.go.
 	backup backupRunner
 
+	// Recently parsed messages, shared by the viewer's requests; see envcache.go.
+	envs envCache
+
 	// MCPFile holds the AI-agent switch and token (see package mcpconf);
 	// empty disables agent access entirely.
 	MCPFile string
@@ -150,6 +153,7 @@ func (s *Server) Router() http.Handler {
 		api.Get("/stats", s.handleStats)
 		api.Get("/stats/app", s.handleAppStats)
 
+		api.Get("/folders", s.handleFolderTree)
 		api.Get("/categories", s.handleListCategories)
 		api.Post("/categories", s.handleCreateCategory)
 		api.Put("/categories/{id}", s.handleRenameCategory)

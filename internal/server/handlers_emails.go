@@ -96,6 +96,10 @@ type emailResponse struct {
 	*store.Email
 	BlobMissing bool `json:"blob_missing,omitempty"`
 	NotIndexed  bool `json:"not_indexed,omitempty"`
+	// Folders is where the message is filed (empty: Unsorted), and Copies
+	// the other stored copies of the same email, for the folder view.
+	Folders []store.EmailFolder `json:"folders"`
+	Copies  []store.EmailCopy   `json:"copies"`
 }
 
 func (s *Server) handleGetEmail(w http.ResponseWriter, r *http.Request) {
@@ -107,7 +111,16 @@ func (s *Server) handleGetEmail(w http.ResponseWriter, r *http.Request) {
 
 	e, err := s.Store.GetEmailBySHA(r.Context(), sha)
 	if err == nil {
-		writeJSON(w, http.StatusOK, emailResponse{Email: e, BlobMissing: !onDisk})
+		resp := emailResponse{Email: e, BlobMissing: !onDisk}
+		if resp.Folders, err = s.Store.EmailFolders(r.Context(), sha); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if resp.Copies, err = s.Store.OtherCopies(r.Context(), sha); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		writeJSON(w, http.StatusOK, resp)
 		return
 	}
 	if !onDisk {
@@ -487,18 +500,15 @@ type envErr struct {
 func (e *envErr) Error() string { return e.err.Error() }
 
 // openEnvelope parses the blob for sha, which the caller has already
-// validated with shaParam.
+// validated with shaParam. Recent parses are reused; see envCache.
 func (s *Server) openEnvelope(sha string) (*enmime.Envelope, error) {
-	f, err := os.Open(s.Importer.Paths.BlobFor(sha))
-	if err != nil {
-		if os.IsNotExist(err) {
-			return nil, &envErr{status: http.StatusNotFound, err: fmt.Errorf("not found")}
-		}
+	env, err := s.envs.open(s.Importer.Paths.BlobFor(sha))
+	switch {
+	case os.IsNotExist(err):
+		return nil, &envErr{status: http.StatusNotFound, err: fmt.Errorf("not found")}
+	case isPathError(err):
 		return nil, &envErr{status: http.StatusInternalServerError, err: err}
-	}
-	defer f.Close()
-	env, err := parser.Open(f)
-	if err != nil {
+	case err != nil:
 		return nil, &envErr{status: http.StatusInternalServerError, err: fmt.Errorf("parse: %w", err)}
 	}
 	return env, nil
@@ -550,4 +560,11 @@ func dayEnd(v string) int64 {
 func parseDay(v string) (time.Time, bool) {
 	d, err := time.ParseInLocation(time.DateOnly, strings.TrimSpace(v), time.Local)
 	return d, err == nil
+}
+
+// isPathError reports an os-level failure (open, stat) as opposed to a parse
+// error, which the viewer reports with a "parse:" prefix.
+func isPathError(err error) bool {
+	var pe *os.PathError
+	return errors.As(err, &pe)
 }

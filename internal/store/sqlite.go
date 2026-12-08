@@ -11,6 +11,10 @@ import (
 
 type Store struct {
 	DB *sql.DB
+
+	// contacts caches whole-archive contact figures; see contacts_cache.go.
+	contacts contactsCache
+	searches searchCache
 }
 
 // connParams are applied by the driver to every connection it opens. They
@@ -300,6 +304,43 @@ BEGIN
   DELETE FROM email_addrs WHERE email_id = old.id;
 END;
 
+-- Where mail came from, for the folder view (see folders.go). A source is an
+-- IMAP login, an S3 bucket or an imported file (PST, mbox, zip, a picked
+-- folder, loose uploads); kind + key is its identity, so importing the same
+-- file or account again lands in the same place. A folder is a path inside
+-- one source ('' is the source itself). Folders only mirror the source: the
+-- app never makes or moves one by hand. The .eml files on disk stay a flat
+-- list; this is bookkeeping only, and a message with no email_folders row
+-- (anything imported before this existed) is shown as Unsorted.
+CREATE TABLE IF NOT EXISTS mail_sources (
+  id INTEGER PRIMARY KEY,
+  kind TEXT NOT NULL,
+  key TEXT NOT NULL,
+  name TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL,
+  UNIQUE (kind, key)
+);
+CREATE TABLE IF NOT EXISTS folders (
+  id INTEGER PRIMARY KEY,
+  source_id INTEGER NOT NULL REFERENCES mail_sources(id) ON DELETE CASCADE,
+  path TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT '',
+  UNIQUE (source_id, path)
+);
+CREATE INDEX IF NOT EXISTS idx_folders_role ON folders(role) WHERE role <> '';
+-- One message can sit in several folders: the same bytes imported from two
+-- places (an IMAP Inbox and a PST backup of it) are one file and one row.
+CREATE TABLE IF NOT EXISTS email_folders (
+  email_id INTEGER NOT NULL,
+  folder_id INTEGER NOT NULL,
+  PRIMARY KEY (email_id, folder_id)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS idx_email_folders_folder ON email_folders(folder_id, email_id);
+CREATE TRIGGER IF NOT EXISTS email_folders_follow_email AFTER DELETE ON emails
+BEGIN
+  DELETE FROM email_folders WHERE email_id = old.id;
+END;
+
 -- User-tunable knobs the UI can change at runtime (e.g. the IMAP poll
 -- interval), as opposed to env vars, which need a restart.
 CREATE TABLE IF NOT EXISTS settings (
@@ -391,6 +432,19 @@ func (s *Store) migrate(ctx context.Context) error {
 		`CREATE INDEX IF NOT EXISTS idx_attachments_kind ON attachments(kind, size_bytes)`); err != nil {
 		return err
 	}
+	// The stats page reads (sent_at, size_bytes) for every dated message and
+	// the five largest by size; those two indexes let it skip the wide rows.
+	for _, ddl := range []string{
+		`CREATE INDEX IF NOT EXISTS idx_emails_sent_size ON emails(sent_at, size_bytes)`,
+		`CREATE INDEX IF NOT EXISTS idx_emails_size ON emails(size_bytes)`,
+		// GetContact's "goes by the same name" lookup matches names without
+		// regard to case; without this it scanned every address row.
+		`CREATE INDEX IF NOT EXISTS idx_email_addrs_name ON email_addrs(name COLLATE NOCASE)`,
+	} {
+		if _, err := s.DB.ExecContext(ctx, ddl); err != nil {
+			return err
+		}
+	}
 	if err := s.syncAttachmentKinds(ctx); err != nil {
 		return err
 	}
@@ -418,6 +472,12 @@ func (s *Store) migrate(ctx context.Context) error {
 		if err := s.ensureColumn(ctx, "imap_profiles", col.name, col.ddl); err != nil {
 			return err
 		}
+	}
+	if _, err := s.DB.ExecContext(ctx, dataGenSQL); err != nil {
+		return err
+	}
+	if _, err := s.DB.ExecContext(ctx, listGenSQL); err != nil {
+		return err
 	}
 	return nil
 }
