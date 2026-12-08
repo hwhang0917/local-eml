@@ -8,7 +8,7 @@ Open **Settings** from the top bar. The book icon at the right of the top bar op
 |---|---|
 | **About** | See the version and check for updates. Background service installs can update from here. **Rescan library** adds any `.eml` files in the data folder that the library doesn't know about yet. There are also links to this documentation, GitHub and the issue tracker. |
 | **Categories** | Name the colour categories, and add or delete your own. |
-| **Appearance** | Make the interface text larger or smaller (XS to XL). Menus, buttons, lists and plain-text messages follow; HTML emails keep their own sizes, so use your browser's zoom for those. |
+| **Appearance** | Pick a theme: System (follows your computer), Light or Dark. Make the interface text larger or smaller (XS to XL). Menus, buttons, lists and plain-text messages follow; HTML emails keep their own sizes, so use your browser's zoom for those. |
 | **Locale** | Choose the interface language, and whether dates show as "Mar 3, 2024" or "2 years ago". |
 | **Reading** | Turn on read tracking (off by default). Unread subjects then show in bold, opening a message marks it read, and the list gets an **Unread** filter and a read/unread button on each row. When you first turn it on, you choose whether your existing mail starts as read or unread. After a big import, **Mark all as read** clears the backlog. |
 | **Restore from backup** | Bring back stars, categories, settings and profiles from an exported `.zip`. |

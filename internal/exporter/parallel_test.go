@@ -4,9 +4,12 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"math/rand"
+	"os"
+	"path/filepath"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -184,5 +187,105 @@ func TestS3ExportCancelStopsCleanly(t *testing.T) {
 	}
 	if inflight := fake.inFlight.Load(); inflight != 0 {
 		t.Errorf("%d uploads still running after Run returned", inflight)
+	}
+}
+
+// slowCopies wraps copyFile with a delay and records overlapping copies.
+func slowCopies(t *testing.T, delay time.Duration) (maxFlight *atomic.Int32) {
+	t.Helper()
+	var inFlight atomic.Int32
+	maxFlight = new(atomic.Int32)
+	old := copyFile
+	copyFile = func(src, dst string) error {
+		n := inFlight.Add(1)
+		defer inFlight.Add(-1)
+		for {
+			m := maxFlight.Load()
+			if n <= m || maxFlight.CompareAndSwap(m, n) {
+				break
+			}
+		}
+		time.Sleep(delay)
+		return old(src, dst)
+	}
+	t.Cleanup(func() { copyFile = old })
+	return maxFlight
+}
+
+// A backup copies several messages at once, copies each one intact, and
+// counts a message whose file is missing as failed without stopping.
+func TestBackupCopiesInParallel(t *testing.T) {
+	rows := manyRows(60)
+	exp, _, _ := newExporterFixture(t, rows)
+	for i, r := range rows {
+		if err := os.WriteFile(exp.Paths.BlobFor(r.SHA256), []byte(fmt.Sprintf("message %d", i)), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Remove(exp.Paths.BlobFor(rows[7].SHA256)); err != nil {
+		t.Fatal(err)
+	}
+	maxFlight := slowCopies(t, 10*time.Millisecond)
+	dir := filepath.Join(t.TempDir(), "backup")
+
+	start := time.Now()
+	res, err := exp.BackupToFolder(context.Background(), dir)
+	elapsed := time.Since(start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Added != 59 || res.Failed != 1 || res.Total != 60 {
+		t.Fatalf("result %+v, want 59 added, 1 failed", res)
+	}
+	for i, r := range rows {
+		got, err := os.ReadFile(filepath.Join(dir, BackupEmailsDir, r.SHA256+".eml"))
+		if i == 7 {
+			if err == nil {
+				t.Error("missing message produced a backup file")
+			}
+			continue
+		}
+		if err != nil || string(got) != fmt.Sprintf("message %d", i) {
+			t.Fatalf("message %d: %q, %v", i, got, err)
+		}
+	}
+	if m := maxFlight.Load(); m < 2 || m > int32(backupWorkers) {
+		t.Errorf("max concurrent copies = %d, want 2..%d", m, backupWorkers)
+	}
+	// One at a time would take 60 × 10 ms = 600 ms.
+	if elapsed > 400*time.Millisecond {
+		t.Errorf("backup took %v: copies did not overlap", elapsed)
+	}
+	if left, _ := filepath.Glob(filepath.Join(dir, BackupEmailsDir, "*.tmp")); len(left) > 0 {
+		t.Errorf("temp files left: %v", left)
+	}
+}
+
+// Cancelling a backup stops new copies, leaves no partial files and keeps
+// the old database snapshot.
+func TestBackupCancelLeavesNoPartialFiles(t *testing.T) {
+	rows := manyRows(300)
+	exp, _, _ := newExporterFixture(t, rows)
+	slowCopies(t, 5*time.Millisecond)
+	dir := filepath.Join(t.TempDir(), "backup")
+	ctx, cancel := context.WithCancel(context.Background())
+	time.AfterFunc(40*time.Millisecond, cancel)
+
+	res, err := exp.BackupToFolder(ctx, dir)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v, want context.Canceled", err)
+	}
+	if res.Added == 0 || res.Added >= len(rows) {
+		t.Fatalf("added %d of %d: cancel came too early or had no effect", res.Added, len(rows))
+	}
+	files, _ := filepath.Glob(filepath.Join(dir, BackupEmailsDir, "*.eml"))
+	if len(files) != res.Added {
+		t.Errorf("%d files but %d reported added", len(files), res.Added)
+	}
+	if left, _ := filepath.Glob(filepath.Join(dir, BackupEmailsDir, "*.tmp")); len(left) > 0 {
+		t.Errorf("temp files left: %v", left)
+	}
+	if _, err := os.Stat(filepath.Join(dir, DBObjectName)); err == nil {
+		t.Error("database snapshot written by a cancelled backup")
 	}
 }
