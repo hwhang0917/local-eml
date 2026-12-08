@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-vue-next'
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, X } from '@lucide/vue'
 import { CalendarDate, getLocalTimeZone, today } from '@internationalized/date'
 import type { DateRange } from 'reka-ui'
 import {

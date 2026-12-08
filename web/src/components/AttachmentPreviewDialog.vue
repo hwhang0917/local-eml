@@ -11,7 +11,7 @@ import {
   DialogRoot,
   DialogTitle,
 } from 'reka-ui'
-import { Download, Mail, Maximize2, Minimize2, X } from 'lucide-vue-next'
+import { Download, Mail, Maximize2, Minimize2, X } from '@lucide/vue'
 import { api, type AttachmentItem } from '@/lib/api'
 import { formatBytes, senderName } from '@/lib/format'
 import { hasModifier, isTypingTarget } from '@/lib/keys'

@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useImports, type ImportRun } from '@/composables/useImports'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
-import { X } from 'lucide-vue-next'
+import { X } from '@lucide/vue'
 
 // Hashes and other details on ok/dup rows are clipped to keep rows short;
 // error rows show the whole message, since the cause is often at the end.

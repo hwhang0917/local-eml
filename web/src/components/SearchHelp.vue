@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { SlidersHorizontal } from 'lucide-vue-next'
+import { SlidersHorizontal } from '@lucide/vue'
 import { PopoverArrow, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui'
 
 // The search operators, as a cheat sheet beside the search box. Picking a row

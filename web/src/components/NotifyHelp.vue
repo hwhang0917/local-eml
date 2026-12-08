@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CircleHelp } from 'lucide-vue-next'
+import { CircleHelp } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { cn, detectOS, dialogClass, segmentClass } from '@/lib/utils'
 import { useNewMailNotifier } from '@/composables/useNewMailNotifier'

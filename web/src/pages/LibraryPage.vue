@@ -3,7 +3,7 @@ import { ref, watch, onBeforeUpdate, onMounted, onUnmounted, computed } from 'vu
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
-import { Check, ChevronDown, ChevronRight, Columns3, Tag, CornerDownRight, Mail, MailOpen, MessagesSquare, RotateCcw, Star, Trash2, TriangleAlert, UserRound, X } from 'lucide-vue-next'
+import { Check, ChevronDown, ChevronRight, Columns3, Tag, CornerDownRight, Mail, MailOpen, MessagesSquare, RotateCcw, Star, Trash2, TriangleAlert, UserRound, X } from '@lucide/vue'
 import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,

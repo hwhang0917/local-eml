@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
-import { Bookmark, BookmarkPlus, Check, X } from 'lucide-vue-next'
+import { Bookmark, BookmarkPlus, Check, X } from '@lucide/vue'
 import {
   DropdownMenuContent,
   DropdownMenuItem,

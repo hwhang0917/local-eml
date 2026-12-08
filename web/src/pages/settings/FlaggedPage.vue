@@ -2,7 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
-import { ShieldAlert } from 'lucide-vue-next'
+import { ShieldAlert } from '@lucide/vue'
 import { api, type Email } from '@/lib/api'
 import { formatDate, riskWarnings, senderName } from '@/lib/format'
 import Card from '@/components/ui/Card.vue'

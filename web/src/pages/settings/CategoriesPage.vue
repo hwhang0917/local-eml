@@ -2,7 +2,7 @@
 import { computed, ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
-import { Check, Pipette, Plus, Trash2 } from 'lucide-vue-next'
+import { Check, Pipette, Plus, Trash2 } from '@lucide/vue'
 import { api, ApiError, type Category } from '@/lib/api'
 import { useCategories } from '@/composables/useCategories'
 import { SUGGESTED_COLORS, SUGGESTION_COUNT, isCustomColor } from '@/lib/categories'

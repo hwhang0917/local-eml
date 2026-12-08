@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { FileArchive, Lock } from 'lucide-vue-next'
+import { FileArchive, Lock } from '@lucide/vue'
 import { api, ApiError, type ZipListing } from '@/lib/api'
 import { formatBytes, formatDate, formatDateAbsolute } from '@/lib/format'
 import { splitPath } from '@/lib/zipPreview'

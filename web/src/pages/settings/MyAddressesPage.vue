@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
-import { Plus, X } from 'lucide-vue-next'
+import { Plus, X } from '@lucide/vue'
 import { api, type MyAddresses } from '@/lib/api'
 import { contactRoute } from '@/lib/contacts'
 import Card from '@/components/ui/Card.vue'
