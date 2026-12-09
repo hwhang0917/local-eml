@@ -28,7 +28,7 @@ func TestIMAPProfiles_UpsertCreatesAndList(t *testing.T) {
 
 	p, err := s.UpsertIMAPProfile(ctx, IMAPProfile{
 		Name: "Work", Host: "imap.example.com", Port: ptrInt(993),
-		Username: "user@example.com", Folder: ptrStr("INBOX"),
+		Username: "user@example.com", Folders: []string{"INBOX", "Sent"},
 	})
 	if err != nil {
 		t.Fatalf("upsert: %v", err)
@@ -47,8 +47,8 @@ func TestIMAPProfiles_UpsertCreatesAndList(t *testing.T) {
 	if list[0].Port == nil || *list[0].Port != 993 {
 		t.Fatalf("port not round-tripped: %+v", list[0].Port)
 	}
-	if list[0].Folder == nil || *list[0].Folder != "INBOX" {
-		t.Fatalf("folder not round-tripped: %+v", list[0].Folder)
+	if len(list[0].Folders) != 2 || list[0].Folders[0] != "INBOX" || list[0].Folders[1] != "Sent" {
+		t.Fatalf("folders not round-tripped: %+v", list[0].Folders)
 	}
 }
 
@@ -64,7 +64,7 @@ func TestIMAPProfiles_UpsertUpdatesByName(t *testing.T) {
 	}
 
 	updated, err := s.UpsertIMAPProfile(ctx, IMAPProfile{
-		Name: "Work", Host: "new.example.com", Username: "u2", Folder: ptrStr("Archive"),
+		Name: "Work", Host: "new.example.com", Username: "u2", Folders: []string{"Archive"},
 	})
 	if err != nil {
 		t.Fatalf("upsert update: %v", err)
@@ -117,8 +117,8 @@ func TestIMAPProfiles_NullablePortAndFolder(t *testing.T) {
 	if list[0].Port != nil {
 		t.Fatalf("expected nil port, got %v", list[0].Port)
 	}
-	if list[0].Folder != nil {
-		t.Fatalf("expected nil folder, got %v", list[0].Folder)
+	if len(list[0].Folders) != 0 {
+		t.Fatalf("expected no folders, got %v", list[0].Folders)
 	}
 }
 
@@ -133,7 +133,15 @@ func TestIMAPProfiles_SyncStateRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("upsert: %v", err)
 	}
-	if err := s.UpdateIMAPProfileSyncState(ctx, p.ID, 4_000_000_000, 42, 1_700_000_000); err != nil {
+	if err := s.UpdateIMAPProfileSyncState(ctx, p.ID, map[string]FolderCursor{
+		"INBOX": {UIDValidity: 4_000_000_000, LastUID: 42},
+	}, 1_699_999_999); err != nil {
+		t.Fatalf("sync state: %v", err)
+	}
+	// A later run that read only Sent keeps INBOX's cursor.
+	if err := s.UpdateIMAPProfileSyncState(ctx, p.ID, map[string]FolderCursor{
+		"Sent": {UIDValidity: 5, LastUID: 9},
+	}, 1_700_000_000); err != nil {
 		t.Fatalf("sync state: %v", err)
 	}
 	got, err := s.GetIMAPProfile(ctx, p.ID)
@@ -143,13 +151,83 @@ func TestIMAPProfiles_SyncStateRoundTrip(t *testing.T) {
 	if !got.SyncEnabled {
 		t.Errorf("sync_enabled lost")
 	}
-	if got.UIDValidity == nil || *got.UIDValidity != 4_000_000_000 {
-		t.Errorf("uid_validity = %v, want 4000000000", got.UIDValidity)
+	if c := got.Cursors["INBOX"]; c.UIDValidity != 4_000_000_000 || c.LastUID != 42 {
+		t.Errorf("INBOX cursor = %+v, want {4000000000 42}", c)
 	}
-	if got.LastUID == nil || *got.LastUID != 42 {
-		t.Errorf("last_uid = %v, want 42", got.LastUID)
+	if c := got.Cursors["Sent"]; c.UIDValidity != 5 || c.LastUID != 9 {
+		t.Errorf("Sent cursor = %+v, want {5 9}", c)
 	}
 	if got.LastSyncedAt == nil || *got.LastSyncedAt != 1_700_000_000 {
 		t.Errorf("last_synced_at = %v, want 1700000000", got.LastSyncedAt)
+	}
+}
+
+func TestIMAPProfiles_KnownFolders(t *testing.T) {
+	s := newTestStore(t)
+	ctx := context.Background()
+	p, err := s.UpsertIMAPProfile(ctx, IMAPProfile{Name: "K", Host: "h", Username: "u"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []IMAPFolder{{Name: "INBOX"}, {Name: "Trash", Delim: "/", Special: "trash"}}
+	if err := s.SetIMAPKnownFolders(ctx, p.ID, want, 123); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.GetIMAPProfile(ctx, p.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.KnownFolders) != 2 || got.KnownFolders[1] != want[1] {
+		t.Errorf("known folders = %+v", got.KnownFolders)
+	}
+	if got.FoldersScannedAt == nil || *got.FoldersScannedAt != 123 {
+		t.Errorf("scanned at = %v", got.FoldersScannedAt)
+	}
+	// Saving the profile again leaves the scan alone.
+	if _, err := s.UpsertIMAPProfile(ctx, IMAPProfile{Name: "K", Host: "h", Username: "u", Folders: []string{"Trash"}}); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = s.GetIMAPProfile(ctx, p.ID)
+	if len(got.KnownFolders) != 2 {
+		t.Errorf("upsert dropped the folder list: %+v", got.KnownFolders)
+	}
+}
+
+// A profile saved by an older build has one folder in the folder column and
+// one cursor on the profile; after the migration it reads as that folder,
+// with the cursor moved onto it.
+func TestIMAPProfiles_MigratesLegacyCursor(t *testing.T) {
+	s := newTestStore(t)
+	ctx := context.Background()
+	if _, err := s.DB.ExecContext(ctx, `
+		INSERT INTO imap_profiles (name, host, username, folder, sync_enabled, uid_validity, last_uid, created_at, updated_at)
+		VALUES ('old', 'h', 'u', 'Archive', 1, 77, 500, 1, 1),
+		       ('noFolder', 'h', 'u2', NULL, 1, 8, 9, 1, 1)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.migrateIMAPFolders(ctx); err != nil {
+		t.Fatal(err)
+	}
+	list, err := s.ListIMAPProfiles(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	byName := map[string]IMAPProfile{}
+	for _, p := range list {
+		byName[p.Name] = p
+	}
+	old := byName["old"]
+	if len(old.Folders) != 1 || old.Folders[0] != "Archive" {
+		t.Errorf("folders = %v, want [Archive]", old.Folders)
+	}
+	if c := old.Cursors["Archive"]; c.UIDValidity != 77 || c.LastUID != 500 {
+		t.Errorf("Archive cursor = %+v", old.Cursors)
+	}
+	nf := byName["noFolder"]
+	if len(nf.Folders) != 0 {
+		t.Errorf("folders = %v, want none (INBOX)", nf.Folders)
+	}
+	if c := nf.Cursors["INBOX"]; c.UIDValidity != 8 || c.LastUID != 9 {
+		t.Errorf("INBOX cursor = %+v", nf.Cursors)
 	}
 }
