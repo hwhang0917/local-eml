@@ -4,7 +4,7 @@ const repo = 'https://github.com/hwhang0917/local-eml'
 // The landing page (docs/intro) is served at the site root; the docs live
 // under /docs/ beside it. Screenshots are referenced from the landing page
 // so they exist once.
-const site = 'https://hwhang0917.github.io/local-eml/'
+const site = 'https://local-eml.runfridge.dev/'
 
 const howto = {
   en: [
@@ -76,13 +76,13 @@ const pages = {
 }
 
 export default defineConfig({
-  base: '/local-eml/docs/',
+  base: '/docs/',
   title: 'Local Eml',
   cleanUrls: true,
   // The app's own address is a link worth keeping even though no public
   // checker can resolve it.
   ignoreDeadLinks: [/^http:\/\/localhost/],
-  head: [['link', { rel: 'icon', href: '/local-eml/docs/icon.png' }]],
+  head: [['link', { rel: 'icon', href: '/docs/icon.png' }]],
 
   locales: {
     root: {

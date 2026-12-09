@@ -2,7 +2,7 @@
 
 いちばん長く使うことになるのは**ライブラリ**ページです。メールの一覧が表示され、上部に検索ボックスとフィルターがあります。メールをクリックすると内容を読めます。
 
-![ライブラリ](https://hwhang0917.github.io/local-eml/img/ja/library.webp)
+![ライブラリ](https://local-eml.runfridge.dev/img/ja/library.webp)
 
 ## 検索
 
@@ -12,7 +12,7 @@
 
 韓国語は各音節の最初の子音（初声）だけを入力しても検索できます。`ㅎㄱ`で`한국`が、`ㅇㅁ`で`이메일`が見つかります。ライブラリ全体で使えます。
 
-![検索結果](https://hwhang0917.github.io/local-eml/img/ja/search.webp)
+![検索結果](https://local-eml.runfridge.dev/img/ja/search.webp)
 
 ### 検索フィルター
 
@@ -103,7 +103,7 @@ HTMLメールは制限をかけたフレームの中に表示されるので、�
 
 画像、PDF、音声、動画、テキスト、Hangul（HWP、HWPX）、Word（DOCX）、Excel（XLSX、XLS）の添付ファイルはプレビューできます。ZIP ファイルは、パスワード付きでも中のファイル一覧を表示します。ソースコードのファイルはシンタックスハイライトと行番号付きで、Markdown ファイルは書式を反映して表示され、ソース表示にも切り替えられます。それ以外の添付ファイルはクリックするとダウンロードされます。
 
-![メールを読む](https://hwhang0917.github.io/local-eml/img/ja/viewer.webp)
+![メールを読む](https://local-eml.runfridge.dev/img/ja/viewer.webp)
 
 メールの右上にあるボタンは、左から順にカテゴリの指定、迷惑メール・フィッシングとしてのマーク、スター、既読/未読の切り替え（既読管理がオンの場合）、ダウンロード、印刷、削除です。
 

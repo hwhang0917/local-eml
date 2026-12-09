@@ -2,7 +2,7 @@
 
 ## How do I move from the web version to the desktop app? {#web-to-desktop}
 
-The [web version](https://hwhang0917.github.io/local-eml/app/) keeps its library in your browser, and the desktop app keeps its own library on your disk. They don't sync. To move, export everything from the web version and bring it into the desktop app. It takes two steps on the desktop side: an import brings the messages, and a restore brings your stars, categories and the rest.
+The [web version](https://local-eml.runfridge.dev/app/) keeps its library in your browser, and the desktop app keeps its own library on your disk. They don't sync. To move, export everything from the web version and bring it into the desktop app. It takes two steps on the desktop side: an import brings the messages, and a restore brings your stars, categories and the rest.
 
 **In the web version**
 
@@ -17,7 +17,7 @@ The [web version](https://hwhang0917.github.io/local-eml/app/) keeps its library
 
 The restore only adds marks to messages that are already in the library, and it never deletes anything. If you restore before the import has finished, run the restore again afterwards. Doing either step twice is safe: duplicate messages are skipped.
 
-Once everything is in the desktop app, you can clear the web version: clear the site data for `hwhang0917.github.io` in your browser's settings. That also clears the demo.
+Once everything is in the desktop app, you can clear the web version: clear the site data for `local-eml.runfridge.dev` in your browser's settings. That also clears the demo.
 
 ::: tip Moving the other way
 The same steps work from the desktop app to the web version: **Export → Download .zip** in the desktop app, then **Import** and **Settings → Restore from backup** in the web version. The web version is slower to import, so it suits up to a few hundred MB of mail.
@@ -26,6 +26,10 @@ The same steps work from the desktop app to the web version: **Export → Downlo
 ## Does the web version sync with the desktop app, or between browsers?
 
 No. The web version keeps your mail only in the browser you use it in, on that computer. Another browser, another computer, and the desktop app each have their own separate library. To carry your mail across, [export and import it](#web-to-desktop).
+
+## Why is the web version empty after the address change? {#new-address}
+
+In December 2026 the site moved from `hwhang0917.github.io/local-eml` to `local-eml.runfridge.dev`. Browsers keep each address's storage apart, so a library saved in the web version at the old address doesn't show up at the new one, and the old address now forwards here. Import your files again in the [web version](https://local-eml.runfridge.dev/app/), or use the [desktop app](/install) so this can't happen again.
 
 ## Does the web version upload my mail anywhere?
 

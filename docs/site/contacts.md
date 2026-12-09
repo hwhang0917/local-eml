@@ -2,7 +2,7 @@
 
 The **Contacts** page lists everyone in your archive: every address that sent you mail, or that you sent mail to or copied. Each person has their own page with everything you've exchanged, so you can answer "what did the landlord send me, and when?" without building a search.
 
-![The contacts page](https://hwhang0917.github.io/local-eml/img/en/contacts.webp)
+![The contacts page](https://local-eml.runfridge.dev/img/en/contacts.webp)
 
 ## The contact list
 

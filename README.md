@@ -1,6 +1,6 @@
 # Local Eml
 
-[English](README.md) · [한국어](README_ko.md) · [日本語](README_ja.md) · **[Documentation](https://hwhang0917.github.io/local-eml/docs/)** · **[Try the demo](https://hwhang0917.github.io/local-eml/demo/)** · **[Web version (beta)](https://hwhang0917.github.io/local-eml/app/)**
+[English](README.md) · [한국어](README_ko.md) · [日本語](README_ja.md) · **[Documentation](https://local-eml.runfridge.dev/docs/)** · **[Try the demo](https://local-eml.runfridge.dev/demo/)** · **[Web version (beta)](https://local-eml.runfridge.dev/app/)**
 
 [![CI](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml/badge.svg)](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fhwhang0917%2Flocal-eml%2Fbadges%2Fcoverage.json)](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml?query=branch%3Amain)
@@ -18,8 +18,8 @@ It is not an email client. You can't write, send or reply to mail, and it never 
 
 **Try it without installing.** Both of these run the real app inside your browser. They need a recent Chrome or Edge and download about 30 MB, and nothing is uploaded.
 
-- The [live demo](https://hwhang0917.github.io/local-eml/demo/) comes with a sample mailbox, or opens your own files. Everything resets when you close the tab.
-- The [web version (beta)](https://hwhang0917.github.io/local-eml/app/) keeps your mail in that browser on that computer between visits (another browser or computer starts empty). The browser can still delete it (for example when you clear browsing data), so keep a copy, and use the downloaded app for mail you can't lose.
+- The [live demo](https://local-eml.runfridge.dev/demo/) comes with a sample mailbox, or opens your own files. Everything resets when you close the tab.
+- The [web version (beta)](https://local-eml.runfridge.dev/app/) keeps your mail in that browser on that computer between visits (another browser or computer starts empty). The browser can still delete it (for example when you clear browsing data), so keep a copy, and use the downloaded app for mail you can't lose.
 
 ## What you can do
 
@@ -73,7 +73,7 @@ A word search is quickest for a rare word and slowest for a word that appears in
 - macOS: [`local-eml-darwin-arm64.app.zip`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-darwin-arm64.app.zip) (Apple silicon) or [`-amd64.app.zip`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-darwin-amd64.app.zip) (Intel)
 - Linux and other builds: the [latest release](https://github.com/hwhang0917/local-eml/releases/latest)
 
-Windows and macOS warn you the first time you open it. The [install guide](https://hwhang0917.github.io/local-eml/docs/install#download-and-double-click) shows how to get past that.
+Windows and macOS warn you the first time you open it. The [install guide](https://local-eml.runfridge.dev/docs/install#download-and-double-click) shows how to get past that.
 
 **Run it in the background.** One command installs Local Eml as a service that starts with your computer and keeps fetching new IMAP mail:
 
@@ -101,18 +101,18 @@ Then go to <http://localhost:7878>. The first time, the page asks for a session 
 
 ¹ Waiting for Microsoft's review.
 
-The [install guide](https://hwhang0917.github.io/local-eml/docs/install) covers ports, updating, checking downloads and uninstalling.
+The [install guide](https://local-eml.runfridge.dev/docs/install) covers ports, updating, checking downloads and uninstalling.
 
 ## Documentation
 
 Step-by-step guides:
 
-- [Open .eml files](https://hwhang0917.github.io/local-eml/docs/how-to/open-eml-files)
-- [View a Google Takeout .mbox](https://hwhang0917.github.io/local-eml/docs/how-to/takeout-mbox)
-- [Open a .pst without Outlook](https://hwhang0917.github.io/local-eml/docs/how-to/pst-without-outlook)
-- [Free up Gmail storage](https://hwhang0917.github.io/local-eml/docs/how-to/free-up-gmail)
+- [Open .eml files](https://local-eml.runfridge.dev/docs/how-to/open-eml-files)
+- [View a Google Takeout .mbox](https://local-eml.runfridge.dev/docs/how-to/takeout-mbox)
+- [Open a .pst without Outlook](https://local-eml.runfridge.dev/docs/how-to/pst-without-outlook)
+- [Free up Gmail storage](https://local-eml.runfridge.dev/docs/how-to/free-up-gmail)
 
-The [full documentation](https://hwhang0917.github.io/local-eml/docs/) also explains [importing](https://hwhang0917.github.io/local-eml/docs/import), [search](https://hwhang0917.github.io/local-eml/docs/search) (including Korean 초성검색), [browsing attachments](https://hwhang0917.github.io/local-eml/docs/attachments), [contacts](https://hwhang0917.github.io/local-eml/docs/contacts), [library stats](https://hwhang0917.github.io/local-eml/docs/stats), [receiving new mail](https://hwhang0917.github.io/local-eml/docs/sync), [spam and phishing warnings](https://hwhang0917.github.io/local-eml/docs/spam-phishing), [connecting AI agents over MCP](https://hwhang0917.github.io/local-eml/docs/ai-agents), [where your data is kept](https://hwhang0917.github.io/local-eml/docs/privacy), [settings and the command line](https://hwhang0917.github.io/local-eml/docs/settings-cli), and [troubleshooting](https://hwhang0917.github.io/local-eml/docs/troubleshooting).
+The [full documentation](https://local-eml.runfridge.dev/docs/) also explains [importing](https://local-eml.runfridge.dev/docs/import), [search](https://local-eml.runfridge.dev/docs/search) (including Korean 초성검색), [browsing attachments](https://local-eml.runfridge.dev/docs/attachments), [contacts](https://local-eml.runfridge.dev/docs/contacts), [library stats](https://local-eml.runfridge.dev/docs/stats), [receiving new mail](https://local-eml.runfridge.dev/docs/sync), [spam and phishing warnings](https://local-eml.runfridge.dev/docs/spam-phishing), [connecting AI agents over MCP](https://local-eml.runfridge.dev/docs/ai-agents), [where your data is kept](https://local-eml.runfridge.dev/docs/privacy), [settings and the command line](https://local-eml.runfridge.dev/docs/settings-cli), and [troubleshooting](https://local-eml.runfridge.dev/docs/troubleshooting).
 
 ## Contributing
 

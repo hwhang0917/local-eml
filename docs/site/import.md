@@ -4,7 +4,7 @@ All mail comes in through the **Import** page. Local Eml recognises messages it 
 
 Each import shows up as a card with its progress and a log. If something fails, the log shows the whole error message. Click the × on a finished card to put it away, or **Clear finished** to remove them all. That only tidies the page: the mail stays imported.
 
-![The import page](https://hwhang0917.github.io/local-eml/img/en/import.webp)
+![The import page](https://local-eml.runfridge.dev/img/en/import.webp)
 
 ## Files and folders
 

@@ -2,7 +2,7 @@
 
 **연락처** 화면에는 보관함에 있는 모든 사람이 나옵니다. 나에게 메일을 보냈거나, 내가 메일을 보내거나 참조로 넣은 주소가 모두 들어갑니다. 사람마다 주고받은 메일을 모아 둔 페이지가 있어서, 검색어를 짜지 않아도 "집주인이 언제 무엇을 보냈더라?"를 바로 확인할 수 있습니다.
 
-![연락처 화면](https://hwhang0917.github.io/local-eml/img/ko/contacts.webp)
+![연락처 화면](https://local-eml.runfridge.dev/img/ko/contacts.webp)
 
 ## 연락처 목록
 

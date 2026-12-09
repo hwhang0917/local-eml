@@ -1,6 +1,6 @@
 # Local Eml
 
-[English](README.md) · [한국어](README_ko.md) · [日本語](README_ja.md) · **[ドキュメント](https://hwhang0917.github.io/local-eml/docs/ja/)** · **[デモを試す](https://hwhang0917.github.io/local-eml/demo/)** · **[Web版（ベータ）](https://hwhang0917.github.io/local-eml/app/)**
+[English](README.md) · [한국어](README_ko.md) · [日本語](README_ja.md) · **[ドキュメント](https://local-eml.runfridge.dev/docs/ja/)** · **[デモを試す](https://local-eml.runfridge.dev/demo/)** · **[Web版（ベータ）](https://local-eml.runfridge.dev/app/)**
 
 [![CI](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml/badge.svg)](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fhwhang0917%2Flocal-eml%2Fbadges%2Fcoverage.json)](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml?query=branch%3Amain)
@@ -18,8 +18,8 @@ Local Emlは古いメールを自分のコンピューターに保管し、オ�
 
 **インストールせずに試せます。** 次の2つは、どちらも本物のアプリをブラウザの中で動かします。最新のChromeかEdgeが必要で、ダウンロードは約30MB、何もアップロードされません。
 
-- [ライブデモ](https://hwhang0917.github.io/local-eml/demo/)は、サンプルのメールボックスで始めるか、自分のファイルを開けます。タブを閉じるとすべてリセットされます。
-- [Web版（ベータ）](https://hwhang0917.github.io/local-eml/app/)は、メールをそのパソコンのそのブラウザに保存し、次に開いたときも残っています（別のブラウザやパソコンでは空の状態から始まります）。ただし閲覧データの消去などでブラウザが削除することがあるため、コピーを保管し、失いたくないメールにはダウンロード版のアプリを使ってください。
+- [ライブデモ](https://local-eml.runfridge.dev/demo/)は、サンプルのメールボックスで始めるか、自分のファイルを開けます。タブを閉じるとすべてリセットされます。
+- [Web版（ベータ）](https://local-eml.runfridge.dev/app/)は、メールをそのパソコンのそのブラウザに保存し、次に開いたときも残っています（別のブラウザやパソコンでは空の状態から始まります）。ただし閲覧データの消去などでブラウザが削除することがあるため、コピーを保管し、失いたくないメールにはダウンロード版のアプリを使ってください。
 
 ## できること
 
@@ -73,7 +73,7 @@ Local Emlは古いメールを自分のコンピューターに保管し、オ�
 - macOS：[`local-eml-darwin-arm64.app.zip`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-darwin-arm64.app.zip)（Appleシリコン）または[`-amd64.app.zip`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-darwin-amd64.app.zip)（Intel）
 - Linuxなどほかのビルド：[最新リリース](https://github.com/hwhang0917/local-eml/releases/latest)
 
-WindowsとmacOSでは初めて開くときに警告が表示されます。対処方法は[インストールガイド](https://hwhang0917.github.io/local-eml/docs/ja/install#download-and-double-click)にあります。
+WindowsとmacOSでは初めて開くときに警告が表示されます。対処方法は[インストールガイド](https://local-eml.runfridge.dev/docs/ja/install#download-and-double-click)にあります。
 
 **バックグラウンドで実行。** 1つのコマンドで、コンピューターの起動と同時に立ち上がり、新着IMAPメールを受信し続けるサービスとしてインストールできます。
 
@@ -101,18 +101,18 @@ irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/install.
 
 ¹ Microsoftの審査待ち。
 
-ポートの変更、アップデート、ファイルの確認、アンインストールは[インストールガイド](https://hwhang0917.github.io/local-eml/docs/ja/install)にあります。
+ポートの変更、アップデート、ファイルの確認、アンインストールは[インストールガイド](https://local-eml.runfridge.dev/docs/ja/install)にあります。
 
 ## ドキュメント
 
 手順ガイドは次のとおりです。
 
-- [.emlファイルを開く](https://hwhang0917.github.io/local-eml/docs/ja/how-to/open-eml-files)
-- [Google データエクスポートの.mboxを見る](https://hwhang0917.github.io/local-eml/docs/ja/how-to/takeout-mbox)
-- [Outlookなしで.pstを開く](https://hwhang0917.github.io/local-eml/docs/ja/how-to/pst-without-outlook)
-- [Gmailの容量を空ける](https://hwhang0917.github.io/local-eml/docs/ja/how-to/free-up-gmail)
+- [.emlファイルを開く](https://local-eml.runfridge.dev/docs/ja/how-to/open-eml-files)
+- [Google データエクスポートの.mboxを見る](https://local-eml.runfridge.dev/docs/ja/how-to/takeout-mbox)
+- [Outlookなしで.pstを開く](https://local-eml.runfridge.dev/docs/ja/how-to/pst-without-outlook)
+- [Gmailの容量を空ける](https://local-eml.runfridge.dev/docs/ja/how-to/free-up-gmail)
 
-[ドキュメント全体](https://hwhang0917.github.io/local-eml/docs/ja/)では、[インポート](https://hwhang0917.github.io/local-eml/docs/ja/import)、[検索](https://hwhang0917.github.io/local-eml/docs/ja/search)（ハングルの初声検索を含む）、[添付ファイルの探し方](https://hwhang0917.github.io/local-eml/docs/ja/attachments)、[連絡先](https://hwhang0917.github.io/local-eml/docs/ja/contacts)、[ライブラリの統計](https://hwhang0917.github.io/local-eml/docs/ja/stats)、[新着メールの受信](https://hwhang0917.github.io/local-eml/docs/ja/sync)、[迷惑メールとフィッシングの警告](https://hwhang0917.github.io/local-eml/docs/ja/spam-phishing)、[MCPでAIエージェントを接続する](https://hwhang0917.github.io/local-eml/docs/ja/ai-agents)、[データの保存場所](https://hwhang0917.github.io/local-eml/docs/ja/privacy)、[設定とコマンドライン](https://hwhang0917.github.io/local-eml/docs/ja/settings-cli)、[トラブルシューティング](https://hwhang0917.github.io/local-eml/docs/ja/troubleshooting)についても説明しています。
+[ドキュメント全体](https://local-eml.runfridge.dev/docs/ja/)では、[インポート](https://local-eml.runfridge.dev/docs/ja/import)、[検索](https://local-eml.runfridge.dev/docs/ja/search)（ハングルの初声検索を含む）、[添付ファイルの探し方](https://local-eml.runfridge.dev/docs/ja/attachments)、[連絡先](https://local-eml.runfridge.dev/docs/ja/contacts)、[ライブラリの統計](https://local-eml.runfridge.dev/docs/ja/stats)、[新着メールの受信](https://local-eml.runfridge.dev/docs/ja/sync)、[迷惑メールとフィッシングの警告](https://local-eml.runfridge.dev/docs/ja/spam-phishing)、[MCPでAIエージェントを接続する](https://local-eml.runfridge.dev/docs/ja/ai-agents)、[データの保存場所](https://local-eml.runfridge.dev/docs/ja/privacy)、[設定とコマンドライン](https://local-eml.runfridge.dev/docs/ja/settings-cli)、[トラブルシューティング](https://local-eml.runfridge.dev/docs/ja/troubleshooting)についても説明しています。
 
 ## コントリビュート
 

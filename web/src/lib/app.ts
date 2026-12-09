@@ -1,6 +1,6 @@
 export const APP_NAME = 'Local Eml'
 export const REPO_URL = 'https://github.com/hwhang0917/local-eml'
-export const DOCS_URL = 'https://hwhang0917.github.io/local-eml/docs/'
+export const DOCS_URL = 'https://local-eml.runfridge.dev/docs/'
 
 // The docs site keeps translated pages under /<locale>/; English is the root.
 const DOCS_LOCALES = ['ko', 'ja']

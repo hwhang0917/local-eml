@@ -4,7 +4,7 @@
 
 서명에 들어간 로고처럼 본문 안에 표시되는 이미지는 첨부파일이 아니라서 목록에 나오지 않습니다. 스팸이나 피싱으로 표시한 메일의 첨부파일도 나오지 않습니다.
 
-![첨부파일 화면](https://hwhang0917.github.io/local-eml/img/ko/attachments.webp)
+![첨부파일 화면](https://local-eml.runfridge.dev/img/ko/attachments.webp)
 
 ## 파일 찾기
 

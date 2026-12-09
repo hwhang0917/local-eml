@@ -4,7 +4,7 @@
 
 メールの署名に入っているロゴのようなインライン画像は添付ファイルではないため、一覧には表示されません。迷惑メールまたはフィッシングとしてマークしたメールの添付ファイルも表示されません。
 
-![添付ファイルページ](https://hwhang0917.github.io/local-eml/img/ja/attachments.webp)
+![添付ファイルページ](https://local-eml.runfridge.dev/img/ja/attachments.webp)
 
 ## ファイルを探す
 

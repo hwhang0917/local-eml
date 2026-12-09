@@ -4,7 +4,7 @@ The **Attachments** page lists every file attached to every message in one table
 
 Inline images, such as logos in an email's signature, are not attachments and aren't listed. Neither are attachments of messages marked as spam or phishing.
 
-![The attachments page](https://hwhang0917.github.io/local-eml/img/en/attachments.webp)
+![The attachments page](https://local-eml.runfridge.dev/img/en/attachments.webp)
 
 ## Finding a file
 

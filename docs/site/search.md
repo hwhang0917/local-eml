@@ -2,7 +2,7 @@
 
 The **Library** page is where you'll spend most of your time. It lists your mail, with search and filters at the top. Click a message to read it.
 
-![The library](https://hwhang0917.github.io/local-eml/img/en/library.webp)
+![The library](https://local-eml.runfridge.dev/img/en/library.webp)
 
 ## Search
 
@@ -12,7 +12,7 @@ The search box looks through the sender, recipients, subject, body and attachmen
 
 You can type just the first consonant of each Korean syllable. `ㅎㄱ` finds `한국`, and `ㅇㅁ` finds `이메일`. This works across your whole library.
 
-![Search results](https://hwhang0917.github.io/local-eml/img/en/search.webp)
+![Search results](https://local-eml.runfridge.dev/img/en/search.webp)
 
 ### Search filters
 
@@ -103,7 +103,7 @@ HTML email is shown in a locked-down frame so scripts in the email can't run. Im
 
 Images, PDFs, audio, video, text, Hangul (HWP, HWPX), Word (DOCX) and Excel (XLSX, XLS) attachments can be previewed. Zip files show the list of files inside, even when the zip is password-protected. Source code files are shown with syntax highlighting and line numbers, and Markdown files are shown formatted, with a switch to see the source. Other attachments are downloaded when you click them.
 
-![Reading a message](https://hwhang0917.github.io/local-eml/img/en/viewer.webp)
+![Reading a message](https://local-eml.runfridge.dev/img/en/viewer.webp)
 
 The buttons at the top right of a message, from left to right, set its category, mark it as spam or phishing, star it, mark it read or unread (when read tracking is on), download it, print it and delete it.
 
