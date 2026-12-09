@@ -499,6 +499,9 @@ func (s *Store) migrate(ctx context.Context) error {
 			return err
 		}
 	}
+	if err := s.migrateIMAPFolders(ctx); err != nil {
+		return err
+	}
 	if _, err := s.DB.ExecContext(ctx, dataGenSQL); err != nil {
 		return err
 	}

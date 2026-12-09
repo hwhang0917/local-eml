@@ -101,12 +101,12 @@ func (s *Server) RunIMAPSync(ctx context.Context, profileID int64) error {
 		slog.Int64("profile_id", profile.ID),
 		slog.String("import_id", importID),
 		slog.String("host", cfg.Host),
-		slog.Bool("incremental", cfg.Incremental),
-		slog.Uint64("since_uid", uint64(cfg.SinceUID)),
+		slog.Any("folders", cfg.Mailboxes()),
+		slog.Int("cursors", len(cfg.Cursors)),
 	)
 
 	s.runJob(importID, kindIMAPSync, src, nil, func() {
-		s.persistIMAPSyncState(profile.ID, src)
+		s.persistIMAPSyncState(profile.ID, src, true)
 	})
 	return nil
 }
@@ -146,20 +146,17 @@ func profileDefaults(cfg importer.IMAPConfig, p *store.IMAPProfile) importer.IMA
 	if cfg.Username == "" {
 		cfg.Username = p.Username
 	}
-	if cfg.Folder == "" && p.Folder != nil {
-		cfg.Folder = *p.Folder
+	if len(cfg.Folders) == 0 {
+		cfg.Folders = p.Folders
 	}
 	return cfg
 }
 
-// withSyncCursor turns on incremental fetching when the profile carries a
-// cursor from a previous run.
+// withSyncCursor turns on incremental fetching: folders with a cursor from
+// a previous run fetch only what is new, the others in full.
 func withSyncCursor(cfg importer.IMAPConfig, p *store.IMAPProfile) importer.IMAPConfig {
-	if p.UIDValidity != nil && p.LastUID != nil {
-		cfg.Incremental = true
-		cfg.ExpectedUIDValidity = *p.UIDValidity
-		cfg.SinceUID = *p.LastUID
-	}
+	cfg.Incremental = true
+	cfg.Cursors = p.Cursors
 	return cfg
 }
 
@@ -215,6 +212,7 @@ func (s *Server) StartIMAPSyncer(ctx context.Context, interval time.Duration) {
 			timer.Stop()
 		}
 		s.reconcileIdle(ctx)
+		go s.scanUnscannedProfiles(ctx)
 		for {
 			select {
 			case <-ctx.Done():
@@ -262,4 +260,45 @@ func (s *Server) SetIMAPSyncInterval(d time.Duration) {
 	default:
 	}
 	s.syncIntervalCh <- d
+}
+
+// scanUnscannedProfiles fetches the folder list of every profile saved
+// before folder picking existed, once, so its form shows checkboxes (with
+// the folder it already imports ticked) without the user pressing Scan.
+// Only profiles with a stored password can be reached unattended; the rest
+// get their list on their next import or Scan.
+func (s *Server) scanUnscannedProfiles(ctx context.Context) {
+	profiles, err := s.Store.ListIMAPProfilesForSync(ctx)
+	if err != nil {
+		return
+	}
+	list := s.listFolders
+	if list == nil {
+		list = importer.ListIMAPFolders
+	}
+	for i := range profiles {
+		p := &profiles[i]
+		if ctx.Err() != nil {
+			return
+		}
+		if p.FoldersScannedAt != nil {
+			continue
+		}
+		cfg, err := s.syncConfig(ctx, p)
+		if err != nil {
+			continue
+		}
+		folders, err := list(cfg)
+		if err != nil {
+			slog.Warn("imap folder scan failed",
+				slog.Int64("profile_id", p.ID), slog.String("err", err.Error()))
+			continue
+		}
+		if err := s.Store.SetIMAPKnownFolders(ctx, p.ID, folders, time.Now().Unix()); err != nil {
+			slog.Warn("save imap folder list failed",
+				slog.Int64("profile_id", p.ID), slog.String("err", err.Error()))
+			continue
+		}
+		slog.Info("imap folders scanned", slog.Int64("profile_id", p.ID), slog.Int("folders", len(folders)))
+	}
 }

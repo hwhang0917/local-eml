@@ -3,12 +3,14 @@ package importer
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"net"
 	"strconv"
 	"strings"
+	"sync"
 
 	imap "github.com/emersion/go-imap/v2"
 
@@ -31,31 +33,50 @@ type IMAPConfig struct {
 	Port     int
 	Username string
 	Password string
-	Folder   string
+	// Folders are the mailboxes to import, as the user named them. Each is
+	// matched against the server's folder list first; empty means INBOX.
+	Folders []string
 
-	// Sync mode (optional). When Incremental is true and the server's current
-	// UIDVALIDITY equals ExpectedUIDValidity, only UIDs strictly greater than
-	// SinceUID are searched. On a UIDVALIDITY mismatch we transparently fall
-	// back to a full scan since the old state is no longer trustworthy.
-	Incremental         bool
-	ExpectedUIDValidity uint32
-	SinceUID            uint32
+	// Sync mode (optional). When Incremental is true, a folder whose cursor's
+	// UIDVALIDITY still matches the server's only fetches UIDs past the
+	// cursor. A folder with no cursor, or a UIDVALIDITY mismatch (the old
+	// numbers are no longer trustworthy), is scanned in full.
+	Incremental bool
+	Cursors     map[string]store.FolderCursor
 }
 
-// Mailbox is the folder to select: the configured one, else DefaultIMAPFolder.
-func (c IMAPConfig) Mailbox() string {
-	if c.Folder == "" {
-		return DefaultIMAPFolder
+// Mailboxes are the folders to import: the configured ones, else INBOX.
+func (c IMAPConfig) Mailboxes() []string {
+	var out []string
+	for _, f := range c.Folders {
+		if f = strings.TrimSpace(f); f != "" {
+			out = append(out, f)
+		}
 	}
-	return c.Folder
+	if len(out) == 0 {
+		return []string{DefaultIMAPFolder}
+	}
+	return out
 }
 
-// SyncResult captures what the source observed during Scan: the current
-// UIDVALIDITY of the selected mailbox and the highest UID known to it. The
-// caller persists these values so the next run can be incremental.
+// ImportsInbox reports whether INBOX is among the folders imported. Live
+// push (IMAP IDLE) only ever watches INBOX, so a profile without it is
+// polled only.
+func (c IMAPConfig) ImportsInbox() bool {
+	for _, f := range c.Mailboxes() {
+		if strings.EqualFold(f, DefaultIMAPFolder) {
+			return true
+		}
+	}
+	return false
+}
+
+// SyncResult captures what the source observed during Scan: the cursor of
+// every folder it read and the server's folder list. The caller persists
+// both so the next run can be incremental and the form can show the folders.
 type SyncResult struct {
-	UIDValidity uint32
-	MaxUID      uint32
+	Cursors map[string]store.FolderCursor
+	Folders []store.IMAPFolder
 }
 
 // SyncReporter is satisfied by Sources that can report a SyncResult after
@@ -67,7 +88,11 @@ type SyncReporter interface {
 
 // imapSession isolates the go-imap client so imapSource is unit-testable with a fake.
 type imapSession interface {
-	UIDValidity() uint32
+	// List returns the folders that can be selected.
+	List() ([]store.IMAPFolder, error)
+	// Select opens folder read-only and returns its UIDVALIDITY. UIDs and
+	// Fetch work on the folder selected last.
+	Select(folder string) (uint32, error)
 	UIDs(minUID uint32) ([]imap.UID, error)
 	Fetch(uid imap.UID) ([]byte, error)
 	Close() error
@@ -77,17 +102,21 @@ type imapSource struct {
 	cfg     IMAPConfig
 	dial    func(IMAPConfig) (imapSession, error)
 	session imapSession
+	result  SyncResult
+	hasRun  bool
 
-	result SyncResult
-	hasRun bool
+	// mu guards selected: items of several folders share one connection,
+	// so opening one re-selects its folder when another is open.
+	mu       sync.Mutex
+	selected string
 }
 
 func NewIMAPSource(cfg IMAPConfig) SourceCloser {
 	return &imapSource{cfg: cfg, dial: newIMAPSession}
 }
 
-// Origin is the login: one sidebar entry per user@host, with the selected
-// mailbox as the folder.
+// Origin is the login: one sidebar entry per user@host, with each mailbox
+// as a folder.
 func (s *imapSource) Origin() (Origin, bool) {
 	return IMAPOrigin(s.cfg.Username, s.cfg.Host), true
 }
@@ -101,8 +130,94 @@ func IMAPOrigin(username, host string) Origin {
 	return Origin{Kind: store.SourceIMAP, Key: strings.ToLower(username + "@" + host), Name: name}
 }
 
+// labelFolders is how many folder names a job label spells out before it
+// only counts the rest.
+const labelFolders = 3
+
 func (s *imapSource) Label() string {
-	return fmt.Sprintf("imap://%s@%s/%s", s.cfg.Username, s.cfg.Host, s.cfg.Mailbox())
+	folders := s.cfg.Mailboxes()
+	shown := strings.Join(folders[:min(len(folders), labelFolders)], ",")
+	if n := len(folders) - labelFolders; n > 0 {
+		shown += fmt.Sprintf(" +%d", n)
+	}
+	return fmt.Sprintf("imap://%s@%s/%s", s.cfg.Username, s.cfg.Host, shown)
+}
+
+// ErrUnknownFolder is returned when a requested folder is not on the server.
+var ErrUnknownFolder = errors.New("folder not found on the server")
+
+// maxListedFolders caps how many folder names an unknown-folder error lists.
+const maxListedFolders = 30
+
+// ResolveIMAPFolders matches the folders the user named against the
+// server's list: exactly first, then ignoring case when only one folder
+// fits ("sent" finds "Sent"). A name that matches nothing fails with
+// ErrUnknownFolder and the folders that do exist, so a typo is caught before
+// anything is imported. Duplicates are dropped.
+func ResolveIMAPFolders(requested []string, known []store.IMAPFolder) ([]store.IMAPFolder, error) {
+	out := make([]store.IMAPFolder, 0, len(requested))
+	seen := map[string]bool{}
+	for _, want := range requested {
+		f, ok := matchFolder(want, known)
+		if !ok {
+			names := make([]string, 0, len(known))
+			for _, k := range known {
+				names = append(names, k.Name)
+			}
+			if len(names) > maxListedFolders {
+				names = append(names[:maxListedFolders], "…")
+			}
+			return nil, fmt.Errorf("%w: %q (available: %s)", ErrUnknownFolder, want, strings.Join(names, ", "))
+		}
+		if !seen[f.Name] {
+			seen[f.Name] = true
+			out = append(out, f)
+		}
+	}
+	return out, nil
+}
+
+func matchFolder(want string, known []store.IMAPFolder) (store.IMAPFolder, bool) {
+	for _, k := range known {
+		if k.Name == want {
+			return k, true
+		}
+	}
+	var hit store.IMAPFolder
+	n := 0
+	for _, k := range known {
+		if strings.EqualFold(k.Name, want) {
+			hit = k
+			n++
+		}
+	}
+	return hit, n == 1
+}
+
+// itemFolder is where a mailbox shows in the folder view: its hierarchy
+// written with "/" whatever separator the server uses ("INBOX.Work" is
+// INBOX › Work).
+func itemFolder(f store.IMAPFolder) string {
+	if f.Delim != "" && f.Delim != "/" {
+		return strings.ReplaceAll(f.Name, f.Delim, "/")
+	}
+	return f.Name
+}
+
+// cursorFor finds the saved cursor of folder. Cursors written before the
+// name was resolved may spell INBOX in another case.
+func (c IMAPConfig) cursorFor(folder string) (store.FolderCursor, bool) {
+	if cur, ok := c.Cursors[folder]; ok {
+		return cur, true
+	}
+	if strings.EqualFold(folder, DefaultIMAPFolder) {
+		for name, cur := range c.Cursors {
+			if strings.EqualFold(name, DefaultIMAPFolder) {
+				return cur, true
+			}
+		}
+	}
+	return store.FolderCursor{}, false
 }
 
 func (s *imapSource) Scan(_ context.Context) ([]Item, error) {
@@ -110,41 +225,78 @@ func (s *imapSource) Scan(_ context.Context) ([]Item, error) {
 	if err != nil {
 		return nil, err
 	}
-
-	uidValidity := sess.UIDValidity()
-	var minUID uint32
-	if s.cfg.Incremental && uidValidity != 0 && uidValidity == s.cfg.ExpectedUIDValidity {
-		minUID = s.cfg.SinceUID + 1
-	}
-
-	rawUIDs, err := sess.UIDs(minUID)
+	items, res, err := s.scan(sess)
 	if err != nil {
 		_ = sess.Close()
 		return nil, err
 	}
-	// Defensive filter: some servers expand UID N:* even when no message has
-	// UID >= N. Drop anything that slipped in below the requested floor.
-	uids := rawUIDs[:0]
+	s.session = sess
+	s.result = res
+	s.hasRun = true
+	return items, nil
+}
+
+func (s *imapSource) scan(sess imapSession) ([]Item, SyncResult, error) {
+	known, err := sess.List()
+	if err != nil {
+		return nil, SyncResult{}, err
+	}
+	folders, err := ResolveIMAPFolders(s.cfg.Mailboxes(), known)
+	if err != nil {
+		return nil, SyncResult{}, err
+	}
+	res := SyncResult{Cursors: map[string]store.FolderCursor{}, Folders: known}
+	var items []Item
+	for _, f := range folders {
+		got, cur, err := s.scanFolder(sess, f)
+		if err != nil {
+			return nil, SyncResult{}, err
+		}
+		items = append(items, got...)
+		if cur.UIDValidity != 0 {
+			res.Cursors[f.Name] = cur
+		}
+	}
+	return items, res, nil
+}
+
+// scanFolder lists one folder's new messages and the cursor that will mark
+// them fetched.
+func (s *imapSource) scanFolder(sess imapSession, f store.IMAPFolder) ([]Item, store.FolderCursor, error) {
+	uidValidity, err := sess.Select(f.Name)
+	if err != nil {
+		return nil, store.FolderCursor{}, err
+	}
+	s.selected = f.Name
+
+	var minUID, maxUID uint32
+	if prev, ok := s.cfg.cursorFor(f.Name); s.cfg.Incremental && ok &&
+		uidValidity != 0 && uidValidity == prev.UIDValidity {
+		minUID = prev.LastUID + 1
+		maxUID = prev.LastUID
+	}
+
+	rawUIDs, err := sess.UIDs(minUID)
+	if err != nil {
+		return nil, store.FolderCursor{}, err
+	}
+	name, folder := f.Name, itemFolder(f)
+	items := make([]Item, 0, len(rawUIDs))
 	for _, u := range rawUIDs {
+		// Defensive filter: some servers expand UID N:* even when no message
+		// has UID >= N. Drop anything that slipped in below the floor.
 		if minUID > 0 && uint32(u) < minUID {
 			continue
 		}
-		uids = append(uids, u)
-	}
-	s.session = sess
-
-	maxUID := s.cfg.SinceUID
-	items := make([]Item, 0, len(uids))
-	for _, uid := range uids {
-		u := uid
 		if uint32(u) > maxUID {
 			maxUID = uint32(u)
 		}
+		uid := u
 		items = append(items, Item{
-			Name:   fmt.Sprintf("uid-%d.eml", u),
-			Folder: s.cfg.Mailbox(),
+			Name:   fmt.Sprintf("uid-%d.eml", uid),
+			Folder: folder,
 			Open: func(context.Context) (io.ReadCloser, error) {
-				b, err := sess.Fetch(u)
+				b, err := s.fetch(sess, name, uid)
 				if err != nil {
 					return nil, err
 				}
@@ -152,14 +304,26 @@ func (s *imapSource) Scan(_ context.Context) ([]Item, error) {
 			},
 		})
 	}
+	return items, store.FolderCursor{UIDValidity: uidValidity, LastUID: maxUID}, nil
+}
 
-	s.result = SyncResult{UIDValidity: uidValidity, MaxUID: maxUID}
-	s.hasRun = true
-	return items, nil
+// fetch reads one message, selecting its folder first when another one is
+// open.
+func (s *imapSource) fetch(sess imapSession, folder string, uid imap.UID) ([]byte, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.selected != folder {
+		if _, err := sess.Select(folder); err != nil {
+			s.selected = ""
+			return nil, err
+		}
+		s.selected = folder
+	}
+	return sess.Fetch(uid)
 }
 
 func (s *imapSource) SyncResult() (SyncResult, bool) {
-	return s.result, s.hasRun && s.result.UIDValidity != 0
+	return s.result, s.hasRun
 }
 
 func (s *imapSource) Close() error {
@@ -173,8 +337,8 @@ func (s *imapSource) Close() error {
 // (the maintainer smoke-tests it against a real server); it sits behind imapSession.
 type imapClientSession struct {
 	client      *imapclient.Client
+	log         *slog.Logger
 	bodySection *imap.FetchItemBodySection
-	uidValidity uint32
 }
 
 // dialIMAP connects to the configured server and logs in. opts may be nil;
@@ -217,24 +381,9 @@ func newIMAPSession(cfg IMAPConfig) (imapSession, error) {
 	if err != nil {
 		return nil, err
 	}
-
-	folder := cfg.Mailbox()
-	selectData, err := c.Select(folder, &imap.SelectOptions{ReadOnly: true}).Wait()
-	if err != nil {
-		log.Error("imap select failed",
-			slog.String("folder", folder), slog.String("err", err.Error()))
-		_ = c.Logout().Wait()
-		_ = c.Close()
-		return nil, fmt.Errorf("imap select %q: %w", folder, err)
-	}
-	log.Info("imap folder selected",
-		slog.String("folder", folder),
-		slog.Uint64("uid_validity", uint64(selectData.UIDValidity)),
-		slog.Uint64("messages", uint64(selectData.NumMessages)),
-	)
-
 	return &imapClientSession{
 		client: c,
+		log:    log,
 		// The server declares the literal's length; asking for one byte past
 		// the cap keeps a hostile size from being read into memory whole, and
 		// lets Fetch tell an oversized message apart from an exact fit.
@@ -243,12 +392,92 @@ func newIMAPSession(cfg IMAPConfig) (imapSession, error) {
 			Peek:      true,
 			Partial:   &imap.SectionPartial{Offset: 0, Size: MaxMessageBytes + 1},
 		},
-		uidValidity: selectData.UIDValidity,
 	}, nil
 }
 
-func (s *imapClientSession) UIDValidity() uint32 {
-	return s.uidValidity
+// ListIMAPFolders logs in and returns the folders that can be imported.
+func ListIMAPFolders(cfg IMAPConfig) ([]store.IMAPFolder, error) {
+	sess, err := newIMAPSession(cfg)
+	if err != nil {
+		return nil, err
+	}
+	defer sess.Close()
+	return sess.List()
+}
+
+// specialUses maps RFC 6154 attributes to IMAPFolder.Special.
+var specialUses = map[imap.MailboxAttr]string{
+	imap.MailboxAttrSent:    "sent",
+	imap.MailboxAttrDrafts:  "drafts",
+	imap.MailboxAttrTrash:   "trash",
+	imap.MailboxAttrJunk:    "junk",
+	imap.MailboxAttrArchive: "archive",
+	imap.MailboxAttrAll:     "all",
+	imap.MailboxAttrFlagged: "flagged",
+}
+
+func (s *imapClientSession) List() ([]store.IMAPFolder, error) {
+	var opts *imap.ListOptions
+	if s.client.Caps().Has(imap.CapSpecialUse) {
+		opts = &imap.ListOptions{ReturnSpecialUse: true}
+	}
+	data, err := s.client.List("", "*", opts).Collect()
+	if err != nil {
+		s.log.Error("imap list failed", slog.String("err", err.Error()))
+		return nil, fmt.Errorf("imap list: %w", err)
+	}
+	return foldersFromList(data), nil
+}
+
+// foldersFromList keeps the mailboxes that can be selected (a \Noselect
+// parent such as Gmail's "[Gmail]" holds no mail of its own), INBOX first
+// and the rest in the server's order.
+func foldersFromList(data []*imap.ListData) []store.IMAPFolder {
+	out := make([]store.IMAPFolder, 0, len(data))
+	for _, d := range data {
+		f := store.IMAPFolder{Name: d.Mailbox}
+		if d.Delim != 0 {
+			f.Delim = string(d.Delim)
+		}
+		skip := false
+		for _, a := range d.Attrs {
+			switch {
+			case strings.EqualFold(string(a), string(imap.MailboxAttrNoSelect)),
+				strings.EqualFold(string(a), string(imap.MailboxAttrNonExistent)):
+				skip = true
+			default:
+				for attr, role := range specialUses {
+					if strings.EqualFold(string(a), string(attr)) {
+						f.Special = role
+					}
+				}
+			}
+		}
+		if skip {
+			continue
+		}
+		if strings.EqualFold(f.Name, DefaultIMAPFolder) {
+			out = append([]store.IMAPFolder{f}, out...)
+			continue
+		}
+		out = append(out, f)
+	}
+	return out
+}
+
+func (s *imapClientSession) Select(folder string) (uint32, error) {
+	data, err := s.client.Select(folder, &imap.SelectOptions{ReadOnly: true}).Wait()
+	if err != nil {
+		s.log.Error("imap select failed",
+			slog.String("folder", folder), slog.String("err", err.Error()))
+		return 0, fmt.Errorf("imap select %q: %w", folder, err)
+	}
+	s.log.Info("imap folder selected",
+		slog.String("folder", folder),
+		slog.Uint64("uid_validity", uint64(data.UIDValidity)),
+		slog.Uint64("messages", uint64(data.NumMessages)),
+	)
+	return data.UIDValidity, nil
 }
 
 func (s *imapClientSession) UIDs(minUID uint32) ([]imap.UID, error) {

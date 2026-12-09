@@ -88,7 +88,7 @@ func (w *IdleWatcher) Run(ctx context.Context) error {
 	if log == nil {
 		log = slog.Default()
 	}
-	log = log.With(slog.String("folder", w.Config.Mailbox()))
+	log = log.With(slog.String("folder", DefaultIMAPFolder))
 
 	wait := or(w.MinWait, DefaultIdleMinWait)
 	for {
@@ -212,7 +212,7 @@ func dialIdle(cfg IMAPConfig) (idleConn, error) {
 		return ic, nil
 	}
 
-	folder := cfg.Mailbox()
+	folder := DefaultIMAPFolder // push only ever watches INBOX
 	if _, err := c.Select(folder, &imap.SelectOptions{ReadOnly: true}).Wait(); err != nil {
 		log.Error("imap idle select failed", slog.String("folder", folder), slog.String("err", err.Error()))
 		_ = ic.Close()

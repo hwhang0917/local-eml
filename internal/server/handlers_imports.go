@@ -362,12 +362,14 @@ func (s *Server) handleImportS3(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleImportImap(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		ProfileID int64  `json:"profile_id,omitempty"`
-		Host      string `json:"host"`
-		Port      int    `json:"port"`
-		Username  string `json:"username"`
-		Password  string `json:"password"`
-		Folder    string `json:"folder"`
+		ProfileID int64    `json:"profile_id,omitempty"`
+		Host      string   `json:"host"`
+		Port      int      `json:"port"`
+		Username  string   `json:"username"`
+		Password  string   `json:"password"`
+		Folders   []string `json:"folders,omitempty"`
+		// Folder is the single-folder field of older clients.
+		Folder string `json:"folder,omitempty"`
 	}
 	if !decodeJSON(w, r, &body) {
 		return
@@ -377,7 +379,7 @@ func (s *Server) handleImportImap(w http.ResponseWriter, r *http.Request) {
 		Port:     body.Port,
 		Username: strings.TrimSpace(body.Username),
 		Password: body.Password,
-		Folder:   strings.TrimSpace(body.Folder),
+		Folders:  cleanFolders(body.Folders, body.Folder),
 	})
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
@@ -402,14 +404,16 @@ func (s *Server) handleImportImap(w http.ResponseWriter, r *http.Request) {
 		slog.String("host", cfg.Host),
 		slog.Int("port", cfg.Port),
 		slog.String("username", cfg.Username),
-		slog.String("folder", cfg.Mailbox()),
+		slog.Any("folders", cfg.Mailboxes()),
 		slog.Bool("incremental", cfg.Incremental),
 	)
 
+	// Any import of a profile's own server refreshes its folder list; only
+	// a syncing profile keeps the cursors.
 	var afterDone func()
-	if syncing {
+	if profile != nil && sameIMAPServer(cfg, profile) {
 		profileID := profile.ID
-		afterDone = func() { s.persistIMAPSyncState(profileID, src) }
+		afterDone = func() { s.persistIMAPSyncState(profileID, src, syncing) }
 	}
 	go s.runJob(id, kindIMAP, src, nil, afterDone)
 	writeJobAccepted(w, "import_id", id, kindIMAP, nil)
@@ -491,9 +495,10 @@ func (s *Server) storedIMAPPassword(ctx context.Context, profileID int64) string
 	return string(plain)
 }
 
-// persistIMAPSyncState records the new UIDVALIDITY + max UID on the profile so
-// the next sync picks up where this one left off.
-func (s *Server) persistIMAPSyncState(profileID int64, src importer.Source) {
+// persistIMAPSyncState records the server's folder list on the profile and,
+// when cursors is set, where each folder's sync stopped so the next one picks
+// up from there.
+func (s *Server) persistIMAPSyncState(profileID int64, src importer.Source, cursors bool) {
 	reporter, ok := src.(importer.SyncReporter)
 	if !ok {
 		return
@@ -502,10 +507,16 @@ func (s *Server) persistIMAPSyncState(profileID int64, src importer.Source) {
 	if !ok {
 		return
 	}
-	if err := s.Store.UpdateIMAPProfileSyncState(
-		context.Background(), profileID,
-		res.UIDValidity, res.MaxUID, time.Now().Unix(),
-	); err != nil {
+	ctx := context.Background()
+	now := time.Now().Unix()
+	if err := s.Store.SetIMAPKnownFolders(ctx, profileID, res.Folders, now); err != nil {
+		slog.Warn("save imap folder list failed",
+			slog.Int64("profile_id", profileID), slog.String("err", err.Error()))
+	}
+	if !cursors {
+		return
+	}
+	if err := s.Store.UpdateIMAPProfileSyncState(ctx, profileID, res.Cursors, now); err != nil {
 		slog.Warn("persist imap sync state failed",
 			slog.Int64("profile_id", profileID), slog.String("err", err.Error()))
 	}

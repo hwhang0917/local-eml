@@ -20,7 +20,7 @@ The card shows which one you get:
 - **Reconnecting**: the connection dropped, for example because the network changed. Local Eml reconnects by itself, waiting a little longer after each failed try, and fetches anything that arrived while it was away.
 - **Checked on interval**: the server can't announce new mail, so it's checked every interval as before.
 
-Only the profile's folder is watched, usually INBOX. The regular check keeps running beside it as a safety net, and pausing the check interval pauses instant delivery too.
+Only INBOX is watched. Other folders the profile imports (Sent, Archive and so on) come in on the regular check, and a profile that doesn't import INBOX is checked on the interval only. The regular check keeps running beside it as a safety net, and pausing the check interval pauses instant delivery too.
 
 When new mail comes in, an open **Library** page updates by itself. The new rows are tinted for a moment so you can spot them.
 
