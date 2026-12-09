@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"os"
@@ -143,5 +144,59 @@ func TestBulkCategory(t *testing.T) {
 	rec = doJSON(t, s, http.MethodPost, "/api/emails/bulk", body("null", false, sha("a")))
 	if rec.Code != http.StatusOK || catOf(sha("a")) != nil || catOf(sha("b")) == nil {
 		t.Fatalf("clear: %d %s", rec.Code, rec.Body)
+	}
+}
+
+// The response names only the messages whose state the call changed, so an
+// undo puts back exactly those and leaves already-read mail read.
+func TestBulkReportsWhatChanged(t *testing.T) {
+	s, sha := seedBulk(t)
+	ctx := context.Background()
+
+	if _, _, err := s.Store.SetEmailsRead(ctx, []string{sha("a")}, true); err != nil {
+		t.Fatal(err)
+	}
+	var r bulkResult
+	rec := doJSON(t, s, http.MethodPost, "/api/emails/bulk", bulkBody("read", true, sha("a"), sha("c")))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("read: %d %s", rec.Code, rec.Body)
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &r); err != nil {
+		t.Fatal(err)
+	}
+	if r.Affected != 3 || strings.Join(r.Changed, ",") != sha("b")+","+sha("c") {
+		t.Fatalf("read changed = %v (affected %d), want b and c", r.Changed, r.Affected)
+	}
+
+	list, err := s.Store.ListCategories(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, second := list[0].ID, list[1].ID
+	if _, _, err := s.Store.SetEmailsCategory(ctx, []string{sha("a")}, &first); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := s.Store.SetEmailsCategory(ctx, []string{sha("c")}, &second); err != nil {
+		t.Fatal(err)
+	}
+	body := bulkBody("category", true, sha("a"), sha("c"))
+	body = strings.TrimSuffix(body, "}") + `,"category_id":` + strconv.FormatInt(second, 10) + "}"
+	rec = doJSON(t, s, http.MethodPost, "/api/emails/bulk", body)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("category: %d %s", rec.Code, rec.Body)
+	}
+	r = bulkResult{}
+	if err := json.Unmarshal(rec.Body.Bytes(), &r); err != nil {
+		t.Fatal(err)
+	}
+	// a had the first category, b had none, c already had the second.
+	if len(r.Previous) != 2 ||
+		r.Previous[0].CategoryID == nil || *r.Previous[0].CategoryID != first ||
+		strings.Join(r.Previous[0].SHA256s, ",") != sha("a") ||
+		r.Previous[1].CategoryID != nil || strings.Join(r.Previous[1].SHA256s, ",") != sha("b") {
+		t.Fatalf("previous = %s", rec.Body)
+	}
+	if !strings.Contains(rec.Body.String(), `"category_id":null`) {
+		t.Errorf("no category must come back as null: %s", rec.Body)
 	}
 }

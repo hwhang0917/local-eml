@@ -95,6 +95,12 @@ Tick the box at the start of a row to select a message, or press `x` on the high
 
 With **Group by conversation** on, selecting a row selects the whole conversation, and the action applies to every message in it.
 
+### Undo and redo
+
+Press `Ctrl`+`Z` (`⌘Z` on a Mac) to undo your last star, read/unread or category change, whether you made it on one message or on a whole selection. The bulk action's message also has an **Undo** button. `Ctrl`+`Shift`+`Z` (`⌘⇧Z`) or `Ctrl`+`Y` redoes it. Undo puts back only what the action changed: if 3 of the 10 messages you marked as read were already read, undo leaves those 3 read.
+
+Up to 50 steps are kept, for this browser tab only; they're gone when you reload. While you're typing in a box, `Ctrl`+`Z` undoes your typing as usual. **Delete all** can't be undone, because the files are removed from disk.
+
 In a [temporary session](./privacy#temporary-sessions) there's no **Delete all**, because the whole library is deleted when you close it anyway.
 
 ## Reading a message
@@ -111,7 +117,7 @@ The buttons at the top right of a message, from left to right, set its category,
 - **Print** prints the whole message: subject, sender, date, the list of attachments, and the full body, however long it is. `Ctrl+P` (`⌘P` on a Mac) does the same while you're reading. Your browser's print window opens, so you can also choose **Save as PDF** there. If you're on the **Plain text** or **Raw** tab, that's what gets printed.
 - **Delete** removes this one message and its `.eml` file from your computer, after asking you first. Like **Delete all** in the list, this can't be undone. Afterwards you move on to the next message. The button is hidden in a [temporary session](./privacy#temporary-sessions), since everything is deleted when you close it anyway.
 
-Use the arrows to step to the previous or next message in your list, or click another message in the **Conversation** box. However far you wander, **← Back to library** takes you back to the list just as you left it, with the same search, filters and page.
+Use the arrows to step to the previous or next message in your list, or click another message in the **Conversation** box. However far you wander, **← Back to library** takes you back to the list just as you left it, with the same search, filters and page. Pressing `u` or `Esc` does the same.
 
 ## Folder view {#folder-view}
 

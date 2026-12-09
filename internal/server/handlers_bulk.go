@@ -34,6 +34,12 @@ type bulkPayload struct {
 
 type bulkResult struct {
 	Affected int64 `json:"affected"`
+	// Changed lists the messages a read or unread action actually flipped.
+	// Undo flips exactly these back; the rest already had that state.
+	Changed []string `json:"changed,omitempty"`
+	// Previous groups the messages a category action actually changed by the
+	// category each had before, for undo.
+	Previous []store.PriorCategory `json:"previous,omitempty"`
 }
 
 // handleBulkEmails applies one action to many messages: the library's
@@ -70,17 +76,17 @@ func (s *Server) handleBulkEmails(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	var n int64
+	var res bulkResult
 	switch p.Action {
 	case bulkRead, bulkUnread:
 		var err error
-		if n, err = s.Store.SetEmailsRead(ctx, shas, p.Action == bulkRead); err != nil {
+		if res.Affected, res.Changed, err = s.Store.SetEmailsRead(ctx, shas, p.Action == bulkRead); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
 	case bulkCategory:
 		var err error
-		n, err = s.Store.SetEmailsCategory(ctx, shas, p.CategoryID)
+		res.Affected, res.Previous, err = s.Store.SetEmailsCategory(ctx, shas, p.CategoryID)
 		if errors.Is(err, store.ErrCategoryNotFound) {
 			http.Error(w, "unknown category", http.StatusBadRequest)
 			return
@@ -102,8 +108,8 @@ func (s *Server) handleBulkEmails(w http.ResponseWriter, r *http.Request) {
 				slog.Warn("delete email blob", slog.String("sha256", sha), slog.Any("err", err))
 			}
 		}
-		n = int64(len(deleted))
-		slog.Info("bulk deleted emails", slog.Int64("count", n))
+		res.Affected = int64(len(deleted))
+		slog.Info("bulk deleted emails", slog.Int64("count", res.Affected))
 	}
-	writeJSON(w, http.StatusOK, bulkResult{Affected: n})
+	writeJSON(w, http.StatusOK, res)
 }

@@ -889,7 +889,10 @@
     "select_range": "最後にチェックしたメールからここまでまとめてチェックする/外す（Shift + クリックも同じ）",
     "search": "検索ボックスに移動",
     "prev_next": "ビューアで前/次のメールへ",
+    "back_to_library": "ビューアからライブラリに戻る",
     "escape": "検索ボックスから抜ける",
+    "undo": "直前のスター・既読・カテゴリの変更を元に戻す",
+    "redo": "やり直す（Ctrl + Y でも可）",
     "help": "このヘルプを表示",
     "close": "閉じる"
   },
@@ -1231,5 +1234,21 @@
     "mmap_from_env": "環境変数{name}で設定されており、このスイッチより優先されます。",
     "mmap_web": "Web版は常にメモリマッピングを使わずにデータベースを読み込みます。",
     "mmap_error": "設定を保存できませんでした"
+  },
+  "undo": {
+    "undo": "元に戻す",
+    "redo": "やり直す",
+    "undone": "元に戻しました：{action}",
+    "redone": "やり直しました：{action}",
+    "nothing_to_undo": "元に戻す操作はありません",
+    "nothing_to_redo": "やり直す操作はありません",
+    "undo_failed": "元に戻せませんでした",
+    "redo_failed": "やり直せませんでした",
+    "starred": "メールにスターを付けました",
+    "unstarred": "スターを外しました",
+    "marked_read": "メールを既読にしました",
+    "marked_unread": "メールを未読にしました",
+    "category_set": "メールを「{name}」に分類しました",
+    "category_cleared": "メールのカテゴリを解除しました"
   }
 }

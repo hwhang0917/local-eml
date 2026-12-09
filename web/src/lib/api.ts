@@ -527,6 +527,20 @@ export interface ReadTracking {
 
 export type BulkAction = 'read' | 'unread' | 'delete'
 
+/** Messages grouped by the category they had before a bulk categorize. */
+export interface PriorCategory {
+  category_id: number | null
+  sha256s: string[]
+}
+
+export interface BulkResult {
+  affected: number
+  /** read/unread: the messages whose state actually flipped. */
+  changed?: string[]
+  /** category: the messages it changed, by their earlier category. */
+  previous?: PriorCategory[]
+}
+
 export type ReadTrackingExisting = 'read' | 'unread'
 
 export interface RestoreSummary {
@@ -740,13 +754,13 @@ export const api = {
 
   bulkEmails(action: BulkAction, sha256s: string[], threads = false) {
     return fetch(API_ROOT + '/api/emails/bulk', jsonBody('POST', { action, sha256s, threads }))
-      .then(jsonOrThrow<{ affected: number }>)
+      .then(jsonOrThrow<BulkResult>)
   },
 
   /** Bulk-assign one category; null clears it. */
   bulkSetCategory(sha256s: string[], categoryId: number | null, threads = false) {
     return fetch(API_ROOT + '/api/emails/bulk', jsonBody('POST', { action: 'category', sha256s, threads, category_id: categoryId }))
-      .then(jsonOrThrow<{ affected: number }>)
+      .then(jsonOrThrow<BulkResult>)
   },
 
   listDuplicates(limit: number, offset: number) {

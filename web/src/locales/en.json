@@ -889,7 +889,10 @@
     "select_range": "Tick / untick every email from the last ticked one (also Shift + click)",
     "search": "Focus the search box",
     "prev_next": "Previous / next email in the viewer",
+    "back_to_library": "Back to the library from the viewer",
     "escape": "Leave the search box",
+    "undo": "Undo the last star, read or category change",
+    "redo": "Redo it (Ctrl + Y also works)",
     "help": "Show this help",
     "close": "Close"
   },
@@ -1231,5 +1234,21 @@
     "mmap_from_env": "Set by the {name} environment variable, which takes priority over this switch.",
     "mmap_web": "The web version always reads its database without memory mapping.",
     "mmap_error": "Couldn't save the setting"
+  },
+  "undo": {
+    "undo": "Undo",
+    "redo": "Redo",
+    "undone": "Undone: {action}",
+    "redone": "Redone: {action}",
+    "nothing_to_undo": "Nothing to undo",
+    "nothing_to_redo": "Nothing to redo",
+    "undo_failed": "Couldn't undo that",
+    "redo_failed": "Couldn't redo that",
+    "starred": "Starred an email",
+    "unstarred": "Removed a star",
+    "marked_read": "Marked an email as read",
+    "marked_unread": "Marked an email as unread",
+    "category_set": "Put an email in {name}",
+    "category_cleared": "Removed an email’s category"
   }
 }

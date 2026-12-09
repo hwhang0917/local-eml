@@ -15,6 +15,8 @@ import { useTour } from '@/composables/useTour'
 import { useSession } from '@/composables/useSession'
 import { startNewMailWatcher } from '@/composables/useNewMailNotifier'
 import ShortcutsHelp from '@/components/ShortcutsHelp.vue'
+import { onUndoKeydown } from '@/lib/undo'
+import { useEventListener } from '@vueuse/core'
 import TokenCommand from '@/components/TokenCommand.vue'
 import Button from '@/components/ui/Button.vue'
 import { fieldClass } from '@/lib/utils'
@@ -37,6 +39,9 @@ const largeText = computed(() => textSize.value === 'lg' || textSize.value === '
 
 // Listens for new mail the server announces; notifies only when turned on.
 onMounted(startNewMailWatcher)
+
+// Ctrl+Z / Ctrl+Shift+Z for star, read and category changes, on every page.
+useEventListener(window, 'keydown', onUndoKeydown)
 
 // Most of the steps point at library controls, so the tour has to run from the
 // library route or those steps would highlight nothing.

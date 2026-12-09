@@ -32,6 +32,7 @@ import DateRangePicker from '@/components/ui/DateRangePicker.vue'
 import SearchHelp from '@/components/SearchHelp.vue'
 import SavedSearchMenu from '@/components/SavedSearchMenu.vue'
 import { onMailSignal } from '@/composables/useMailEvents'
+import { onUndoApplied, recordBulkCategory, recordBulkRead, undoAction } from '@/lib/undo'
 import EmailDetail from '@/components/EmailDetail.vue'
 import CategoryDot from '@/components/ui/CategoryDot.vue'
 
@@ -409,6 +410,11 @@ const off = onMailSignal(() => {
   void loadList()
 })
 onUnmounted(off)
+// Undo and redo change read state and categories: refresh the same way.
+onUnmounted(onUndoApplied(() => {
+  void loadTree()
+  void loadList()
+}))
 
 // Opening a message marks it read (EmailDetail does that on the server);
 // mirror it in the row and the counts without a refetch.
@@ -544,7 +550,9 @@ async function runBulk(action: BulkAction) {
   bulkBusy.value = true
   try {
     const r = await api.bulkEmails(action, shas, groupThreads.value)
-    toast.success(t(`library.bulk_${action}_done`, { count: r.affected }, r.affected))
+    const label = t(`library.bulk_${action}_done`, { count: r.affected }, r.affected)
+    const entry = action === 'delete' ? null : recordBulkRead(action, r, label)
+    toast.success(label, entry ? { action: undoAction(entry) } : undefined)
     await afterBulk()
   } catch (err) {
     toast.error(t('library.bulk_error'), { description: String(err) })
@@ -559,9 +567,11 @@ async function bulkSetCategory(value: string) {
   bulkBusy.value = true
   try {
     const r = await api.bulkSetCategory(shas, id, groupThreads.value)
-    toast.success(id === null
+    const label = id === null
       ? t('library.bulk_category_cleared', { count: r.affected }, r.affected)
-      : t('library.bulk_category_done', { count: r.affected, name: labelFor(categoryById.value.get(id)) }, r.affected))
+      : t('library.bulk_category_done', { count: r.affected, name: labelFor(categoryById.value.get(id)) }, r.affected)
+    const entry = recordBulkCategory(id, r, label)
+    toast.success(label, entry ? { action: undoAction(entry) } : undefined)
     await afterBulk()
   } catch (err) {
     toast.error(t('library.bulk_error'), { description: String(err) })

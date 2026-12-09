@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 )
 
@@ -49,10 +50,67 @@ func (s *Store) ExpandThreads(ctx context.Context, shas []string) ([]string, err
 }
 
 // SetEmailsRead sets the read state of every listed message in one
-// transaction and returns how many rows it touched. Unknown shas are skipped
-// rather than failing the batch: the list may be stale by a message or two.
-func (s *Store) SetEmailsRead(ctx context.Context, shas []string, read bool) (int64, error) {
-	return s.eachSHA(ctx, `UPDATE emails SET read = ? WHERE sha256 = ?`, shas, read)
+// transaction. It returns how many listed messages exist, and the shas whose
+// state actually flipped: those are what an undo has to put back, since a
+// message that was already read before "mark read" must stay read. Unknown
+// shas are skipped rather than failing the batch: the list may be stale by a
+// message or two.
+func (s *Store) SetEmailsRead(ctx context.Context, shas []string, read bool) (int64, []string, error) {
+	var n int64
+	changed := []string{}
+	err := s.inTx(ctx, func(tx *sql.Tx) error {
+		get, err := tx.PrepareContext(ctx, `SELECT read FROM emails WHERE sha256 = ?`)
+		if err != nil {
+			return err
+		}
+		defer get.Close()
+		set, err := tx.PrepareContext(ctx, `UPDATE emails SET read = ? WHERE sha256 = ?`)
+		if err != nil {
+			return err
+		}
+		defer set.Close()
+		for _, sha := range shas {
+			var was bool
+			if err := get.QueryRowContext(ctx, sha).Scan(&was); errors.Is(err, sql.ErrNoRows) {
+				continue
+			} else if err != nil {
+				return err
+			}
+			n++
+			if was == read {
+				continue
+			}
+			if _, err := set.ExecContext(ctx, read, sha); err != nil {
+				return err
+			}
+			changed = append(changed, sha)
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, nil, err
+	}
+	return n, changed, nil
+}
+
+// PriorCategory groups messages by the category they had before a bulk
+// category change; a nil CategoryID means they had none.
+type PriorCategory struct {
+	CategoryID *int64   `json:"category_id"`
+	SHA256s    []string `json:"sha256s"`
+}
+
+// inTx runs fn in one transaction and commits when it returns nil.
+func (s *Store) inTx(ctx context.Context, fn func(*sql.Tx) error) error {
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := fn(tx); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // DeleteEmailsBySHA removes the rows of every listed message in one
@@ -88,32 +146,4 @@ func (s *Store) DeleteEmailsBySHA(ctx context.Context, shas []string) ([]string,
 		return nil, err
 	}
 	return deleted, nil
-}
-
-// eachSHA runs query once per sha inside one transaction, with arg bound
-// before the sha, and returns the total rows affected.
-func (s *Store) eachSHA(ctx context.Context, query string, shas []string, arg any) (int64, error) {
-	tx, err := s.DB.BeginTx(ctx, nil)
-	if err != nil {
-		return 0, err
-	}
-	defer func() { _ = tx.Rollback() }()
-	stmt, err := tx.PrepareContext(ctx, query)
-	if err != nil {
-		return 0, err
-	}
-	defer stmt.Close()
-	var n int64
-	for _, sha := range shas {
-		res, err := stmt.ExecContext(ctx, arg, sha)
-		if err != nil {
-			return 0, err
-		}
-		k, _ := res.RowsAffected()
-		n += k
-	}
-	if err := tx.Commit(); err != nil {
-		return 0, err
-	}
-	return n, nil
 }

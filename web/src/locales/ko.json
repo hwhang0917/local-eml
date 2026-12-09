@@ -889,7 +889,10 @@
     "select_range": "마지막으로 체크한 메일부터 여기까지 모두 체크/해제 (Shift + 클릭도 동일)",
     "search": "검색창으로 이동",
     "prev_next": "뷰어에서 이전/다음 메일",
+    "back_to_library": "뷰어에서 메일 목록으로 돌아가기",
     "escape": "검색창에서 빠져나가기",
+    "undo": "마지막 별표·읽음·분류 변경 실행 취소",
+    "redo": "다시 실행 (Ctrl + Y도 동일)",
     "help": "이 도움말 보기",
     "close": "닫기"
   },
@@ -1231,5 +1234,21 @@
     "mmap_from_env": "{name} 환경 변수로 정해져 있으며, 이 스위치보다 우선합니다.",
     "mmap_web": "웹 버전은 항상 메모리 매핑 없이 데이터베이스를 읽습니다.",
     "mmap_error": "설정을 저장하지 못했습니다"
+  },
+  "undo": {
+    "undo": "실행 취소",
+    "redo": "다시 실행",
+    "undone": "실행 취소: {action}",
+    "redone": "다시 실행: {action}",
+    "nothing_to_undo": "취소할 작업이 없습니다",
+    "nothing_to_redo": "다시 실행할 작업이 없습니다",
+    "undo_failed": "실행 취소하지 못했습니다",
+    "redo_failed": "다시 실행하지 못했습니다",
+    "starred": "메일에 별표를 달았습니다",
+    "unstarred": "별표를 해제했습니다",
+    "marked_read": "메일을 읽음으로 표시했습니다",
+    "marked_unread": "메일을 안 읽음으로 표시했습니다",
+    "category_set": "메일을 {name}(으)로 분류했습니다",
+    "category_cleared": "메일의 분류를 해제했습니다"
   }
 }

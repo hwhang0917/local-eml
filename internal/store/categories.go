@@ -191,17 +191,69 @@ func (s *Store) DeleteCategory(ctx context.Context, id int64) (int64, error) {
 }
 
 // SetEmailsCategory assigns one category to every listed message, or clears
-// it when categoryID is nil, in one transaction. It returns how many rows it
-// touched; unknown shas are skipped like the other bulk writes.
-func (s *Store) SetEmailsCategory(ctx context.Context, shas []string, categoryID *int64) (int64, error) {
+// it when categoryID is nil, in one transaction. It returns how many listed
+// messages exist, and the messages it actually changed grouped by the
+// category they had before, so an undo can put each one back. Unknown shas
+// are skipped like the other bulk writes.
+func (s *Store) SetEmailsCategory(ctx context.Context, shas []string, categoryID *int64) (int64, []PriorCategory, error) {
 	var arg any
 	if categoryID != nil {
 		if _, err := s.getCategory(ctx, s.DB, *categoryID); err != nil {
-			return 0, err
+			return 0, nil, err
 		}
 		arg = *categoryID
 	}
-	return s.eachSHA(ctx, `UPDATE emails SET category_id = ? WHERE sha256 = ?`, shas, arg)
+	var n int64
+	prior := []PriorCategory{}
+	index := map[int64]int{} // category id (0 for none) -> position in prior
+	err := s.inTx(ctx, func(tx *sql.Tx) error {
+		get, err := tx.PrepareContext(ctx, `SELECT category_id FROM emails WHERE sha256 = ?`)
+		if err != nil {
+			return err
+		}
+		defer get.Close()
+		set, err := tx.PrepareContext(ctx, `UPDATE emails SET category_id = ? WHERE sha256 = ?`)
+		if err != nil {
+			return err
+		}
+		defer set.Close()
+		for _, sha := range shas {
+			var was sql.NullInt64
+			if err := get.QueryRowContext(ctx, sha).Scan(&was); errors.Is(err, sql.ErrNoRows) {
+				continue
+			} else if err != nil {
+				return err
+			}
+			n++
+			if was.Valid == (categoryID != nil) && (!was.Valid || was.Int64 == *categoryID) {
+				continue
+			}
+			if _, err := set.ExecContext(ctx, arg, sha); err != nil {
+				return err
+			}
+			key := int64(0)
+			if was.Valid {
+				key = was.Int64
+			}
+			i, ok := index[key]
+			if !ok {
+				var id *int64
+				if was.Valid {
+					v := was.Int64
+					id = &v
+				}
+				i = len(prior)
+				index[key] = i
+				prior = append(prior, PriorCategory{CategoryID: id})
+			}
+			prior[i].SHA256s = append(prior[i].SHA256s, sha)
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, nil, err
+	}
+	return n, prior, nil
 }
 
 // SetEmailCategory assigns a category, or clears it when categoryID is nil.

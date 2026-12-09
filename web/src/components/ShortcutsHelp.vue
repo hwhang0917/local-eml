@@ -8,6 +8,8 @@ import Button from '@/components/ui/Button.vue'
 
 const { t } = useI18n()
 const dialog = ref<HTMLDialogElement | null>(null)
+// Macs show ⌘; Ctrl works there too, but ⌘ is what people reach for.
+const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'
 
 const rows = computed(() => [
   { keys: 'j / k', label: t('shortcuts.nav') },
@@ -17,7 +19,10 @@ const rows = computed(() => [
   { keys: 'Shift + x', label: t('shortcuts.select_range') },
   { keys: '/', label: t('shortcuts.search') },
   { keys: '← / →', label: t('shortcuts.prev_next') },
+  { keys: 'u / Esc', label: t('shortcuts.back_to_library') },
   { keys: 'Esc', label: t('shortcuts.escape') },
+  { keys: `${mod} + Z`, label: t('shortcuts.undo') },
+  { keys: `${mod} + Shift + Z`, label: t('shortcuts.redo') },
   { keys: '?', label: t('shortcuts.help') },
 ])
 
