@@ -2,7 +2,7 @@
 
 가장 많이 쓰게 될 화면은 **라이브러리**입니다. 메일 목록이 나오고 위쪽에 검색창과 필터가 있습니다. 메일을 클릭하면 내용이 열립니다.
 
-![라이브러리](https://hwhang0917.github.io/local-eml/img/ko/library.webp)
+![라이브러리](https://local-eml.runfridge.dev/img/ko/library.webp)
 
 ## 검색
 
@@ -12,7 +12,7 @@
 
 글자의 초성만 입력해도 찾을 수 있습니다. `ㅎㄱ`을 입력하면 `한국`이, `ㅇㅁ`을 입력하면 `이메일`이 나옵니다. 라이브러리 전체에서 됩니다.
 
-![검색 결과](https://hwhang0917.github.io/local-eml/img/ko/search.webp)
+![검색 결과](https://local-eml.runfridge.dev/img/ko/search.webp)
 
 ### 검색 필터
 
@@ -103,7 +103,7 @@ HTML 메일은 따로 격리된 영역에 표시되기 때문에 메일 안의 �
 
 첨부파일 중 이미지, PDF, 오디오, 동영상, 텍스트, 한글(HWP, HWPX), 워드(DOCX), 엑셀(XLSX, XLS) 파일은 미리 볼 수 있습니다. zip 파일은 암호가 걸려 있어도 안에 든 파일 목록을 보여 줍니다. 소스 코드 파일은 문법 강조와 줄 번호를 붙여 보여 주고, 마크다운 파일은 서식을 적용해 보여 주며 원본으로 바꿔 볼 수도 있습니다. 그 밖의 첨부파일은 클릭하면 내려받아집니다.
 
-![메일 읽기](https://hwhang0917.github.io/local-eml/img/ko/viewer.webp)
+![메일 읽기](https://local-eml.runfridge.dev/img/ko/viewer.webp)
 
 메일 오른쪽 위의 버튼은 왼쪽부터 분류 지정, 스팸·피싱 표시, 별표, 읽음/안 읽음 전환(읽음 표시를 켰을 때), 다운로드, 인쇄, 삭제입니다.
 

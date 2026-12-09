@@ -150,7 +150,7 @@ function applyLang(next) {
   document.getElementById("stored").textContent = storedMB ? T.stored(storedMB) : "";
   // The docs keep translated pages under /ko/ and /ja/; English is the root.
   const move = document.getElementById("move");
-  if (move) move.href = `https://hwhang0917.github.io/local-eml/docs/${lang === "en" ? "" : lang + "/"}faq#web-to-desktop`;
+  if (move) move.href = `https://local-eml.runfridge.dev/docs/${lang === "en" ? "" : lang + "/"}faq#web-to-desktop`;
 }
 for (const b of document.querySelectorAll(".lang button")) {
   b.addEventListener("click", () => {

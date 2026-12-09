@@ -75,7 +75,7 @@ local-eml install
 
 브라우저 탭 안에서 실제 앱을 실행하는 버전이 두 가지 있습니다. 둘 다 컴퓨터의 최신 Chrome이나 Edge가 필요하고, 약 30MB를 내려받으며, 아무것도 업로드하지 않습니다.
 
-| | [데모](https://hwhang0917.github.io/local-eml/demo/) | [웹 버전(베타)](https://hwhang0917.github.io/local-eml/app/) |
+| | [데모](https://local-eml.runfridge.dev/demo/) | [웹 버전(베타)](https://local-eml.runfridge.dev/app/) |
 |---|---|---|
 | 시작 | 예시 메일함 또는 내 파일 | 내 파일 |
 | 탭을 닫으면 | 모두 사라집니다 | 이 컴퓨터의 이 브라우저에서 다시 열면 메일이 남아 있습니다 |

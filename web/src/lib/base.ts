@@ -1,5 +1,5 @@
 // Where the app lives. Normally "/", at the server's root. The in-browser demo
-// (demo/unkernel) serves it under a sub-path such as /local-eml/demo/app/ and
+// (demo/unkernel) serves it under a sub-path such as /demo/app/ and
 // says so with <meta name="local-eml-base">, which its service worker adds.
 // Browser navigations (the router, downloads, the message frame) must use the
 // sub-path; plain fetches would work either way, but share it for simplicity.
@@ -22,4 +22,4 @@ export const UNKERNEL = {
 }
 
 /** Where to get the desktop app, which has everything the web version can't do. */
-export const DESKTOP_APP_URL = 'https://hwhang0917.github.io/local-eml/'
+export const DESKTOP_APP_URL = 'https://local-eml.runfridge.dev/'

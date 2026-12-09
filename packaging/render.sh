@@ -28,7 +28,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=hwhang0917/local-eml
 DL="https://github.com/$REPO/releases/download/v$VERSION"
 DESC="Private, local archive and viewer for .eml email files"
-HOMEPAGE="https://hwhang0917.github.io/local-eml/"
+HOMEPAGE="https://local-eml.runfridge.dev/"
 
 # sum <asset>: the asset's SHA-256 from SHA256SUMS, or fail.
 sum() {

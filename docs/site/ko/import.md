@@ -4,7 +4,7 @@
 
 가져오기마다 진행 상황과 기록이 담긴 카드가 생깁니다. 실패하면 기록에 오류 메시지 전체가 나옵니다. 끝난 카드는 ×를 눌러 치우거나, **끝난 작업 지우기**로 한꺼번에 치울 수 있습니다. 화면만 정리될 뿐 가져온 메일은 그대로 남습니다.
 
-![가져오기 화면](https://hwhang0917.github.io/local-eml/img/ko/import.webp)
+![가져오기 화면](https://local-eml.runfridge.dev/img/ko/import.webp)
 
 ## 파일과 폴더
 

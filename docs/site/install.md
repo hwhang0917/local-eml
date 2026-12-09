@@ -75,7 +75,7 @@ local-eml install
 
 Two versions run the real app inside a browser tab. Both need a recent Chrome or Edge on a computer, download about 30 MB, and upload nothing.
 
-| | [Demo](https://hwhang0917.github.io/local-eml/demo/) | [Web version (beta)](https://hwhang0917.github.io/local-eml/app/) |
+| | [Demo](https://local-eml.runfridge.dev/demo/) | [Web version (beta)](https://local-eml.runfridge.dev/app/) |
 |---|---|---|
 | Starts with | A sample mailbox, or your own files | Your own files |
 | After you close the tab | Everything is gone | Your mail is still there next time, in this browser on this computer |

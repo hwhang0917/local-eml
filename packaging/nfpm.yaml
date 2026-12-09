@@ -22,7 +22,7 @@ description: |-
   buckets into a library on your own computer, and lets you browse and search
   it in your browser. Nothing leaves your machine.
 vendor: hwhang0917
-homepage: https://hwhang0917.github.io/local-eml/
+homepage: https://local-eml.runfridge.dev/
 license: GPL-3.0-only
 
 contents:

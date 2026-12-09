@@ -1,6 +1,6 @@
 name: Pages
 
-# Publishes four things to https://hwhang0917.github.io/local-eml/:
+# Publishes four things to https://local-eml.runfridge.dev/:
 #   /       the landing page, docs/intro, static files copied as-is
 #   /docs/  the guide, docs/site, built with VitePress
 #   /demo/  the in-browser demo, demo/unkernel: the app built for arm64 Linux

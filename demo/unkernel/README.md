@@ -45,7 +45,7 @@ service worker in DevTools > Application > Service workers.
   posts it to the page. The page replays the request into the guest with
   `vm.fetch()`. It adds the session token and rewrites `Host` and `Origin` to
   `localhost:7878`, so the app's loopback and CSRF guards pass unchanged.
-- The app is served under `<demo>/app/` (for example `/local-eml/demo/app/` on
+- The app is served under `<demo>/app/` (for example `/demo/app/` on
   GitHub Pages). The worker adds `<meta name="local-eml-base">` to the app's page,
   and the app uses it for its router and its download and message-frame URLs
   (`web/src/lib/base.ts`). Without the tag, the app lives at `/` as usual.
@@ -74,8 +74,8 @@ To start over locally, clear the site's data in DevTools (Application > Storage)
 ## Publishing
 
 The Pages workflow builds this with `build.sh` and publishes `out/site/demo/` at
-<https://hwhang0917.github.io/local-eml/demo/> and `out/site/app/` at
-<https://hwhang0917.github.io/local-eml/app/>. The build is cached and keyed on
+<https://local-eml.runfridge.dev/demo/> and `out/site/app/` at
+<https://local-eml.runfridge.dev/app/>. The build is cached and keyed on
 the app's sources and this folder, so a change that only touches the landing
 page or the guide reuses the last build.
 

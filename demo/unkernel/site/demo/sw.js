@@ -5,7 +5,7 @@
 // the demo page, which owns the unkernel VM and replays each one against
 // local-eml inside the guest with vm.fetch().
 //
-// Layout, relative to this worker's scope (e.g. /local-eml/demo/):
+// Layout, relative to this worker's scope (e.g. /demo/):
 //   <scope>              the demo page itself, its scripts and downloads
 //   <scope>app/...       the app; "<scope>app/x" is "/x" inside the VM
 // The app also fetches root paths such as /api/... and /assets/...; those

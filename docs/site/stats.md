@@ -2,7 +2,7 @@
 
 The **Stats** page gives you an overview of what's in your library: how much mail you have, who it's from, when it arrives and what takes up the space. It helps when you're deciding what to keep, or checking that a big import brought in what you expected.
 
-![The stats page](https://hwhang0917.github.io/local-eml/img/en/stats.webp)
+![The stats page](https://local-eml.runfridge.dev/img/en/stats.webp)
 
 Most things on the page are links. Click a sender, a domain, a category or an inbox health number to open the library with that filter already applied.
 

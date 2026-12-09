@@ -75,7 +75,7 @@ local-eml install
 
 ブラウザのタブの中で本物のアプリを動かすバージョンが2つあります。どちらもパソコンの最新のChromeかEdgeが必要で、約30MBをダウンロードし、何もアップロードしません。
 
-| | [デモ](https://hwhang0917.github.io/local-eml/demo/) | [Web版（ベータ）](https://hwhang0917.github.io/local-eml/app/) |
+| | [デモ](https://local-eml.runfridge.dev/demo/) | [Web版（ベータ）](https://local-eml.runfridge.dev/app/) |
 |---|---|---|
 | 始め方 | サンプルのメールボックス、または自分のファイル | 自分のファイル |
 | タブを閉じると | すべて消えます | このパソコンのこのブラウザで次に開いたときもメールが残っています |
