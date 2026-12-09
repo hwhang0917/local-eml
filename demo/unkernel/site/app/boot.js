@@ -293,11 +293,16 @@ async function start() {
   app.catch(() => {});
   const kernel = cachedFetch(saved, "unkernel/unkernel.wasm");
   kernel.catch(() => {});
-  if (params.get("ack") !== "1") {
+  // The warning comes back a week after it was last accepted, and whenever
+  // the browser's site data is gone (the date goes with the library), so a
+  // new browser, a private window or a wiped library always sees it.
+  if (params.get("ack") !== "1" && !window.__warnedRecently) {
     const go = document.getElementById("go");
     go.focus();
     await new Promise((resolve) => go.addEventListener("click", resolve, { once: true }));
+    try { localStorage.setItem("webapp-warned-at", String(Date.now())); } catch {}
   }
+  webapp.warned = !window.__warnedRecently;
   document.body.classList.remove("splash");
   // Ask the browser to keep this site's storage unless the visitor deletes
   // it. Chrome and Edge decide on their own (no prompt), Firefox asks.

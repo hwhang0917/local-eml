@@ -55,6 +55,16 @@
 </style>
 </head>
 <body class="splash">
+<script>
+// The warning screen shows at most once a week (boot.js saves when it was
+// last accepted). Decided here, before the first paint, so a skipped warning
+// doesn't flash.
+try {
+  const at = Number(localStorage.getItem("webapp-warned-at"));
+  window.__warnedRecently = at > 0 && at <= Date.now() && Date.now() - at < 7 * 864e5;
+  if (window.__warnedRecently) document.body.classList.remove("splash");
+} catch {}
+</script>
 <div id="boot">
   <div class="lang" role="group" aria-label="Language">
     <button type="button" data-lang="en">EN</button>
