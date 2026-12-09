@@ -16,6 +16,7 @@ import (
 	"golang.org/x/sys/windows/registry"
 
 	"github.com/hwhang0917/local-eml/internal/paths"
+	"github.com/hwhang0917/local-eml/internal/updater"
 )
 
 // On Windows the background server is not a Windows service. A service runs
@@ -42,7 +43,9 @@ func runKeyCommand(exe string, port int) string {
 const startWait = 15 * time.Second
 
 func platformInstall(port int) (int, error) {
-	exe, err := os.Executable()
+	// Scoop's apps\local-eml\current rather than the versioned folder, which
+	// `scoop update` removes.
+	exe, err := updater.StableSelf()
 	if err != nil {
 		return 0, err
 	}

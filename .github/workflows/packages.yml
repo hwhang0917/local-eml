@@ -1,0 +1,300 @@
+name: Packages
+
+# Publishes a stable release to Homebrew, Scoop and the AUR:
+#   brew install hwhang0917/tap/local-eml   (hwhang0917/homebrew-tap)
+#   scoop install hwhang0917/local-eml      (hwhang0917/scoop-bucket)
+#   yay -S local-eml-bin                    (aur.archlinux.org/packages/local-eml-bin)
+#
+# release.yml calls this after it publishes a stable tag. Run it by hand
+# (Actions → Packages → Run workflow) to publish a tag that is already
+# released, or to retry after a failure; publishing the same version again
+# changes nothing.
+#
+# Each channel is rendered by packaging/render.sh, installed and run on its
+# own platform, and pushed only after that test passes. A channel whose
+# secret isn't set is still tested, then skipped:
+#   TAP_GITHUB_TOKEN     fine-grained PAT, Contents read/write on
+#                        hwhang0917/homebrew-tap and hwhang0917/scoop-bucket
+#   AUR_SSH_PRIVATE_KEY  private half of the SSH key on the AUR account
+#
+# The .deb and .rpm files are built by release.yml and attached to the
+# release itself.
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+    secrets:
+      TAP_GITHUB_TOKEN:
+        required: false
+      AUR_SSH_PRIVATE_KEY:
+        required: false
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Stable release tag to publish, e.g. v0.19.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# Two runs for one tag would race each other's pushes.
+concurrency:
+  group: packages-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  render:
+    name: Render manifests
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      # The scripts come from the branch the workflow runs on, so an older
+      # tag can be published with today's packaging.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check tag
+        id: v
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::$TAG is not a stable release tag (vX.Y.Z)"
+            exit 1
+          fi
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Download SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --dir release
+
+      - name: Render
+        run: packaging/render.sh "${{ steps.v.outputs.version }}" release/SHA256SUMS out
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: manifests
+          path: out/
+          if-no-files-found: error
+          retention-days: 7
+
+  # ---------------------------------------------------------------- Homebrew
+  test-homebrew:
+    name: Test Homebrew formula
+    needs: render
+    runs-on: macos-latest
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_INSTALL_CLEANUP: '1'
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: manifests
+          path: out/
+
+      # Homebrew only installs formulae from a tap, so make a throwaway one.
+      - name: Install and test
+        run: |
+          brew tap-new --no-git local/test
+          TAP="$(brew --repository)/Library/Taps/local/homebrew-test"
+          cp out/homebrew/Formula/local-eml.rb "$TAP/Formula/"
+          brew install local/test/local-eml
+          brew test local/test/local-eml
+          local-eml version
+
+  publish-homebrew:
+    name: Publish to Homebrew tap
+    needs: [render, test-homebrew]
+    runs-on: ubuntu-latest
+    env:
+      TOKEN: ${{ secrets.TAP_GITHUB_TOKEN }}
+    steps:
+      - name: Check secret
+        if: env.TOKEN == ''
+        run: echo "::notice::TAP_GITHUB_TOKEN is not set; Homebrew tap not updated."
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.TOKEN != ''
+        with:
+          name: manifests
+          path: out/
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.TOKEN != ''
+        with:
+          repository: hwhang0917/homebrew-tap
+          token: ${{ secrets.TAP_GITHUB_TOKEN }}
+          path: tap
+
+      - name: Push formula
+        if: env.TOKEN != ''
+        working-directory: tap
+        env:
+          VERSION: ${{ needs.render.outputs.version }}
+        run: |
+          mkdir -p Formula
+          cp ../out/homebrew/Formula/local-eml.rb Formula/
+          git add Formula/local-eml.rb
+          if git diff --cached --quiet; then
+            echo "Formula already at $VERSION"
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "local-eml $VERSION"
+          git push
+
+  # ------------------------------------------------------------------- Scoop
+  test-scoop:
+    name: Test Scoop manifest
+    needs: render
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: manifests
+          path: out/
+
+      - name: Install and test
+        shell: pwsh
+        run: |
+          Invoke-RestMethod https://get.scoop.sh -OutFile install-scoop.ps1
+          ./install-scoop.ps1 -RunAsAdmin
+          $env:PATH = "$env:USERPROFILE\scoop\shims;$env:PATH"
+          scoop install out\scoop\bucket\local-eml.json
+          $v = local-eml version
+          Write-Output $v
+          if ($v -notmatch "v${{ needs.render.outputs.version }}") { throw "unexpected version: $v" }
+          scoop uninstall local-eml
+
+  publish-scoop:
+    name: Publish to Scoop bucket
+    needs: [render, test-scoop]
+    runs-on: ubuntu-latest
+    env:
+      TOKEN: ${{ secrets.TAP_GITHUB_TOKEN }}
+    steps:
+      - name: Check secret
+        if: env.TOKEN == ''
+        run: echo "::notice::TAP_GITHUB_TOKEN is not set; Scoop bucket not updated."
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.TOKEN != ''
+        with:
+          name: manifests
+          path: out/
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.TOKEN != ''
+        with:
+          repository: hwhang0917/scoop-bucket
+          token: ${{ secrets.TAP_GITHUB_TOKEN }}
+          path: bucket
+
+      - name: Push manifest
+        if: env.TOKEN != ''
+        working-directory: bucket
+        env:
+          VERSION: ${{ needs.render.outputs.version }}
+        run: |
+          mkdir -p bucket
+          cp ../out/scoop/bucket/local-eml.json bucket/
+          git add bucket/local-eml.json
+          if git diff --cached --quiet; then
+            echo "Manifest already at $VERSION"
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "local-eml: Update to version $VERSION"
+          git push
+
+  # --------------------------------------------------------------------- AUR
+  # Builds and installs the package with Arch's own makepkg, which also
+  # checks every hash in the PKGBUILD, and writes the .SRCINFO the AUR needs.
+  test-aur:
+    name: Test AUR package
+    needs: render
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: manifests
+          path: out/
+
+      - name: Build, install and test
+        run: |
+          useradd -m builder
+          cp -r out/aur /home/builder/pkg
+          chown -R builder: /home/builder/pkg
+          cd /home/builder/pkg
+          su builder -c 'makepkg --printsrcinfo > .SRCINFO && makepkg --noconfirm'
+          pacman -U --noconfirm ./local-eml-bin-*.pkg.tar.zst
+          local-eml version | grep -F "v${{ needs.render.outputs.version }}"
+          mkdir -p "$GITHUB_WORKSPACE/aur-out"
+          cp PKGBUILD .SRCINFO "$GITHUB_WORKSPACE/aur-out/"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aur
+          path: aur-out/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  publish-aur:
+    name: Publish to AUR
+    needs: [render, test-aur]
+    runs-on: ubuntu-latest
+    env:
+      AUR_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+    steps:
+      - name: Check secret
+        if: env.AUR_KEY == ''
+        run: echo "::notice::AUR_SSH_PRIVATE_KEY is not set; AUR not updated."
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.AUR_KEY != ''
+        with:
+          name: aur
+          path: aur-out/
+
+      # The host key must match the fingerprint the AUR publishes on its home
+      # page, so the push can't be redirected to another server.
+      - name: Set up SSH
+        if: env.AUR_KEY != ''
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$AUR_KEY" > ~/.ssh/aur
+          chmod 600 ~/.ssh/aur
+          ssh-keyscan -t ed25519 aur.archlinux.org > ~/.ssh/known_hosts 2>/dev/null
+          ssh-keygen -lf ~/.ssh/known_hosts | grep -q 'SHA256:RFzBCUItH9LZS0cKB5UE6ceAYhBD5C8GeOBip8Z11+4' \
+            || { echo "::error::aur.archlinux.org host key does not match"; exit 1; }
+
+      # The first push creates the package on the AUR.
+      - name: Push package
+        if: env.AUR_KEY != ''
+        env:
+          GIT_SSH_COMMAND: ssh -i ~/.ssh/aur -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes
+          VERSION: ${{ needs.render.outputs.version }}
+        run: |
+          git -c init.defaultBranch=master clone ssh://aur@aur.archlinux.org/local-eml-bin.git aur
+          cp aur-out/PKGBUILD aur-out/.SRCINFO aur/
+          cd aur
+          git add PKGBUILD .SRCINFO
+          if git diff --cached --quiet; then
+            echo "AUR already at $VERSION"
+            exit 0
+          fi
+          git -c user.name='hwhang0917' \
+              -c user.email='33582774+hwhang0917@users.noreply.github.com' \
+              commit -m "Update to $VERSION"
+          git push origin HEAD:master

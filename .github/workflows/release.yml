@@ -148,6 +148,66 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # .deb and .rpm for apt/dnf/zypper users, attached to the release under
+  # version-free names like the binaries, so .../releases/latest/download/
+  # links always fetch the newest. Installed and run before the release is
+  # published, on Ubuntu and on Fedora.
+  package-linux:
+    name: Build .deb and .rpm
+    needs: [build-web, build-binary]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Install nfpm
+        run: go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.0
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: local-eml-linux-*
+          path: dist/
+          merge-multiple: true
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-dist
+          path: web-dist/
+
+      - name: Build packages
+        run: |
+          cp web-dist/THIRD_PARTY_NOTICES.txt dist/
+          export VERSION=$(tr -d '[:space:]' < VERSION)
+          mkdir -p packages
+          for arch in amd64 arm64; do
+            for fmt in deb rpm; do
+              GOARCH=$arch nfpm package -f packaging/nfpm.yaml -p $fmt -t "packages/local-eml-linux-$arch.$fmt"
+            done
+          done
+          ls -lh packages
+
+      - name: Test .deb on Ubuntu
+        run: |
+          sudo apt-get install -y ./packages/local-eml-linux-amd64.deb
+          local-eml version | grep -F "v$(tr -d '[:space:]' < VERSION)"
+          sudo apt-get remove -y local-eml
+
+      - name: Test .rpm on Fedora
+        run: |
+          docker run --rm -v "$PWD/packages:/p:ro" -e WANT="v$(tr -d '[:space:]' < VERSION)" fedora:latest \
+            sh -c 'dnf install -y /p/local-eml-linux-amd64.rpm && local-eml version | grep -F "$WANT"'
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: local-eml-linux-packages
+          path: packages/
+          if-no-files-found: error
+          retention-days: 7
+
   release:
     name: Publish release
     permissions:
@@ -155,7 +215,7 @@ jobs:
       # Build provenance attestations (Sigstore via GitHub OIDC).
       id-token: write
       attestations: write
-    needs: [build-binary, bundle-macos]
+    needs: [build-binary, bundle-macos, package-linux]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:
@@ -273,3 +333,17 @@ jobs:
           installers-regex: '^local-eml-windows-(amd64|arm64)\.exe$'
           release-notes-url: https://github.com/hwhang0917/local-eml/releases/tag/${{ github.ref_name }}
           token: ${{ secrets.WINGET_TOKEN }}
+
+  # Stable tags only: Homebrew tap, Scoop bucket and AUR. See packages.yml
+  # for the secrets each one needs; a channel without its secret is skipped,
+  # and a failure there leaves the published release as it is.
+  packages:
+    name: Package managers
+    needs: release
+    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
+    permissions:
+      contents: read
+    uses: ./.github/workflows/packages.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets: inherit

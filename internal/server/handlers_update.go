@@ -173,17 +173,17 @@ func restartAfterUpdate() {
 	os.Exit(0)
 }
 
-// wingetPackageID must match the identifier submitted to winget-pkgs.
-const wingetPackageID = "hwhang0917.LocalEml"
-
 // installBlocker explains why this copy can't update itself, or returns "" if
-// it can. A winget-installed binary belongs to winget, which tracks its version.
+// it can. A binary a package manager installed (winget, Scoop, Homebrew, a
+// .deb/.rpm/AUR package) belongs to that manager, which tracks its version.
 // Without a service manager to bring us back up after we exit (e.g. when run as
 // `./local-eml serve` from a terminal), installing an update would leave the
 // server down until the user restarts it manually.
 func (s *Server) installBlocker() string {
-	if path, err := updater.CurrentBinary(); err == nil && updater.ManagedByWinget(path) {
-		return "This copy was installed with winget. Update it with `winget upgrade " + wingetPackageID + "`."
+	if path, err := updater.CurrentBinary(); err == nil {
+		if m := updater.ManagedBy(path); m != updater.NotManaged {
+			return updater.UpgradeHint(m)
+		}
 	}
 	// On Windows the background server is started at sign-in, not by a
 	// service manager, so nothing would bring it back up after the swap.

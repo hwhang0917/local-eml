@@ -66,7 +66,19 @@ Local Eml은 오래된 메일을 내 컴퓨터에 보관해 두고 인터넷 없
 
 [최신 릴리스](https://github.com/hwhang0917/local-eml/releases/latest)에서 운영체제에 맞는 파일을 받아 더블클릭하면 됩니다. 전용 창이 열리고, 창을 닫으면 프로그램도 꺼집니다. 따로 설치하거나 가입할 필요가 없습니다. Windows와 macOS에서는 처음 열 때 경고가 뜨는데, 넘어가는 방법은 [설치 안내](https://hwhang0917.github.io/local-eml/docs/ko/install)에 있습니다.
 
-Windows에서는 winget 등록 심사가 끝나면 `winget install hwhang0917.LocalEml`로도 설치할 수 있습니다.
+패키지 관리자로 설치할 수도 있습니다. 이때는 업데이트도 패키지 관리자가 맡습니다.
+
+```bash
+brew install hwhang0917/tap/local-eml            # macOS, Linux (Homebrew)
+yay -S local-eml-bin                             # Arch, Manjaro (AUR)
+```
+
+```powershell
+scoop bucket add hwhang0917 https://github.com/hwhang0917/scoop-bucket
+scoop install hwhang0917/local-eml               # Windows (Scoop)
+```
+
+Debian, Ubuntu, Fedora에서는 릴리스 페이지의 `.deb`나 `.rpm`으로 설치할 수 있고, winget은 등록 심사가 끝나면 `winget install hwhang0917.LocalEml`로 쓸 수 있습니다. 정확한 명령은 [설치 안내](https://hwhang0917.github.io/local-eml/docs/ko/install#package-managers)에 있습니다.
 
 항상 켜 두고 쓰고 싶다면 백그라운드 서비스로 설치하세요. 컴퓨터를 켜면 함께 실행되고, IMAP 계정의 새 메일도 계속 받아 올 수 있습니다.
 

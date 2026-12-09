@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Local Eml
+GenericName=Email archive
+Comment=Browse, search and keep .eml email files on your own computer
+Exec=local-eml
+Icon=local-eml
+Terminal=false
+Categories=Office;Email;Network;
+Keywords=eml;email;mail;archive;mbox;pst;
+StartupNotify=false

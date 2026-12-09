@@ -12,6 +12,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/hwhang0917/local-eml/internal/mcpconf"
+	"github.com/hwhang0917/local-eml/internal/updater"
 )
 
 // MCPPath is where AI agents connect (MCP over streamable HTTP). It sits
@@ -118,7 +119,9 @@ type mcpInfo struct {
 }
 
 func (s *Server) mcpInfo(cfg mcpconf.Config) mcpInfo {
-	exe, _ := os.Executable()
+	// The stable path, so an agent's config survives `brew upgrade` and
+	// `scoop update`, which move the versioned binary.
+	exe, _ := updater.StableSelf()
 	info := mcpInfo{
 		Enabled:     cfg.Enabled,
 		URL:         fmt.Sprintf("http://127.0.0.1:%d%s", s.Port, MCPPath),

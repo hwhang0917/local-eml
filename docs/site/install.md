@@ -2,11 +2,11 @@
 
 Local Eml is a single program file. You can run it in three ways:
 
-| | Double-click | Background service | winget |
+| | Double-click | Background service | Package manager |
 |---|---|---|---|
 | Needs a terminal | No | Once, to install | Once, to install |
-| Starts with the computer | No | Yes | No |
-| Fetches new IMAP mail | While the window is open | All the time | While the window is open |
+| Starts with the computer | No | Yes | If you run `local-eml install` |
+| Fetches new IMAP mail | While the window is open | All the time | All the time, after `local-eml install` |
 
 If you're not sure, use the first one.
 
@@ -42,16 +42,60 @@ The script downloads the latest release, checks that the file wasn't corrupted o
 
 To use a port other than 7878, set `LOCAL_EML_PORT` before running the script, for example `LOCAL_EML_PORT=9000 curl … | sh`, or `$env:LOCAL_EML_PORT=9000` in PowerShell. Whichever port you choose, only your own computer can connect to it.
 
-## winget (Windows)
+## Package managers
+
+Each of these installs the program and adds the `local-eml` command. The package manager takes care of updates, so the app's own updater is turned off for copies installed this way. To have Local Eml start with the computer and keep fetching IMAP mail, run `local-eml install` once afterwards.
+
+**macOS and Linux: Homebrew**
+
+```bash
+brew install hwhang0917/tap/local-eml
+```
+
+**Windows: Scoop**
+
+```powershell
+scoop bucket add hwhang0917 https://github.com/hwhang0917/scoop-bucket
+scoop install hwhang0917/local-eml
+```
+
+Scoop also adds Local Eml to the Start menu. Quit Local Eml before you run `scoop update`, because Windows can't replace a program while it's running.
+
+**Windows: winget**
 
 ```powershell
 winget install hwhang0917.LocalEml
 ```
 
-This installs the program and adds the `local-eml` command. You update it with `winget upgrade`, so the app's own updater is turned off for copies installed this way.
+::: info
+The winget listing is still waiting for review. Until it's approved, use Scoop or one of the methods above.
+:::
+
+**Arch Linux and Manjaro: AUR**
+
+```bash
+yay -S local-eml-bin
+```
+
+Any AUR helper works, as does `makepkg -si` in a clone of `https://aur.archlinux.org/local-eml-bin.git`.
+
+**Debian, Ubuntu and Linux Mint: .deb**
+
+```bash
+curl -fLO https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-linux-amd64.deb
+sudo apt install ./local-eml-linux-amd64.deb
+```
+
+**Fedora and RHEL: .rpm**
+
+```bash
+sudo dnf install https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-linux-amd64.rpm
+```
+
+On openSUSE, use `sudo zypper install` with the same link. On ARM computers, replace `amd64` with `arm64`. The .deb and .rpm files come from the release page, not from a package repository, so `apt upgrade` and `dnf upgrade` won't see new versions: to update, run the same commands again. Both also add Local Eml to your applications menu.
 
 ::: info
-The winget listing is still waiting for review. Until it's approved, use one of the methods above.
+The .deb and .rpm files are included from version 0.19.0 on.
 :::
 
 ## Use it in a browser, without installing
@@ -71,7 +115,13 @@ The web version keeps your mail in the browser's own storage, not in a file you 
 
 - Background service: go to **Settings → About**, check for updates, and install. The service restarts on its own.
 - Double-click: download the new file from the releases page and use it instead of the old one.
-- winget: run `winget upgrade hwhang0917.LocalEml`.
+- Homebrew: `brew upgrade local-eml`.
+- Scoop: `scoop update local-eml`.
+- winget: `winget upgrade hwhang0917.LocalEml`.
+- AUR: your AUR helper's update, for example `yay -Syu`.
+- .deb or .rpm: run the install commands again.
+
+If you also ran `local-eml install`, restart the service after a package-manager update so it runs the new version: run `local-eml install` again.
 
 ## Checking a download
 
@@ -94,6 +144,8 @@ irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/uninstal
 ```
 
 If you connected AI agents, [remove Local Eml from them](./ai-agents#disconnecting-an-agent) first.
+
+If you installed with a package manager, run `local-eml uninstall` to remove the background service (if you set one up), then remove the program the same way you installed it: `brew uninstall local-eml`, `scoop uninstall local-eml`, `winget uninstall hwhang0917.LocalEml`, `sudo pacman -R local-eml-bin`, `sudo apt remove local-eml` or `sudo dnf remove local-eml`. Your mail stays where it is. Otherwise use the scripts above.
 
 This removes the program and the service but keeps your mail. To delete your mail and settings as well, use these instead:
 

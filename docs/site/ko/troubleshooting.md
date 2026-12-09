@@ -27,13 +27,17 @@ Local Eml이 알아서 다음 빈 포트(7879, 7880, …)로 옮겨 가고, 어�
 
 일부러 그렇게 만들었습니다. 백그라운드 서비스가 실행 중이면 프로그램을 하나 더 띄우지 않고 서비스 화면을 엽니다. 서비스의 라이브러리와 섞이지 않는 별도 세션이 필요하면 [임시 세션](./privacy#임시-세션)을 쓰세요.
 
-## 업데이트하려니 winget을 쓰라고 나와요
+## 업데이트하려니 winget, Scoop, Homebrew나 패키지 관리자를 쓰라고 나와요
 
-winget으로 설치했기 때문에 업데이트도 winget이 관리합니다. 다음 명령을 실행하세요.
+패키지 관리자로 설치했기 때문에 업데이트도 그 패키지 관리자가 맡습니다. 메시지에 나온 명령을 실행하세요. 예를 들면 다음과 같습니다.
 
-```powershell
-winget upgrade hwhang0917.LocalEml
+```bash
+winget upgrade hwhang0917.LocalEml   # winget
+scoop update local-eml               # Scoop
+brew upgrade local-eml               # Homebrew
 ```
+
+.deb나 .rpm으로 설치했다면 [설치 명령](./install#package-managers)을 다시 실행하고, AUR로 설치했다면 AUR 도우미를 쓰세요.
 
 ## 정상 메일인데 피싱 경고가 떠요
 

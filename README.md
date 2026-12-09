@@ -66,7 +66,19 @@ A word search is quickest for a rare word and slowest for a word that appears in
 
 Get the file for your system from the [latest release](https://github.com/hwhang0917/local-eml/releases/latest) and double-click it. Local Eml opens in its own window and quits when you close it. There's no installer and no account. Windows and macOS warn you the first time you open it; the [install guide](https://hwhang0917.github.io/local-eml/docs/install) shows how to get past that.
 
-On Windows you'll also be able to use `winget install hwhang0917.LocalEml` once the listing is approved.
+You can also install it with a package manager, which then handles updates:
+
+```bash
+brew install hwhang0917/tap/local-eml            # macOS, Linux (Homebrew)
+yay -S local-eml-bin                             # Arch, Manjaro (AUR)
+```
+
+```powershell
+scoop bucket add hwhang0917 https://github.com/hwhang0917/scoop-bucket
+scoop install hwhang0917/local-eml               # Windows (Scoop)
+```
+
+Debian, Ubuntu and Fedora users can install the `.deb` or `.rpm` from the release page, and `winget install hwhang0917.LocalEml` will work once the listing is approved. The [install guide](https://hwhang0917.github.io/local-eml/docs/install#package-managers) has the exact commands.
 
 If you'd rather have it running all the time, you can install it as a background service. It starts when the computer does and can keep fetching new mail from your IMAP accounts.
 

@@ -2,11 +2,11 @@
 
 Local Eml은 실행 파일 하나로 되어 있습니다. 실행하는 방법은 세 가지입니다.
 
-| | 더블클릭 | 백그라운드 서비스 | winget |
+| | 더블클릭 | 백그라운드 서비스 | 패키지 관리자 |
 |---|---|---|---|
 | 터미널 사용 | 필요 없음 | 설치할 때 한 번 | 설치할 때 한 번 |
-| 컴퓨터를 켜면 자동 실행 | 아니요 | 예 | 아니요 |
-| 새 IMAP 메일 받기 | 창이 열려 있을 때만 | 항상 | 창이 열려 있을 때만 |
+| 컴퓨터를 켜면 자동 실행 | 아니요 | 예 | `local-eml install`을 실행하면 예 |
+| 새 IMAP 메일 받기 | 창이 열려 있을 때만 | 항상 | `local-eml install` 후에는 항상 |
 
 잘 모르겠다면 첫 번째 방법을 쓰세요.
 
@@ -42,16 +42,60 @@ irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/install.
 
 7878이 아닌 다른 포트를 쓰려면 스크립트를 실행하기 전에 `LOCAL_EML_PORT`를 지정하세요. 예를 들어 `LOCAL_EML_PORT=9000 curl … | sh`, PowerShell에서는 `$env:LOCAL_EML_PORT=9000`입니다. 어떤 포트를 쓰든 내 컴퓨터에서만 접속할 수 있습니다.
 
-## winget (Windows)
+## 패키지 관리자 {#package-managers}
+
+아래 방법은 모두 프로그램을 설치하고 `local-eml` 명령을 쓸 수 있게 해 줍니다. 업데이트는 패키지 관리자가 맡기 때문에, 이렇게 설치하면 앱 안의 업데이트 기능은 꺼집니다. 컴퓨터를 켤 때 함께 실행되고 IMAP 메일을 계속 받게 하려면, 설치한 뒤 `local-eml install`을 한 번 실행하세요.
+
+**macOS, Linux: Homebrew**
+
+```bash
+brew install hwhang0917/tap/local-eml
+```
+
+**Windows: Scoop**
+
+```powershell
+scoop bucket add hwhang0917 https://github.com/hwhang0917/scoop-bucket
+scoop install hwhang0917/local-eml
+```
+
+Scoop은 시작 메뉴에도 Local Eml을 추가합니다. Windows는 실행 중인 프로그램을 바꿀 수 없으므로, `scoop update` 전에 Local Eml을 종료하세요.
+
+**Windows: winget**
 
 ```powershell
 winget install hwhang0917.LocalEml
 ```
 
-프로그램을 설치하고 `local-eml` 명령을 쓸 수 있게 해 줍니다. 업데이트는 `winget upgrade`로 하기 때문에, 이렇게 설치하면 앱 안의 업데이트 기능은 꺼집니다.
+::: info
+winget 등록은 아직 심사 중입니다. 승인되기 전까지는 Scoop이나 위의 방법을 쓰세요.
+:::
+
+**Arch Linux, Manjaro: AUR**
+
+```bash
+yay -S local-eml-bin
+```
+
+다른 AUR 도우미를 써도 되고, `https://aur.archlinux.org/local-eml-bin.git`을 클론해서 `makepkg -si`를 실행해도 됩니다.
+
+**Debian, Ubuntu, Linux Mint: .deb**
+
+```bash
+curl -fLO https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-linux-amd64.deb
+sudo apt install ./local-eml-linux-amd64.deb
+```
+
+**Fedora, RHEL: .rpm**
+
+```bash
+sudo dnf install https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-linux-amd64.rpm
+```
+
+openSUSE에서는 같은 링크로 `sudo zypper install`을 실행하세요. ARM 컴퓨터라면 `amd64`를 `arm64`로 바꾸세요. .deb와 .rpm 파일은 패키지 저장소가 아니라 릴리스 페이지에서 받기 때문에 `apt upgrade`나 `dnf upgrade`로는 새 버전이 잡히지 않습니다. 업데이트하려면 같은 명령을 다시 실행하세요. 두 방법 모두 프로그램 메뉴에도 Local Eml을 추가합니다.
 
 ::: info
-winget 등록은 아직 심사 중입니다. 승인되기 전까지는 위의 방법을 쓰세요.
+.deb와 .rpm 파일은 0.19.0 버전부터 제공됩니다.
 :::
 
 ## 설치 없이 브라우저에서 쓰기
@@ -71,7 +115,13 @@ winget 등록은 아직 심사 중입니다. 승인되기 전까지는 위의 �
 
 - 백그라운드 서비스: **설정 → 정보**에서 업데이트를 확인하고 설치하면 됩니다. 서비스는 알아서 다시 시작됩니다.
 - 더블클릭: 릴리스 페이지에서 새 파일을 받아 기존 파일 대신 쓰세요.
-- winget: `winget upgrade hwhang0917.LocalEml`을 실행하세요.
+- Homebrew: `brew upgrade local-eml`
+- Scoop: `scoop update local-eml`
+- winget: `winget upgrade hwhang0917.LocalEml`
+- AUR: AUR 도우미로 업데이트하세요(예: `yay -Syu`).
+- .deb, .rpm: 설치 명령을 다시 실행하세요.
+
+`local-eml install`도 실행해 두었다면, 패키지 관리자로 업데이트한 뒤 `local-eml install`을 다시 실행해 서비스가 새 버전으로 돌게 하세요.
 
 ## 내려받은 파일 확인하기
 
@@ -94,6 +144,8 @@ irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/uninstal
 ```
 
 AI 에이전트를 연결해 두었다면 먼저 [에이전트에서 Local Eml을 지우세요](./ai-agents#disconnecting-an-agent).
+
+패키지 관리자로 설치했다면, 백그라운드 서비스를 설정한 경우 `local-eml uninstall`로 먼저 지우고, 설치할 때와 같은 방법으로 프로그램을 지우세요. `brew uninstall local-eml`, `scoop uninstall local-eml`, `winget uninstall hwhang0917.LocalEml`, `sudo pacman -R local-eml-bin`, `sudo apt remove local-eml`, `sudo dnf remove local-eml` 중 해당하는 것을 쓰면 됩니다. 메일은 그대로 남습니다. 그 밖의 경우에는 위의 스크립트를 쓰세요.
 
 프로그램과 서비스만 지우고 메일은 그대로 남겨 둡니다. 메일과 설정까지 모두 지우려면 아래 명령을 쓰세요.
 
