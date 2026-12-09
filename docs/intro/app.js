@@ -61,7 +61,7 @@
       'features.title': 'What it does',
       'f.import.t': 'Import anything',
       'f.import.b':
-        '<code>.eml</code> files, folders, <code>.zip</code>, <code>.mbox</code> (Google Takeout, Thunderbird), Outlook <code>.pst</code>, an IMAP mailbox, or an S3 bucket on AWS, MinIO, R2 or B2. Duplicates are skipped by hash.',
+        '<code>.eml</code> files, folders, <code>.zip</code>, <code>.mbox</code> (Google Takeout, Thunderbird), Outlook <code>.pst</code>, an IMAP account (any folders you pick), or an S3 bucket on AWS, MinIO, R2 or B2. Duplicates are skipped by hash.',
       'f.search.t': 'Search that speaks CJK',
       'f.search.b':
         'Full-text search over sender, subject, body and attachment names, with filters like <code>from:</code> and <code>has:attachment</code> that you can save. Korean, Japanese and Chinese work out of the box, and typing just the initial consonants (<code>ㅎㄱ</code> → 한국) finds it too.',
@@ -150,7 +150,7 @@
       'features.title': '이런 걸 합니다',
       'f.import.t': '무엇이든 가져오기',
       'f.import.b':
-        '<code>.eml</code> 파일, 폴더, <code>.zip</code>, <code>.mbox</code>(Google 테이크아웃, Thunderbird), Outlook <code>.pst</code>, IMAP 메일함, 그리고 AWS·MinIO·R2·B2의 S3 버킷. 중복은 해시로 걸러냅니다.',
+        '<code>.eml</code> 파일, 폴더, <code>.zip</code>, <code>.mbox</code>(Google 테이크아웃, Thunderbird), Outlook <code>.pst</code>, IMAP 계정(고른 폴더 모두), 그리고 AWS·MinIO·R2·B2의 S3 버킷. 중복은 해시로 걸러냅니다.',
       'f.search.t': '한글에 강한 검색',
       'f.search.b':
         '보낸 사람, 제목, 본문, 첨부파일 이름을 한 번에 검색하고 <code>from:</code>, <code>has:attachment</code> 같은 필터도 쓰고 저장해 둘 수 있습니다. 한국어·일본어·중국어가 그대로 검색되고, 초성만 입력해도(<code>ㅎㄱ</code> → 한국) 찾아냅니다.',
@@ -239,7 +239,7 @@
       'features.title': 'できること',
       'f.import.t': '何でもインポート',
       'f.import.b':
-        '<code>.eml</code>ファイル、フォルダ、<code>.zip</code>、<code>.mbox</code>（Google データエクスポート、Thunderbird）、Outlookの<code>.pst</code>、IMAPメールボックス、そしてAWS・MinIO・R2・B2のS3バケット。重複はハッシュで判定してスキップします。',
+        '<code>.eml</code>ファイル、フォルダ、<code>.zip</code>、<code>.mbox</code>（Google データエクスポート、Thunderbird）、Outlookの<code>.pst</code>、IMAPアカウント（選んだフォルダーすべて）、そしてAWS・MinIO・R2・B2のS3バケット。重複はハッシュで判定してスキップします。',
       'f.search.t': '日本語もそのまま検索',
       'f.search.b':
         '差出人、件名、本文、添付ファイル名をまとめて検索し、<code>from:</code>や<code>has:attachment</code>などのフィルターも保存して使えます。日本語・韓国語・中国語は設定なしで検索でき、ハングルは初声だけの入力（<code>ㅎㄱ</code> → 한국）でも見つかります。',
