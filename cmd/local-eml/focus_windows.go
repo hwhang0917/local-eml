@@ -19,13 +19,18 @@ var (
 	procShowWindow               = user32.NewProc("ShowWindow")
 	procSetForegroundWindow      = user32.NewProc("SetForegroundWindow")
 	procAllowSetForegroundWindow = user32.NewProc("AllowSetForegroundWindow")
+	procKeybdEvent               = user32.NewProc("keybd_event")
 )
 
 // chromiumWindowClass is the class of every Chrome and Edge top-level window,
 // --app windows included.
 const chromiumWindowClass = "Chrome_WidgetWin_1"
 
-const swRestore = 9
+const (
+	swRestore      = 9
+	vkMenu         = 0x12 // Alt
+	keyeventfKeyUp = 0x0002
+)
 
 // focusAppWindow brings an open Local Eml window to the front and reports
 // whether there was one. Every page title starts with the app name, and the
@@ -53,7 +58,14 @@ func focusAppWindow() bool {
 	if min, _, _ := procIsIconic.Call(found); min != 0 {
 		_, _, _ = procShowWindow.Call(found, swRestore)
 	}
-	_, _, _ = procSetForegroundWindow.Call(found)
+	if ok, _, _ := procSetForegroundWindow.Call(found); ok == 0 {
+		// Windows refuses when it thinks this process isn't the one the
+		// user is working with. A key press is input from this process, so
+		// tapping Alt (which does nothing by itself) earns the right.
+		_, _, _ = procKeybdEvent.Call(vkMenu, 0, 0, 0)
+		_, _, _ = procKeybdEvent.Call(vkMenu, 0, keyeventfKeyUp, 0)
+		_, _, _ = procSetForegroundWindow.Call(found)
+	}
 	return true
 }
 
@@ -69,3 +81,5 @@ func windowString(proc *windows.LazyProc, hwnd uintptr) string {
 func allowForeground(pid int) {
 	_, _, _ = procAllowSetForegroundWindow.Call(uintptr(pid))
 }
+
+func canFocusWindows() bool { return true }

@@ -47,13 +47,12 @@ func probeHealth(port int) (windows int, ok bool) {
 	return h.Windows, h.App == server.HealthApp || (h.App == "" && h.Version != "")
 }
 
-// showExisting puts the server on port in front of the user: the window that
-// is already open when there is one and it can be found, else a new window.
+// showExisting puts the server on port in front of the user: the Local Eml
+// window that is already open when one can be found, else a new window.
 func showExisting(port int) {
-	if n, _ := probeHealth(port); n > 0 && focusAppWindow() {
-		return
-	}
-	openWindow(existingServerURL(port))
+	// Not tied to the server's count of open windows: a window on the
+	// sign-in page holds no stream, and an older server reports no count.
+	focusOrOpen(func() { openWindow(existingServerURL(port)) })
 }
 
 // findExisting returns the port of a running local-eml server, or 0 when

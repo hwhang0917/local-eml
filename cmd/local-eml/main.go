@@ -629,10 +629,7 @@ func run(p paths.Paths, prefsFile string, opts serveOptions) int {
 		lastSeen.Store(time.Now().UnixNano())
 		httpSrv.Handler = touchHealth(handler, lastSeen)
 		go watchIdle(ctx, idleCheckInterval, lastSeen, srv.OpenStreams, shutdown)
-		openApp := func() {
-			if srv.OpenStreams() > 0 && focusAppWindow() {
-				return
-			}
+		openNew := func() {
 			signIn, err := server.AuthURL(url, token, srv.Port)
 			if err != nil {
 				slog.Error("sign-in link", "err", err)
@@ -640,15 +637,17 @@ func run(p paths.Paths, prefsFile string, opts serveOptions) int {
 			}
 			openWindow(signIn)
 		}
+		// A temporary session always gets a window of its own: any other
+		// Local Eml window shows a different library.
+		openApp := openNew
+		if !opts.temporary {
+			openApp = func() { focusOrOpen(openNew) }
+		}
 		if _, err := server.AuthURL(url, token, srv.Port); err != nil {
 			slog.Error("sign-in link", "err", err)
 			return 1
 		}
-		go func() {
-			if signIn, err := server.AuthURL(url, token, srv.Port); err == nil {
-				openWindow(signIn)
-			}
-		}()
+		go openApp()
 		stopTray := startTray(trayOptions{
 			temporary: opts.temporary,
 			open:      openApp,

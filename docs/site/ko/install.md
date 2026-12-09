@@ -15,7 +15,7 @@ Local Eml을 실행하는 방법은 두 가지입니다.
 
 **Linux:** [`local-eml-linux-amd64`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-linux-amd64)(또는 [`-arm64`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-linux-arm64))를 받아 `chmod +x`로 실행 권한을 주고 실행하세요.
 
-Local Eml이 전용 브라우저 창으로 열립니다. 창을 닫으면 1분쯤 뒤에 프로그램도 꺼지고, 남는 것은 없습니다. 그 1분 안에 다시 열면 하던 상태 그대로 이어집니다. 열려 있는 동안 다시 더블클릭하면 Windows에서는(Linux는 `wmctrl`이 있을 때) 열려 있는 창이 앞으로 나오고, 프로그램이 하나 더 뜨지 않습니다. Windows와 Linux에서는 트레이 아이콘에 **Local Eml 열기**와 바로 끄는 **종료**가 있습니다. 백그라운드 서비스가 이미 실행 중이라면 프로그램을 하나 더 띄우지 않고 서비스 화면을 엽니다. 열 때마다 빈 상태로 시작하고 아무것도 남기지 않으려면 [임시 세션](./privacy#임시-세션)을 참고하세요.
+Local Eml이 전용 브라우저 창으로 열립니다. 창을 닫으면 1분쯤 뒤에 프로그램도 꺼지고, 남는 것은 없습니다. 그 1분 안에 다시 열면 하던 상태 그대로 이어집니다. 열려 있는 동안 다시 더블클릭하면 Windows와 Linux에서는 열려 있는 창이 앞으로 나오고(브라우저가 Wayland에 직접 그리는 경우에는 창이 하나 더 열립니다), 프로그램이 하나 더 뜨지 않습니다. Windows와 Linux에서는 트레이 아이콘에 **Local Eml 열기**와 바로 끄는 **종료**가 있습니다. 백그라운드 서비스가 이미 실행 중이라면 프로그램을 하나 더 띄우지 않고 서비스 화면을 엽니다. 열 때마다 빈 상태로 시작하고 아무것도 남기지 않으려면 [임시 세션](./privacy#임시-세션)을 참고하세요.
 
 ## 백그라운드에서 실행하기 {#background-service}
 

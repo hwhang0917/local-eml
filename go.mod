@@ -13,6 +13,7 @@ require (
 	github.com/emersion/go-message v0.18.2
 	github.com/go-chi/chi/v5 v5.2.5
 	github.com/godbus/dbus/v5 v5.2.2
+	github.com/jezek/xgb v1.3.1
 	github.com/jhillyerd/enmime v1.3.0
 	github.com/kardianos/service v1.2.4
 	github.com/ledongthuc/pdf v0.0.0-20250511090121-5959a4027728
