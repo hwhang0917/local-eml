@@ -39,13 +39,21 @@ const defaultPort = 7878
 // port wasn't chosen explicitly and the default is held by another program.
 const portAttempts = 20
 
-// idleGrace is how long app mode keeps serving with no /healthz pings before
-// exiting. The UI pings every 30s, but browsers throttle background-tab timers
-// to ~1/min, so anything under a couple of minutes would false-positive.
+// closeGrace is how long app mode keeps serving after its last window
+// closed. A launch within it finds this server and reuses it, and a reload
+// or a quick reopen doesn't lose the running jobs.
+const closeGrace = time.Minute
+
+// idleGrace is how long app mode keeps serving with no /healthz pings while
+// no window has ever opened a stream (a sign-in page, an old tab). The UI
+// pings every 30s, but browsers throttle background-tab timers to ~1/min, so
+// anything under a couple of minutes would false-positive.
 const idleGrace = 3 * time.Minute
 
-// idleCheckInterval is how often app mode compares the last ping to idleGrace.
-const idleCheckInterval = 30 * time.Second
+// idleCheckInterval is how often app mode checks for open windows. The
+// graces count checks rather than wall time, so a computer waking from sleep
+// gives the browser time to reconnect before anything is judged idle.
+const idleCheckInterval = 5 * time.Second
 
 // shutdownTimeout bounds how long in-flight requests get to finish on exit.
 const shutdownTimeout = 5 * time.Second
@@ -315,24 +323,30 @@ func runApp(args []string) int {
 
 	temporary := *ephemeral || ephemeralFromEnv() || temporaryLaunchesPref()
 	// A temporary session must never attach to a running server: that would
-	// be the service, working on the real library.
-	if !temporary {
-		if port := findExisting(); port != 0 {
-			openWindow(existingServerURL(port))
-			return 0
-		}
+	// be the service, working on the real library. It takes a random port so
+	// that no later launch mistakes it for the library's server.
+	if temporary {
+		return serve(serveOptions{appMode: true, temporary: true})
 	}
-	return serve(serveOptions{appMode: true, temporary: temporary})
+	if port := findExisting(); port != 0 {
+		showExisting(port)
+		return 0
+	}
+	// The same port every time keeps the browser's per-site storage (theme,
+	// layout, sign-in) and lets the next launch find this server.
+	return serve(serveOptions{appMode: true, port: defaultPort, portFallback: true})
 }
 
 // existingServerURL signs the browser in to the server already running on
-// port. Its token is readable when it belongs to the same user; otherwise the
-// app asks for it. Only a one-time code derived from the token goes into the
-// URL, so whatever answers on that port never sees the token itself.
+// port. Only this library's own server (the one that wrote its port down)
+// can check a code made from this library's token; any other, such as a
+// service inside WSL with a library of its own, gets the plain address and
+// asks for its token. Only a one-time code derived from the token goes into
+// the URL, so whatever answers on that port never sees the token itself.
 func existingServerURL(port int) string {
 	base := fmt.Sprintf("http://127.0.0.1:%d", port)
 	p, err := paths.Resolve()
-	if err != nil {
+	if err != nil || recordedPort(p) != port {
 		return base
 	}
 	token, err := os.ReadFile(p.TokenFile())
@@ -490,6 +504,18 @@ func run(p paths.Paths, prefsFile string, opts serveOptions) int {
 	slog.SetDefault(logger)
 	slog.Info("paths ready", "base", p.Base, "log", p.LogFile())
 
+	if !opts.temporary {
+		release, running, err := claimOrFind(p, instanceWait, findExisting)
+		if errors.Is(err, errInstanceLocked) {
+			return alreadyRunning(opts, running)
+		}
+		if err != nil {
+			slog.Error("lock library", "err", err)
+			return 1
+		}
+		defer release()
+	}
+
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
@@ -566,6 +592,9 @@ func run(p paths.Paths, prefsFile string, opts serveOptions) int {
 	}
 	url := "http://" + ln.Addr().String()
 	srv.Port = ln.Addr().(*net.TCPAddr).Port
+	if !opts.temporary {
+		writeInstance(p, srv.Port)
+	}
 	if opts.background {
 		defer writeBackgroundPID(p, srv.Port)()
 	}
@@ -599,13 +628,33 @@ func run(p paths.Paths, prefsFile string, opts serveOptions) int {
 		lastSeen := &atomic.Int64{}
 		lastSeen.Store(time.Now().UnixNano())
 		httpSrv.Handler = touchHealth(handler, lastSeen)
-		go watchIdle(ctx, lastSeen, shutdown)
-		signIn, err := server.AuthURL(url, token, srv.Port)
-		if err != nil {
+		go watchIdle(ctx, idleCheckInterval, lastSeen, srv.OpenStreams, shutdown)
+		openApp := func() {
+			if srv.OpenStreams() > 0 && focusAppWindow() {
+				return
+			}
+			signIn, err := server.AuthURL(url, token, srv.Port)
+			if err != nil {
+				slog.Error("sign-in link", "err", err)
+				return
+			}
+			openWindow(signIn)
+		}
+		if _, err := server.AuthURL(url, token, srv.Port); err != nil {
 			slog.Error("sign-in link", "err", err)
 			return 1
 		}
-		go openWindow(signIn)
+		go func() {
+			if signIn, err := server.AuthURL(url, token, srv.Port); err == nil {
+				openWindow(signIn)
+			}
+		}()
+		stopTray := startTray(trayOptions{
+			temporary: opts.temporary,
+			open:      openApp,
+			exit:      func() { shutdown("exit from tray") },
+		})
+		defer stopTray()
 	}
 
 	sigCh := make(chan os.Signal, 1)
@@ -624,6 +673,26 @@ func run(p paths.Paths, prefsFile string, opts serveOptions) int {
 	// deferred closes, and a temporary folder's deletion, come after it.
 	<-shutdownDone
 	return 0
+}
+
+// alreadyRunning handles a launch that found the library locked by another
+// server, answering on port (0 when it never answered). App mode opens a
+// window onto it; serve reports where it is.
+func alreadyRunning(opts serveOptions, port int) int {
+	if opts.appMode {
+		if port == 0 {
+			slog.Error("local-eml is already running on this library but does not answer")
+			return 1
+		}
+		showExisting(port)
+		return 0
+	}
+	if port != 0 {
+		slog.Error("local-eml is already running on this library", "url", fmt.Sprintf("http://127.0.0.1:%d", port))
+	} else {
+		slog.Error("local-eml is already running on this library")
+	}
+	return 1
 }
 
 // errAlreadyRunning means local-eml itself holds the port, so starting
@@ -700,18 +769,45 @@ func touchHealth(next http.Handler, lastSeen *atomic.Int64) http.Handler {
 	})
 }
 
-func watchIdle(ctx context.Context, lastSeen *atomic.Int64, shutdown func(string)) {
-	t := time.NewTicker(idleCheckInterval)
+// watchIdle shuts app mode down once nobody is using it: closeGrace after
+// the last window closed, or idleGrace without pings when no window ever
+// opened a stream. Any ping or window resets the count, so a launch that
+// finds this server (its probe pings) cancels a pending shutdown.
+func watchIdle(ctx context.Context, every time.Duration, lastSeen *atomic.Int64, streams func() int, shutdown func(string)) {
+	watchIdleEvery(ctx, every, every, lastSeen, streams, shutdown)
+}
+
+// watchIdleEvery ticks every tick but counts the graces as if a check took
+// every, so tests can run the same countdown in milliseconds.
+func watchIdleEvery(ctx context.Context, tick, every time.Duration, lastSeen *atomic.Int64, streams func() int, shutdown func(string)) {
+	t := time.NewTicker(tick)
 	defer t.Stop()
+	closeChecks := int(closeGrace / every)
+	idleChecks := int(idleGrace / every)
+	seenWindow := false
+	quiet := 0
+	lastPing := lastSeen.Load()
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-t.C:
-			if time.Since(time.Unix(0, lastSeen.Load())) > idleGrace {
-				shutdown("no client pings")
-				return
-			}
+		}
+		ping := lastSeen.Load()
+		if n := streams(); n > 0 || ping != lastPing {
+			seenWindow = seenWindow || n > 0
+			lastPing = ping
+			quiet = 0
+			continue
+		}
+		quiet++
+		switch {
+		case seenWindow && quiet >= closeChecks:
+			shutdown("last window closed")
+			return
+		case quiet >= idleChecks:
+			shutdown("no client pings")
+			return
 		}
 	}
 }
