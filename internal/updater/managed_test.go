@@ -1,6 +1,11 @@
 package updater
 
-import "testing"
+import (
+	"os"
+	"runtime"
+	"strings"
+	"testing"
+)
 
 func TestManagedBy(t *testing.T) {
 	t.Setenv("SCOOP", `D:\tools\scoop-root`)
@@ -43,9 +48,49 @@ func TestUpgradeHint(t *testing.T) {
 	if UpgradeHint(NotManaged) != "" {
 		t.Error("a copy no package manager installed must get no hint")
 	}
-	for _, m := range []Manager{Winget, Scoop, Homebrew, System} {
+	for _, m := range []Manager{Winget, Scoop, Homebrew, System, AUR, Deb, RPM} {
 		if UpgradeHint(m) == "" {
 			t.Errorf("no upgrade hint for %q", m)
+		}
+	}
+	for _, m := range []Manager{Winget, Scoop, Homebrew, AUR, Deb, RPM} {
+		if c := UpdateCommand(m); c == "" || !strings.Contains(UpgradeHint(m), c) {
+			t.Errorf("hint for %q doesn't name its command %q", m, c)
+		}
+	}
+	if UpdateCommand(System) != "" || UpdateCommand(NotManaged) != "" {
+		t.Error("no command when the package manager is unknown")
+	}
+	if c := UpdateCommand(Deb); !strings.Contains(c, "local-eml-linux-"+runtime.GOARCH+".deb") {
+		t.Errorf("deb command for the wrong file: %q", c)
+	}
+}
+
+func TestRefine(t *testing.T) {
+	defer func() { statFn = os.Stat }()
+	for _, tc := range []struct {
+		have []string
+		want Manager
+	}{
+		{[]string{"/var/lib/pacman/local", "/var/lib/rpm"}, AUR},
+		{[]string{"/var/lib/dpkg/status"}, Deb},
+		{[]string{"/var/lib/rpm"}, RPM},
+		{[]string{"/usr/lib/sysimage/rpm"}, RPM},
+		{nil, System},
+	} {
+		statFn = func(p string) (os.FileInfo, error) {
+			for _, h := range tc.have {
+				if h == p {
+					return nil, nil
+				}
+			}
+			return nil, os.ErrNotExist
+		}
+		if got := Refine(System); got != tc.want {
+			t.Errorf("Refine(System) with %v = %q, want %q", tc.have, got, tc.want)
+		}
+		if got := Refine(Homebrew); got != Homebrew {
+			t.Errorf("Refine(Homebrew) = %q", got)
 		}
 	}
 }

@@ -13,6 +13,7 @@ import { useSession } from '@/composables/useSession'
 import { expectRestart } from '@/composables/useHealth'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
+import CopyBlock from '@/components/CopyBlock.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import DesktopOnly from '@/components/DesktopOnly.vue'
 
@@ -178,11 +179,19 @@ const latestLabel = computed(() => {
           </a>
         </div>
 
+        <div v-if="update.managed_by" class="space-y-1.5" data-testid="update-managed">
+          <p class="text-xs text-muted-foreground">
+            {{ t('settings.update_managed', { manager: t(`settings.update_manager.${update.managed_by}`) }) }}
+            {{ update.update_command ? t('settings.update_managed_command') : t('settings.update_managed_no_command') }}
+          </p>
+          <CopyBlock v-if="update.update_command" :text="update.update_command" />
+        </div>
+
         <div v-if="update.has_update" class="flex items-center gap-3 rounded-md bg-accent/50 p-3">
           <Download class="h-4 w-4 text-primary shrink-0" />
           <div class="flex-1 text-sm">
             <p>{{ t('settings.update_available', { latest: update.latest }) }}</p>
-            <p v-if="!update.can_install && update.install_note"
+            <p v-if="!update.can_install && update.install_note && !update.managed_by"
                class="text-xs text-muted-foreground mt-1">
               {{ update.install_note }}
             </p>

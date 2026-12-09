@@ -584,6 +584,18 @@
     "update_cancel": "Not now",
     "update_restarting": "Update installed — restarting…",
     "update_install_error": "Couldn't install update",
+    "update_managed": "This copy was installed with {manager}, which handles its updates, so the app's own updater is off.",
+    "update_managed_command": "To update it, run:",
+    "update_managed_no_command": "Update it the same way you installed it.",
+    "update_manager": {
+      "winget": "winget",
+      "scoop": "Scoop",
+      "homebrew": "Homebrew",
+      "aur": "the AUR",
+      "deb": "a .deb package",
+      "rpm": "an .rpm package",
+      "system": "your system's package manager"
+    },
     "language": "Language",
     "language_help": "Switch the interface language.",
     "date_format": "Date format",
