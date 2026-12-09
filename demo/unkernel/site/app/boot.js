@@ -6,7 +6,8 @@
 // site data, so this is a convenience copy, not a safe place for an archive.
 //
 // The unkernel files and the app binary are shared with the demo (../demo/),
-// so a visitor who tried the demo has them cached already. unkernel is
+// and saved in the browser after the first visit (../demo/cache.js), so a
+// visitor who tried the demo has them already. unkernel is
 // imported only after the phone check, so a phone downloads nothing else.
 
 // Firefox (and Zen and other Firefox-based browsers) has no Request.body
@@ -67,6 +68,7 @@ const TEXT = {
     credit: "Runs on", notices: "third-party notices",
     mobile: "The web version only works on a computer (PC or Mac). Open this page in Chrome or Edge on a computer. Nothing was downloaded on this device.",
     copy: "Copy link", copied: "Link copied",
+    cached: "saved copy",
   },
   ko: {
     title: "Local Eml 웹 버전", beta: "베타",
@@ -93,6 +95,7 @@ const TEXT = {
     credit: "사용한 기술:", notices: "서드파티 고지",
     mobile: "웹 버전은 컴퓨터(PC, Mac)에서만 작동합니다. 컴퓨터의 Chrome이나 Edge에서 이 페이지를 열어 주세요. 이 기기에는 아무것도 내려받지 않았습니다.",
     copy: "링크 복사", copied: "링크를 복사했습니다",
+    cached: "저장된 사본",
   },
   ja: {
     title: "Local Eml Web版", beta: "ベータ",
@@ -119,6 +122,7 @@ const TEXT = {
     credit: "使用技術:", notices: "サードパーティの表示",
     mobile: "Web版はパソコン（PC・Mac）でのみ動きます。パソコンのChromeかEdgeでこのページを開いてください。この端末には何もダウンロードしていません。",
     copy: "リンクをコピー", copied: "リンクをコピーしました",
+    cached: "保存済みのコピー",
   },
 };
 // The page shares its origin with the landing page, the demo and the app, so
@@ -185,10 +189,14 @@ function mark(id, state, extra = "") {
   } else li.querySelector(".t").textContent = extra;
 }
 
+// The app binary: the copy saved on an earlier visit, else a download with
+// progress (see ../demo/cache.js). Gunzipped natively in the browser.
 const progress = { got: 0, total: 0 };
-async function download(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+let appCached = false;
+async function download(saved, name) {
+  const { res, cached, stored } = await cachedFetch(saved, name);
+  if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
+  appCached = cached;
   progress.total += Number(res.headers.get("content-length") || 0);
   const counted = res.body.pipeThrough(new TransformStream({
     transform(c, out) {
@@ -198,7 +206,9 @@ async function download(url) {
       out.enqueue(c);
     },
   }));
-  return new Uint8Array(await new Response(counted.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  const bytes = new Uint8Array(await new Response(counted.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  await stored;
+  return bytes;
 }
 
 const STOP = Symbol("stop");
@@ -214,7 +224,7 @@ function isMobile() {
     (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   return touchOnly || smallScreen || mobileUA;
 }
-let createKernel, checkSupport, MemoryFs, dataDiskInfo, opfsAvailable;
+let createKernel, checkSupport, MemoryFs, dataDiskInfo, opfsAvailable, openDownloads, cachedFetch;
 document.getElementById("copy").addEventListener("click", async (ev) => {
   const u = new URL(location.href);
   u.searchParams.delete("force");
@@ -257,6 +267,7 @@ async function start() {
     throw STOP;
   }
   ({ createKernel, checkSupport, MemoryFs, dataDiskInfo, opfsAvailable } = await import("../demo/unkernel/web.mjs"));
+  ({ openDownloads, cachedFetch } = await import("../demo/cache.js"));
   const support = await checkSupport();
   if (!support.ok) {
     document.body.className = "unsupported";
@@ -269,16 +280,19 @@ async function start() {
     throw STOP;
   }
 
-  // The splash: what is saved so far, and why it may not stay. The app
-  // download starts meanwhile (it is cached after the first visit).
+  // The splash: what is saved so far, and why it may not stay. The app and
+  // kernel downloads start meanwhile (saved after the first visit).
   const info = await dataDiskInfo({ backend: "opfs", bytes: true }).catch(() => null);
   webapp.saved = info;
   if (info?.complete && info.bytes) {
     storedMB = Math.max(1, Math.round(info.bytes / 1e6));
     applyLang(lang);
   }
-  const app = download("../demo/local-eml-arm64.gz");
+  const saved = await openDownloads();
+  const app = download(saved, "local-eml-arm64.gz");
   app.catch(() => {});
+  const kernel = cachedFetch(saved, "unkernel/unkernel.wasm");
+  kernel.catch(() => {});
   if (params.get("ack") !== "1") {
     const go = document.getElementById("go");
     go.focus();
@@ -293,8 +307,11 @@ async function start() {
   mark("download", "run");
   const payload = new MemoryFs();
   let vm;
+  const k = await kernel;
+  webapp.cached = { kernel: k.cached };
   try {
     vm = await createKernel({
+      kernel: k.res,
       memoryMiB: MEM,
       worker: true, // the OPFS disk needs a dedicated worker
       disks: [{ kind: "data", template: "bundled", backend: "opfs", size: DISK_BYTES }],
@@ -310,10 +327,13 @@ async function start() {
   }
   webapp.vm = vm;
   await vm.exec("true");
+  await k.stored;
   mark("kernel", "done");
 
   const bin = await app;
-  mark("download", "done");
+  webapp.cached.app = appCached;
+  bar.value = 100;
+  mark("download", "done", appCached ? T.cached : "");
 
   // The binary stays in memory (/tmp) and comes from the browser's cache on
   // each visit; the library and big uploads (TMPDIR) go to the saved disk.

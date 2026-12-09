@@ -50,6 +50,7 @@ const TEXT = {
     credit: "Runs on", notices: "third-party notices",
     mobile: "The demo only works on a computer (PC or Mac). Open this page in Chrome or Edge on a computer to try it. Nothing was downloaded on this device.",
     copy: "Copy link", copied: "Link copied",
+    cached: "saved copy",
   },
   ko: {
     title: "브라우저에서 바로 쓰는 Local Eml",
@@ -63,6 +64,7 @@ const TEXT = {
     credit: "사용한 기술:", notices: "서드파티 고지",
     mobile: "데모는 컴퓨터(PC, Mac)에서만 작동합니다. 컴퓨터의 Chrome이나 Edge에서 이 페이지를 열어 주세요. 이 기기에는 아무것도 내려받지 않았습니다.",
     copy: "링크 복사", copied: "링크를 복사했습니다",
+    cached: "저장된 사본",
   },
   ja: {
     title: "ブラウザで動くLocal Eml",
@@ -76,6 +78,7 @@ const TEXT = {
     credit: "使用技術:", notices: "サードパーティの表示",
     mobile: "デモはパソコン（PC・Mac）でのみ動きます。パソコンのChromeかEdgeでこのページを開いてください。この端末には何もダウンロードしていません。",
     copy: "リンクをコピー", copied: "リンクをコピーしました",
+    cached: "保存済みのコピー",
   },
 };
 // The page shares its origin with the landing page and the app, so it reads
@@ -137,22 +140,25 @@ function mark(id, state, extra = "") {
 }
 for (const id of ["kernel", "download", "unpack", "server", "ui"]) step(id);
 
-// Download a .gz with progress, gunzip natively in the browser.
+// Download a .gz with progress (or read the copy saved on an earlier visit,
+// see cache.js), gunzip natively in the browser.
+let cachedFetch; // from ./cache.js, imported after the phone check
 const progress = { got: 0, total: 0 };
 function updateBar() {
   if (progress.total) bar.value = Math.round((progress.got / progress.total) * 100);
   mark("download", "run", `${(progress.got / 1e6).toFixed(1)} / ${(progress.total / 1e6).toFixed(1)} MB`);
 }
-async function download(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+async function download(saved, name) {
+  const { res, cached, stored } = await cachedFetch(saved, name);
+  if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
   const len = Number(res.headers.get("content-length") || 0);
   progress.total += len;
   const counted = res.body.pipeThrough(
     new TransformStream({ transform(c, out) { progress.got += c.byteLength; updateBar(); out.enqueue(c); } }),
   );
   const raw = await new Response(counted.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-  return { bytes: new Uint8Array(raw), wire: len };
+  await stored;
+  return { bytes: new Uint8Array(raw), wire: cached ? 0 : len, cached };
 }
 
 // Phones and tablets: the app itself needs a computer-sized window (640 px
@@ -187,6 +193,8 @@ try {
     throw STOP;
   }
   const { createKernel, checkSupport, MemoryFs } = await import("./unkernel/web.mjs");
+  const { openDownloads, cachedFetch: cf } = await import("./cache.js");
+  cachedFetch = cf;
   const support = await checkSupport();
   if (!support.ok) {
     document.body.classList.add("unsupported");
@@ -195,23 +203,30 @@ try {
 
   mark("kernel", "run");
   mark("download", "run");
-  const app = download("./local-eml-arm64.gz");
+  const saved = await openDownloads();
+  const app = download(saved, "local-eml-arm64.gz");
   const payload = new MemoryFs();
-  const booting = createKernel({ memoryMiB: MEM, mounts: { "/opt/demo": payload } });
-  booting.then(() => mark("kernel", "done"));
+  // The kernel (unkernel.wasm, about 13 MB) comes from the saved copy too.
+  const kernel = await cachedFetch(saved, "unkernel/unkernel.wasm");
+  demo.kernelCached = kernel.cached;
+  const booting = createKernel({ kernel: kernel.res, memoryMiB: MEM, mounts: { "/opt/demo": payload } });
+  booting.then(() => kernel.stored).then(() => mark("kernel", "done"));
 
   const mode = params.get("start") === "own" ? "own" : "sample";
   demo.mode = mode;
-  const seedUrl = params.get("seed") === "full" ? "./seed-full.tar.gz" : "./seed-lite.tar.gz";
-  const seed = mode === "sample" ? download(seedUrl) : Promise.resolve(null);
+  const seedName = params.get("seed") === "full" ? "seed-full.tar.gz" : "seed-lite.tar.gz";
+  const seed = mode === "sample" ? download(saved, seedName) : Promise.resolve(null);
 
   const vm = await booting;
   demo.vm = vm;
   await vm.exec("true");
 
   const [bin, seedFile] = await Promise.all([app, seed]);
-  demo.download = { appWire: bin.wire, appRaw: bin.bytes.length, seedWire: seedFile?.wire ?? 0 };
-  mark("download", "done", `${((bin.wire + (seedFile?.wire ?? 0)) / 1e6).toFixed(1)} MB`);
+  demo.download = { appWire: bin.wire, appRaw: bin.bytes.length, seedWire: seedFile?.wire ?? 0,
+    appCached: bin.cached, seedCached: seedFile?.cached ?? null };
+  const wire = bin.wire + (seedFile?.wire ?? 0);
+  bar.value = 100;
+  mark("download", "done", wire ? `${(wire / 1e6).toFixed(1)} MB` : T.cached);
 
   mark("unpack", "run");
   payload.writeFile("/local-eml", bin.bytes);

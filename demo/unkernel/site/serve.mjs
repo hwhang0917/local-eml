@@ -6,7 +6,7 @@ import { gzipSync } from "node:zlib";
 const gz = new Map();
 import { extname, join, normalize } from "node:path";
 const root = new URL(".", import.meta.url).pathname;
-const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".gz": "application/gzip", ".css": "text/css" };
+const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".gz": "application/gzip", ".css": "text/css", ".json": "application/json" };
 http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
   // The app itself lives at "/" behind the service worker; a direct visit

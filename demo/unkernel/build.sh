@@ -67,9 +67,23 @@ cp "$OUT/seed/seed-lite.tar.gz" "$OUT/site/demo/"
 if [ "${FULL_SEED:-0}" = 1 ]; then cp "$OUT/seed/seed-full.tar.gz" "$OUT/site/demo/"; fi
 
 echo "== site"
-gzip -9c "$OUT/bin/local-eml-arm64" > "$OUT/site/demo/local-eml-arm64.gz"
+# -n leaves out the name and time, so an unchanged binary gets the same hash.
+gzip -9nc "$OUT/bin/local-eml-arm64" > "$OUT/site/demo/local-eml-arm64.gz"
 cp "$HERE/site/serve.mjs" "$OUT/site/"
-cp "$HERE/site/demo/index.html" "$HERE/site/demo/boot.js" "$HERE/site/demo/sw.js" "$OUT/site/demo/"
+cp "$HERE/site/demo/index.html" "$HERE/site/demo/boot.js" "$HERE/site/demo/sw.js" \
+  "$HERE/site/demo/cache.js" "$OUT/site/demo/"
+# files.json: a hash of each big download, so browsers keep a saved copy
+# until the file changes (see site/demo/cache.js).
+(
+  cd "$OUT/site/demo"
+  sep="{"
+  for f in unkernel/unkernel.wasm local-eml-arm64.gz seed-*.tar.gz; do
+    printf '%s\n  "%s": "%s"' "$sep" "$f" "$(sha256sum "$f" | cut -c1-16)"
+    sep=","
+  done
+  printf '\n}\n'
+) > "$OUT/site/demo/files.json"
+cat "$OUT/site/demo/files.json"
 # The web version (/app/) keeps its library in browser storage. It loads
 # unkernel and the binary from ../demo/, so it carries only its pages, the
 # same service worker, and unkernel's license texts for its credit line.
