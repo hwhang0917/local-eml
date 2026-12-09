@@ -41,6 +41,12 @@ service worker in DevTools > Application > Service workers.
   and no network. It downloads `local-eml-arm64.gz` and a seeded `~/.local-eml`
   tarball, mounts them into the guest with a `MemoryFs`, and runs
   `local-eml serve --port 7878` inside the VM.
+- The big files (the kernel `unkernel/unkernel.wasm`, the binary and the seed) are
+  downloaded once and kept in Cache Storage (`site/demo/cache.js`). Pages lets
+  browsers keep files for only 10 minutes, so the HTTP cache alone re-downloads
+  them. `build.sh` writes `files.json` with a content hash of each; a file is saved
+  as `<name>?v=<hash>`, so a deploy that changes it downloads it once more, and
+  saved copies that no longer match `files.json` are deleted.
 - `site/demo/sw.js` is a service worker that catches every request the app makes and
   posts it to the page. The page replays the request into the guest with
   `vm.fetch()`. It adds the session token and rewrites `Host` and `Origin` to
@@ -67,7 +73,8 @@ service worker in DevTools > Application > Service workers.
   (clearing data, private windows, low disk, Safari after 7 days without a visit).
 - Only one tab can use the library: a Web Lock (`local-eml-webapp`) is held for
   the life of the tab, and a second tab says so.
-- It loads unkernel and the binary from `../demo/`, so both are cached once.
+- It loads unkernel and the binary from `../demo/` through the same cache, so a
+  visitor who tried the demo downloads nothing again.
 
 To start over locally, clear the site's data in DevTools (Application > Storage).
 
