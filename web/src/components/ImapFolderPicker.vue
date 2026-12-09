@@ -18,6 +18,8 @@ const props = defineProps<{
   missing: string[]
   canScan: boolean
   scanning: boolean
+  /** Shown under the field, e.g. how background sync treats the folders. */
+  note?: string
 }>()
 const text = defineModel<string>('text', { required: true })
 const selected = defineModel<string[]>('selected', { required: true })
@@ -85,6 +87,7 @@ function specialLabel(f: IMAPFolder): string {
         </Button>
       </div>
       <p class="text-xs text-muted-foreground">{{ t('import.imap_folders_text_hint') }}</p>
+      <p v-if="note" class="text-xs text-muted-foreground" data-testid="imap-folder-sync-note">{{ note }}</p>
     </template>
 
     <template v-else>
@@ -132,6 +135,9 @@ function specialLabel(f: IMAPFolder): string {
           </li>
         </ul>
       </div>
+      <p v-if="note && selected.length" class="text-xs text-muted-foreground" data-testid="imap-folder-sync-note">
+        {{ note }}
+      </p>
       <p v-if="missing.length" class="text-xs text-amber-600" role="status">
         {{ t('import.imap_folders_missing', { names: missing.join(', ') }) }}
       </p>

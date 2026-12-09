@@ -250,6 +250,20 @@ const syncIntervalChoices = computed(() =>
 // An interval set via env var to something off-menu is still stated exactly.
 const syncIntervalLabel = computed(() => intervalLabel(syncIntervalSeconds.value))
 
+// For a profile with background sync on: which of the picked folders arrive
+// instantly (INBOX, when the server can push) and which on the interval.
+const imapSyncNote = computed(() => {
+  const p = activeImapProfile.value
+  if (!p?.sync_enabled) return undefined
+  const picked = imapFolders.value.length ? imapFolders.value : [IMAP_DEFAULT_FOLDER]
+  const others = picked.filter((f) => f.toLowerCase() !== 'inbox').length
+  const inbox = others < picked.length
+  if (syncIntervalSeconds.value <= 0) return undefined
+  if (!inbox) return t('import.imap_folders_sync_no_inbox', { interval: syncIntervalLabel.value })
+  if (others === 0) return undefined
+  return t('import.imap_folders_sync_note', { n: others, interval: syncIntervalLabel.value })
+})
+
 async function loadSyncInterval() {
   try {
     syncIntervalSeconds.value = (await api.getIMAPSyncInterval()).seconds
@@ -697,6 +711,7 @@ async function confirmImap() {
             :missing="imapMissing"
             :can-scan="canScanImap"
             :scanning="imapScanning"
+            :note="imapSyncNote"
             @scan="scanImapFolders"
             @use-text="useFolderText"
           />

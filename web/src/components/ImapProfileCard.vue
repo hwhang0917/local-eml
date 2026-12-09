@@ -47,10 +47,30 @@ const lastSynced = computed(() =>
 // How new mail reaches this profile, when the server reports it: pushed live
 // (IMAP IDLE), polled because the server can't push, or reconnecting. While
 // the push connection is still being set up the card says plain "sync on".
+// Live push only ever watches INBOX; the profile's other folders are
+// checked on the interval. Say so on the card, so "Live" isn't read as
+// covering every folder.
+const otherFolders = computed(() =>
+  (props.profile.folders ?? []).filter((f) => f.toLowerCase() !== 'inbox').length,
+)
+const importsInbox = computed(() => {
+  const f = props.profile.folders ?? []
+  return f.length === 0 || f.some((n) => n.toLowerCase() === 'inbox')
+})
+
 const push = computed(() => {
+  if (!importsInbox.value) {
+    return { label: t('import.imap_card_push_no_inbox'), help: t('import.imap_card_push_no_inbox_help'), tone: 'on' }
+  }
   switch (props.profile.push) {
     case 'live':
-      return { label: t('import.imap_card_push_live'), help: t('import.imap_card_push_live_help'), tone: 'live' }
+      return otherFolders.value > 0
+        ? {
+            label: t('import.imap_card_push_live_inbox'),
+            help: t('import.imap_card_push_live_inbox_help', { n: otherFolders.value }),
+            tone: 'live',
+          }
+        : { label: t('import.imap_card_push_live'), help: t('import.imap_card_push_live_help'), tone: 'live' }
     case 'retrying':
       return { label: t('import.imap_card_push_retrying'), help: t('import.imap_card_push_retrying_help'), tone: 'warn' }
     case 'unsupported':
