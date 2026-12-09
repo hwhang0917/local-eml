@@ -2,20 +2,43 @@ package server
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/hwhang0917/local-eml/internal/importer"
 	"github.com/hwhang0917/local-eml/internal/store"
 )
 
 type imapProfileBody struct {
-	Name        string  `json:"name"`
-	Host        string  `json:"host"`
-	Port        *int    `json:"port,omitempty"`
-	Username    string  `json:"username"`
+	Name     string   `json:"name"`
+	Host     string   `json:"host"`
+	Port     *int     `json:"port,omitempty"`
+	Username string   `json:"username"`
+	Folders  []string `json:"folders,omitempty"`
+	// Folder is the single-folder field of older clients.
 	Folder      *string `json:"folder,omitempty"`
 	SyncEnabled bool    `json:"sync_enabled,omitempty"`
+}
+
+// cleanFolders trims the folder names a request sent, drops blanks and
+// repeats, and takes the single legacy field when the list is empty.
+func cleanFolders(folders []string, legacy string) []string {
+	if len(folders) == 0 && strings.TrimSpace(legacy) != "" {
+		folders = []string{legacy}
+	}
+	out := []string{}
+	seen := map[string]bool{}
+	for _, f := range folders {
+		f = strings.TrimSpace(f)
+		if f == "" || seen[f] {
+			continue
+		}
+		seen[f] = true
+		out = append(out, f)
+	}
+	return out
 }
 
 // imapProfileView is a saved profile as the profile cards show it: the stored
@@ -71,7 +94,7 @@ func (s *Server) handleSaveIMAPProfile(w http.ResponseWriter, r *http.Request) {
 	}
 	saved, err := s.Store.UpsertIMAPProfile(r.Context(), store.IMAPProfile{
 		Name: name, Host: host, Port: body.Port, Username: username,
-		Folder:      trimmedOrNil(body.Folder),
+		Folders:     cleanFolders(body.Folders, deref(body.Folder)),
 		SyncEnabled: body.SyncEnabled,
 	})
 	if err != nil {
@@ -119,4 +142,54 @@ func (s *Server) handleSyncIMAPProfile(w http.ResponseWriter, r *http.Request) {
 	// RunIMAPSync logs its own failures; nothing is left to do with the error.
 	go s.RunIMAPSync(context.Background(), id)
 	w.WriteHeader(http.StatusAccepted)
+}
+
+func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
+}
+
+// handleListIMAPFolders logs in and lists the server's folders for the
+// form's Scan button. A saved profile can lend its stored password, under
+// the same rule as an import: only to its own server. The list is kept on
+// the profile so the checkboxes come back without logging in again.
+func (s *Server) handleListIMAPFolders(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		ProfileID int64  `json:"profile_id,omitempty"`
+		Host      string `json:"host"`
+		Port      int    `json:"port"`
+		Username  string `json:"username"`
+		Password  string `json:"password"`
+	}
+	if !decodeJSON(w, r, &body) {
+		return
+	}
+	cfg, profile, err := s.resolveIMAPConfig(r.Context(), body.ProfileID, importer.IMAPConfig{
+		Host:     strings.TrimSpace(body.Host),
+		Port:     body.Port,
+		Username: strings.TrimSpace(body.Username),
+		Password: body.Password,
+	})
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	list := s.listFolders
+	if list == nil {
+		list = importer.ListIMAPFolders
+	}
+	folders, err := list(cfg)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadGateway)
+		return
+	}
+	if profile != nil && sameIMAPServer(cfg, profile) {
+		if err := s.Store.SetIMAPKnownFolders(r.Context(), profile.ID, folders, time.Now().Unix()); err != nil {
+			slog.Warn("save imap folder list failed",
+				slog.Int64("profile_id", profile.ID), slog.String("err", err.Error()))
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"folders": folders})
 }

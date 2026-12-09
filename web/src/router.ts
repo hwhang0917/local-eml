@@ -30,6 +30,7 @@ const routes = [
       { path: 'privacy', name: 'settings-privacy', component: () => import('@/pages/settings/PrivacyPage.vue'), meta: { titleKey: 'settings.section.privacy' } },
       { path: 'duplicates', name: 'settings-duplicates', component: () => import('@/pages/settings/DuplicatesPage.vue'), meta: { titleKey: 'settings.section.duplicates' } },
       { path: 'flagged', name: 'settings-flagged', component: () => import('@/pages/settings/FlaggedPage.vue'), meta: { titleKey: 'settings.section.flagged' } },
+      { path: 'advanced', name: 'settings-advanced', component: () => import('@/pages/settings/AdvancedPage.vue'), meta: { titleKey: 'settings.section.advanced' } },
       { path: 'attributions', name: 'settings-attributions', component: () => import('@/pages/settings/AttributionsPage.vue'), meta: { titleKey: 'settings.section.attributions' } },
       // An unknown section keeps the settings sidebar, so the right one is a click away.
       { path: ':pathMatch(.*)*', name: 'settings-not-found', component: () => import('@/pages/NotFoundPage.vue'), props: { kind: 'settings' }, meta: { titleKey: 'not_found.title' } },

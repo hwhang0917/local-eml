@@ -26,7 +26,7 @@ func TestWipeLibrary(t *testing.T) {
 	if err := st.SetIMAPProfilePassword(ctx, p.ID, []byte("ciphertext")); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.UpdateIMAPProfileSyncState(ctx, p.ID, 7, 42, 1); err != nil {
+	if err := st.UpdateIMAPProfileSyncState(ctx, p.ID, map[string]FolderCursor{"INBOX": {UIDValidity: 7, LastUID: 42}}, 1); err != nil {
 		t.Fatal(err)
 	}
 
@@ -56,7 +56,7 @@ func TestWipeLibrary(t *testing.T) {
 	if err != nil {
 		t.Fatalf("profile must survive a wipe: %v", err)
 	}
-	if got.SyncEnabled || got.HasPassword || got.LastUID != nil || got.UIDValidity != nil {
+	if got.SyncEnabled || got.HasPassword || len(got.Cursors) != 0 {
 		t.Fatalf("profile still set up to sync: %+v", got)
 	}
 }

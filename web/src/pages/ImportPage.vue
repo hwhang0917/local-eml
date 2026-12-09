@@ -10,7 +10,7 @@ import NotifyHelp from '@/components/NotifyHelp.vue'
 import { onMailSignal } from '@/composables/useMailEvents'
 import { toast } from 'vue-sonner'
 import { api } from '@/lib/api'
-import type { IMAPImportConfig, IMAPProfile } from '@/lib/api'
+import type { IMAPFolder, IMAPImportConfig, IMAPProfile } from '@/lib/api'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
@@ -19,6 +19,7 @@ import S3FormCard from '@/components/S3FormCard.vue'
 import JobRunCard from '@/components/JobRunCard.vue'
 import DesktopOnlyNote from '@/components/DesktopOnlyNote.vue'
 import ImapProfileCard from '@/components/ImapProfileCard.vue'
+import ImapFolderPicker from '@/components/ImapFolderPicker.vue'
 import NewProfileCard from '@/components/NewProfileCard.vue'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 
@@ -96,7 +97,75 @@ const dropzoneClass = computed(() =>
 
 // --- IMAP provider ---
 function emptyImap(): IMAPImportConfig {
-  return { host: '', port: IMAP_DEFAULT_PORT, username: '', password: '', folder: IMAP_DEFAULT_FOLDER }
+  return { host: '', port: IMAP_DEFAULT_PORT, username: '', password: '' }
+}
+
+// --- IMAP folders ---
+// Typed names (comma-separated) until Scan fetches the server's list; then
+// checkboxes. Either way the server checks every name before importing.
+const imapFolderText = ref('')
+const imapFolderList = ref<IMAPFolder[] | null>(null)
+const imapChecked = ref<string[]>([])
+const imapMissing = ref<string[]>([])
+const imapScanning = ref(false)
+
+function splitFolders(text: string): string[] {
+  return [...new Set(text.split(',').map((s) => s.trim()).filter(Boolean))]
+}
+
+const imapFolders = computed(() =>
+  imapFolderList.value ? imapChecked.value : splitFolders(imapFolderText.value),
+)
+
+// Matches the names a profile asks for against the server's list the way
+// the server does: exactly, else ignoring case when only one fits.
+function showFolderList(known: IMAPFolder[], wanted: string[]) {
+  const checked = new Set<string>()
+  const missing: string[] = []
+  for (const w of wanted) {
+    const exact = known.find((f) => f.name === w)
+    const loose = known.filter((f) => f.name.toLowerCase() === w.toLowerCase())
+    const hit = exact ?? (loose.length === 1 ? loose[0] : undefined)
+    if (hit) checked.add(hit.name)
+    else missing.push(w)
+  }
+  imapFolderList.value = known
+  imapChecked.value = known.map((f) => f.name).filter((n) => checked.has(n))
+  imapMissing.value = missing
+}
+
+function useFolderText() {
+  imapFolderText.value = [...imapChecked.value, ...imapMissing.value].join(', ')
+  imapFolderList.value = null
+  imapMissing.value = []
+}
+
+const canScanImap = computed(
+  () =>
+    imapForm.value.host.trim().length > 0 &&
+    imapForm.value.username.trim().length > 0 &&
+    (imapForm.value.password.length > 0 || !!activeImapProfile.value?.has_password),
+)
+
+async function scanImapFolders() {
+  if (!canScanImap.value) return
+  imapScanning.value = true
+  try {
+    const { folders } = await api.listIMAPFolders({
+      profile_id: selectedImapProfileId.value ?? undefined,
+      host: imapForm.value.host.trim(),
+      port: imapForm.value.port || undefined,
+      username: imapForm.value.username.trim(),
+      password: imapForm.value.password,
+    })
+    const wanted = [...imapFolders.value, ...imapMissing.value]
+    showFolderList(folders, wanted.length ? wanted : [IMAP_DEFAULT_FOLDER])
+    if (selectedImapProfileId.value != null) void refreshImapProfilesQuietly()
+  } catch (e) {
+    toast.error(t('import.imap_folders_scan_error'), { description: String(e) })
+  } finally {
+    imapScanning.value = false
+  }
 }
 
 const imapForm = ref<IMAPImportConfig>(emptyImap())
@@ -109,7 +178,8 @@ const imapValid = computed(
   () =>
     imapForm.value.host.trim().length > 0 &&
     imapForm.value.username.trim().length > 0 &&
-    imapForm.value.password.length > 0,
+    imapForm.value.password.length > 0 &&
+    !(imapFolderList.value && imapChecked.value.length === 0),
 )
 
 // --- IMAP profiles ---
@@ -234,6 +304,10 @@ onUnmounted(() => {
 })
 
 function applyImapProfile(p: IMAPProfile | null) {
+  imapFolderText.value = p?.folders.join(', ') ?? ''
+  imapFolderList.value = null
+  imapChecked.value = []
+  imapMissing.value = []
   if (!p) {
     imapForm.value = emptyImap()
     return
@@ -243,7 +317,11 @@ function applyImapProfile(p: IMAPProfile | null) {
     port: p.port ?? IMAP_DEFAULT_PORT,
     username: p.username,
     password: '',
-    folder: p.folder ?? IMAP_DEFAULT_FOLDER,
+  }
+  // A profile whose server was scanned (by Scan, an import, or once in the
+  // background after upgrading) opens straight on the checkboxes.
+  if (p.known_folders?.length) {
+    showFolderList(p.known_folders, p.folders.length ? p.folders : [IMAP_DEFAULT_FOLDER])
   }
 }
 
@@ -273,7 +351,7 @@ async function setImapSync(p: IMAPProfile, enabled: boolean) {
       host: p.host,
       port: p.port,
       username: p.username,
-      folder: p.folder,
+      folders: p.folders,
       sync_enabled: enabled,
     })
     await loadImapProfiles()
@@ -316,7 +394,7 @@ async function persistImapProfile(name: string): Promise<boolean> {
       host: imapForm.value.host.trim(),
       port: imapForm.value.port || undefined,
       username: imapForm.value.username.trim(),
-      folder: imapForm.value.folder?.trim() || undefined,
+      folders: imapFolders.value,
       // The card's switch owns this flag; a form save keeps whatever it is.
       sync_enabled: existing?.sync_enabled ?? false,
     })
@@ -372,7 +450,7 @@ async function confirmImap() {
     username: imapForm.value.username.trim(),
     password: imapForm.value.password,
     port: imapForm.value.port || undefined,
-    folder: imapForm.value.folder?.trim() || undefined,
+    folders: imapFolders.value,
   }
   imapConfirming.value = false
   await startImapImport(cfg)
@@ -492,8 +570,8 @@ async function confirmImap() {
             <dd class="font-mono">{{ imapForm.username }}</dd>
           </div>
           <div class="flex gap-3">
-            <dt class="w-28 text-muted-foreground shrink-0">{{ t('import.imap_folder') }}</dt>
-            <dd class="font-mono">{{ imapForm.folder || IMAP_DEFAULT_FOLDER }}</dd>
+            <dt class="w-28 text-muted-foreground shrink-0">{{ t('import.imap_folders') }}</dt>
+            <dd class="font-mono break-all">{{ imapFolders.length ? imapFolders.join(', ') : IMAP_DEFAULT_FOLDER }}</dd>
           </div>
           <div class="flex gap-3">
             <dt class="w-28 text-muted-foreground shrink-0">{{ t('import.imap_port') }}</dt>
@@ -612,10 +690,16 @@ async function confirmImap() {
             <span class="text-sm">{{ t('import.imap_password') }} *</span>
             <input v-model="imapForm.password" type="password" :class="fieldClass" autocomplete="off" />
           </label>
-          <label class="space-y-1">
-            <span class="text-sm">{{ t('import.imap_folder') }}</span>
-            <input v-model="imapForm.folder" :class="fieldClass" :placeholder="IMAP_DEFAULT_FOLDER" autocomplete="off" />
-          </label>
+          <ImapFolderPicker
+            v-model:text="imapFolderText"
+            v-model:selected="imapChecked"
+            :folders="imapFolderList"
+            :missing="imapMissing"
+            :can-scan="canScanImap"
+            :scanning="imapScanning"
+            @scan="scanImapFolders"
+            @use-text="useFolderText"
+          />
         </div>
 
         <div class="flex items-center gap-2">

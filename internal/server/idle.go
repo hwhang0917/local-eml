@@ -125,6 +125,10 @@ func (s *Server) idleTargets(ctx context.Context) map[int64]idleTarget {
 			slog.Debug("imap push skipped", slog.Int64("profile_id", p.ID), slog.String("err", err.Error()))
 			continue
 		}
+		// Push only watches INBOX; a profile that doesn't import it is polled.
+		if !cfg.ImportsInbox() {
+			continue
+		}
 		want[p.ID] = idleTarget{key: idleKey(cfg), cfg: cfg}
 	}
 	return want
@@ -132,7 +136,7 @@ func (s *Server) idleTargets(ctx context.Context) map[int64]idleTarget {
 
 func idleKey(cfg importer.IMAPConfig) string {
 	h := sha256.Sum256([]byte(cfg.Password))
-	return fmt.Sprintf("%s|%d|%s|%s|%s", cfg.Host, cfg.Port, cfg.Username, cfg.Mailbox(), hex.EncodeToString(h[:8]))
+	return fmt.Sprintf("%s|%d|%s|%s", cfg.Host, cfg.Port, cfg.Username, hex.EncodeToString(h[:8]))
 }
 
 // runIdle drives one watcher until its context ends or the server turns out

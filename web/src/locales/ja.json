@@ -425,8 +425,29 @@
     "imap_port": "ポート",
     "imap_username": "ユーザー名",
     "imap_password": "パスワード",
-    "imap_folder": "フォルダ",
-    "imap_confirm_hint": "選択したフォルダのすべてのメールをインポートします。",
+    "imap_confirm_hint": "選択したフォルダーのすべてのメッセージをインポートします。",
+    "imap_folders": "フォルダー",
+    "imap_folders_scan": "スキャン",
+    "imap_folders_rescan": "再スキャン",
+    "imap_folders_scanning": "スキャン中…",
+    "imap_folders_scan_needs": "先にサーバー、ユーザー名、パスワードを入力してください",
+    "imap_folders_scan_error": "サーバーのフォルダー一覧を取得できませんでした",
+    "imap_folders_text_hint": "複数のフォルダーはカンマで区切ります。空欄なら INBOX のみ。スキャンを押すとサーバーのフォルダーから選べます。",
+    "imap_folders_type": "名前を入力する",
+    "imap_folders_all": "すべて選択",
+    "imap_folders_count": "{total} 件中 {n} 件を選択",
+    "imap_folders_none": "フォルダーを 1 つ以上選んでください。",
+    "imap_folders_missing": "サーバーにもうないため除外したフォルダー: {names}。プロファイルを保存すると一覧から消えます。",
+    "imap_card_folders_more": "{first} ほか {n} 件",
+    "imap_folder_special": {
+      "sent": "送信済み",
+      "drafts": "下書き",
+      "trash": "ゴミ箱",
+      "junk": "迷惑メール",
+      "archive": "アーカイブ",
+      "all": "すべてのメール",
+      "flagged": "スター付き"
+    },
     "imap_profile_save": "プロファイルを保存",
     "imap_profile_delete": "削除",
     "imap_profile_delete_confirm": "プロファイル「{name}」を削除しますか？",
@@ -542,7 +563,8 @@
       "flagged": "迷惑メール・フィッシング",
       "privacy": "プライバシー",
       "duplicates": "重複メール",
-      "agents": "AIエージェント"
+      "agents": "AIエージェント",
+      "advanced": "詳細設定"
     },
     "flagged_help": "迷惑メールまたはフィッシングとしてマークしたメールはライブラリに表示されなくなり、開いたときもテキストのみが表示されます。HTML、画像、添付ファイルは表示されず、リンクもクリックできません。マークを解除すると元に戻ります。",
     "flagged_empty": "マークしたメールはありません。",
@@ -583,6 +605,18 @@
     "update_cancel": "あとで",
     "update_restarting": "アップデートをインストールしました。再起動中…",
     "update_install_error": "アップデートをインストールできませんでした",
+    "update_managed": "このプログラムは{manager}でインストールされており、アップデートもそちらで行うため、アプリ内のアップデート機能はオフになっています。",
+    "update_managed_command": "アップデートするには、次のコマンドを実行してください。",
+    "update_managed_no_command": "インストールしたときと同じ方法でアップデートしてください。",
+    "update_manager": {
+      "winget": "winget",
+      "scoop": "Scoop",
+      "homebrew": "Homebrew",
+      "aur": "AUR",
+      "deb": ".debパッケージ",
+      "rpm": ".rpmパッケージ",
+      "system": "システムのパッケージマネージャー"
+    },
     "language": "言語",
     "language_help": "表示言語を切り替えます。",
     "date_format": "日付の形式",
@@ -1151,7 +1185,7 @@
     "layout_folders": "フォルダー表示",
     "layout_folders_help": "3列表示:アカウントとフォルダー、フォルダーのメール、その横に開いたメール。",
     "layout_folders_note": "フォルダーはメールの取り込み元から作られます:IMAPアカウントとメールボックス、またはPST・mbox・zipファイルとその中のフォルダー。",
-    "layout_unsorted_note": "フォルダー表示より前に取り込んだメールは「未分類」にあります。整理するには、同じファイルやアカウントをもう一度取り込んでください。すでにあるメールは二重に保存されず、フォルダーに振り分けられるだけです。IMAPアカウントは「今すぐ同期」が新着メールしか取得しないため、取り込みページでIMAP取り込みを一度実行してください。"
+    "layout_unsorted_note": "このバージョンより前に取り込んだメールは「未分類」にあります。元のフォルダーに整理するには、同じファイルやアカウントをもう一度取り込んでください。メールが二重に保存されることはありません。IMAPアカウントは、保存したプロフィールの「今すぐ同期」では新着メールしか取得しないため、取り込みページの「IMAPからインポート」で新しく取り込みを実行してください。"
   },
   "folders": {
     "sidebar": "アカウントとフォルダー",
@@ -1180,5 +1214,16 @@
     "folder": "フォルダー",
     "other_copy": "同じメールの別のコピー:",
     "unread": "未読"
+  },
+  "advanced": {
+    "mmap_title": "データベースの読み込み",
+    "mmap_help": "Local Emlはメモリマッピングでデータベースを読み込めます。データベースファイルを少しずつコピーする代わりに、システムがファイルのキャッシュとしてすでに使っているメモリから直接読む方式です。大きなライブラリでは、一覧、検索、統計、連絡先が10〜35%ほど速くなります。",
+    "mmap_toggle": "メモリマッピングでデータベースを読み込む",
+    "mmap_toggle_help": "データフォルダーがネットワーク共有やリムーバブルドライブにある場合はオフにしてください。オンのまま、Local Emlの読み込み中にそのドライブが切断されると、エラーを表示せずにアプリが終了します。",
+    "mmap_restart_off": "保存しました。Local Emlを再起動するとメモリマッピングがオフになります。それまではオンのまま動作します。",
+    "mmap_restart_on": "保存しました。Local Emlを再起動するとメモリマッピングがオンになります。それまではオフのまま動作します。",
+    "mmap_from_env": "環境変数{name}で設定されており、このスイッチより優先されます。",
+    "mmap_web": "Web版は常にメモリマッピングを使わずにデータベースを読み込みます。",
+    "mmap_error": "設定を保存できませんでした"
   }
 }

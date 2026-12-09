@@ -135,6 +135,15 @@ html[lang="ko"] h2 { word-break: keep-all; }
 .copy:hover { border-color: var(--fg); }
 .note { margin: 22px auto 0; max-width: 70ch; text-align: center; color: var(--muted); }
 .note strong { color: var(--fg); display: block; margin-bottom: 4px; }
+.pkgs { margin: 24px 0 0; border: 1px solid var(--hairline); border-radius: 12px; background: var(--pearl); overflow: hidden; }
+.pkg { display: grid; grid-template-columns: 13rem 1fr auto; gap: 12px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--hairline); }
+.pkg:first-child { border-top: 0; }
+.pkg-os { font-size: 14px; font-weight: 600; }
+.pkg-os em { display: block; font-style: normal; font-weight: 400; font-size: 13px; color: var(--muted); }
+.pkg code { font-size: 13px; overflow-wrap: anywhere; }
+.pkg > span:not(.pkg-os) { font-size: 14px; }
+.pkg-note { font-size: 14px; }
+@media (max-width: 640px) { .pkg { grid-template-columns: 1fr auto; } .pkg-os { grid-column: 1 / -1; } }
 
 .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); margin-top: 32px; }
 .card { border: 1px solid var(--hairline); border-radius: 14px; padding: 22px 22px 18px; background: var(--pearl); }
@@ -157,10 +166,11 @@ html[lang="ko"] .card p { word-break: keep-all; }
 
 /* install section: OS step cards sit above the service commands */
 .steps { margin-bottom: 1.5rem; }
-.sub-h { margin: 2rem 0 0.25rem; font-size: 1.05rem; }
+.sub-h { margin: 2.5rem 0 0.25rem; font-size: 1.25rem; text-align: center; }
 
 /* The in-browser demo and web version need a computer (see
    demo/unkernel/site/demo/boot.js), so phones and tablets don't get the links. */
 @media (hover: none) and (pointer: coarse) {
   a[href^="demo/"], a[href^="app/"], .browser-only { display: none; }
 }
+.howto { margin-top: 2.5rem; }

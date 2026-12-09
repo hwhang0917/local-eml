@@ -305,8 +305,20 @@ export interface IMAPImportConfig {
   port?: number
   username: string
   password: string
-  folder?: string
+  /** Mailboxes to import; empty or absent means INBOX. */
+  folders?: string[]
 }
+
+/** One folder an IMAP server lists. */
+export interface IMAPFolder {
+  name: string
+  delim?: string
+  /** RFC 6154 role, when the server marks one. */
+  special?: 'sent' | 'drafts' | 'trash' | 'junk' | 'archive' | 'all' | 'flagged'
+}
+
+/** What the Scan button sends: a saved profile can lend its stored password. */
+export type IMAPFolderScan = Omit<IMAPImportConfig, 'folders'>
 
 export interface UpdateStatus {
   current: string
@@ -317,6 +329,10 @@ export interface UpdateStatus {
   asset_name?: string
   can_install: boolean
   install_note?: string
+  /** Package manager that installed this copy; the in-app updater is off then. */
+  managed_by?: 'winget' | 'scoop' | 'homebrew' | 'aur' | 'deb' | 'rpm' | 'system'
+  /** The command that updates this copy, when there is one. */
+  update_command?: string
   error?: string
 }
 
@@ -341,11 +357,13 @@ export interface IMAPProfile {
   host: string
   port?: number
   username: string
-  folder?: string
+  /** Mailboxes imported; empty means INBOX. */
+  folders: string[]
   sync_enabled: boolean
-  uid_validity?: number
-  last_uid?: number
   last_synced_at?: number
+  /** The server's folders as of the last scan or import. */
+  known_folders?: IMAPFolder[]
+  folders_scanned_at?: number
   has_password: boolean
   /** Absent when background sync isn't watching this profile. */
   push?: PushState
@@ -488,6 +506,17 @@ export interface SessionInfo {
   demo_own_files?: boolean
   /** The browser app: like the demo, but the library is kept in browser storage between visits. */
   web_app?: boolean
+  /** Whether the database is read through a memory map: now, and from the next start. */
+  database_mmap?: DatabaseMmap
+}
+
+export interface DatabaseMmap {
+  /** What this run of the app uses. */
+  active: boolean
+  /** The Settings switch, applied when the app next starts. */
+  saved: boolean
+  /** LOCAL_EML_MMAP is set and decides instead of the switch. */
+  from_env: boolean
 }
 
 export interface ReadTracking {
@@ -574,6 +603,10 @@ export const api = {
 
   setTemporaryLaunches(enabled: boolean) {
     return fetch(API_ROOT + '/api/session/temporary-launches', jsonBody('PUT', { enabled })).then(okOrThrow)
+  },
+
+  setDatabaseMmap(enabled: boolean) {
+    return fetch(API_ROOT + '/api/session/database-mmap', jsonBody('PUT', { enabled })).then(okOrThrow)
   },
 
   setKeepSession(keep: boolean) {
@@ -822,8 +855,12 @@ export const api = {
     return fetch(API_ROOT + '/api/imap/profiles').then(jsonOrThrow<IMAPProfile[]>)
   },
 
-  saveIMAPProfile(p: Pick<IMAPProfile, 'name' | 'host' | 'port' | 'username' | 'folder'> & { sync_enabled?: boolean }) {
+  saveIMAPProfile(p: Pick<IMAPProfile, 'name' | 'host' | 'port' | 'username' | 'folders'> & { sync_enabled?: boolean }) {
     return fetch(API_ROOT + '/api/imap/profiles', jsonBody('POST', p)).then(jsonOrThrow<IMAPProfile>)
+  },
+
+  listIMAPFolders(cfg: IMAPFolderScan) {
+    return fetch(API_ROOT + '/api/imap/folders', jsonBody('POST', cfg)).then(jsonOrThrow<{ folders: IMAPFolder[] }>)
   },
 
   deleteIMAPProfile(id: number) {

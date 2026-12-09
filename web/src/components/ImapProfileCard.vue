@@ -29,6 +29,15 @@ const address = computed(() => {
   return `${p.username} @ ${p.host}${port}`
 })
 
+// The folders imported: INBOX when none were picked, else the first few
+// and a count of the rest.
+const folderSummary = computed(() => {
+  const f = props.profile.folders ?? []
+  if (f.length === 0) return 'INBOX'
+  if (f.length <= 2) return f.join(', ')
+  return t('import.imap_card_folders_more', { first: f.slice(0, 2).join(', '), n: f.length - 2 })
+})
+
 // Short form on the card (follows the date-format setting); the long one is
 // in the tooltip.
 const lastSynced = computed(() =>
@@ -63,7 +72,7 @@ const waitingForPassword = computed(() => props.profile.sync_enabled && !props.p
 <template>
   <ProfileCard
     :name="profile.name"
-    :detail="`${address} · ${profile.folder || 'INBOX'}`"
+    :detail="`${address} · ${folderSummary}`"
     :selected="selected"
     :select-title="t('import.imap_profile_select')"
     :dot-class="profile.sync_enabled ? (waitingForPassword ? 'bg-amber-500' : 'bg-emerald-500') : 'bg-muted-foreground/30'"

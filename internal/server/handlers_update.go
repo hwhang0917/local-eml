@@ -49,7 +49,12 @@ type updateStatus struct {
 	AssetName   string `json:"asset_name,omitempty"`
 	CanInstall  bool   `json:"can_install"`
 	InstallNote string `json:"install_note,omitempty"`
-	Error       string `json:"error,omitempty"`
+	// ManagedBy names the package manager that installed this copy (winget,
+	// scoop, homebrew, aur, deb, rpm or system), and UpdateCommand is what
+	// updates it. Both are empty for a copy the app updates itself.
+	ManagedBy     string `json:"managed_by,omitempty"`
+	UpdateCommand string `json:"update_command,omitempty"`
+	Error         string `json:"error,omitempty"`
 }
 
 func (s *Server) handleUpdateCheck(w http.ResponseWriter, r *http.Request) {
@@ -60,6 +65,10 @@ func (s *Server) handleUpdateCheck(w http.ResponseWriter, r *http.Request) {
 		AssetName:   updater.AssetName(),
 		CanInstall:  s.canSelfInstall(),
 		InstallNote: s.installNote(),
+	}
+	if m := managedBy(); m != updater.NotManaged {
+		status.ManagedBy = string(m)
+		status.UpdateCommand = updater.UpdateCommand(m)
 	}
 	if err != nil {
 		status.Error = err.Error()
@@ -173,17 +182,15 @@ func restartAfterUpdate() {
 	os.Exit(0)
 }
 
-// wingetPackageID must match the identifier submitted to winget-pkgs.
-const wingetPackageID = "hwhang0917.LocalEml"
-
 // installBlocker explains why this copy can't update itself, or returns "" if
-// it can. A winget-installed binary belongs to winget, which tracks its version.
+// it can. A binary a package manager installed (winget, Scoop, Homebrew, a
+// .deb/.rpm/AUR package) belongs to that manager, which tracks its version.
 // Without a service manager to bring us back up after we exit (e.g. when run as
 // `./local-eml serve` from a terminal), installing an update would leave the
 // server down until the user restarts it manually.
 func (s *Server) installBlocker() string {
-	if path, err := updater.CurrentBinary(); err == nil && updater.ManagedByWinget(path) {
-		return "This copy was installed with winget. Update it with `winget upgrade " + wingetPackageID + "`."
+	if m := managedBy(); m != updater.NotManaged {
+		return updater.UpgradeHint(m)
 	}
 	// On Windows the background server is started at sign-in, not by a
 	// service manager, so nothing would bring it back up after the swap.
@@ -194,6 +201,15 @@ func (s *Server) installBlocker() string {
 		return "Updates can only be installed when running as a managed service. Run `local-eml install` first."
 	}
 	return ""
+}
+
+// managedBy is the package manager that installed the running binary.
+func managedBy() updater.Manager {
+	path, err := updater.CurrentBinary()
+	if err != nil {
+		return updater.NotManaged
+	}
+	return updater.Refine(updater.ManagedBy(path))
 }
 
 func (s *Server) canSelfInstall() bool { return s.installBlocker() == "" }

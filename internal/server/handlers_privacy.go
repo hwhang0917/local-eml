@@ -54,7 +54,51 @@ func (s *Server) handleSession(w http.ResponseWriter, _ *http.Request) {
 		"demo":               s.Demo,
 		"demo_own_files":     s.DemoOwnFiles,
 		"web_app":            s.WebApp,
+		"database_mmap": map[string]any{
+			// What this process runs with, what the switch says (applied on
+			// the next start), and whether LOCAL_EML_MMAP overrides the switch.
+			"active":   s.MmapActive,
+			"saved":    !p.DatabaseMmapOff,
+			"from_env": s.MmapFromEnv,
+		},
 	})
+}
+
+// PUT /api/session/database-mmap  {"enabled": bool}
+//
+// Saves the switch for the next start; the database is opened once, so the
+// running process keeps what it started with. Refused in the browser app,
+// which never maps, and when LOCAL_EML_MMAP decides instead.
+func (s *Server) handlePutDatabaseMmap(w http.ResponseWriter, r *http.Request) {
+	if s.WebApp || s.Demo {
+		http.Error(w, "not available in the web version", http.StatusConflict)
+		return
+	}
+	if s.MmapFromEnv {
+		http.Error(w, "set by the LOCAL_EML_MMAP environment variable", http.StatusConflict)
+		return
+	}
+	if s.PrefsFile == "" {
+		http.Error(w, "preferences are not configured", http.StatusInternalServerError)
+		return
+	}
+	var body struct {
+		Enabled *bool `json:"enabled"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Enabled == nil {
+		http.Error(w, `body must be {"enabled": true|false}`, http.StatusBadRequest)
+		return
+	}
+	p, err := prefs.Load(s.PrefsFile)
+	if err != nil {
+		slog.Warn("read prefs; overwriting", "err", err)
+	}
+	p.DatabaseMmapOff = !*body.Enabled
+	if err := prefs.Save(s.PrefsFile, p); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // sessionKept reports whether this temporary session's mail goes into the

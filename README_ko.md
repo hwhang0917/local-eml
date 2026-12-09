@@ -65,13 +65,17 @@ Local Eml은 오래된 메일을 내 컴퓨터에 보관해 두고 인터넷 없
 
 단어 검색은 드문 단어일수록 빠르고, 거의 모든 메일에 들어 있는 단어일수록 느립니다. `go test ./internal/store -run '^$' -bench ListEmails`로 직접 재 볼 수 있습니다(10만 통은 `LOCAL_EML_BENCH_N=100000`을 지정).
 
-## 다운로드
+## 설치
 
-[최신 릴리스](https://github.com/hwhang0917/local-eml/releases/latest)에서 운영체제에 맞는 파일을 받아 더블클릭하면 됩니다. 전용 창이 열리고, 창을 닫으면 프로그램도 꺼집니다. 따로 설치하거나 가입할 필요가 없습니다. Windows와 macOS에서는 처음 열 때 경고가 뜨는데, 넘어가는 방법은 [설치 안내](https://hwhang0917.github.io/local-eml/docs/ko/install)에 있습니다.
+**내려받아 더블클릭하기.** 운영체제에 맞는 파일을 받아 여세요. 전용 창이 열리고, 창을 닫으면 프로그램도 꺼집니다. 따로 설치하거나 가입할 필요가 없습니다.
 
-Windows에서는 winget 등록 심사가 끝나면 `winget install hwhang0917.LocalEml`로도 설치할 수 있습니다.
+- Windows: [`local-eml-windows-amd64.exe`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-amd64.exe)
+- macOS: [`local-eml-darwin-arm64.app.zip`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-darwin-arm64.app.zip)(Apple 실리콘) 또는 [`-amd64.app.zip`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-darwin-amd64.app.zip)(Intel)
+- Linux 등 다른 빌드: [최신 릴리스](https://github.com/hwhang0917/local-eml/releases/latest)
 
-항상 켜 두고 쓰고 싶다면 백그라운드 서비스로 설치하세요. 컴퓨터를 켜면 함께 실행되고, IMAP 계정의 새 메일도 계속 받아 올 수 있습니다.
+Windows와 macOS에서는 처음 열 때 경고가 뜹니다. 넘어가는 방법은 [설치 안내](https://hwhang0917.github.io/local-eml/docs/ko/install#download-and-double-click)에 있습니다.
+
+**백그라운드에서 실행하기.** 명령 하나로 컴퓨터를 켤 때 함께 실행되고 새 IMAP 메일을 계속 받아 오는 서비스로 설치됩니다.
 
 ```bash
 # Linux / macOS
@@ -83,7 +87,21 @@ curl -fsSL https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/i
 irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/install.ps1 | iex
 ```
 
-설치가 끝나면 <http://localhost:7878>에 접속하세요. 처음에는 세션 토큰을 묻는데, `local-eml token` 명령으로 토큰을 받는 방법이 화면에 나옵니다. 실행 파일을 더블클릭해도 되는데, 이때는 토큰 없이 바로 열립니다. 포트 바꾸기, 내려받은 파일 확인, 업데이트, 삭제 방법은 [설치 안내](https://hwhang0917.github.io/local-eml/docs/ko/install)를 참고하세요.
+설치가 끝나면 <http://localhost:7878>에 접속하세요. 처음에는 세션 토큰을 입력하라고 나오고, 토큰을 출력하는 명령도 함께 보여 줍니다.
+
+**패키지 관리자로 설치하기.** 설치한 뒤 `local-eml install`을 실행하면 백그라운드에서 돌아갑니다.
+
+| 시스템 | 명령 |
+|---|---|
+| macOS, Linux | `brew install hwhang0917/tap/local-eml` |
+| Windows (Scoop) | `scoop bucket add hwhang0917 https://github.com/hwhang0917/scoop-bucket`<br>`scoop install hwhang0917/local-eml` |
+| Windows (winget)¹ | `winget install hwhang0917.LocalEml` |
+| Arch Linux | `yay -S local-eml-bin` |
+| Debian, Ubuntu, Fedora | [릴리스 페이지](https://github.com/hwhang0917/local-eml/releases/latest)의 `.deb`, `.rpm`² |
+
+¹ Microsoft 심사 대기 중. ² 0.19.0 버전부터 제공.
+
+포트 변경, 업데이트, 파일 확인, 삭제 방법은 [설치 안내](https://hwhang0917.github.io/local-eml/docs/ko/install)에 있습니다.
 
 ## 문서
 

@@ -21,19 +21,23 @@ Windows에서는 **서비스** 앱을 열어 **Local Eml**을 찾아 다시 시�
 
 Local Eml이 알아서 다음 빈 포트(7879, 7880, …)로 옮겨 가고, 어떤 포트를 골랐는지 로그에 남깁니다. 실행 파일을 더블클릭해도 옮겨 간 포트를 찾아 엽니다. 그 포트를 이미 다른 Local Eml이 쓰고 있다면 하나 더 띄우지 않습니다.
 
-주소를 고정하고 싶다면 다른 포트로 다시 설치하세요. 설치 스크립트를 실행하기 전에 `LOCAL_EML_PORT`를 지정하면 됩니다([설치](./install#백그라운드-서비스-linux-macos-windows) 참고). 서버를 직접 실행한다면 `local-eml serve --port 9000`처럼 쓰세요. 이렇게 직접 고른 포트는 바꾸지 않으므로, 이미 쓰이고 있으면 오류를 내고 멈춥니다.
+주소를 고정하고 싶다면 다른 포트로 다시 설치하세요. 설치 스크립트를 실행하기 전에 `LOCAL_EML_PORT`를 지정하면 됩니다([설치](./install#background-service) 참고). 서버를 직접 실행한다면 `local-eml serve --port 9000`처럼 쓰세요. 이렇게 직접 고른 포트는 바꾸지 않으므로, 이미 쓰이고 있으면 오류를 내고 멈춥니다.
 
 ## 더블클릭하면 새 창 대신 서비스 화면이 열려요
 
 일부러 그렇게 만들었습니다. 백그라운드 서비스가 실행 중이면 프로그램을 하나 더 띄우지 않고 서비스 화면을 엽니다. 서비스의 라이브러리와 섞이지 않는 별도 세션이 필요하면 [임시 세션](./privacy#임시-세션)을 쓰세요.
 
-## 업데이트하려니 winget을 쓰라고 나와요
+## 업데이트하려니 winget, Scoop, Homebrew나 패키지 관리자를 쓰라고 나와요
 
-winget으로 설치했기 때문에 업데이트도 winget이 관리합니다. 다음 명령을 실행하세요.
+패키지 관리자로 설치했기 때문에 업데이트도 그 패키지 관리자가 맡습니다. 메시지에 나온 명령을 실행하세요. 예를 들면 다음과 같습니다.
 
-```powershell
-winget upgrade hwhang0917.LocalEml
+```bash
+winget upgrade hwhang0917.LocalEml   # winget
+scoop update local-eml               # Scoop
+brew upgrade local-eml               # Homebrew
 ```
+
+.deb나 .rpm으로 설치했다면 [설치 명령](./install#package-managers)을 다시 실행하고, AUR로 설치했다면 AUR 도우미를 쓰세요.
 
 ## 정상 메일인데 피싱 경고가 떠요
 

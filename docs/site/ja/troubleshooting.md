@@ -27,13 +27,17 @@ Local Emlは自動的に次の空きポート（7879、次に7880…）へ移り
 
 これは意図した動作です。バックグラウンドサービスが動いている場合、ダブルクリックしても2つ目のプログラムは起動せず、サービスの画面を表示するウィンドウが開きます。サービスのライブラリに触れない別のセッションが必要な場合は、[一時セッション](./privacy#temporary-sessions)を使ってください。
 
-## アップデート機能に「wingetを使ってください」と表示される
+## アップデート機能にwinget、Scoop、Homebrewなどを使うよう表示される
 
-このプログラムはwingetでインストールされているため、アップデートはwingetが行います。次のコマンドを実行してください。
+このプログラムはパッケージマネージャーでインストールされているため、アップデートはそのパッケージマネージャーが行います。メッセージに表示されたコマンドを実行してください。たとえば次のとおりです。
 
-```powershell
-winget upgrade hwhang0917.LocalEml
+```bash
+winget upgrade hwhang0917.LocalEml   # winget
+scoop update local-eml               # Scoop
+brew upgrade local-eml               # Homebrew
 ```
+
+.debや.rpmの場合は[インストールのコマンド](./install#package-managers)をもう一度実行し、AURの場合はAURヘルパーを使ってください。
 
 ## 普通のメールにフィッシングの警告が表示される
 

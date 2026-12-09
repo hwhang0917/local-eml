@@ -21,19 +21,23 @@ The window is too narrow. Make it wider or maximise it. If this happens when you
 
 Local Eml moves to the next free port on its own (7879, then 7880, and so on), and the log says which one it picked. Double-clicking the program still finds it there. If another copy of Local Eml already holds the port, it doesn't start a second one.
 
-To keep a fixed address instead, reinstall with a different port by setting `LOCAL_EML_PORT` before running the install script (see [Install](./install#background-service-linux-macos-windows)). If you start the server yourself, use `local-eml serve --port 9000`. A port you choose this way is never changed: if it's taken, the server stops with an error.
+To keep a fixed address instead, reinstall with a different port by setting `LOCAL_EML_PORT` before running the install script (see [Install](./install#background-service)). If you start the server yourself, use `local-eml serve --port 9000`. A port you choose this way is never changed: if it's taken, the server stops with an error.
 
 ## Double-clicking opens the service instead of a new window
 
 That's on purpose. When the background service is running, double-clicking opens a window onto it instead of starting a second copy. If you want a separate session that doesn't touch the service's library, use a [temporary session](./privacy#temporary-sessions).
 
-## The updater says to use winget
+## The updater says to use winget, Scoop, Homebrew or your package manager
 
-You installed this copy with winget, so winget handles its updates. Run:
+You installed this copy with a package manager, so that package manager handles its updates. The message names the command, for example:
 
-```powershell
-winget upgrade hwhang0917.LocalEml
+```bash
+winget upgrade hwhang0917.LocalEml   # winget
+scoop update local-eml               # Scoop
+brew upgrade local-eml               # Homebrew
 ```
+
+For a .deb or .rpm, run the [install commands](./install#package-managers) again. For the AUR, use your AUR helper.
 
 ## A normal message shows a phishing warning
 

@@ -50,6 +50,11 @@ type Server struct {
 	// but the library is kept in browser storage between visits, so the UI
 	// warns that the browser may still delete it.
 	WebApp bool
+	// MmapActive says the database was opened with a memory map, and
+	// MmapFromEnv that LOCAL_EML_MMAP decided it, so the Settings switch
+	// can't. The switch itself is prefs.DatabaseMmapOff, read at startup.
+	MmapActive  bool
+	MmapFromEnv bool
 
 	// Background IMAP poll state; see StartIMAPSyncer / SetIMAPSyncInterval.
 	syncIntervalNs atomic.Int64
@@ -60,6 +65,8 @@ type Server struct {
 	idle       idleWatchers
 	idleKick   chan struct{}
 	idleRunner func(ctx context.Context, cfg importer.IMAPConfig, onChange func(), onState func(importer.IdleState)) error
+	// listFolders replaces importer.ListIMAPFolders in tests.
+	listFolders func(cfg importer.IMAPConfig) ([]store.IMAPFolder, error)
 
 	// mail tells open tabs that new mail came in; see mail_events.go.
 	mail mailFeed
@@ -132,6 +139,7 @@ func (s *Server) Router() http.Handler {
 		api.Post("/imap/profiles", s.handleSaveIMAPProfile)
 		api.Delete("/imap/profiles/{id}", s.handleDeleteIMAPProfile)
 		api.Post("/imap/profiles/{id}/sync", s.handleSyncIMAPProfile)
+		api.Post("/imap/folders", s.handleListIMAPFolders)
 		api.Get("/imap/sync-interval", s.handleGetSyncInterval)
 		api.Put("/imap/sync-interval", s.handlePutSyncInterval)
 
@@ -178,6 +186,7 @@ func (s *Server) Router() http.Handler {
 		api.Post("/mcp/token", s.handleRotateMCPToken)
 		api.Get("/session", s.handleSession)
 		api.Put("/session/temporary-launches", s.handlePutTemporaryLaunches)
+		api.Put("/session/database-mmap", s.handlePutDatabaseMmap)
 		api.Put("/session/keep", s.handlePutKeepSession)
 		api.Post("/data/wipe", s.handleWipeData)
 

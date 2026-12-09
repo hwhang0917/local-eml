@@ -25,7 +25,11 @@ Local Eml skips a message only when the file is exactly the same. The same email
 
 ## IMAP mailbox
 
-IMAP is the standard way mail apps read a mailbox on a server. Enter the server address (host), port, username, password and folder. Most providers use port 993, which is encrypted (TLS). Port 143 also works and switches to encryption with STARTTLS. The folder is `INBOX` unless you change it.
+IMAP is the standard way mail apps read a mailbox on a server. Enter the server address (host), port, username and password. Most providers use port 993, which is encrypted (TLS). Port 143 also works and switches to encryption with STARTTLS.
+
+**Folders.** Leave the folder box empty to import `INBOX` only, or type folder names separated by commas (`INBOX, Sent, Work`). To pick from a list instead, press **Scan**: Local Eml asks the server for its folders and shows them as checkboxes, with **Check all** at the top. Folders the server marks as Trash, Spam or Gmail's All Mail carry a tag, so you can leave them out. Each mailbox becomes a folder under the account in folder view.
+
+Typed names are checked against the server before anything is downloaded. Case doesn't matter when only one folder fits (`sent` finds `Sent`), and a name that isn't on the server stops the import with the list of folders that are.
 
 Local Eml only reads. It downloads copies and never moves, marks or deletes anything on the server.
 
