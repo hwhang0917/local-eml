@@ -63,6 +63,10 @@ brew upgrade local-eml               # Homebrew
 
 Linux에서는 데스크톱 환경의 방해 금지 설정과 브라우저 알림 설정을 확인하세요.
 
+## S3 가져오기가 "not found: check the region and bucket name"으로 실패해요
+
+버킷과 리전으로 만든 주소가 존재하지 않는다는 뜻입니다. 프로필의 리전이 도시 이름이 아니라 `ap-northeast-2` 같은 버킷의 AWS 리전 코드인지 확인하고, 버킷 이름에 오타가 없는지 보세요. S3 호환 서비스라면 엔드포인트 URL을 확인하고 **경로 방식 주소 사용**을 켜 보세요. [S3 버킷](./import#s3-버킷) 참고.
+
 ## 로그 파일은 어디 있나요
 
 Linux와 macOS:

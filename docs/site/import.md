@@ -2,6 +2,8 @@
 
 All mail comes in through the **Import** page. Local Eml recognises messages it already has and skips them, so importing the same thing twice does no harm. You can cancel an import at any time.
 
+Each import shows up as a card with its progress and a log. If something fails, the log shows the whole error message. Click the × on a finished card to put it away, or **Clear finished** to remove them all. That only tidies the page: the mail stays imported.
+
 ![The import page](https://hwhang0917.github.io/local-eml/img/en/import.webp)
 
 ## Files and folders
@@ -36,6 +38,8 @@ You can save the connection details as a **profile** so you don't have to type t
 ## S3 bucket
 
 Local Eml imports every `.eml` file it finds under a prefix in a bucket. Enter the bucket, region, an optional key prefix, the access key ID and the secret key. If you leave both keys blank, it uses the credentials already set up on your computer, in `~/.aws/credentials` or the `AWS_*` environment variables. The secret key and session token are never saved, so you enter them each time.
+
+The region has to be an AWS region name such as `ap-northeast-2`. Local Eml catches common typos, like `ap-northeast-02` or `Seoul`, before the import starts, and offers the right name with one click. A well-formed name it doesn't know yet only gets a warning, so regions AWS opens later still work. There's no check when you use an S3-compatible service.
 
 ### MinIO, Cloudflare R2, Backblaze B2 and others
 

@@ -52,10 +52,11 @@ If a filter is misspelled or not finished yet, such as `from:` with nothing afte
 
 ## Filters
 
-The buttons next to the search box are shortcuts for search filters. Clicking one writes its filter into the search box, so the box always shows everything you're filtering by, and you can edit it there too.
+The buttons next to the search box are shortcuts for search filters. Clicking one writes its filter into the search box, so the box always shows everything you're filtering by, and you can edit it there too. Most of these buttons show only an icon until they're in use; hold the mouse over one to see its name.
 
 - **Starred** adds `is:starred`. Click it again to take it out.
 - **Unread** adds `is:unread`.
+- **Me** (the person icon) adds `from:me`, `to:me` or `-from:me`: mail sent by you, sent to you, or not sent by you. It uses your [own addresses](./contacts#my-addresses).
 - **Date range** adds `after:` and `until:` with the days you pick.
 - **Categories** are coloured labels. Seven are built in: give them names under **Settings → Categories**. You can add your own there too, picking one of the suggested colours or any colour you like, and delete them later. Assign one to a message from the list, while reading it, or to many at once with **Categorize** (see below). Picking one in the filter adds `category:` with its colour, such as `category:blue` or `category:#14b8a6` for one you added, so the filter keeps working if you rename it.
 - **Reset** clears the search box and the sort order.
@@ -63,7 +64,7 @@ The buttons next to the search box are shortcuts for search filters. Clicking on
 
 ## Saved searches
 
-If you run the same search often, save it. Type the search, or click the filters you want, then open **Saved** and choose **Save this search**. Give it a name, such as "Receipts" for `receipt filename:pdf -from:newsletter`.
+If you run the same search often, save it. Type the search, or click the filters you want, then open **Saved** (the bookmark button) and choose **Save this search**. Give it a name, such as "Receipts" for `receipt filename:pdf -from:newsletter`.
 
 Next time, open **Saved** and click the name. The button shows the name while that search is on. Saving with a name you already used replaces that search. The × next to a name deletes it after you confirm. Saved searches are kept with your settings, so they're included in a backup.
 
@@ -71,7 +72,7 @@ Next time, open **Saved** and click the name. The button shows the name while th
 
 You can take some of your mail out of Local Eml, for example to send a lawyer every message from your landlord. There are two ways to do it:
 
-- **Export N results** appears next to the filters while you're searching. It exports every message that matches, not just the page you're looking at.
+- **Export results** (the download button) appears next to the filters while you're searching. It exports every message that matches, not just the page you're looking at.
 - **Export** appears in the header when you've selected messages. It exports just those. With **Group by conversation** on, a selected row exports the whole conversation.
 
 Each one offers three formats:
@@ -111,6 +112,20 @@ The buttons at the top right of a message, from left to right, set its category,
 - **Delete** removes this one message and its `.eml` file from your computer, after asking you first. Like **Delete all** in the list, this can't be undone. Afterwards you move on to the next message. The button is hidden in a [temporary session](./privacy#temporary-sessions), since everything is deleted when you close it anyway.
 
 Use the arrows to step to the previous or next message in your list, or click another message in the **Conversation** box. However far you wander, **← Back to library** takes you back to the list just as you left it, with the same search, filters and page.
+
+## Folder view {#folder-view}
+
+If you're used to a mail app with folders on the left, switch the Library to **Folder view** under **Settings → Appearance → Mail layout**. The window then splits into three columns:
+
+- **Accounts and folders** on the left. Each IMAP account (with every folder you chose to import), and each `.pst`, `.mbox` or `.zip` file you imported, shows the folders its mail came from, such as Inbox, Sent or Projects. **All inboxes** and **All sent** gather those folders from every account. Click an account's arrow to fold it away, or the collapse button to shrink the column to a strip of icons (hover one to see its name).
+- **The folder's mail** in the middle, with its own search box, checkboxes and the same bulk actions as the classic list. Clicking a row opens it; Shift-click selects a run of rows, and Ctrl-click (⌘-click on a Mac) adds or removes one.
+- **The open email** on the right. **Open full page** shows it on its own page as before. If the same email is also in another account, for example a message you sent from work to your personal address, a link takes you to the other copy.
+
+Drag the line between the list and the email to resize them; double-click it to go back to the default. Folder view needs a wide window. In a narrower one, the Library goes back to the classic list until you widen it again.
+
+Folders mirror where your mail came from, so you can't make your own or move mail between them. Use [categories](#filters) for that. Mail imported before folder view existed is in **Unsorted**. To sort it, import the same file or account again: mail you already have is filed into its folders, not stored twice. For an IMAP account, run a one-time import on the **Import** page, because background sync only fetches new mail.
+
+The layout is saved in that browser, and the classic list stays the default. The `folder:` [filter](#search-filters) does the same in a search.
 
 ## Speed
 

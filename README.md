@@ -24,15 +24,18 @@ It is not an email client. You can't write, send or reply to mail, and it never 
 ## What you can do
 
 - **Search all your mail at once.** Sender, recipients, subject, body and attachment names, with filters like `from:alice`, `has:attachment` or `after:2019`. Korean, Japanese and Chinese work out of the box, and so does 초성검색 (typing `ㅎㄱ` finds 한국). Save the searches you use often.
-- **Read safely.** HTML mail opens in a locked-down frame with remote images blocked, links show where they really go, and messages that look like phishing get a warning. Hangul (HWP, HWPX), Word and Excel attachments open right in the app.
-- **Find any attachment.** The Attachments page lists every file in every message, so you can find that PDF by name, type, sender or date without remembering which email it came in.
+- **Browse by folder, if you like.** Folder view puts accounts and folders on the left, the folder's mail in the middle and the open email on the right, like a desktop mail app. Folders follow where the mail came from: the IMAP folders you import, or the folders inside a `.pst`, `.mbox` or `.zip`.
+- **Read safely.** HTML mail opens in a locked-down frame with remote images blocked, links show where they really go, and messages that look like phishing get a warning. Hangul (HWP, HWPX), Word and Excel attachments open right in the app, source code and Markdown files are shown formatted, and you can see what's inside a zip without unpacking it. You can also download any message as its original `.eml` file.
+- **Find any attachment.** The Attachments page lists every file in every message, so you can find that PDF by name, type, sender or date without remembering which email it came in. File name searches look inside zip attachments too.
+- **See who you talk to.** The Contacts page lists everyone in your archive, most mail first. Each person's page shows your conversations, the files they sent and when you were in touch, and `with:`, `from:me` or `to:me` find the same mail in a search.
 - **Keep up with new mail.** Turn on background sync for an IMAP profile and new mail arrives within seconds on servers that support IMAP IDLE, with an optional desktop notification. The password is stored encrypted, and its key sits in your system's keychain (Credential Manager, Keychain or the Linux secret service), or in a private file where there isn't one.
-- **Tidy up.** Select many messages to mark them read or unread or delete them, or delete one while you read it. Print a whole message, or save it as a PDF. Settings → Duplicates finds mail you imported twice and keeps one copy.
+- **Tidy up.** Put messages in colour categories, including ones you make yourself. Select many messages (Shift-click selects a whole run) to categorize them, mark them read or unread or delete them, or delete one while you read it. Print a whole message, or save it as a PDF. Settings → Duplicates finds mail you imported twice and keeps one copy.
 - **See what you have.** The Stats page charts your mail over time, shows when mail arrives, who sends the most, and what takes up space.
 - **Take it with you.** Export everything as one `.zip`, or upload it to AWS S3 or an S3-compatible service. To hand over just some mail, export a search's results or your selection as `.eml` files, one `.mbox` or a PDF.
+- **Ask an AI agent.** If you want, Claude or another agent that supports MCP can search and read your archive for you, read-only. It's off until you turn it on, and passwords and keys found in your mail are masked before the agent sees them.
 - **Back it up.** Automatic backup copies new mail into a folder on an external drive, a NAS or a synced cloud folder, daily or weekly.
 
-The app and the documentation are available in English, Korean and Japanese.
+The app has light and dark themes (or follows your computer), and the app and the documentation are available in English, Korean and Japanese.
 
 ## Performance
 
@@ -94,9 +97,9 @@ Then go to <http://localhost:7878>. The first time, the page asks for a session 
 | Windows (Scoop) | `scoop bucket add hwhang0917 https://github.com/hwhang0917/scoop-bucket`<br>`scoop install hwhang0917/local-eml` |
 | Windows (winget)¹ | `winget install hwhang0917.LocalEml` |
 | Arch Linux | `yay -S local-eml-bin` |
-| Debian, Ubuntu, Fedora | `.deb` and `.rpm` on the [release page](https://github.com/hwhang0917/local-eml/releases/latest)² |
+| Debian, Ubuntu, Fedora | `.deb` and `.rpm` on the [release page](https://github.com/hwhang0917/local-eml/releases/latest) |
 
-¹ Waiting for Microsoft's review. ² From version 0.19.0.
+¹ Waiting for Microsoft's review.
 
 The [install guide](https://hwhang0917.github.io/local-eml/docs/install) covers ports, updating, checking downloads and uninstalling.
 
@@ -109,7 +112,7 @@ Step-by-step guides:
 - [Open a .pst without Outlook](https://hwhang0917.github.io/local-eml/docs/how-to/pst-without-outlook)
 - [Free up Gmail storage](https://hwhang0917.github.io/local-eml/docs/how-to/free-up-gmail)
 
-The [full documentation](https://hwhang0917.github.io/local-eml/docs/) also explains [importing](https://hwhang0917.github.io/local-eml/docs/import), [search](https://hwhang0917.github.io/local-eml/docs/search) (including Korean 초성검색), [browsing attachments](https://hwhang0917.github.io/local-eml/docs/attachments), [library stats](https://hwhang0917.github.io/local-eml/docs/stats), [receiving new mail](https://hwhang0917.github.io/local-eml/docs/sync), [spam and phishing warnings](https://hwhang0917.github.io/local-eml/docs/spam-phishing), [connecting AI agents over MCP](https://hwhang0917.github.io/local-eml/docs/ai-agents), [where your data is kept](https://hwhang0917.github.io/local-eml/docs/privacy), [settings and the command line](https://hwhang0917.github.io/local-eml/docs/settings-cli), and [troubleshooting](https://hwhang0917.github.io/local-eml/docs/troubleshooting).
+The [full documentation](https://hwhang0917.github.io/local-eml/docs/) also explains [importing](https://hwhang0917.github.io/local-eml/docs/import), [search](https://hwhang0917.github.io/local-eml/docs/search) (including Korean 초성검색), [browsing attachments](https://hwhang0917.github.io/local-eml/docs/attachments), [contacts](https://hwhang0917.github.io/local-eml/docs/contacts), [library stats](https://hwhang0917.github.io/local-eml/docs/stats), [receiving new mail](https://hwhang0917.github.io/local-eml/docs/sync), [spam and phishing warnings](https://hwhang0917.github.io/local-eml/docs/spam-phishing), [connecting AI agents over MCP](https://hwhang0917.github.io/local-eml/docs/ai-agents), [where your data is kept](https://hwhang0917.github.io/local-eml/docs/privacy), [settings and the command line](https://hwhang0917.github.io/local-eml/docs/settings-cli), and [troubleshooting](https://hwhang0917.github.io/local-eml/docs/troubleshooting).
 
 ## Contributing
 
