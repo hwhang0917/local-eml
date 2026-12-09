@@ -97,9 +97,9 @@ Then go to <http://localhost:7878>. The first time, the page asks for a session 
 | Windows (Scoop) | `scoop bucket add hwhang0917 https://github.com/hwhang0917/scoop-bucket`<br>`scoop install hwhang0917/local-eml` |
 | Windows (winget)¹ | `winget install hwhang0917.LocalEml` |
 | Arch Linux | `yay -S local-eml-bin` |
-| Debian, Ubuntu, Fedora | `.deb` and `.rpm` on the [release page](https://github.com/hwhang0917/local-eml/releases/latest)² |
+| Debian, Ubuntu, Fedora | `.deb` and `.rpm` on the [release page](https://github.com/hwhang0917/local-eml/releases/latest) |
 
-¹ Waiting for Microsoft's review. ² From version 0.19.0.
+¹ Waiting for Microsoft's review.
 
 The [install guide](https://hwhang0917.github.io/local-eml/docs/install) covers ports, updating, checking downloads and uninstalling.
 

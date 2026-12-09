@@ -97,9 +97,9 @@ irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/install.
 | Windows（Scoop） | `scoop bucket add hwhang0917 https://github.com/hwhang0917/scoop-bucket`<br>`scoop install hwhang0917/local-eml` |
 | Windows（winget）¹ | `winget install hwhang0917.LocalEml` |
 | Arch Linux | `yay -S local-eml-bin` |
-| Debian、Ubuntu、Fedora | [リリースページ](https://github.com/hwhang0917/local-eml/releases/latest)の`.deb`、`.rpm`² |
+| Debian、Ubuntu、Fedora | [リリースページ](https://github.com/hwhang0917/local-eml/releases/latest)の`.deb`、`.rpm` |
 
-¹ Microsoftの審査待ち。 ² バージョン0.19.0から提供。
+¹ Microsoftの審査待ち。
 
 ポートの変更、アップデート、ファイルの確認、アンインストールは[インストールガイド](https://hwhang0917.github.io/local-eml/docs/ja/install)にあります。
 

@@ -56,8 +56,8 @@
       'install.copied': 'Copied',
       'install.pkg.title': 'Or use your package manager',
       'install.pkg.sub': 'It keeps Local Eml updated for you. Afterwards, run <code>local-eml install</code> once to start it in the background.',
-      'install.pkg.deb': `Download from the <a href="${REPO}/releases/latest">release page</a>²`,
-      'install.pkg.note': "¹ The winget listing is waiting for Microsoft's review. ² From version 0.19.0.",
+      'install.pkg.deb': `Download from the <a href="${REPO}/releases/latest">release page</a>`,
+      'install.pkg.note': "¹ The winget listing is waiting for Microsoft's review.",
       'features.title': 'What it does',
       'f.import.t': 'Import anything',
       'f.import.b':
@@ -145,8 +145,8 @@
       'install.copied': '복사됨',
       'install.pkg.title': '패키지 관리자로 설치하기',
       'install.pkg.sub': '업데이트는 패키지 관리자가 알아서 해 줍니다. 설치한 뒤 <code>local-eml install</code>을 한 번 실행하면 백그라운드에서 돌아갑니다.',
-      'install.pkg.deb': `<a href="${REPO}/releases/latest">릴리스 페이지</a>에서 내려받기²`,
-      'install.pkg.note': '¹ winget 등록은 Microsoft 심사를 기다리는 중입니다. ² 0.19.0 버전부터 제공됩니다.',
+      'install.pkg.deb': `<a href="${REPO}/releases/latest">릴리스 페이지</a>에서 내려받기`,
+      'install.pkg.note': '¹ winget 등록은 Microsoft 심사를 기다리는 중입니다.',
       'features.title': '이런 걸 합니다',
       'f.import.t': '무엇이든 가져오기',
       'f.import.b':
@@ -234,8 +234,8 @@
       'install.copied': 'コピーしました',
       'install.pkg.title': 'パッケージマネージャーでインストールする',
       'install.pkg.sub': 'アップデートはパッケージマネージャーが行います。インストール後に<code>local-eml install</code>を一度実行すると、バックグラウンドで動きます。',
-      'install.pkg.deb': `<a href="${REPO}/releases/latest">リリースページ</a>からダウンロード²`,
-      'install.pkg.note': '¹ wingetへの登録はMicrosoftの審査待ちです。 ² バージョン0.19.0から提供されます。',
+      'install.pkg.deb': `<a href="${REPO}/releases/latest">リリースページ</a>からダウンロード`,
+      'install.pkg.note': '¹ wingetへの登録はMicrosoftの審査待ちです。',
       'features.title': 'できること',
       'f.import.t': '何でもインポート',
       'f.import.b':

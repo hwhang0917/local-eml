@@ -69,7 +69,7 @@ local-eml install
 ```
 
 ¹ winget 등록은 아직 Microsoft 심사를 기다리는 중입니다. 그 전까지는 Scoop이나 설치 스크립트를 쓰세요.<br>
-² 0.19.0 버전부터 제공됩니다. ARM에서는 `amd64`를 `arm64`로 바꾸세요. openSUSE에서는 .rpm 링크로 `sudo zypper install`을 실행하세요.
+² ARM에서는 `amd64`를 `arm64`로 바꾸세요. openSUSE에서는 .rpm 링크로 `sudo zypper install`을 실행하세요.
 
 ## 설치 없이 브라우저에서 쓰기
 
