@@ -269,7 +269,19 @@ func TestBackupCancelLeavesNoPartialFiles(t *testing.T) {
 	slowCopies(t, 5*time.Millisecond)
 	dir := filepath.Join(t.TempDir(), "backup")
 	ctx, cancel := context.WithCancel(context.Background())
-	time.AfterFunc(40*time.Millisecond, cancel)
+	defer cancel()
+	// Cancel once some copies have finished, not after a fixed time: on a
+	// slow -race runner the setup before the first copy can outlast a timer.
+	var copied atomic.Int32
+	slow := copyFile
+	copyFile = func(src, dst string) error {
+		err := slow(src, dst)
+		if copied.Add(1) == 20 {
+			cancel()
+		}
+		return err
+	}
+	t.Cleanup(func() { copyFile = slow })
 
 	res, err := exp.BackupToFolder(ctx, dir)
 	if !errors.Is(err, context.Canceled) {

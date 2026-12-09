@@ -63,6 +63,10 @@ If the option is on but nothing pops up, your operating system is usually holdin
 
 On Linux, check your desktop's Do Not Disturb setting and its notification settings for your browser.
 
+## An S3 import fails with "not found: check the region and bucket name"
+
+The address Local Eml built from the bucket and region doesn't exist. Check the region on the profile: it must be the bucket's AWS region code, such as `ap-northeast-2`, not a city name. Then check the bucket name for typos. For an S3-compatible service, check the endpoint URL instead, and try turning **Path-style addressing** on. See [S3 bucket](./import#s3-bucket).
+
 ## Finding the log file
 
 On Linux and macOS:
