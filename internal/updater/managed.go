@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 )
 
@@ -19,9 +20,44 @@ const (
 	Winget     Manager = "winget"
 	Scoop      Manager = "scoop"
 	Homebrew   Manager = "homebrew"
-	// System is a .deb, .rpm or AUR package, which puts the binary in /usr/bin.
+	// System is a binary in /usr/bin: a .deb, .rpm or AUR package. Refine
+	// tells which.
 	System Manager = "system"
+	AUR    Manager = "aur"
+	Deb    Manager = "deb"
+	RPM    Manager = "rpm"
 )
+
+// packageDBs are where each Linux package manager keeps its records, in the
+// order Refine checks them. Arch-based systems are checked first because
+// some ship dpkg or rpm as ordinary tools.
+var packageDBs = []struct {
+	m    Manager
+	path string
+}{
+	{AUR, "/var/lib/pacman/local"},
+	{Deb, "/var/lib/dpkg/status"},
+	{RPM, "/var/lib/rpm"},
+	{RPM, "/usr/lib/sysimage/rpm"},
+}
+
+// statFn is os.Stat, swapped out in tests.
+var statFn = os.Stat
+
+// Refine narrows System down to the package manager this Linux system uses,
+// so the hint can name its command. Other values come back unchanged, and
+// so does System when no known package database is found.
+func Refine(m Manager) Manager {
+	if m != System {
+		return m
+	}
+	for _, db := range packageDBs {
+		if _, err := statFn(db.path); err == nil {
+			return db.m
+		}
+	}
+	return System
+}
 
 // wingetDirs are the folders winget installs portable packages into (per-user
 // and machine-wide) and the folder of command aliases it puts on PATH. Matched
@@ -64,19 +100,44 @@ func ManagedBy(path string) Manager {
 	return NotManaged
 }
 
-// UpgradeHint is the command that updates a copy installed by m.
-func UpgradeHint(m Manager) string {
+// releaseDownload is where the .deb and .rpm of the newest release live.
+const releaseDownload = "https://github.com/hwhang0917/local-eml/releases/latest/download/"
+
+// UpdateCommand is the command that updates a copy installed by m, for the
+// running architecture, or "" when there is no single command to give.
+func UpdateCommand(m Manager) string {
 	switch m {
 	case Winget:
-		return "This copy was installed with winget. Update it with `winget upgrade hwhang0917.LocalEml`."
+		return "winget upgrade hwhang0917.LocalEml"
 	case Scoop:
-		return "This copy was installed with Scoop. Update it with `scoop update local-eml`."
+		return "scoop update local-eml"
 	case Homebrew:
-		return "This copy was installed with Homebrew. Update it with `brew upgrade local-eml`."
-	case System:
-		return "This copy was installed by your system's package manager. Update it the same way you installed it (apt, dnf or your AUR helper)."
+		return "brew upgrade local-eml"
+	case AUR:
+		return "yay -S local-eml-bin"
+	case Deb:
+		f := "local-eml-linux-" + runtime.GOARCH + ".deb"
+		return "curl -fLO " + releaseDownload + f + " && sudo apt install ./" + f
+	case RPM:
+		return "sudo dnf install " + releaseDownload + "local-eml-linux-" + runtime.GOARCH + ".rpm"
 	}
 	return ""
+}
+
+// UpgradeHint is a one-line English explanation for a copy installed by m,
+// used where the UI's own translated text isn't available (API errors).
+func UpgradeHint(m Manager) string {
+	name := map[Manager]string{
+		Winget: "winget", Scoop: "Scoop", Homebrew: "Homebrew",
+		AUR: "the AUR", Deb: "a .deb package", RPM: "an .rpm package",
+	}[m]
+	switch {
+	case m == NotManaged:
+		return ""
+	case name == "":
+		return "This copy was installed by your system's package manager. Update it the same way you installed it."
+	}
+	return "This copy was installed with " + name + ". Update it with `" + UpdateCommand(m) + "`."
 }
 
 // StableExecutable maps a binary path that changes with every upgrade to one

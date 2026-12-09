@@ -62,25 +62,17 @@ Local Emlは古いメールを自分のコンピューターに保管し、オ�
 
 語句の検索は、珍しい語句ほど速く、ほぼすべてのメールに含まれる語句ほど遅くなります。`go test ./internal/store -run '^$' -bench ListEmails`で同じ測定を再現できます（10万通の場合は`LOCAL_EML_BENCH_N=100000`を指定します）。
 
-## ダウンロード
+## インストール
 
-[最新リリース](https://github.com/hwhang0917/local-eml/releases/latest)からお使いのシステム用のファイルを入手し、ダブルクリックします。Local Emlは専用のウィンドウで開き、ウィンドウを閉じると終了します。インストーラーもアカウントも不要です。WindowsとmacOSでは初めて開くときに警告が表示されます。対処方法は[インストールガイド](https://hwhang0917.github.io/local-eml/docs/ja/install)にあります。
+**ダウンロードしてダブルクリック。** お使いのシステム用のファイルを入手して開きます。Local Emlは専用のウィンドウで開き、ウィンドウを閉じると終了します。インストーラーもアカウントも不要です。
 
-パッケージマネージャーでもインストールできます。その場合、アップデートもパッケージマネージャーが行います。
+- Windows：[`local-eml-windows-amd64.exe`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-amd64.exe)
+- macOS：[`local-eml-darwin-arm64.app.zip`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-darwin-arm64.app.zip)（Appleシリコン）または[`-amd64.app.zip`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-darwin-amd64.app.zip)（Intel）
+- Linuxなどほかのビルド：[最新リリース](https://github.com/hwhang0917/local-eml/releases/latest)
 
-```bash
-brew install hwhang0917/tap/local-eml            # macOS、Linux（Homebrew）
-yay -S local-eml-bin                             # Arch、Manjaro（AUR）
-```
+WindowsとmacOSでは初めて開くときに警告が表示されます。対処方法は[インストールガイド](https://hwhang0917.github.io/local-eml/docs/ja/install#download-and-double-click)にあります。
 
-```powershell
-scoop bucket add hwhang0917 https://github.com/hwhang0917/scoop-bucket
-scoop install hwhang0917/local-eml               # Windows（Scoop）
-```
-
-Debian、Ubuntu、Fedoraではリリースページの`.deb`または`.rpm`でインストールでき、wingetは登録が承認されれば`winget install hwhang0917.LocalEml`で使えるようになります。正確なコマンドは[インストールガイド](https://hwhang0917.github.io/local-eml/docs/ja/install#package-managers)にあります。
-
-常に起動しておきたい場合は、バックグラウンドサービスとしてインストールできます。コンピューターの起動と同時に立ち上がり、IMAPアカウントの新着メールを受信し続けます。
+**バックグラウンドで実行。** 1つのコマンドで、コンピューターの起動と同時に立ち上がり、新着IMAPメールを受信し続けるサービスとしてインストールできます。
 
 ```bash
 # Linux / macOS
@@ -88,11 +80,25 @@ curl -fsSL https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/i
 ```
 
 ```powershell
-# Windows (PowerShell)
+# Windows（PowerShell）
 irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/install.ps1 | iex
 ```
 
-インストールが終わったら<http://localhost:7878>を開きます。初回はセッショントークンを求められ、`local-eml token`コマンドで取得する方法が画面に表示されます。プログラムをダブルクリックして開くこともでき、その場合は自動的にサインインされます。ポートの変更、ダウンロードしたファイルの確認、アップデート、アンインストールについては[インストールガイド](https://hwhang0917.github.io/local-eml/docs/ja/install)を参照してください。
+完了したら<http://localhost:7878>を開きます。初回はセッショントークンの入力を求められ、トークンを表示するコマンドも示されます。
+
+**パッケージマネージャーでインストール。** インストール後に`local-eml install`を実行すると、バックグラウンドで動きます。
+
+| システム | コマンド |
+|---|---|
+| macOS、Linux | `brew install hwhang0917/tap/local-eml` |
+| Windows（Scoop） | `scoop bucket add hwhang0917 https://github.com/hwhang0917/scoop-bucket`<br>`scoop install hwhang0917/local-eml` |
+| Windows（winget）¹ | `winget install hwhang0917.LocalEml` |
+| Arch Linux | `yay -S local-eml-bin` |
+| Debian、Ubuntu、Fedora | [リリースページ](https://github.com/hwhang0917/local-eml/releases/latest)の`.deb`、`.rpm`² |
+
+¹ Microsoftの審査待ち。 ² バージョン0.19.0から提供。
+
+ポートの変更、アップデート、ファイルの確認、アンインストールは[インストールガイド](https://hwhang0917.github.io/local-eml/docs/ja/install)にあります。
 
 ## ドキュメント
 

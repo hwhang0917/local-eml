@@ -62,25 +62,17 @@ Browsing and searching the library, on the same VM. Each figure is the time to l
 
 A word search is quickest for a rare word and slowest for a word that appears in nearly every email. You can reproduce these numbers with `go test ./internal/store -run '^$' -bench ListEmails` (set `LOCAL_EML_BENCH_N=100000` for the larger library).
 
-## Download
+## Install
 
-Get the file for your system from the [latest release](https://github.com/hwhang0917/local-eml/releases/latest) and double-click it. Local Eml opens in its own window and quits when you close it. There's no installer and no account. Windows and macOS warn you the first time you open it; the [install guide](https://hwhang0917.github.io/local-eml/docs/install) shows how to get past that.
+**Download and double-click.** Get the file for your system and open it. Local Eml opens in its own window and quits when you close it. There's no installer and no account.
 
-You can also install it with a package manager, which then handles updates:
+- Windows: [`local-eml-windows-amd64.exe`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-amd64.exe)
+- macOS: [`local-eml-darwin-arm64.app.zip`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-darwin-arm64.app.zip) (Apple silicon) or [`-amd64.app.zip`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-darwin-amd64.app.zip) (Intel)
+- Linux and other builds: the [latest release](https://github.com/hwhang0917/local-eml/releases/latest)
 
-```bash
-brew install hwhang0917/tap/local-eml            # macOS, Linux (Homebrew)
-yay -S local-eml-bin                             # Arch, Manjaro (AUR)
-```
+Windows and macOS warn you the first time you open it. The [install guide](https://hwhang0917.github.io/local-eml/docs/install#download-and-double-click) shows how to get past that.
 
-```powershell
-scoop bucket add hwhang0917 https://github.com/hwhang0917/scoop-bucket
-scoop install hwhang0917/local-eml               # Windows (Scoop)
-```
-
-Debian, Ubuntu and Fedora users can install the `.deb` or `.rpm` from the release page, and `winget install hwhang0917.LocalEml` will work once the listing is approved. The [install guide](https://hwhang0917.github.io/local-eml/docs/install#package-managers) has the exact commands.
-
-If you'd rather have it running all the time, you can install it as a background service. It starts when the computer does and can keep fetching new mail from your IMAP accounts.
+**Run it in the background.** One command installs Local Eml as a service that starts with your computer and keeps fetching new IMAP mail:
 
 ```bash
 # Linux / macOS
@@ -92,7 +84,21 @@ curl -fsSL https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/i
 irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/install.ps1 | iex
 ```
 
-Then go to <http://localhost:7878>. The first time, it asks for a session token, and the page shows how to get one with the `local-eml token` command. Double-clicking the program also works and signs you in for you. The [install guide](https://hwhang0917.github.io/local-eml/docs/install) covers changing the port, checking downloads, updating and uninstalling.
+Then go to <http://localhost:7878>. The first time, the page asks for a session token and shows the command that prints it.
+
+**Or use your package manager**, then run `local-eml install` to start it in the background:
+
+| System | Command |
+|---|---|
+| macOS, Linux | `brew install hwhang0917/tap/local-eml` |
+| Windows (Scoop) | `scoop bucket add hwhang0917 https://github.com/hwhang0917/scoop-bucket`<br>`scoop install hwhang0917/local-eml` |
+| Windows (winget)¹ | `winget install hwhang0917.LocalEml` |
+| Arch Linux | `yay -S local-eml-bin` |
+| Debian, Ubuntu, Fedora | `.deb` and `.rpm` on the [release page](https://github.com/hwhang0917/local-eml/releases/latest)² |
+
+¹ Waiting for Microsoft's review. ² From version 0.19.0.
+
+The [install guide](https://hwhang0917.github.io/local-eml/docs/install) covers ports, updating, checking downloads and uninstalling.
 
 ## Documentation
 

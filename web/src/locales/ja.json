@@ -584,6 +584,18 @@
     "update_cancel": "あとで",
     "update_restarting": "アップデートをインストールしました。再起動中…",
     "update_install_error": "アップデートをインストールできませんでした",
+    "update_managed": "このプログラムは{manager}でインストールされており、アップデートもそちらで行うため、アプリ内のアップデート機能はオフになっています。",
+    "update_managed_command": "アップデートするには、次のコマンドを実行してください。",
+    "update_managed_no_command": "インストールしたときと同じ方法でアップデートしてください。",
+    "update_manager": {
+      "winget": "winget",
+      "scoop": "Scoop",
+      "homebrew": "Homebrew",
+      "aur": "AUR",
+      "deb": ".debパッケージ",
+      "rpm": ".rpmパッケージ",
+      "system": "システムのパッケージマネージャー"
+    },
     "language": "言語",
     "language_help": "表示言語を切り替えます。",
     "date_format": "日付の形式",

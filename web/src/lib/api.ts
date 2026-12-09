@@ -317,6 +317,10 @@ export interface UpdateStatus {
   asset_name?: string
   can_install: boolean
   install_note?: string
+  /** Package manager that installed this copy; the in-app updater is off then. */
+  managed_by?: 'winget' | 'scoop' | 'homebrew' | 'aur' | 'deb' | 'rpm' | 'system'
+  /** The command that updates this copy, when there is one. */
+  update_command?: string
   error?: string
 }
 

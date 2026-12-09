@@ -584,6 +584,18 @@
     "update_cancel": "나중에",
     "update_restarting": "업데이트를 설치했어요 — 재시작 중…",
     "update_install_error": "업데이트를 설치하지 못했어요",
+    "update_managed": "설치 방법: {manager}. 업데이트는 설치한 쪽에서 관리하므로 앱 안의 업데이트 기능은 꺼져 있습니다.",
+    "update_managed_command": "업데이트하려면 다음 명령을 실행하세요.",
+    "update_managed_no_command": "설치할 때와 같은 방법으로 업데이트하세요.",
+    "update_manager": {
+      "winget": "winget",
+      "scoop": "Scoop",
+      "homebrew": "Homebrew",
+      "aur": "AUR",
+      "deb": ".deb 패키지",
+      "rpm": ".rpm 패키지",
+      "system": "시스템 패키지 관리자"
+    },
     "language": "언어",
     "language_help": "화면에 표시할 언어를 고릅니다.",
     "date_format": "날짜 형식",
