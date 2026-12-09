@@ -117,7 +117,7 @@ The buttons at the top right of a message, from left to right, set its category,
 - **Print** prints the whole message: subject, sender, date, the list of attachments, and the full body, however long it is. `Ctrl+P` (`⌘P` on a Mac) does the same while you're reading. Your browser's print window opens, so you can also choose **Save as PDF** there. If you're on the **Plain text** or **Raw** tab, that's what gets printed.
 - **Delete** removes this one message and its `.eml` file from your computer, after asking you first. Like **Delete all** in the list, this can't be undone. Afterwards you move on to the next message. The button is hidden in a [temporary session](./privacy#temporary-sessions), since everything is deleted when you close it anyway.
 
-Use the arrows to step to the previous or next message in your list, or click another message in the **Conversation** box. However far you wander, **← Back to library** takes you back to the list just as you left it, with the same search, filters and page.
+Use the arrows to step to the previous or next message in your list, or click another message in the **Conversation** box. However far you wander, **← Back to library** takes you back to the list just as you left it, with the same search, filters and page. Pressing `u` or `Esc` does the same.
 
 ## Folder view {#folder-view}
 

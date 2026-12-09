@@ -889,6 +889,7 @@
     "select_range": "Tick / untick every email from the last ticked one (also Shift + click)",
     "search": "Focus the search box",
     "prev_next": "Previous / next email in the viewer",
+    "back_to_library": "Back to the library from the viewer",
     "escape": "Leave the search box",
     "undo": "Undo the last star, read or category change",
     "redo": "Redo it (Ctrl + Y also works)",

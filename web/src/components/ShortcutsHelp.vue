@@ -19,6 +19,7 @@ const rows = computed(() => [
   { keys: 'Shift + x', label: t('shortcuts.select_range') },
   { keys: '/', label: t('shortcuts.search') },
   { keys: '← / →', label: t('shortcuts.prev_next') },
+  { keys: 'u / Esc', label: t('shortcuts.back_to_library') },
   { keys: 'Esc', label: t('shortcuts.escape') },
   { keys: `${mod} + Z`, label: t('shortcuts.undo') },
   { keys: `${mod} + Shift + Z`, label: t('shortcuts.redo') },

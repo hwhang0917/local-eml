@@ -221,6 +221,11 @@ function goSibling(target: Email | null, delta: number) {
   router.replace({ name: 'viewer', params: { sha: target.sha256 } })
 }
 
+function overlayOpen(): boolean {
+  return !!document.fullscreenElement ||
+    !!document.querySelector('dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]')
+}
+
 function onKeydown(e: KeyboardEvent) {
   // Ctrl/Cmd+P prints the message, not the app page with its clipped frame.
   // In the folder view's pane the list owns the arrow keys.
@@ -230,7 +235,15 @@ function onKeydown(e: KeyboardEvent) {
     void printEmail()
     return
   }
-  if (props.embedded || hasModifier(e) || isTypingTarget(e) || !nav.value) return
+  if (props.embedded || hasModifier(e) || isTypingTarget(e)) return
+  // u (as in Gmail) or Esc goes back to the library. Esc belongs to an open
+  // dialog, menu or full-screen preview first: those close, the page stays.
+  if (e.key === 'u' || (e.key === 'Escape' && !e.defaultPrevented && !overlayOpen())) {
+    e.preventDefault()
+    goBack()
+    return
+  }
+  if (!nav.value) return
   if (e.key === 'ArrowLeft') goSibling(nav.value.prev, -1)
   else if (e.key === 'ArrowRight') goSibling(nav.value.next, 1)
 }
