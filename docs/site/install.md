@@ -15,7 +15,7 @@ If you're not sure, start with the first one. You can switch later, and your mai
 
 **Linux:** download [`local-eml-linux-amd64`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-linux-amd64) (or [`-arm64`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-linux-arm64)), make it executable with `chmod +x`, and run it.
 
-Local Eml opens in its own browser window. A few minutes after you close the window, it quits, and nothing is left running. If the background service is already running, double-clicking opens a window onto it instead of starting a second copy. To start empty each time and leave nothing behind, see [temporary sessions](./privacy#temporary-sessions).
+Local Eml opens in its own browser window. About a minute after you close the window, it quits, and nothing is left running. Open it again within that minute and it picks up where it was. Double-clicking while it is open brings the open window forward on Windows (and on Linux with `wmctrl`); it never starts a second copy. On Windows and Linux a tray icon offers **Open Local Eml** and **Exit**, which quits right away. If the background service is already running, double-clicking opens a window onto it instead of starting a second copy. To start empty each time and leave nothing behind, see [temporary sessions](./privacy#temporary-sessions).
 
 ## Run it in the background {#background-service}
 

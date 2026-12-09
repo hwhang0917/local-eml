@@ -7,6 +7,7 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"errors"
+	"io"
 	"net/http"
 	"net/url"
 	"os"
@@ -248,7 +249,21 @@ func (s *Server) handleAuth(w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
 	if !ok || now.Sub(issued) > signInCodeTTL || issued.Sub(now) > time.Minute ||
 		!s.codes.spend(nonce, now, issued.Add(signInCodeTTL)) {
-		http.Error(w, "this sign-in link has expired or was already used; open Local Eml again", http.StatusForbidden)
+		// A browser that is signed in already has no use for the code.
+		if c, err := r.Cookie(s.cookieName()); err == nil {
+			if _, ok := s.sessionAge(c.Value); ok {
+				w.Header().Set("Cache-Control", "no-store")
+				http.Redirect(w, r, "/", http.StatusSeeOther)
+				return
+			}
+		}
+		// Not a dead end: the app's own page asks for the token.
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = io.WriteString(w, `<!doctype html><meta charset="utf-8"><title>Local Eml</title>`+
+			`<p>This sign-in link has expired, was already used, or belongs to another Local Eml library.</p>`+
+			`<p><a href="/">Sign in with your token</a>, or open Local Eml again.</p>`)
 		return
 	}
 	s.finishSignIn(w, r)

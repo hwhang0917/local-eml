@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hwhang0917/local-eml/internal/paths"
 	"github.com/hwhang0917/local-eml/internal/server"
 )
 
@@ -19,26 +20,52 @@ import (
 // app mode reuses it instead of racing a second instance onto the same DB.
 // Any other program on the port, even one with its own /healthz, is not one.
 func probeExisting(port int) bool {
+	_, ok := probeHealth(port)
+	return ok
+}
+
+// probeHealth asks the server on port who it is. windows is how many
+// browsers have the app open there; servers before that field report none.
+func probeHealth(port int) (windows int, ok bool) {
 	c := &http.Client{Timeout: time.Second}
 	resp, err := c.Get(fmt.Sprintf("http://127.0.0.1:%d/healthz", port))
 	if err != nil {
-		return false
+		return 0, false
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return false
+		return 0, false
 	}
-	var h struct{ Status, App, Version string }
+	var h struct {
+		Status, App, Version string
+		Windows              int
+	}
 	if json.NewDecoder(io.LimitReader(resp.Body, 4096)).Decode(&h) != nil || h.Status != "ok" {
-		return false
+		return 0, false
 	}
 	// Versions before the app field reported only status and version.
-	return h.App == server.HealthApp || (h.App == "" && h.Version != "")
+	return h.Windows, h.App == server.HealthApp || (h.App == "" && h.Version != "")
 }
 
-// findExisting returns the port of a local-eml server in the range serve
-// falls back through, or 0 when none answers.
+// showExisting puts the server on port in front of the user: the window that
+// is already open when there is one and it can be found, else a new window.
+func showExisting(port int) {
+	if n, _ := probeHealth(port); n > 0 && focusAppWindow() {
+		return
+	}
+	openWindow(existingServerURL(port))
+}
+
+// findExisting returns the port of a running local-eml server, or 0 when
+// none answers. The port this library's server wrote down comes first, since
+// it may be any port; then the range serve falls back through, which also
+// finds a server on another library, such as a service inside WSL.
 func findExisting() int {
+	if p, err := paths.Resolve(); err == nil {
+		if port := recordedPort(p); port != 0 && probeExisting(port) {
+			return port
+		}
+	}
 	for port := defaultPort; port < defaultPort+portAttempts; port++ {
 		if probeExisting(port) {
 			return port

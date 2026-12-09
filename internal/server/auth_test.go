@@ -79,6 +79,19 @@ func TestAPIRequiresSessionToken(t *testing.T) {
 	if rec := serve(withCookie); rec.Code != http.StatusOK {
 		t.Fatalf("cookie: %d, want 200", rec.Code)
 	}
+
+	// A browser that is signed in already goes straight to the app, whatever
+	// the code: a second launch must not strand it on an error page.
+	again := authRequest(http.MethodGet, signIn)
+	again.AddCookie(cookies[0])
+	if rec := serve(again); rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/" {
+		t.Fatalf("spent code, signed in: %d %q, want 303 to /", rec.Code, rec.Header().Get("Location"))
+	}
+	// Without a session, the refusal still leads to the page that asks for
+	// the token.
+	if rec := serve(authRequest(http.MethodGet, AuthPath+"?c=wrong")); !strings.Contains(rec.Body.String(), `href="/"`) {
+		t.Fatalf("refused sign-in must link to the app: %q", rec.Body.String())
+	}
 }
 
 func TestSignInCodeIsBoundToPortAndTime(t *testing.T) {

@@ -80,6 +80,20 @@ func (f *mailFeed) close() {
 	}
 }
 
+// count reports how many tabs hold a stream right now.
+func (f *mailFeed) count() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return len(f.subs)
+}
+
+// OpenStreams reports how many browser windows hold an /api/events stream.
+// Each browser keeps exactly one while any of its tabs is open (the tabs
+// elect a leader), so zero means every window onto this server is closed.
+func (s *Server) OpenStreams() int {
+	return s.mail.count()
+}
+
 // CloseStreams ends the long-lived /api/events streams. Register it with
 // http.Server.RegisterOnShutdown.
 func (s *Server) CloseStreams() {

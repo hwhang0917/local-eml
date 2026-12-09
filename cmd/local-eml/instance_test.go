@@ -1,0 +1,207 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/hwhang0917/local-eml/internal/paths"
+)
+
+func TestClaimInstanceIsExclusive(t *testing.T) {
+	p := paths.At(t.TempDir())
+	release, err := claimInstance(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := claimInstance(p); !errors.Is(err, errInstanceLocked) {
+		t.Fatalf("second claim: %v, want errInstanceLocked", err)
+	}
+	writeInstance(p, 7890)
+	if got := recordedPort(p); got != 7890 {
+		t.Fatalf("recordedPort = %d, want 7890", got)
+	}
+	release()
+	if got := recordedPort(p); got != 0 {
+		t.Fatalf("recordedPort after release = %d, want 0", got)
+	}
+	release2, err := claimInstance(p)
+	if err != nil {
+		t.Fatalf("claim after release: %v", err)
+	}
+	release2()
+}
+
+// A server that crashed leaves its record behind but not its lock; the port
+// may belong to anything by now.
+func TestRecordedPortIgnoresStaleRecord(t *testing.T) {
+	p := paths.At(t.TempDir())
+	writeInstance(p, 7890)
+	if got := recordedPort(p); got != 0 {
+		t.Fatalf("stale record: %d, want 0", got)
+	}
+	if _, err := os.Stat(instanceFile(p)); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("stale record must be removed, stat err = %v", err)
+	}
+}
+
+func TestRecordedPortRejectsGarbage(t *testing.T) {
+	p := paths.At(t.TempDir())
+	release, err := claimInstance(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	for _, body := range []string{"", "123", "1 0", "1 70000", "a b", "1 2 3"} {
+		if err := os.WriteFile(instanceFile(p), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if got := recordedPort(p); got != 0 {
+			t.Fatalf("recordedPort(%q) = %d, want 0", body, got)
+		}
+	}
+}
+
+func TestProbeHealthReportsWindows(t *testing.T) {
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"status":"ok","app":"local-eml","version":"1.0.0","windows":2}`))
+	}))
+	defer ts.Close()
+	port := ts.Listener.Addr().(*net.TCPAddr).Port
+	if n, ok := probeHealth(port); !ok || n != 2 {
+		t.Fatalf("probeHealth = %d, %v; want 2, true", n, ok)
+	}
+}
+
+func TestIsAppTitle(t *testing.T) {
+	for title, want := range map[string]bool{
+		"Local Eml":                            true,
+		"Local Eml | Library":                  true,
+		"Local Eml | Re: hi - Microsoft​ Edge": true,
+		"Local Eml - Google Chrome":            true,
+		"Local Email settings":                 false,
+		"Re: Local Eml":                        false,
+		"":                                     false,
+	} {
+		if got := isAppTitle(title); got != want {
+			t.Errorf("isAppTitle(%q) = %v, want %v", title, got, want)
+		}
+	}
+}
+
+func TestTrayTextFor(t *testing.T) {
+	for locale, want := range map[string]string{
+		"ko-KR": "종료", "ko_KR.UTF-8": "종료", "ja-JP": "終了", "ja": "終了",
+		"en-US": "Exit", "fr-FR": "Exit", "": "Exit", "C.UTF-8": "Exit",
+	} {
+		if got := trayTextFor(locale).exit; got != want {
+			t.Errorf("trayTextFor(%q).exit = %q, want %q", locale, got, want)
+		}
+	}
+	for lang, text := range trayTexts {
+		if text.tooltip == "" || text.tooltipTemp == "" || text.open == "" || text.exit == "" {
+			t.Errorf("%s tray text has an empty string: %+v", lang, text)
+		}
+	}
+}
+
+// idleRun drives watchIdle with a fast tick and reports why it shut down, or
+// "" when it was still running after d.
+func idleRun(t *testing.T, d time.Duration, lastSeen *atomic.Int64, streams func() int) string {
+	t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	reason := make(chan string, 1)
+	// closeGrace/every and idleGrace/every set the number of quiet checks.
+	every := closeGrace / 4
+	go watchIdleEvery(ctx, time.Millisecond, every, lastSeen, streams, func(r string) { reason <- r })
+	select {
+	case r := <-reason:
+		return r
+	case <-time.After(d):
+		return ""
+	}
+}
+
+func TestWatchIdle(t *testing.T) {
+	t.Run("stays up while a window is open", func(t *testing.T) {
+		if r := idleRun(t, 150*time.Millisecond, &atomic.Int64{}, func() int { return 1 }); r != "" {
+			t.Fatalf("shut down with a window open: %q", r)
+		}
+	})
+	t.Run("closes soon after the last window", func(t *testing.T) {
+		var open atomic.Int32
+		open.Store(1)
+		time.AfterFunc(20*time.Millisecond, func() { open.Store(0) })
+		if r := idleRun(t, 2*time.Second, &atomic.Int64{}, func() int { return int(open.Load()) }); r != "last window closed" {
+			t.Fatalf("reason = %q, want last window closed", r)
+		}
+	})
+	t.Run("a ping cancels the countdown", func(t *testing.T) {
+		lastSeen := &atomic.Int64{}
+		var open atomic.Int32
+		open.Store(1)
+		time.AfterFunc(10*time.Millisecond, func() { open.Store(0) })
+		stop := make(chan struct{})
+		defer close(stop)
+		go func() {
+			for {
+				select {
+				case <-stop:
+					return
+				case <-time.After(time.Millisecond):
+					lastSeen.Add(1)
+				}
+			}
+		}()
+		if r := idleRun(t, 150*time.Millisecond, lastSeen, func() int { return int(open.Load()) }); r != "" {
+			t.Fatalf("shut down despite pings: %q", r)
+		}
+	})
+	t.Run("never-opened server waits for the long grace", func(t *testing.T) {
+		// closeGrace is 4 checks here and idleGrace 12: after 6 the server
+		// must still be up, and it must stop on its own later.
+		lastSeen := &atomic.Int64{}
+		if r := idleRun(t, 6*time.Millisecond, lastSeen, func() int { return 0 }); r != "" {
+			t.Fatalf("shut down before the idle grace: %q", r)
+		}
+		if r := idleRun(t, 2*time.Second, lastSeen, func() int { return 0 }); r != "no client pings" {
+			t.Fatalf("reason = %q, want no client pings", r)
+		}
+	})
+}
+
+// A launch that arrives while the old server is letting go takes over once
+// the lock is free, instead of giving up.
+func TestClaimOrFindWaitsForRelease(t *testing.T) {
+	p := paths.At(t.TempDir())
+	release, err := claimInstance(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.AfterFunc(300*time.Millisecond, release)
+	release2, port, err := claimOrFind(p, 5*time.Second, func() int { return 0 })
+	if err != nil || port != 0 {
+		t.Fatalf("claimOrFind = port %d, err %v; want the lock", port, err)
+	}
+	release2()
+}
+
+func TestClaimOrFindReportsRunningServer(t *testing.T) {
+	p := paths.At(t.TempDir())
+	release, err := claimInstance(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	_, port, err := claimOrFind(p, 5*time.Second, func() int { return 7878 })
+	if !errors.Is(err, errInstanceLocked) || port != 7878 {
+		t.Fatalf("claimOrFind = port %d, err %v; want 7878, errInstanceLocked", port, err)
+	}
+}

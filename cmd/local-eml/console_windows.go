@@ -53,6 +53,7 @@ func relaunchWithoutConsole() bool {
 		// Showing the console is better than not starting at all.
 		return false
 	}
+	allowForeground(cmd.Process.Pid)
 	_ = cmd.Process.Release()
 	return true
 }
