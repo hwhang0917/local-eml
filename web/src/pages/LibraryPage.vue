@@ -28,6 +28,7 @@ import { useEmailActions } from '@/composables/useEmailActions'
 import { useReadTracking } from '@/composables/useReadTracking'
 import { useListContext } from '@/composables/useListContext'
 import { onMailSignal } from '@/composables/useMailEvents'
+import { onUndoApplied, recordBulkCategory, recordBulkRead, undoAction } from '@/lib/undo'
 import { useSession } from '@/composables/useSession'
 import { hasModifier, isTypingTarget } from '@/lib/keys'
 import { clauseValue, hasClause, highlightTerms, meFilter, replaceClauses, setMeFilter, toggleClause, type MeFilter, type SearchClause } from '@/lib/searchQuery'
@@ -190,7 +191,8 @@ const freshRows = ref(new Set<string>())
 const liveAnnouncement = ref('')
 let freshTimer: number | undefined
 
-async function refreshInPlace() {
+// announce is off for an undo: rows it brings back aren't new mail.
+async function refreshInPlace(announce = true) {
   if (loading.value || bulkBusy.value) {
     // Let the running load or bulk action land first, then look again.
     refreshSoon()
@@ -215,17 +217,20 @@ async function refreshInPlace() {
   for (const sha of expandedThreads.value.keys()) if (!now.has(sha)) expandedThreads.value.delete(sha)
 
   const added = r.items.filter((e) => !before.has(e.sha256)).map((e) => e.sha256)
-  if (added.length === 0) return
+  if (added.length === 0 || !announce) return
   freshRows.value = new Set(added)
   window.clearTimeout(freshTimer)
   freshTimer = window.setTimeout(() => freshRows.value.clear(), FRESH_ROW_MS)
   liveAnnouncement.value = t('library.new_mail_arrived', { count: added.length }, added.length)
 }
-const refreshSoon = useDebounceFn(refreshInPlace, REFRESH_DEBOUNCE_MS)
+const refreshSoon = useDebounceFn(() => refreshInPlace(), REFRESH_DEBOUNCE_MS)
 
 const stopMailSignal = onMailSignal(() => void refreshSoon())
+// An undo can bring back rows a filter had dropped, or move them out again.
+const stopUndo = onUndoApplied(() => void refreshInPlace(false))
 onUnmounted(() => {
   stopMailSignal()
+  stopUndo()
   window.clearTimeout(freshTimer)
 })
 
@@ -521,7 +526,9 @@ async function runBulk(action: BulkAction) {
   bulkBusy.value = true
   try {
     const r = await api.bulkEmails(action, shas, groupThreads.value)
-    toast.success(t(`library.bulk_${action}_done`, { count: r.affected }, r.affected))
+    const label = t(`library.bulk_${action}_done`, { count: r.affected }, r.affected)
+    const entry = action === 'delete' ? null : recordBulkRead(action, r, label)
+    toast.success(label, entry ? { action: undoAction(entry) } : undefined)
     // Refetch rather than patch rows: deletes shift the page and a read change
     // can move rows in or out of the unread filter.
     await load()
@@ -546,9 +553,11 @@ async function bulkSetCategory(value: string) {
   bulkBusy.value = true
   try {
     const r = await api.bulkSetCategory(shas, id, groupThreads.value)
-    toast.success(id === null
+    const label = id === null
       ? t('library.bulk_category_cleared', { count: r.affected }, r.affected)
-      : t('library.bulk_category_done', { count: r.affected, name: labelFor(byId.value.get(id)) }, r.affected))
+      : t('library.bulk_category_done', { count: r.affected, name: labelFor(byId.value.get(id)) }, r.affected)
+    const entry = recordBulkCategory(id, r, label)
+    toast.success(label, entry ? { action: undoAction(entry) } : undefined)
     // A category filter can drop the rows that just changed; refetch like runBulk.
     await load()
     if (items.value.length === 0 && offset.value > 0) goPrevPage()

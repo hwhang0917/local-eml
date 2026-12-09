@@ -35,7 +35,7 @@ func TestCreateAndDeleteCustomCategory(t *testing.T) {
 		t.Errorf("clear custom name: err = %v, want ErrCategoryNameRequired", err)
 	}
 
-	n, err := s.SetEmailsCategory(ctx, []string{"a", "b", "missing"}, &c.ID)
+	n, _, err := s.SetEmailsCategory(ctx, []string{"a", "b", "missing"}, &c.ID)
 	if err != nil || n != 2 {
 		t.Fatalf("bulk set = %d, %v; want 2", n, err)
 	}
@@ -59,14 +59,14 @@ func TestSetEmailsCategoryClearsAndRejectsUnknown(t *testing.T) {
 	mustEmail(t, s, "a", "one")
 	list, _ := s.ListCategories(ctx)
 
-	if _, err := s.SetEmailsCategory(ctx, []string{"a"}, &list[1].ID); err != nil {
+	if _, _, err := s.SetEmailsCategory(ctx, []string{"a"}, &list[1].ID); err != nil {
 		t.Fatal(err)
 	}
 	bogus := int64(9999)
-	if _, err := s.SetEmailsCategory(ctx, []string{"a"}, &bogus); !errors.Is(err, ErrCategoryNotFound) {
+	if _, _, err := s.SetEmailsCategory(ctx, []string{"a"}, &bogus); !errors.Is(err, ErrCategoryNotFound) {
 		t.Errorf("unknown id: err = %v, want ErrCategoryNotFound", err)
 	}
-	if n, err := s.SetEmailsCategory(ctx, []string{"a"}, nil); err != nil || n != 1 {
+	if n, _, err := s.SetEmailsCategory(ctx, []string{"a"}, nil); err != nil || n != 1 {
 		t.Fatalf("clear = %d, %v", n, err)
 	}
 	e, _ := s.GetEmailBySHA(ctx, "a")
@@ -112,7 +112,7 @@ func TestRestoreBringsCustomCategories(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := src.SetEmailsCategory(ctx, []string{sha}, &c.ID); err != nil {
+	if _, _, err := src.SetEmailsCategory(ctx, []string{sha}, &c.ID); err != nil {
 		t.Fatal(err)
 	}
 	snap := filepath.Join(t.TempDir(), "snap.db")
@@ -159,7 +159,7 @@ func TestSearchCustomCategoryByColour(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.SetEmailsCategory(ctx, []string{"aa"}, &c.ID); err != nil {
+	if _, _, err := s.SetEmailsCategory(ctx, []string{"aa"}, &c.ID); err != nil {
 		t.Fatal(err)
 	}
 	for _, q := range []string{"category:#14b8a6", "category:#14B8A6", "category:clients"} {

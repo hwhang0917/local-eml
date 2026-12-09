@@ -128,7 +128,7 @@ async function load() {
     const e = await api.getEmail(props.sha)
     email.value = e
     // Opening a message is what makes it read. Not awaited: the body matters more.
-    if (readTracking.value && !e.read && !e.not_indexed) void toggleRead(e)
+    if (readTracking.value && !e.read && !e.not_indexed) void toggleRead(e, { record: false })
     if (e.thread_id && !thread.value.some((m) => m.sha256 === e.sha256)) {
       // Moving within the already-loaded conversation keeps the card as-is —
       // clearing and refetching made it unmount and pop back, jolting the page.
