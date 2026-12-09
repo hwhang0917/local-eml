@@ -69,7 +69,8 @@ service worker in DevTools > Application > Service workers.
   a "saved in this browser only" banner and footer warning, and opens SQLite with
   `synchronous(FULL)`. The guest writes its page cache out about 1 s later, so
   with NORMAL, a tab closed right after a change lost that change.
-- A warning screen comes first on every visit: browsers can delete site data
+- A warning screen comes first, at most once a week (`webapp-warned-at` in
+  localStorage, set when accepted): browsers can delete site data
   (clearing data, private windows, low disk, Safari after 7 days without a visit).
 - Only one tab can use the library: a Web Lock (`local-eml-webapp`) is held for
   the life of the tab, and a second tab says so.
