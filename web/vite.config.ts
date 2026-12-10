@@ -37,6 +37,13 @@ export default defineConfig({
           AtRule: {
             'font-face': (rule: { walkDecls: (name: string, cb: (d: { value: string }) => void) => void }) => {
               rule.walkDecls('font-display', (d) => { d.value = 'optional' })
+              // @fontsource lists a .woff fallback after each .woff2. Every
+              // browser local-eml supports reads woff2, so the .woff copies
+              // were never fetched; dropping them keeps them out of dist/ and
+              // the Go binary (~470 kB).
+              rule.walkDecls('src', (d) => {
+                d.value = d.value.replace(/,\s*url\([^)]*\.woff\)\s*format\(['"]?woff['"]?\)/g, '')
+              })
             },
           },
         },
@@ -58,5 +65,23 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            // The Vue runtime, router and i18n load on every page and change
+            // only on dependency bumps, so keep them out of the app chunk.
+            // Only libraries the shell imports eagerly belong here: a group
+            // pulls every matching module into one eagerly loaded chunk, so a
+            // broad /node_modules/ test would undo the lazy preview libraries.
+            {
+              name: 'vue',
+              test: /node_modules[\\/](@vue|vue|vue-router|vue-i18n|@intlify)[\\/]/,
+              priority: 10,
+            },
+          ],
+        },
+      },
+    },
   },
 })
