@@ -31,7 +31,7 @@ features:
   - title: バックアップとエクスポート
     details: 毎日または毎週、新しいメールをバックアップ用フォルダにコピーできます。検索結果だけを.emlファイル、.mbox、PDFとしてエクスポートすることもできます。
   - title: ハングル・Officeの文書をプレビュー
-    details: ハングル（HWP、HWPX）、Word、Excelの添付ファイルを、ほかのソフトなしでアプリ内で開けます。
+    details: ハングル（HWP、HWPX）、Word、Excel、PowerPointの添付ファイルを、ほかのソフトなしでアプリ内で開けます。
   - title: どのS3ストレージでも
     details: AWS S3はもちろん、MinIO、Cloudflare R2、Backblaze B2などのS3互換ストレージから取り込み、エクスポートできます。
   - title: やり取りした人ごとに

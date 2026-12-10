@@ -290,12 +290,13 @@
       "loading": "Opening the document…",
       "failed": "This document couldn't be previewed. It may be password-protected or damaged. Download it to open it in its own app.",
       "page": "Page {page} of {total}",
+      "slide": "Slide {slide} of {total}",
       "pages_shown": "Showing {shown} of {total} pages",
       "more_pages": "Show more pages",
       "frame_title": "Document preview",
       "empty_sheet": "This sheet is empty.",
       "sheet_truncated": "Showing the first {rows} rows and {cols} columns of {totalRows} × {totalCols}. Download the file to see everything.",
-      "disclaimer": "Preview only. Layout, fonts and formatting may look different from opening the file in its own app (Hangul, Word, Excel…)."
+      "disclaimer": "Preview only. Layout, fonts and formatting may look different from opening the file in its own app (Hangul, Word, Excel, PowerPoint…)."
     },
     "code_preview": {
       "loading": "Opening the file…",
