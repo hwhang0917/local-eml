@@ -172,3 +172,28 @@ func TestSearchCustomCategoryByColour(t *testing.T) {
 		}
 	}
 }
+
+// A crafted snapshot's category colour lands in a style attribute; anything
+// but #rrggbb must stay out.
+func TestRestoreSkipsCategoryColourThatIsNotHex(t *testing.T) {
+	ctx := context.Background()
+	src := openTestStore(t)
+	if _, err := src.DB.ExecContext(ctx,
+		`INSERT INTO categories (color, name, position) VALUES ('#fff url(https://tracker.example/p.gif)', 'Bad', 99), ('#123abc', 'Good', 98)`); err != nil {
+		t.Fatal(err)
+	}
+	snap := filepath.Join(t.TempDir(), "snap.db")
+	if err := src.SnapshotTo(ctx, snap); err != nil {
+		t.Fatal(err)
+	}
+	dst := openTestStore(t)
+	if _, err := dst.RestoreMetadata(ctx, snap); err != nil {
+		t.Fatal(err)
+	}
+	var bad, good int
+	_ = dst.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM categories WHERE name = 'Bad'`).Scan(&bad)
+	_ = dst.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM categories WHERE color = '#123abc'`).Scan(&good)
+	if bad != 0 || good != 1 {
+		t.Fatalf("bad=%d good=%d, want 0 and 1", bad, good)
+	}
+}

@@ -175,13 +175,15 @@ func (s *Store) restoreMetadata(ctx context.Context, snapshotPath string, onlySH
 	// Colours already here are left alone, and so is the built-in palette,
 	// which is seeded on both sides. A restore past MaxCategories is allowed:
 	// the limit only keeps menus short, and dropping the user's own rows
-	// would lose their assignments.
+	// would lose their assignments. Only a real #rrggbb colour is taken: the
+	// UI puts it straight into a style, and a crafted file could otherwise
+	// smuggle in "#fff url(https://...)" and have the app fetch a tracker.
 	steps = append(steps, step{&sum.Categories, "new categories",
 		`INSERT OR IGNORE INTO categories (color, name, position)
 		 SELECT b.color, b.name,
 		        (SELECT IFNULL(MAX(position), -1) + 1 FROM categories) + b.position
 		 FROM backup.categories b
-		 WHERE b.color LIKE '#%'`})
+		 WHERE b.color GLOB '#[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'`})
 	steps = append(steps, []step{
 		// category_id is remapped through the color, the stable identity —
 		// row ids are seeded and should match, but colors are the contract.

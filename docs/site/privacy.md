@@ -22,6 +22,10 @@ Local Eml only accepts connections from your own computer (`127.0.0.1`). Other d
 
 If you turn on [AI agents](./ai-agents), Local Eml still makes no new connections itself, but whatever an agent reads is sent on by that agent to its AI provider.
 
+## Your mailbox and files stay untouched
+
+Importing only reads. Local Eml never deletes, moves or marks read anything on an IMAP server, in an S3 bucket or in your own files, and a test in CI fails if its IMAP code ever sends a command that could. **Settings → About → Verify library** checks that every stored message is still byte for byte what was imported. See [Read-only by design](./read-only).
+
 ## Passwords and keys
 
 - The S3 secret key and session token are never saved.

@@ -113,7 +113,7 @@ The database is read through a 256 MB memory map (`mmap_size` in the DSN, `inter
 
 ## Third-party license notices
 
-`npm run build` writes `web/dist/THIRD_PARTY_NOTICES.txt`: the license texts and NOTICE files of every npm package in the bundle (found from the bundle itself, see `web/third-party/notices.ts`) and every Go module compiled into the binary. The app serves it from **Settings → Attributions**, and each GitHub release attaches it next to `LICENSE.txt`.
+`npm run build` writes `web/dist/THIRD_PARTY_NOTICES.txt`: the license texts and NOTICE files of every npm package in the bundle (found from the bundle itself, see `web/third-party/notices.ts`) and every Go module compiled into the binary. It also copies the root `LICENSE` to `web/dist/LICENSE.txt`. The binary embeds both: the app serves them from **Settings → About** and **Attributions**, and `local-eml license [--third-party]` prints them. Each GitHub release attaches both files, packs them with every Linux and Windows binary into `local-eml-<os>-<arch>.zip` together with a `README.txt` pointing at the tagged source (`scripts/release-zip.sh`), and puts them in the macOS app's `Contents/Resources` (`scripts/macos-bundle.sh`). The bare binaries stay as they are because the install scripts, the in-app updater and the package managers download them by name.
 
 The Go half comes from `web/third-party/go-notices.txt`, which is committed because the web build has no Go toolchain in CI. After changing `go.mod`, regenerate it:
 

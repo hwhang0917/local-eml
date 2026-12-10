@@ -46,6 +46,14 @@ jobs:
             GOOS=$os go vet -tags wails,production,purego ./cmd/local-eml
           done
 
+      # The promise behind docs "Read-only by design": the real IMAP code runs
+      # against a mock server that fails on any command that could change the
+      # mailbox (SELECT, STORE, EXPUNGE, MOVE, COPY, APPEND, a FETCH that
+      # isn't PEEK, ...). It runs again in the full suite below; this step
+      # gives it a name of its own in the CI log.
+      - name: Read-only guard (IMAP never writes)
+        run: go test ./internal/importer -race -count=1 -v -run 'TestIMAPImportNeverWritesToTheMailbox|TestReadOnlyGuardCatchesWrites'
+
       - name: go test
         run: go test ./... -race -count=1 -covermode=atomic -coverprofile=coverage.out
 

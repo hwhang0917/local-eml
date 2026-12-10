@@ -6,6 +6,7 @@ import (
 	"compress/flate"
 	"encoding/binary"
 	"errors"
+	"fmt"
 	"math/rand"
 	"os"
 	"strings"
@@ -337,5 +338,34 @@ func TestHWP(t *testing.T) {
 
 	if _, err := Extract("locked.hwp", "", cfb(t, hwpHeader(hwpFlagPassword), plain)); !errors.Is(err, ErrProtected) {
 		t.Errorf("password-protected: %v", err)
+	}
+}
+
+// A workbook can list one small, highly compressed sheet thousands of times.
+// Each read stays under maxPart, so only the per-document budget stops it.
+func TestXLSXRepeatedSheetHitsBudget(t *testing.T) {
+	var sheet strings.Builder
+	sheet.WriteString(`<worksheet><sheetData>`)
+	for sheet.Len() < 2<<20 {
+		sheet.WriteString(`<row><c t="inlineStr"><is><t>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</t></is></c></row>`)
+	}
+	sheet.WriteString(`</sheetData></worksheet>`)
+	var wb strings.Builder
+	wb.WriteString(`<workbook xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>`)
+	for i := 0; i < 200; i++ {
+		fmt.Fprintf(&wb, `<sheet name="S%d" r:id="rId1"/>`, i)
+	}
+	wb.WriteString(`</sheets></workbook>`)
+	data := zipOf(t, map[string]string{
+		"xl/workbook.xml":            wb.String(),
+		"xl/_rels/workbook.xml.rels": `<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>`,
+		"xl/worksheets/sheet1.xml":   sheet.String(),
+	})
+	if len(data) > 1<<20 {
+		t.Fatalf("fixture is %d bytes; it should be small", len(data))
+	}
+	_, err := Extract("bomb.xlsx", "", data)
+	if !errors.Is(err, ErrTooLarge) {
+		t.Fatalf("got %v, want ErrTooLarge", err)
 	}
 }
