@@ -35,6 +35,17 @@ jobs:
       - name: go vet
         run: go vet ./...
 
+      # The release builds add tags for the app's own window (TAGS in the
+      # Makefile). Tests run without them, so check here that the tagged,
+      # CGO-free build still compiles for every OS.
+      - name: go vet (release tags)
+        env:
+          CGO_ENABLED: '0'
+        run: |
+          for os in linux windows darwin; do
+            GOOS=$os go vet -tags wails,production,purego ./cmd/local-eml
+          done
+
       - name: go test
         run: go test ./... -race -count=1 -covermode=atomic -coverprofile=coverage.out
 

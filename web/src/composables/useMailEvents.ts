@@ -17,8 +17,13 @@ export type MailSignal =
    * announced, so listeners should catch up.
    */
   | { type: 'resumed' }
+  /**
+   * The app is exiting (Exit in its tray menu) and wants its windows closed.
+   * Handled here, not by listeners.
+   */
+  | { type: 'closing'; title: string }
 
-type Listener = (sig: MailSignal) => void
+type Listener = (sig: Exclude<MailSignal, { type: 'closing' }>) => void
 
 const LOCK_NAME = 'local-eml-mail-events'
 const CHANNEL_NAME = 'local-eml-mail-events'
@@ -29,7 +34,32 @@ const listeners = new Set<Listener>()
 let started = false
 let channel: BroadcastChannel | null = null
 
+let appClosing = false
+
+/** True once the app itself asked this window to close (Exit in the tray menu). */
+export function isAppClosing(): boolean {
+  return appClosing
+}
+
+/**
+ * Closes this window because the app is exiting. A page may only close a
+ * window it opened itself, which the app window usually isn't, so as a
+ * fallback it takes the title the app asked for: the app then closes the
+ * windows carrying exactly that title. An ordinary browser window adds its
+ * own suffix to the title, so it is never closed that way: there at most
+ * the app's own tab closes itself.
+ */
+function closeThisWindow(title: string) {
+  appClosing = true
+  window.close()
+  if (title) document.title = title
+}
+
 function emit(sig: MailSignal) {
+  if (sig.type === 'closing') {
+    closeThisWindow(sig.title)
+    return
+  }
   for (const l of listeners) {
     try {
       l(sig)
@@ -74,6 +104,8 @@ function lead() {
         connectedBefore = true
       } else if (ev.type === 'new-mail') {
         fanOut({ type: 'new-mail', added: ev.added ?? 0, kind: ev.kind ?? '' })
+      } else if (ev.type === 'closing') {
+        fanOut({ type: 'closing', title: ev.title ?? '' })
       }
     }
     es.onerror = () => {

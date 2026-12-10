@@ -119,7 +119,9 @@ func main() {
 
 func listModules(goos, goarch string) []module {
 	env := append(os.Environ(), "GOOS="+goos, "GOARCH="+goarch, "CGO_ENABLED=0")
-	outp := run(env, "go", "list", "-deps", "-json=Standard,Module", pkg)
+	// The release tags (see TAGS in the Makefile) pull in the app window's
+	// modules, which a plain build leaves out.
+	outp := run(env, "go", "list", "-tags", "wails,production,purego", "-deps", "-json=Standard,Module", pkg)
 	dec := json.NewDecoder(strings.NewReader(outp))
 	var mods []module
 	for dec.More() {

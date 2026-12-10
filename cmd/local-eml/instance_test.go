@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -84,7 +85,9 @@ func TestIsAppTitle(t *testing.T) {
 		"Local Eml":                            true,
 		"Local Eml | Library":                  true,
 		"Local Eml | Re: hi - Microsoft​ Edge": true,
-		"Local Eml - Google Chrome":            true,
+		"Local Eml - Google Chrome":            false,
+		"Local Eml - Claude":                   false,
+		"Local Eml | Library - Google Chrome":  true,
 		"Local Email settings":                 false,
 		"Re: Local Eml":                        false,
 		"":                                     false,
@@ -105,7 +108,7 @@ func TestTrayTextFor(t *testing.T) {
 		}
 	}
 	for lang, text := range trayTexts {
-		if text.tooltip == "" || text.tooltipTemp == "" || text.open == "" || text.exit == "" {
+		if text.tooltip == "" || text.tooltipTemp == "" || text.open == "" || text.exit == "" || text.confirmExit == "" || text.cancel == "" || text.confirmCloseAll == "" || text.closeAll == "" {
 			t.Errorf("%s tray text has an empty string: %+v", lang, text)
 		}
 	}
@@ -204,4 +207,50 @@ func TestClaimOrFindReportsRunningServer(t *testing.T) {
 	if !errors.Is(err, errInstanceLocked) || port != 7878 {
 		t.Fatalf("claimOrFind = port %d, err %v; want 7878, errInstanceLocked", port, err)
 	}
+}
+
+func TestFocusOrOpen(t *testing.T) {
+	t.Run("focuses the open window", func(t *testing.T) {
+		stamp := filepath.Join(t.TempDir(), "stamp")
+		opened := 0
+		focusOrOpenWith(stamp, func() bool { return true }, func() { opened++ })
+		if opened != 0 {
+			t.Fatal("opened a window although one could be focused")
+		}
+	})
+	t.Run("opens when there is none", func(t *testing.T) {
+		stamp := filepath.Join(t.TempDir(), "stamp")
+		opened := 0
+		focusOrOpenWith(stamp, func() bool { return false }, func() { opened++ })
+		if opened != 1 {
+			t.Fatalf("opened = %d, want 1", opened)
+		}
+	})
+	t.Run("waits for a window another launch is opening", func(t *testing.T) {
+		stamp := filepath.Join(t.TempDir(), "stamp")
+		var appeared atomic.Bool
+		focus := func() bool { return appeared.Load() }
+		opened := 0
+		focusOrOpenWith(stamp, focus, func() { opened++ }) // first launch
+		time.AfterFunc(300*time.Millisecond, func() { appeared.Store(true) })
+		focusOrOpenWith(stamp, focus, func() { opened++ }) // second, before the window shows
+		if opened != 1 {
+			t.Fatalf("opened = %d, want 1", opened)
+		}
+	})
+	t.Run("ignores a stale stamp", func(t *testing.T) {
+		stamp := filepath.Join(t.TempDir(), "stamp")
+		if err := os.WriteFile(stamp, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		old := time.Now().Add(-time.Hour)
+		if err := os.Chtimes(stamp, old, old); err != nil {
+			t.Fatal(err)
+		}
+		opened := 0
+		focusOrOpenWith(stamp, func() bool { return false }, func() { opened++ })
+		if opened != 1 {
+			t.Fatalf("opened = %d, want 1", opened)
+		}
+	})
 }

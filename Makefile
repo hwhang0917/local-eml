@@ -3,7 +3,12 @@ PKG         := ./cmd/local-eml
 DIST_DIR    := dist
 VERSION     := $(shell cat VERSION 2>/dev/null | tr -d '[:space:]')
 LDFLAGS     := -s -w -X main.version=$(VERSION)
-GOFLAGS     := -trimpath
+# wails: app mode opens in a window of its own (cmd/local-eml/window_wails.go).
+# production: Wails without its dev tooling. purego: Wails' CGO-free backend
+# on macOS and Linux, so the build stays pure Go. Without the tags the binary
+# still builds, and app mode opens a browser window.
+TAGS        := wails,production,purego
+GOFLAGS     := -trimpath -tags $(TAGS)
 PORT        ?= 7878
 
 # Pure-Go build (modernc.org/sqlite needs no CGO) — enables clean cross-compile.

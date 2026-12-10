@@ -88,7 +88,8 @@ jobs:
         run: |
           VERSION=$(tr -d '[:space:]' < VERSION)
           OUT=local-eml-${{ matrix.os }}-${{ matrix.arch }}${{ matrix.ext }}
-          go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o "$OUT" ./cmd/local-eml
+          # Tags: see TAGS in the Makefile (the app's own window, pure Go).
+          go build -trimpath -tags wails,production,purego -ldflags "-s -w -X main.version=$VERSION" -o "$OUT" ./cmd/local-eml
           ls -lh "$OUT"
           echo "OUT=$OUT" >> "$GITHUB_ENV"
 

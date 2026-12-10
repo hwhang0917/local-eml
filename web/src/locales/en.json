@@ -19,7 +19,14 @@
     "webapp_export": "Export a copy",
     "webapp_move": "Move to the desktop app",
     "webapp_footer_warning": "Your data can be lost in the web version. It lives only in this browser on this computer (other browsers and computers don’t see it), and the browser may delete it when you clear browsing data, use a private window, run low on disk space, or (in Safari) don’t visit for 7 days. Keep a copy, or use the downloaded app for mail you can’t lose.",
-    "webapp_badge": "WEB BETA"
+    "webapp_badge": "WEB BETA",
+    "exit_temp_title": "Exit this temporary session?",
+    "exit_temp_body": "Exiting deletes all of this session's mail. This can't be undone.",
+    "exit_temp_confirm": "Exit and delete",
+    "close_all_title": "Close all Local Eml windows?",
+    "close_all_body": "Closing this window also closes the other Local Eml windows ({n} open) and stops Local Eml.",
+    "close_all_confirm": "Close all",
+    "close_cancel": "Cancel"
   },
   "auth": {
     "title": "Sign in to Local Eml",

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, watchEffect } from 'vue'
+import { computed, nextTick, onMounted, watch, watchEffect } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ref } from 'vue'
@@ -11,7 +11,10 @@ import { APP_NAME, docsUrl, pageTitle, webToDesktopUrl } from '@/lib/app'
 import { DESKTOP_APP_URL, UNKERNEL } from '@/lib/base'
 
 import { useHealth } from '@/composables/useHealth'
-import { useTour } from '@/composables/useTour'
+import { stopTour, useTour } from '@/composables/useTour'
+import { isAppClosing } from '@/composables/useMailEvents'
+import { closePrompt, confirmClose, inAppWindow, startHost } from '@/lib/host'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import { useSession } from '@/composables/useSession'
 import { startNewMailWatcher } from '@/composables/useNewMailNotifier'
 import ShortcutsHelp from '@/components/ShortcutsHelp.vue'
@@ -39,6 +42,32 @@ const largeText = computed(() => textSize.value === 'lg' || textSize.value === '
 
 // Listens for new mail the server announces; notifies only when turned on.
 onMounted(startNewMailWatcher)
+
+// In the desktop app's own window: new-tab links become app windows, and the
+// app asks through closePrompt before it closes.
+onMounted(startHost)
+const closePromptOpen = computed({
+  get: () => closePrompt.value != null,
+  set: (open) => {
+    if (!open) closePrompt.value = null
+  },
+})
+// The tour's overlay would sit on top of the question.
+watch(closePrompt, (p) => {
+  if (p) stopTour()
+})
+const closePromptKind = computed(() => (closePrompt.value?.reason === 'temporary' ? 'exit_temp' : 'close_all'))
+
+// Closing a temporary session's window deletes its mail, so the browser asks
+// first ("Leave site?"; a page can't choose the wording). Not when the mail
+// is being kept, and not when Exit in the tray menu already asked.
+useEventListener(window, 'beforeunload', (e: BeforeUnloadEvent) => {
+  // The desktop app's own window asks with a dialog of ours instead.
+  if (inAppWindow.value) return
+  if (session.value?.mode !== 'temporary' || session.value.session_kept || isAppClosing()) return
+  e.preventDefault()
+  e.returnValue = ''
+})
 
 // Ctrl+Z / Ctrl+Shift+Z for star, read and category changes, on every page.
 useEventListener(window, 'keydown', onUndoKeydown)
@@ -235,5 +264,14 @@ watchEffect(() => {
 
   <ShortcutsHelp />
   <Toaster position="bottom-right" rich-colors close-button />
+    <ConfirmDialog
+      v-model:open="closePromptOpen"
+      :title="t(`app.${closePromptKind}_title`)"
+      :description="t(`app.${closePromptKind}_body`, { n: closePrompt?.windows ?? 0 })"
+      :confirm-label="t(`app.${closePromptKind}_confirm`)"
+      :cancel-label="t('app.close_cancel')"
+      :destructive="closePromptKind === 'exit_temp'"
+      @confirm="confirmClose"
+    />
   </ConfigProvider>
 </template>

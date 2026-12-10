@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
@@ -42,7 +44,7 @@ const portAttempts = 20
 // closeGrace is how long app mode keeps serving after its last window
 // closed. A launch within it finds this server and reuses it, and a reload
 // or a quick reopen doesn't lose the running jobs.
-const closeGrace = time.Minute
+const closeGrace = 15 * time.Second
 
 // idleGrace is how long app mode keeps serving with no /healthz pings while
 // no window has ever opened a stream (a sign-in page, an old tab). The UI
@@ -245,7 +247,7 @@ func main() {
 func usage() {
 	fmt.Fprintf(os.Stderr, "local-eml v%s\n", version)
 	fmt.Fprintln(os.Stderr, "usage: local-eml [command] [flags]")
-	fmt.Fprintln(os.Stderr, "  app [--ephemeral]          open in a browser window; server stops when the window closes (default)")
+	fmt.Fprintln(os.Stderr, "  app [--ephemeral]          open in its own window; the server stops when the window closes (default)")
 	fmt.Fprintln(os.Stderr, "  serve [--port 7878] [--ephemeral]")
 	fmt.Fprintln(os.Stderr, "                             run the local web server (loopback only)")
 	fmt.Fprintln(os.Stderr, "  --ephemeral                temporary session: data lives in a temp folder deleted on exit")
@@ -325,16 +327,22 @@ func runApp(args []string) int {
 	// A temporary session must never attach to a running server: that would
 	// be the service, working on the real library. It takes a random port so
 	// that no later launch mistakes it for the library's server.
+	// With a window of its own (-tags wails), a second launch ends here:
+	// the first one brings its window forward.
+	win := newAppWindow(temporary)
 	if temporary {
-		return serve(serveOptions{appMode: true, temporary: true})
+		return serve(serveOptions{appMode: true, temporary: true, window: win})
 	}
 	if port := findExisting(); port != 0 {
+		if win != nil {
+			return win.run(existingServerURL(port))
+		}
 		showExisting(port)
 		return 0
 	}
 	// The same port every time keeps the browser's per-site storage (theme,
 	// layout, sign-in) and lets the next launch find this server.
-	return serve(serveOptions{appMode: true, port: defaultPort, portFallback: true})
+	return serve(serveOptions{appMode: true, port: defaultPort, portFallback: true, window: win})
 }
 
 // existingServerURL signs the browser in to the server already running on
@@ -405,6 +413,8 @@ type serveOptions struct {
 	background bool
 	// tempDir is the temporary session's folder; empty otherwise.
 	tempDir string
+	// window is the app's own window, or nil to use a browser window.
+	window *appWindow
 }
 
 // serve runs the server on either the persistent library or, for a temporary
@@ -624,15 +634,38 @@ func run(p paths.Paths, prefsFile string, opts serveOptions) int {
 		})
 	}
 
+	if opts.appMode && opts.window != nil {
+		opts.window.setKept(func() bool { return tempsession.IsKept(opts.tempDir) })
+		signIn, err := server.AuthURL(url, token, srv.Port)
+		if err != nil {
+			slog.Error("sign-in link", "err", err)
+			return 1
+		}
+		sigCh := make(chan os.Signal, 1)
+		signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
+		go func() {
+			<-sigCh
+			opts.window.quit()
+		}()
+		go func() {
+			if err := httpSrv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				slog.Error("serve", "err", err)
+				opts.window.quit()
+			}
+		}()
+		slog.Info("listening", "addr", url, "window", "own")
+		// The window is the app: when it closes, so does the server.
+		code := opts.window.run(signIn)
+		shutdown("window closed")
+		<-shutdownDone
+		return code
+	}
 	if opts.appMode {
 		lastSeen := &atomic.Int64{}
 		lastSeen.Store(time.Now().UnixNano())
 		httpSrv.Handler = touchHealth(handler, lastSeen)
 		go watchIdle(ctx, idleCheckInterval, lastSeen, srv.OpenStreams, shutdown)
-		openApp := func() {
-			if srv.OpenStreams() > 0 && focusAppWindow() {
-				return
-			}
+		openNew := func() {
 			signIn, err := server.AuthURL(url, token, srv.Port)
 			if err != nil {
 				slog.Error("sign-in link", "err", err)
@@ -640,19 +673,25 @@ func run(p paths.Paths, prefsFile string, opts serveOptions) int {
 			}
 			openWindow(signIn)
 		}
+		// A temporary session always gets a window of its own: any other
+		// Local Eml window shows a different library.
+		openApp := openNew
+		if !opts.temporary {
+			openApp = func() { focusOrOpen(openNew) }
+		}
 		if _, err := server.AuthURL(url, token, srv.Port); err != nil {
 			slog.Error("sign-in link", "err", err)
 			return 1
 		}
-		go func() {
-			if signIn, err := server.AuthURL(url, token, srv.Port); err == nil {
-				openWindow(signIn)
-			}
-		}()
+		go openApp()
 		stopTray := startTray(trayOptions{
 			temporary: opts.temporary,
+			kept:      func() bool { return tempsession.IsKept(opts.tempDir) },
 			open:      openApp,
-			exit:      func() { shutdown("exit from tray") },
+			exit: func() {
+				closeAppWindows(srv)
+				shutdown("exit from tray")
+			},
 		})
 		defer stopTray()
 	}
@@ -767,6 +806,32 @@ func touchHealth(next http.Handler, lastSeen *atomic.Int64) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// closingWait is how long Exit gives the windows to close before the server
+// stops anyway.
+const closingWait = 2 * time.Second
+
+// closeAppWindows closes this server's windows for Exit in the tray menu.
+// The pages are told to close; those that the browser won't let close
+// themselves take a one-off title instead, and the windows with exactly
+// that title are closed from here. Nothing else matches it: not another
+// server's window, nor a browser window that merely has the app in a tab.
+func closeAppWindows(srv *server.Server) {
+	if srv.OpenStreams() == 0 {
+		return
+	}
+	nonce := make([]byte, 4)
+	_, _ = rand.Read(nonce)
+	title := appTitle + " | " + hex.EncodeToString(nonce)
+	srv.AnnounceClosing(title)
+	for deadline := time.Now().Add(closingWait); time.Now().Before(deadline); {
+		time.Sleep(150 * time.Millisecond)
+		closeWindowsTitled(title)
+		if srv.OpenStreams() == 0 {
+			return
+		}
+	}
 }
 
 // watchIdle shuts app mode down once nobody is using it: closeGrace after
