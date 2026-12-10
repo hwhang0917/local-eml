@@ -68,15 +68,17 @@ async function run() {
         }}</span>
       </Button>
     </div>
-    <p class="text-xs text-muted-foreground">
-      {{ t('integrity.help') }}
+    <div class="text-xs text-muted-foreground space-y-0.5">
+      <p>{{ t('integrity.help_1') }}</p>
+      <p>{{ t('integrity.help_2') }}</p>
+      <p>{{ t('integrity.help_3') }}</p>
       <a
         :href="docsUrl(locale) + 'read-only'"
         target="_blank"
         rel="noopener noreferrer"
-        class="inline-flex items-center gap-1 text-primary hover:underline"
+        class="inline-flex items-center gap-1 pt-1 text-primary hover:underline"
       ><BookOpen class="h-3 w-3" />{{ t('integrity.docs') }}</a>
-    </p>
+    </div>
 
     <div v-if="running" class="h-1.5 w-full max-w-md rounded-full bg-muted overflow-hidden">
       <div class="h-full bg-primary transition-[width]" :style="{ width: percent + '%' }" />
