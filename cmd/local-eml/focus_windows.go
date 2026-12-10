@@ -20,6 +20,7 @@ var (
 	procSetForegroundWindow      = user32.NewProc("SetForegroundWindow")
 	procAllowSetForegroundWindow = user32.NewProc("AllowSetForegroundWindow")
 	procKeybdEvent               = user32.NewProc("keybd_event")
+	procPostMessageW             = user32.NewProc("PostMessageW")
 )
 
 // chromiumWindowClass is the class of every Chrome and Edge top-level window,
@@ -28,6 +29,7 @@ const chromiumWindowClass = "Chrome_WidgetWin_1"
 
 const (
 	swRestore      = 9
+	wmClose        = 0x0010
 	vkMenu         = 0x12 // Alt
 	keyeventfKeyUp = 0x0002
 )
@@ -38,20 +40,13 @@ const (
 // tab is Local Eml matches too, which is just as good.
 func focusAppWindow() bool {
 	var found uintptr
-	cb := syscall.NewCallback(func(hwnd, _ uintptr) uintptr {
-		if v, _, _ := procIsWindowVisible.Call(hwnd); v == 0 {
-			return 1
-		}
-		if windowString(procGetClassNameW, hwnd) != chromiumWindowClass {
-			return 1
-		}
-		if !isAppTitle(windowString(procGetWindowTextW, hwnd)) {
-			return 1
+	chromiumWindows(func(hwnd uintptr, title string) bool {
+		if !isAppTitle(title) {
+			return true
 		}
 		found = hwnd
-		return 0 // stop
+		return false
 	})
-	_, _, _ = procEnumWindows.Call(cb, 0)
 	if found == 0 {
 		return false
 	}
@@ -67,6 +62,35 @@ func focusAppWindow() bool {
 		_, _, _ = procSetForegroundWindow.Call(found)
 	}
 	return true
+}
+
+// closeWindowsTitled asks every browser window with exactly this title to
+// close, the same as clicking its X.
+func closeWindowsTitled(title string) {
+	chromiumWindows(func(hwnd uintptr, got string) bool {
+		if got == title {
+			_, _, _ = procPostMessageW.Call(hwnd, wmClose, 0, 0)
+		}
+		return true
+	})
+}
+
+// chromiumWindows calls fn with every visible Chrome or Edge window and its
+// title, until fn returns false.
+func chromiumWindows(fn func(hwnd uintptr, title string) bool) {
+	cb := syscall.NewCallback(func(hwnd, _ uintptr) uintptr {
+		if v, _, _ := procIsWindowVisible.Call(hwnd); v == 0 {
+			return 1
+		}
+		if windowString(procGetClassNameW, hwnd) != chromiumWindowClass {
+			return 1
+		}
+		if fn(hwnd, windowString(procGetWindowTextW, hwnd)) {
+			return 1
+		}
+		return 0 // stop
+	})
+	_, _, _ = procEnumWindows.Call(cb, 0)
 }
 
 func windowString(proc *windows.LazyProc, hwnd uintptr) string {

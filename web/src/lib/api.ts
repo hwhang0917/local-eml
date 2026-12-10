@@ -338,11 +338,13 @@ export interface UpdateStatus {
 
 /** One message on /api/events. */
 export interface MailEvent {
-  type: 'ready' | 'new-mail'
+  type: 'ready' | 'new-mail' | 'closing'
   /** Job kind that added the mail, e.g. 'imap-sync'. */
   kind?: string
   import_id?: string
   added?: number
+  /** On 'closing': the window title to take so the app can close this window. */
+  title?: string
 }
 
 /**

@@ -15,7 +15,7 @@ Local Emlの実行方法は2つあります。
 
 **Linux：** [`local-eml-linux-amd64`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-linux-amd64)（または[`-arm64`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-linux-arm64)）をダウンロードし、`chmod +x`で実行権限を付けて実行します。
 
-Local Emlが専用のブラウザウィンドウで開きます。ウィンドウを閉じると約1分後にプログラムも終了し、何も残りません。その1分以内に開き直せば、そのまま続きから使えます。開いている間にもう一度ダブルクリックすると、WindowsとLinuxでは開いているウィンドウが前面に出て（ブラウザがWaylandに直接描画している場合は、もう1つウィンドウが開きます）、2つ目は起動しません。WindowsとLinuxではトレイアイコンに**Local Emlを開く**と、すぐに終了する**終了**があります。バックグラウンドサービスがすでに動いている場合は、2つ目は起動せずサービスの画面が開きます。毎回空の状態で始めて何も残さないようにしたい場合は、[一時セッション](./privacy#temporary-sessions)を参照してください。
+Local Emlが専用のブラウザウィンドウで開きます。ウィンドウを閉じると約15秒後にプログラムも終了し、何も残りません。その15秒以内に開き直せば、そのまま続きから使えます。開いている間にもう一度ダブルクリックすると、WindowsとLinuxでは開いているウィンドウが前面に出て（ブラウザがWaylandに直接描画している場合は、もう1つウィンドウが開きます）、2つ目は起動しません。WindowsとLinuxではトレイアイコンに**Local Emlを開く**と、ウィンドウを閉じてすぐに終了する**終了**があります。バックグラウンドサービスがすでに動いている場合は、2つ目は起動せずサービスの画面が開きます。毎回空の状態で始めて何も残さないようにしたい場合は、[一時セッション](./privacy#temporary-sessions)を参照してください。
 
 ## バックグラウンドで実行 {#background-service}
 

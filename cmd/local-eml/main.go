@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
@@ -42,7 +44,7 @@ const portAttempts = 20
 // closeGrace is how long app mode keeps serving after its last window
 // closed. A launch within it finds this server and reuses it, and a reload
 // or a quick reopen doesn't lose the running jobs.
-const closeGrace = time.Minute
+const closeGrace = 15 * time.Second
 
 // idleGrace is how long app mode keeps serving with no /healthz pings while
 // no window has ever opened a stream (a sign-in page, an old tab). The UI
@@ -651,7 +653,10 @@ func run(p paths.Paths, prefsFile string, opts serveOptions) int {
 		stopTray := startTray(trayOptions{
 			temporary: opts.temporary,
 			open:      openApp,
-			exit:      func() { shutdown("exit from tray") },
+			exit: func() {
+				closeAppWindows(srv)
+				shutdown("exit from tray")
+			},
 		})
 		defer stopTray()
 	}
@@ -766,6 +771,32 @@ func touchHealth(next http.Handler, lastSeen *atomic.Int64) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// closingWait is how long Exit gives the windows to close before the server
+// stops anyway.
+const closingWait = 2 * time.Second
+
+// closeAppWindows closes this server's windows for Exit in the tray menu.
+// The pages are told to close; those that the browser won't let close
+// themselves take a one-off title instead, and the windows with exactly
+// that title are closed from here. Nothing else matches it: not another
+// server's window, nor a browser window that merely has the app in a tab.
+func closeAppWindows(srv *server.Server) {
+	if srv.OpenStreams() == 0 {
+		return
+	}
+	nonce := make([]byte, 4)
+	_, _ = rand.Read(nonce)
+	title := appTitle + " | " + hex.EncodeToString(nonce)
+	srv.AnnounceClosing(title)
+	for deadline := time.Now().Add(closingWait); time.Now().Before(deadline); {
+		time.Sleep(150 * time.Millisecond)
+		closeWindowsTitled(title)
+		if srv.OpenStreams() == 0 {
+			return
+		}
+	}
 }
 
 // watchIdle shuts app mode down once nobody is using it: closeGrace after

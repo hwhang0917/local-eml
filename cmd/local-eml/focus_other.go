@@ -9,3 +9,6 @@ func focusAppWindow() bool { return false }
 // canFocusWindows is false: there is no point waiting for a window that
 // can't be found.
 func canFocusWindows() bool { return false }
+
+// closeWindowsTitled does nothing: there is no tray menu to exit from here.
+func closeWindowsTitled(string) {}

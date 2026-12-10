@@ -19,6 +19,7 @@ import (
 const (
 	mailEventReady   = "ready"    // sent once on connect; the SPA catches up then
 	mailEventNewMail = "new-mail" // a job added messages to the library
+	mailEventClosing = "closing"  // the app is exiting; its windows should close
 )
 
 // mailEventHeartbeat keeps idle proxies and the browser from timing the
@@ -34,6 +35,8 @@ type mailEvent struct {
 	Kind     string `json:"kind,omitempty"`
 	ImportID string `json:"import_id,omitempty"`
 	Added    int    `json:"added,omitempty"`
+	// Title is set on closing; see AnnounceClosing.
+	Title string `json:"title,omitempty"`
 }
 
 // mailFeed fans mail events out to every connected tab. Its zero value is
@@ -92,6 +95,14 @@ func (f *mailFeed) count() int {
 // elect a leader), so zero means every window onto this server is closed.
 func (s *Server) OpenStreams() int {
 	return s.mail.count()
+}
+
+// AnnounceClosing tells every open window that the app is exiting. A page
+// may not be allowed to close its own window, so each one that can't takes
+// title as its window title: the launcher then closes exactly the windows
+// with that title, and no window of another server or of the browser.
+func (s *Server) AnnounceClosing(title string) {
+	s.mail.publish(mailEvent{Type: mailEventClosing, Title: title})
 }
 
 // CloseStreams ends the long-lived /api/events streams. Register it with
