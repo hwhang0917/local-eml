@@ -3,6 +3,16 @@ import { useI18n } from 'vue-i18n'
 
 const seen = useStorage('tour-seen', false)
 
+// The running tour, so something more urgent (the app's close question) can
+// put it away.
+let active: { destroy: () => void } | null = null
+
+/** Ends the tour if one is showing. */
+export function stopTour() {
+  active?.destroy()
+  active = null
+}
+
 // Each key needs tour.<key>.title and tour.<key>.body in every locale, and,
 // except 'shortcuts', an element with data-tour="<key>".
 export const STEPS = [
@@ -22,7 +32,7 @@ export function useTour() {
       import('driver.js'),
       import('driver.js/dist/driver.css'),
     ])
-    driver({
+    const tour = driver({
       showProgress: true,
       nextBtnText: t('tour.next'),
       prevBtnText: t('tour.prev'),
@@ -40,7 +50,9 @@ export function useTour() {
           popover: { title: t(`tour.${key}.title`), description: t(`tour.${key}.body`) },
         }),
       ),
-    }).drive()
+    })
+    active = tour
+    tour.drive()
   }
 
   function startIfFirstVisit() {

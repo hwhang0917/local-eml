@@ -19,7 +19,14 @@
     "webapp_export": "コピーをエクスポート",
     "webapp_move": "デスクトップアプリに移す",
     "webapp_footer_warning": "Web版ではデータが失われることがあります。データはこのパソコンのこのブラウザにだけ保存され（別のブラウザやパソコンからは見えません）、閲覧データの消去、プライベートウィンドウの使用、ディスク容量の不足、（Safariで）7日間アクセスしなかった場合などに、ブラウザが削除することがあります。コピーを保管するか、失いたくないメールにはダウンロード版のアプリを使ってください。",
-    "webapp_badge": "WEB ベータ"
+    "webapp_badge": "WEB ベータ",
+    "exit_temp_title": "この一時セッションを終了しますか？",
+    "exit_temp_body": "終了すると、このセッションのメールはすべて削除されます。元に戻せません。",
+    "exit_temp_confirm": "終了して削除",
+    "close_all_title": "Local Emlのウィンドウをすべて閉じますか？",
+    "close_all_body": "このウィンドウを閉じると、ほかのLocal Emlウィンドウ（{n}個）も閉じ、Local Emlが終了します。",
+    "close_all_confirm": "すべて閉じる",
+    "close_cancel": "キャンセル"
   },
   "auth": {
     "title": "Local Emlにサインイン",

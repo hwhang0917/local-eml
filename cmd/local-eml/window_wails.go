@@ -3,6 +3,7 @@
 package main
 
 import (
+	"encoding/json"
 	"io"
 	"log/slog"
 	"net/url"
@@ -12,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
@@ -52,8 +54,18 @@ type appWindow struct {
 	// kept reports whether a temporary session's mail is being kept.
 	kept      func() bool
 	confirmed atomic.Bool
-	mu        sync.Mutex
-	window    *application.WebviewWindow
+	asking    atomic.Bool
+	// ack is sent to when the page says it is showing the close question.
+	ack  chan struct{}
+	text trayText
+
+	mu     sync.Mutex
+	window *application.WebviewWindow
+	// origin is the server the windows show ("http://127.0.0.1:7878"); only
+	// its pages may talk to the app.
+	origin string
+	// children are the extra windows opened from the first one.
+	children map[uint]*application.WebviewWindow
 }
 
 // newAppWindow claims the single-instance lock. A second launch of a normal
@@ -71,7 +83,12 @@ func newAppWindow(temporary bool) *appWindow {
 		launchLog("no app window (%s): using a browser window", why)
 		return nil
 	}
-	w := &appWindow{temporary: temporary}
+	w := &appWindow{
+		temporary: temporary,
+		ack:       make(chan struct{}, 1),
+		text:      trayTextFor(userLocale()),
+		children:  map[uint]*application.WebviewWindow{},
+	}
 	// A double-click has no console, so everything the window does, and any
 	// crash, goes to logs/app-window.log.
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
@@ -93,6 +110,9 @@ func newAppWindow(temporary bool) *appWindow {
 		},
 		ErrorHandler:   func(err error) { logger.Error("wails error", "err", err) },
 		WarningHandler: func(msg string) { logger.Warn("wails warning", "msg", msg) },
+		RawMessageHandler: func(win application.Window, msg string, from *application.OriginInfo) {
+			w.onMessage(win, msg, from)
+		},
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
@@ -148,6 +168,9 @@ func (w *appWindow) show() {
 // run opens the window on url and blocks until the app quits: the window was
 // closed, or Exit was picked in the tray menu.
 func (w *appWindow) run(url string) int {
+	w.mu.Lock()
+	w.origin = originOf(url)
+	w.mu.Unlock()
 	win := w.app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:     "Local Eml",
 		Width:     1280,
@@ -173,7 +196,7 @@ func (w *appWindow) run(url string) int {
 		w.show()
 	})
 
-	text := trayTextFor(userLocale())
+	text := w.text
 	tray := w.app.SystemTray.New()
 	tray.SetIcon(web.AppIcon)
 	tip := text.tooltip
@@ -184,13 +207,24 @@ func (w *appWindow) run(url string) int {
 	menu := w.app.NewMenu()
 	menu.Add(text.open).OnClick(func(*application.Context) { w.show() })
 	menu.AddSeparator()
-	menu.Add(text.exit).OnClick(func(*application.Context) { w.requestExit(text) })
-	// The close button of a temporary session asks first: closing deletes
-	// its mail.
+	// Exit closes every window. It asks first only when that deletes a
+	// temporary session's mail.
+	menu.Add(text.exit).OnClick(func(*application.Context) {
+		if w.losesMail() {
+			w.askClose(closeTemporary)
+			return
+		}
+		w.app.Quit()
+	})
+	// Closing the first window ends the app, so it asks first when that
+	// deletes a temporary session's mail or takes other windows with it.
 	win.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
-		if w.losesMail() && !w.confirmed.Load() {
+		if w.confirmed.Load() {
+			return
+		}
+		if reason := w.closeReason(); reason != "" {
 			e.Cancel()
-			w.requestExit(text)
+			w.askClose(reason)
 		}
 	})
 	tray.SetMenu(menu)
@@ -211,22 +245,64 @@ func (w *appWindow) losesMail() bool {
 	return w.temporary && (w.kept == nil || !w.kept())
 }
 
-// requestExit quits, after asking when that throws a temporary session's
-// mail away.
-func (w *appWindow) requestExit(text trayText) {
-	if !w.losesMail() {
-		w.app.Quit()
+// Why closing the first window needs a yes.
+const (
+	closeTemporary = "temporary" // it deletes a temporary session's mail
+	closeWindows   = "windows"   // it closes the other windows too
+)
+
+func (w *appWindow) closeReason() string {
+	if w.losesMail() {
+		return closeTemporary
+	}
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if len(w.children) > 0 {
+		return closeWindows
+	}
+	return ""
+}
+
+// askClose asks before the app closes. The page in the first window shows
+// the question in the app's own style and answers "close-confirmed". A page
+// that can't (the sign-in page, or an older server's pages) doesn't
+// acknowledge, and the system's plain dialog asks instead.
+func (w *appWindow) askClose(reason string) {
+	if !w.asking.CompareAndSwap(false, true) {
+		w.show()
 		return
 	}
-	w.show()
-	d := w.app.Dialog.Question().SetTitle(text.tooltipTemp).SetMessage(text.confirmExit)
-	yes := d.AddButton(text.exit)
-	yes.OnClick(func() {
-		w.log.Info("temporary session: exit confirmed")
-		w.confirmed.Store(true)
-		w.app.Quit()
-	})
-	no := d.AddButton(text.cancel)
+	go func() {
+		defer w.asking.Store(false)
+		w.show()
+		select {
+		case <-w.ack:
+		default:
+		}
+		w.mu.Lock()
+		win, n := w.window, len(w.children)
+		w.mu.Unlock()
+		if win != nil {
+			tell(win, map[string]any{"type": "confirm-close", "reason": reason, "windows": n})
+		}
+		select {
+		case <-w.ack:
+		case <-time.After(1500 * time.Millisecond):
+			w.log.Info("the page did not take the close question; using the system dialog")
+			application.InvokeSync(func() { w.askCloseNative(reason) })
+		}
+	}()
+}
+
+func (w *appWindow) askCloseNative(reason string) {
+	title, msg, yesText := w.text.tooltipTemp, w.text.confirmExit, w.text.exit
+	if reason == closeWindows {
+		title, msg, yesText = w.text.tooltip, w.text.confirmCloseAll, w.text.closeAll
+	}
+	d := w.app.Dialog.Question().SetTitle(title).SetMessage(msg)
+	yes := d.AddButton(yesText)
+	yes.OnClick(w.closeConfirmed)
+	no := d.AddButton(w.text.cancel)
 	d.SetDefaultButton(no)
 	d.SetCancelButton(no)
 	w.mu.Lock()
@@ -236,6 +312,101 @@ func (w *appWindow) requestExit(text trayText) {
 		d.AttachToWindow(win)
 	}
 	d.Show()
+}
+
+func (w *appWindow) closeConfirmed() {
+	w.log.Info("close confirmed")
+	w.confirmed.Store(true)
+	w.app.Quit()
+}
+
+// tell sends the page in win a message: a "local-eml:host" event (see
+// web/src/lib/host.ts).
+func tell(win application.Window, msg map[string]any) {
+	b, err := json.Marshal(msg)
+	if err != nil {
+		return
+	}
+	win.ExecJS(`window.dispatchEvent(new CustomEvent("local-eml:host",{detail:` + string(b) + `}))`)
+}
+
+// originOf returns the scheme and host of a URL, or "".
+func originOf(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return ""
+	}
+	return u.Scheme + "://" + u.Host
+}
+
+// onMessage handles what a page posts to the app: "local-eml:<verb>
+// <argument>". Only the server's own pages are listened to.
+func (w *appWindow) onMessage(win application.Window, msg string, from *application.OriginInfo) {
+	verb, arg, _ := strings.Cut(msg, " ")
+	if !strings.HasPrefix(verb, "local-eml:") {
+		return
+	}
+	w.mu.Lock()
+	origin, main := w.origin, w.window
+	w.mu.Unlock()
+	if from == nil || origin == "" || originOf(from.Origin) != origin {
+		return
+	}
+	isMain := main != nil && win.ID() == main.ID()
+	switch verb {
+	case "local-eml:hello":
+		tell(win, map[string]any{"type": "hello", "main": isMain})
+	case "local-eml:open":
+		// A new-tab link. The server's own pages get another app window;
+		// anything else belongs in the browser.
+		u, err := url.Parse(arg)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
+			return
+		}
+		if originOf(arg) == origin {
+			w.openChild(arg)
+		} else {
+			openDefault(arg)
+		}
+	case "local-eml:title":
+		if arg = strings.TrimSpace(arg); arg != "" && len(arg) <= 300 {
+			win.SetTitle(arg)
+		}
+	case "local-eml:ack":
+		select {
+		case w.ack <- struct{}{}:
+		default:
+		}
+	case "local-eml:close-confirmed":
+		if isMain {
+			w.closeConfirmed()
+		}
+	}
+}
+
+// openChild opens another window on a page of the server.
+func (w *appWindow) openChild(url string) {
+	win := w.app.Window.NewWithOptions(application.WebviewWindowOptions{
+		Title:     "Local Eml",
+		Width:     1100,
+		Height:    800,
+		MinWidth:  640,
+		MinHeight: 480,
+		URL:       url,
+	})
+	id := win.ID()
+	w.mu.Lock()
+	w.children[id] = win
+	n := len(w.children)
+	w.mu.Unlock()
+	w.log.Info("window opened from a link", "windows", n+1)
+	win.OnWindowEvent(events.Common.WindowClosing, func(*application.WindowEvent) {
+		w.mu.Lock()
+		delete(w.children, id)
+		w.mu.Unlock()
+	})
+	win.Show()
+	win.Focus()
 }
 
 // quit closes the window from outside (the server is shutting down).

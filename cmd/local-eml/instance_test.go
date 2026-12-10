@@ -108,7 +108,7 @@ func TestTrayTextFor(t *testing.T) {
 		}
 	}
 	for lang, text := range trayTexts {
-		if text.tooltip == "" || text.tooltipTemp == "" || text.open == "" || text.exit == "" || text.confirmExit == "" {
+		if text.tooltip == "" || text.tooltipTemp == "" || text.open == "" || text.exit == "" || text.confirmExit == "" || text.cancel == "" || text.confirmCloseAll == "" || text.closeAll == "" {
 			t.Errorf("%s tray text has an empty string: %+v", lang, text)
 		}
 	}
