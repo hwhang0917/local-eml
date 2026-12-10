@@ -252,9 +252,12 @@ func TestBackupCopiesInParallel(t *testing.T) {
 	if m := maxFlight.Load(); m < 2 || m > int32(backupWorkers) {
 		t.Errorf("max concurrent copies = %d, want 2..%d", m, backupWorkers)
 	}
-	// One at a time would take 60 × 10 ms = 600 ms.
-	if elapsed > 400*time.Millisecond {
-		t.Errorf("backup took %v: copies did not overlap", elapsed)
+	// One at a time, the 59 slowed copies can't take less than 590 ms, so
+	// anything shorter proves they overlapped. A fixed budget below that
+	// (it was 400 ms) failed on loaded CI runners where the parallel run
+	// itself took 415 ms.
+	if serial := 59 * 10 * time.Millisecond; elapsed >= serial {
+		t.Errorf("backup took %v, no faster than %v one at a time: copies did not overlap", elapsed, serial)
 	}
 	if left, _ := filepath.Glob(filepath.Join(dir, BackupEmailsDir, "*.tmp")); len(left) > 0 {
 		t.Errorf("temp files left: %v", left)
