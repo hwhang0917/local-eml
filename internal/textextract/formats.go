@@ -20,19 +20,55 @@ import (
 	"golang.org/x/net/html"
 )
 
-// maxPart caps how much of one zip member we inflate, so a zip bomb can't
-// exhaust memory.
-const maxPart = 64 << 20
+// maxPart caps how much of one zip member we inflate, and maxInflate how
+// much one document may inflate in all. The second matters as much as the
+// first: a small file can name the same compressed data from thousands of
+// entries, or list one sheet thousands of times, and 64 MB per read adds up.
+const (
+	maxPart    = 64 << 20
+	maxInflate = 128 << 20
+)
 
-func openZip(data []byte) (*zip.Reader, error) {
+// ErrTooLarge is returned when a document would inflate past maxInflate.
+var ErrTooLarge = errors.New("the file expands to too much text to read")
+
+// budget is how much a document may still inflate.
+type budget struct{ left int64 }
+
+func newBudget() *budget { return &budget{left: maxInflate} }
+
+// read reads r up to maxPart, charging what it read against the budget.
+func (b *budget) read(r io.Reader) ([]byte, error) {
+	limit := int64(maxPart)
+	if b.left < limit {
+		limit = b.left
+	}
+	raw, err := io.ReadAll(io.LimitReader(r, limit+1))
+	if int64(len(raw)) > limit {
+		if limit < maxPart {
+			return nil, ErrTooLarge
+		}
+		raw = raw[:limit] // one part past maxPart is cut, as before
+	}
+	b.left -= int64(len(raw))
+	return raw, err
+}
+
+// docZip is a document's zip with the inflate budget its reads share.
+type docZip struct {
+	*zip.Reader
+	budget *budget
+}
+
+func openZip(data []byte) (*docZip, error) {
 	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 	if err != nil {
 		return nil, fmt.Errorf("not a valid document: %w", err)
 	}
-	return zr, nil
+	return &docZip{Reader: zr, budget: newBudget()}, nil
 }
 
-func readMember(zr *zip.Reader, name string) ([]byte, error) {
+func readMember(zr *docZip, name string) ([]byte, error) {
 	for _, f := range zr.File {
 		if f.Name == name {
 			rc, err := f.Open()
@@ -40,7 +76,7 @@ func readMember(zr *zip.Reader, name string) ([]byte, error) {
 				return nil, err
 			}
 			defer rc.Close()
-			return io.ReadAll(io.LimitReader(rc, maxPart))
+			return zr.budget.read(rc)
 		}
 	}
 	return nil, fmt.Errorf("%s is missing", name)
@@ -48,7 +84,7 @@ func readMember(zr *zip.Reader, name string) ([]byte, error) {
 
 // members lists the zip entries matching re, ordered by the first number in
 // their name (slide2 before slide10).
-func members(zr *zip.Reader, re *regexp.Regexp) []string {
+func members(zr *docZip, re *regexp.Regexp) []string {
 	var names []string
 	for _, f := range zr.File {
 		if re.MatchString(f.Name) {
@@ -201,6 +237,9 @@ func xlsxText(data []byte) (string, error) {
 	var b strings.Builder
 	for _, sh := range sheets {
 		raw, err := readMember(zr, sh.path)
+		if errors.Is(err, ErrTooLarge) {
+			return "", err
+		}
 		if err != nil {
 			continue // a dangling relationship; skip that sheet
 		}
@@ -213,7 +252,7 @@ func xlsxText(data []byte) (string, error) {
 	return b.String(), nil
 }
 
-func xlsxShared(zr *zip.Reader) ([]string, error) {
+func xlsxShared(zr *docZip) ([]string, error) {
 	raw, err := readMember(zr, "xl/sharedStrings.xml")
 	if err != nil {
 		return nil, nil // a workbook of only numbers has none
@@ -242,7 +281,7 @@ func xlsxShared(zr *zip.Reader) ([]string, error) {
 
 type xlsxSheet struct{ name, path string }
 
-func xlsxSheets(zr *zip.Reader) ([]xlsxSheet, error) {
+func xlsxSheets(zr *docZip) ([]xlsxSheet, error) {
 	raw, err := readMember(zr, "xl/workbook.xml")
 	if err != nil {
 		return nil, err
@@ -461,6 +500,7 @@ func hwpText(data []byte) (string, error) {
 	}
 	var flags uint32
 	headerSeen := false
+	bud := newBudget()
 	sections := map[int][]byte{}
 	for e, err := doc.Next(); err == nil; e, err = doc.Next() {
 		switch {
@@ -479,7 +519,7 @@ func hwpText(data []byte) (string, error) {
 			if convErr != nil {
 				continue
 			}
-			raw, err := io.ReadAll(io.LimitReader(e, maxPart))
+			raw, err := bud.read(e)
 			if err != nil {
 				return "", err
 			}
@@ -501,7 +541,10 @@ func hwpText(data []byte) (string, error) {
 	for _, k := range keys {
 		raw := sections[k]
 		if flags&hwpFlagCompress != 0 {
-			raw, err = io.ReadAll(io.LimitReader(flate.NewReader(bytes.NewReader(raw)), maxPart))
+			raw, err = bud.read(flate.NewReader(bytes.NewReader(raw)))
+			if errors.Is(err, ErrTooLarge) {
+				return "", err
+			}
 			if err != nil && len(raw) == 0 {
 				return "", fmt.Errorf("not a valid HWP file: %w", err)
 			}

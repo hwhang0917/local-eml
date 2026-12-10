@@ -1,17 +1,28 @@
 package importer
 
 import (
+	"cmp"
 	"context"
+	"fmt"
+	"log/slog"
 	"os"
-
-	"github.com/jhillyerd/enmime"
+	"slices"
+	"sync"
 
 	"github.com/hwhang0917/local-eml/internal/parser"
+	"github.com/hwhang0917/local-eml/internal/store"
 )
 
-// One-time data repairs that need the blobs re-parsed, each gated on PRAGMA
-// user_version so it runs once per database. All are safe to interrupt: an
-// unfinished run simply repeats on the next start.
+// Data repairs for rows stored before some derived field existed. Every one
+// needs the blob re-parsed, so Repair finds what each row is missing first
+// and then parses each blob once, on several cores, however many repairs
+// that row needs. All are safe to interrupt: an unfinished run simply
+// repeats on the next start.
+//
+// The first three are one-time repairs gated on PRAGMA user_version, so they
+// run once per database. The rest are query-driven: their queries only find
+// rows still missing the data, so once done they cost one cheap query per
+// start, and a row whose blob was unreadable gets another chance next time.
 const (
 	// attachmentCountVersion marks the re-count of attachment_count after
 	// inline cid: images stopped counting as attachments.
@@ -24,217 +35,326 @@ const (
 	riskVersion = 3
 )
 
-// BackfillAttachmentCounts re-parses every stored blob whose recorded
-// attachment count predates the inline/attachment split and rewrites the two
-// derived columns.
+// repairKind is one repair, as a bit so a row can need several.
+type repairKind uint8
+
+const (
+	repairAttachmentCount repairKind = 1 << iota
+	repairThreadID
+	repairRisk
+	repairAttachmentList
+	repairZips
+	repairSecretScan
+
+	repairAll = repairAttachmentCount | repairThreadID | repairRisk |
+		repairAttachmentList | repairZips | repairSecretScan
+)
+
+// RepairCounts says how many rows (zips, for Zips) each repair changed.
+type RepairCounts struct {
+	AttachmentCounts int // attachment_count corrected
+	ThreadIDs        int // thread_id derived
+	Risk             int // phishing heuristics run
+	AttachmentLists  int // attachments recorded
+	Zips             int // zip file lists read
+	SecretScans      int // scanned for secrets
+}
+
+// Total is the number of changes across all repairs.
+func (c RepairCounts) Total() int {
+	return c.AttachmentCounts + c.ThreadIDs + c.Risk + c.AttachmentLists + c.Zips + c.SecretScans
+}
+
+// Repair runs every startup repair that has work to do, parsing each blob
+// that needs any of them once.
+func (im *Importer) Repair(ctx context.Context) (RepairCounts, error) {
+	return im.repair(ctx, repairAll)
+}
+
+// BackfillAttachmentCounts re-counts attachments for rows counted before
+// inline images stopped counting.
 func (im *Importer) BackfillAttachmentCounts(ctx context.Context) (int, error) {
-	if due, err := im.due(ctx, attachmentCountVersion); !due {
-		return 0, err
-	}
-	rows, err := im.Store.ListEmailAttachmentCounts(ctx)
-	if err != nil {
-		return 0, err
-	}
-	updated := 0
-	for _, r := range rows {
-		if err := ctx.Err(); err != nil {
-			return updated, err
-		}
-		parsed, ok := im.parseBlob(r.SHA256)
-		if !ok || parsed.AttachmentCount == r.AttachmentCount {
-			continue
-		}
-		if err := im.Store.SetEmailAttachmentCount(ctx, r.ID, parsed.AttachmentCount); err != nil {
-			return updated, err
-		}
-		updated++
-	}
-	return updated, im.Store.SetUserVersion(ctx, attachmentCountVersion)
+	c, err := im.repair(ctx, repairAttachmentCount)
+	return c.AttachmentCounts, err
 }
 
-// BackfillThreadIDs re-parses blobs for rows that have no thread_id yet and
-// writes the derived key.
+// BackfillThreadIDs derives thread_id for rows that have none yet.
 func (im *Importer) BackfillThreadIDs(ctx context.Context) (int, error) {
-	if due, err := im.due(ctx, threadIDVersion); !due {
-		return 0, err
-	}
-	rows, err := im.Store.ListEmailsMissingThreadID(ctx)
-	if err != nil {
-		return 0, err
-	}
-	updated := 0
-	for _, r := range rows {
-		if err := ctx.Err(); err != nil {
-			return updated, err
-		}
-		parsed, ok := im.parseBlob(r.SHA256)
-		if !ok || parsed.ThreadID == "" {
-			continue // nothing to derive a thread from
-		}
-		if err := im.Store.SetEmailThreadID(ctx, r.ID, parsed.ThreadID); err != nil {
-			return updated, err
-		}
-		updated++
-	}
-	return updated, im.Store.SetUserVersion(ctx, threadIDVersion)
+	c, err := im.repair(ctx, repairThreadID)
+	return c.ThreadIDs, err
 }
 
-// BackfillRisk runs the phishing heuristics over every row that has never
-// been assessed (risk IS NULL).
+// BackfillRisk runs the phishing heuristics over rows never assessed.
 func (im *Importer) BackfillRisk(ctx context.Context) (int, error) {
-	if due, err := im.due(ctx, riskVersion); !due {
-		return 0, err
-	}
-	rows, err := im.Store.ListEmailsMissingRisk(ctx)
-	if err != nil {
-		return 0, err
-	}
-	updated := 0
-	for _, r := range rows {
-		if err := ctx.Err(); err != nil {
-			return updated, err
-		}
-		parsed, ok := im.parseBlob(r.SHA256)
-		if !ok {
-			continue
-		}
-		if err := im.Store.SetEmailRisk(ctx, r.ID, parsed.Risk); err != nil {
-			return updated, err
-		}
-		updated++
-	}
-	return updated, im.Store.SetUserVersion(ctx, riskVersion)
+	c, err := im.repair(ctx, repairRisk)
+	return c.Risk, err
 }
 
 // BackfillAttachments records the attachments of rows imported before the
-// attachments table existed. It is not gated on user_version: the query only
-// finds rows still missing theirs, so once done it costs one cheap query per
-// start, and a row whose blob was unreadable gets another chance next time.
+// attachments table existed.
 func (im *Importer) BackfillAttachments(ctx context.Context) (int, error) {
-	rows, err := im.Store.ListEmailsMissingAttachments(ctx)
-	if err != nil {
-		return 0, err
-	}
-	updated := 0
-	for _, r := range rows {
-		if err := ctx.Err(); err != nil {
-			return updated, err
-		}
-		parsed, ok := im.parseBlob(r.SHA256)
-		if !ok || len(parsed.Attachments) == 0 {
-			continue
-		}
-		if err := im.Store.SetEmailAttachments(ctx, r.ID, attachmentMeta(parsed)); err != nil {
-			return updated, err
-		}
-		updated++
-	}
-	return updated, nil
+	c, err := im.repair(ctx, repairAttachmentList)
+	return c.AttachmentLists, err
 }
 
 // BackfillZipEntries indexes the files inside zip attachments recorded
-// before zip contents were indexed. Like BackfillAttachments it is
-// query-driven: each zip is marked when read (unreadable ones too), so a
-// finished run leaves nothing for the next start.
+// before zip contents were indexed. Each zip is marked when read
+// (unreadable ones too).
 func (im *Importer) BackfillZipEntries(ctx context.Context) (int, error) {
-	rows, err := im.Store.ListUnscannedZips(ctx)
-	if err != nil {
-		return 0, err
-	}
-	updated := 0
-	for i := 0; i < len(rows); {
-		if err := ctx.Err(); err != nil {
-			return updated, err
-		}
-		// One parse per message, however many zips it carries.
-		j := i
-		for j < len(rows) && rows[j].EmailID == rows[i].EmailID {
-			j++
-		}
-		env, ok := im.openBlob(rows[i].SHA256)
-		for _, r := range rows[i:j] {
-			z := &parser.Zip{}
-			if ok && r.Index < len(env.Attachments) {
-				a := env.Attachments[r.Index]
-				if got := parser.ZipOf(a.FileName, a.ContentType, a.Content); got != nil {
-					z = got
-				}
-			} else if !ok {
-				continue // missing blob: leave it for drift repair
-			}
-			if err := im.Store.SetZipEntries(ctx, r.EmailID, r.Index, zipMeta(z)); err != nil {
-				return updated, err
-			}
-			updated++
-		}
-		i = j
-	}
-	return updated, nil
+	c, err := im.repair(ctx, repairZips)
+	return c.Zips, err
 }
 
 // BackfillSecretScan scans for secrets every row imported before secret
 // masking existed, or scanned by an older rule set (see store/secrets.go).
-// Query-driven like BackfillAttachments: a finished run leaves nothing for
-// the next start. An unreadable blob is skipped, and stays unsearchable by
-// text for AI agents until it can be read.
+// An unreadable blob is skipped, and stays unsearchable by text for AI
+// agents until it can be read.
 func (im *Importer) BackfillSecretScan(ctx context.Context) (int, error) {
-	rows, err := im.Store.ListEmailsNeedingSecretScan(ctx)
-	if err != nil {
-		return 0, err
-	}
-	updated := 0
-	for _, r := range rows {
-		if err := ctx.Err(); err != nil {
-			return updated, err
-		}
-		parsed, ok := im.parseBlob(r.SHA256)
-		if !ok {
-			continue
-		}
-		if err := im.Store.SetSecretScan(ctx, r.ID, parsed.BodyText); err != nil {
-			return updated, err
-		}
-		updated++
-	}
-	return updated, nil
+	c, err := im.repair(ctx, repairSecretScan)
+	return c.SecretScans, err
 }
 
-// openBlob re-reads a stored message as an envelope, for repairs that need
-// attachment bytes.
-func (im *Importer) openBlob(sha string) (*enmime.Envelope, bool) {
-	f, err := os.Open(im.Paths.BlobFor(sha))
-	if err != nil {
-		return nil, false
-	}
-	defer f.Close()
-	env, err := parser.Open(f)
-	if err != nil {
-		return nil, false
-	}
-	return env, true
+// repairParse is parser.Parse, swappable so tests can count parses.
+var repairParse = parser.Parse
+
+// repairRow is one stored message and everything it is missing.
+type repairRow struct {
+	id              int64
+	sha             string
+	kinds           repairKind
+	attachmentCount int   // recorded count, for repairAttachmentCount
+	zips            []int // attachment indexes, for repairZips
+
+	parsed *parser.Parsed // nil when the blob is missing or unparseable
 }
 
-// due reports whether the repair tagged version has not run on this database.
-func (im *Importer) due(ctx context.Context, version int) (bool, error) {
+// repair runs the repairs in kinds. Rows are parsed by importWorkers
+// goroutines and written by this one, so the database still sees a single
+// writer.
+func (im *Importer) repair(ctx context.Context, kinds repairKind) (RepairCounts, error) {
+	var c RepairCounts
+	rows, version, err := im.repairsDue(ctx, kinds)
+	if err != nil || ctx.Err() != nil {
+		return c, firstErr(err, ctx.Err())
+	}
+	if len(rows) > 0 {
+		err = im.runRepairs(ctx, rows, &c)
+	}
+	if err == nil && version > 0 {
+		err = im.Store.SetUserVersion(ctx, version)
+	}
+	return c, err
+}
+
+func firstErr(errs ...error) error {
+	for _, err := range errs {
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// repairsDue lists the rows that need any of kinds, in id order, and the
+// user_version to record once they are done (0 when no gated repair ran).
+func (im *Importer) repairsDue(ctx context.Context, kinds repairKind) ([]*repairRow, int, error) {
+	byID := map[int64]*repairRow{}
+	need := func(id int64, sha string, k repairKind) *repairRow {
+		r := byID[id]
+		if r == nil {
+			r = &repairRow{id: id, sha: sha}
+			byID[id] = r
+		}
+		r.kinds |= k
+		return r
+	}
 	v, err := im.Store.UserVersion(ctx)
 	if err != nil {
-		return false, err
+		return nil, 0, err
 	}
-	return v < version, nil
+	version := 0
+	gated := func(k repairKind, at int) bool {
+		if kinds&k == 0 || v >= at {
+			return false
+		}
+		version = max(version, at)
+		return true
+	}
+	addRows := func(k repairKind, list func(context.Context) ([]store.BackfillRow, error)) error {
+		rs, err := list(ctx)
+		for _, r := range rs {
+			need(r.ID, r.SHA256, k)
+		}
+		return err
+	}
+
+	if gated(repairAttachmentCount, attachmentCountVersion) {
+		rs, err := im.Store.ListEmailAttachmentCounts(ctx)
+		if err != nil {
+			return nil, 0, err
+		}
+		for _, r := range rs {
+			need(r.ID, r.SHA256, repairAttachmentCount).attachmentCount = r.AttachmentCount
+		}
+	}
+	if gated(repairThreadID, threadIDVersion) {
+		if err := addRows(repairThreadID, im.Store.ListEmailsMissingThreadID); err != nil {
+			return nil, 0, err
+		}
+	}
+	if gated(repairRisk, riskVersion) {
+		if err := addRows(repairRisk, im.Store.ListEmailsMissingRisk); err != nil {
+			return nil, 0, err
+		}
+	}
+	if kinds&repairAttachmentList != 0 {
+		if err := addRows(repairAttachmentList, im.Store.ListEmailsMissingAttachments); err != nil {
+			return nil, 0, err
+		}
+	}
+	if kinds&repairZips != 0 {
+		// A row whose attachments are recorded by this pass is not listed
+		// here, and needs no zip repair: its list is written with the zips.
+		zs, err := im.Store.ListUnscannedZips(ctx)
+		if err != nil {
+			return nil, 0, err
+		}
+		for _, z := range zs {
+			r := need(z.EmailID, z.SHA256, repairZips)
+			r.zips = append(r.zips, z.Index)
+		}
+	}
+	if kinds&repairSecretScan != 0 {
+		if err := addRows(repairSecretScan, im.Store.ListEmailsNeedingSecretScan); err != nil {
+			return nil, 0, err
+		}
+	}
+
+	rows := make([]*repairRow, 0, len(byID))
+	for _, r := range byID {
+		rows = append(rows, r)
+	}
+	slices.SortFunc(rows, func(a, b *repairRow) int { return cmp.Compare(a.id, b.id) })
+	return rows, version, nil
 }
 
-// parseBlob re-reads a stored message. A missing blob is the drift-repair
-// flow's case and an unparseable one keeps whatever it has, so both report
-// false rather than an error.
-func (im *Importer) parseBlob(sha string) (*parser.Parsed, bool) {
+// runRepairs parses rows on importWorkers goroutines and applies each as it
+// arrives. On a write error or cancel it stops handing out rows, lets the
+// workers drain, and returns the error.
+func (im *Importer) runRepairs(ctx context.Context, rows []*repairRow, c *RepairCounts) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	workers := max(importWorkers, 1)
+	in := make(chan *repairRow)
+	out := make(chan *repairRow, workers)
+	go func() {
+		defer close(in)
+		for _, r := range rows {
+			select {
+			case in <- r:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+	var wg sync.WaitGroup
+	for range workers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for r := range in {
+				r.parsed = im.parseForRepair(r.sha)
+				out <- r
+			}
+		}()
+	}
+	go func() {
+		wg.Wait()
+		close(out)
+	}()
+
+	var err error
+	for r := range out {
+		if err != nil {
+			continue // draining
+		}
+		if err = im.applyRepair(ctx, r, c); err != nil {
+			cancel()
+		}
+		r.parsed = nil
+	}
+	return firstErr(err, ctx.Err())
+}
+
+// parseForRepair re-reads a stored message. A missing blob is the
+// drift-repair flow's case and an unparseable one keeps whatever it has, so
+// both give nil. A blob that panics the parser is logged and skipped: it
+// would otherwise crash every start, since an unfinished pass repeats.
+func (im *Importer) parseForRepair(sha string) (p *parser.Parsed) {
+	defer func() {
+		if rec := recover(); rec != nil {
+			slog.Error("repair: parser panic", "sha256", sha, "panic", fmt.Sprint(rec))
+			p = nil
+		}
+	}()
 	f, err := os.Open(im.Paths.BlobFor(sha))
 	if err != nil {
-		return nil, false
+		return nil
 	}
 	defer f.Close()
-	parsed, err := parser.Parse(f)
+	p, err = repairParse(f)
 	if err != nil {
-		return nil, false
+		return nil
 	}
-	return parsed, true
+	return p
+}
+
+// applyRepair writes everything r was missing.
+func (im *Importer) applyRepair(ctx context.Context, r *repairRow, c *RepairCounts) error {
+	p := r.parsed
+	if p == nil {
+		return nil
+	}
+	st := im.Store
+	if r.kinds&repairAttachmentCount != 0 && p.AttachmentCount != r.attachmentCount {
+		if err := st.SetEmailAttachmentCount(ctx, r.id, p.AttachmentCount); err != nil {
+			return err
+		}
+		c.AttachmentCounts++
+	}
+	if r.kinds&repairThreadID != 0 && p.ThreadID != "" {
+		if err := st.SetEmailThreadID(ctx, r.id, p.ThreadID); err != nil {
+			return err
+		}
+		c.ThreadIDs++
+	}
+	if r.kinds&repairRisk != 0 {
+		if err := st.SetEmailRisk(ctx, r.id, p.Risk); err != nil {
+			return err
+		}
+		c.Risk++
+	}
+	if r.kinds&repairAttachmentList != 0 && len(p.Attachments) > 0 {
+		if err := st.SetEmailAttachments(ctx, r.id, attachmentMeta(p)); err != nil {
+			return err
+		}
+		c.AttachmentLists++
+	}
+	for _, idx := range r.zips {
+		z := &parser.Zip{} // gone from the message: mark it unreadable
+		if idx < len(p.Attachments) && p.Attachments[idx].Zip != nil {
+			z = p.Attachments[idx].Zip
+		}
+		if err := st.SetZipEntries(ctx, r.id, idx, zipMeta(z)); err != nil {
+			return err
+		}
+		c.Zips++
+	}
+	if r.kinds&repairSecretScan != 0 {
+		if err := st.SetSecretScan(ctx, r.id, p.BodyText); err != nil {
+			return err
+		}
+		c.SecretScans++
+	}
+	return nil
 }

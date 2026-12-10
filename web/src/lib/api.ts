@@ -260,6 +260,35 @@ export interface PartsManifest {
   attachments: PartInfo[]
 }
 
+// One message that failed a library verification.
+export interface IntegrityProblem {
+  sha256: string
+  subject: string
+  from: string
+  status: 'changed' | 'missing' | 'unreadable'
+  actual?: string
+  error?: string
+}
+
+export interface IntegrityReport {
+  started_at: string
+  finished_at: string
+  total: number
+  unchanged: number
+  changed: number
+  missing: number
+  unreadable: number
+  problems: IntegrityProblem[]
+  cancelled?: boolean
+}
+
+export interface IntegrityStatus {
+  running: boolean
+  done: number
+  total: number
+  last: IntegrityReport | null
+}
+
 export interface ImportStatus {
   id: string
   source_kind: string
@@ -927,6 +956,14 @@ export const api = {
   /** Replaces the whole list; the server returns it as stored. */
   saveSavedSearches(list: SavedSearch[]) {
     return fetch(API_ROOT + '/api/saved-searches', jsonBody('PUT', list)).then(jsonOrThrow<SavedSearch[]>)
+  },
+
+  getIntegrity() {
+    return fetch(API_ROOT + '/api/integrity').then(jsonOrThrow<IntegrityStatus>)
+  },
+
+  verifyLibrary() {
+    return fetch(API_ROOT + '/api/integrity/verify', { method: 'POST' }).then(jsonOrThrow<IntegrityStatus>)
   },
 
   getBackup() {

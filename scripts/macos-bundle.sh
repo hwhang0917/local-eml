@@ -6,12 +6,13 @@
 # zip keeps the mode and Finder launches it like any app. Must run on macOS
 # (sips, iconutil, codesign, ditto).
 #
-# usage: macos-bundle.sh <binary> <version> <out.zip>
+# usage: macos-bundle.sh <binary> <version> <out.zip> [THIRD_PARTY_NOTICES.txt]
 set -eu
 
 BIN=$1
 VERSION=$2
 OUT=$3
+NOTICES=${4:-}
 # Bundle versions must be plain X.Y.Z, so an RC (0.18.0-rc.1) drops its
 # suffix here; `local-eml version` still reports the full string.
 PLIST_VERSION=${VERSION%%-*}
@@ -40,6 +41,12 @@ for s in 16 32 128 256 512; do
 done
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
 
+# The license texts travel inside the bundle, where macOS apps keep them.
+install -m 0644 "$ROOT/LICENSE" "$APP/Contents/Resources/LICENSE.txt"
+if [ -n "$NOTICES" ]; then
+  install -m 0644 "$NOTICES" "$APP/Contents/Resources/THIRD_PARTY_NOTICES.txt"
+fi
+
 # LSUIElement: the UI lives in the browser window, so no Dock icon or menu bar
 # of its own; the process exits when the window closes, like on Windows.
 cat > "$APP/Contents/Info.plist" <<PLIST
@@ -58,6 +65,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
+  <key>NSHumanReadableCopyright</key><string>Copyright (C) 2026 hwhang0917. GNU GPL v3; no warranty.</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
 </dict>
