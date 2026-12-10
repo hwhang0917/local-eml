@@ -234,6 +234,8 @@ func main() {
 		os.Exit(runToken())
 	case "mcp":
 		os.Exit(runMCP(os.Args[2:]))
+	case "license":
+		os.Exit(runLicense(os.Args[2:]))
 	case "version", "-V", "--version":
 		fmt.Printf("local-eml v%s\n", version)
 	case "-h", "--help":
@@ -258,7 +260,9 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "  uninstall [-y|--yes]       stop and unregister the background service")
 	fmt.Fprintln(os.Stderr, "  token                      print the session token the API and a browser need")
 	fmt.Fprintln(os.Stderr, "  mcp [--port N]             connect an AI agent over stdio (turn it on in Settings > AI agents)")
+	fmt.Fprintln(os.Stderr, "  license [--third-party]    print the GPL-3.0 license, or the notices of the open-source parts")
 	fmt.Fprintln(os.Stderr, "  version | -V | --version")
+	fmt.Fprintln(os.Stderr, "\nFree software under the GNU GPL v3, with NO WARRANTY; see `local-eml license`.")
 }
 
 // backgroundPIDFile names the pid file of the server started at sign-in.

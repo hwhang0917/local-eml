@@ -110,6 +110,8 @@ gh attestation verify local-eml-linux-amd64 --repo hwhang0917/local-eml
 
 릴리스마다 모든 파일의 체크섬을 적은 `SHA256SUMS` 파일도 들어 있습니다.
 
+Linux와 Windows용 프로그램은 `.zip`으로도 받을 수 있어요(예: `local-eml-windows-amd64.zip`). 프로그램과 함께 라이선스(`LICENSE.txt`), 포함된 오픈소스 구성 요소의 라이선스(`THIRD_PARTY_NOTICES.txt`), 그 버전의 소스 코드 링크가 담긴 `README.txt`가 들어 있습니다. 다른 사람에게 Local Eml을 전달할 때는 이 파일을 쓰세요. macOS 앱은 같은 파일을 **Local Eml.app/Contents/Resources** 안에 담고 있고, 어떤 사본이든 `local-eml license`로 출력할 수 있습니다.
+
 ## 삭제
 
 AI 에이전트를 연결해 두었다면 먼저 [에이전트에서 Local Eml을 지우세요](./ai-agents#disconnecting-an-agent). 따로 지우라고 하지 않는 한 메일은 남겨 둡니다.
