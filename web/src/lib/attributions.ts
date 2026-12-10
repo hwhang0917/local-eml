@@ -39,6 +39,8 @@ export const attributions: Attribution[] = [
   { name: 'go-message', url: 'https://github.com/emersion/go-message', license: 'MIT' },
   { name: 'go-mbox', url: 'https://github.com/emersion/go-mbox', license: 'MIT' },
   { name: 'go-pst', url: 'https://github.com/mooijtech/go-pst', license: 'Apache-2.0' },
+  { name: 'age', url: 'https://github.com/FiloSottile/age', license: 'BSD-3-Clause' },
+  { name: 'filippo.io/hpke', url: 'https://github.com/FiloSottile/hpke', license: 'BSD-3-Clause' },
   { name: 'AWS SDK for Go v2', url: 'https://github.com/aws/aws-sdk-go-v2', license: 'Apache-2.0' },
   { name: 'kardianos/service', url: 'https://github.com/kardianos/service', license: 'zlib' },
   { name: 'modernc.org/sqlite', url: 'https://gitlab.com/cznic/sqlite', license: 'BSD-3-Clause' },

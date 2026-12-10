@@ -123,7 +123,7 @@ func (s *Server) runBackup(ctx context.Context, cfg backupConfig) {
 	defer s.backup.done()
 	log := slog.Default().With(slog.String("dir", cfg.Dir))
 	log.Info("backup started")
-	res, err := s.Exporter.BackupToFolder(ctx, cfg.Dir)
+	res, err := s.Exporter.BackupToFolder(ctx, cfg.Dir, s.backupEncryption(ctx))
 
 	prev, _ := readSettingJSON[backupLast](ctx, s, BackupLastSettingKey)
 	last := backupLast{
@@ -203,6 +203,10 @@ type backupState struct {
 	DefaultDir string `json:"default_dir"`
 	// Available is false in a temporary session, which backs nothing up.
 	Available bool `json:"available"`
+	// Encrypted says backups are encrypted with age; Recipient is the
+	// public key, so the user can tell keys apart.
+	Encrypted bool   `json:"encrypted"`
+	Recipient string `json:"recipient,omitempty"`
 }
 
 func (s *Server) handleGetBackup(w http.ResponseWriter, r *http.Request) {
@@ -217,10 +221,14 @@ func (s *Server) handleGetBackup(w http.ResponseWriter, r *http.Request) {
 	if home, err := os.UserHomeDir(); err == nil {
 		def = filepath.Join(home, "Local Eml Backup")
 	}
-	writeJSON(w, http.StatusOK, backupState{
+	st := backupState{
 		backupConfig: cfg, Last: last, Running: s.backup.isRunning(),
 		DefaultDir: def, Available: !s.TemporarySession,
-	})
+	}
+	if enc := s.backupEncryption(ctx); enc != nil {
+		st.Encrypted, st.Recipient = true, enc.Recipient
+	}
+	writeJSON(w, http.StatusOK, st)
 }
 
 func (s *Server) handlePutBackup(w http.ResponseWriter, r *http.Request) {
@@ -246,6 +254,12 @@ func (s *Server) handlePutBackup(w http.ResponseWriter, r *http.Request) {
 		}
 		c.Dir = filepath.Clean(c.Dir)
 		if err := checkBackupDir(c.Dir); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		// Say now, not at the next scheduled run, that the folder holds the
+		// other kind of backup.
+		if err := exporter.CheckBackupFolderKind(c.Dir, s.backupEncryption(r.Context())); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}

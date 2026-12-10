@@ -369,7 +369,8 @@
       "s3": "s3",
       "imap": "imap",
       "resync": "rescan",
-      "s3-export": "s3 export"
+      "s3-export": "s3 export",
+      "backup-restore": "encrypted backup"
     },
     "confirm_title": "Ready to import",
     "confirm_summary_one": "1 file · {total}",
@@ -914,7 +915,14 @@
     "busy": "Restoring…",
     "done_title": "Restore complete",
     "error": "Restore failed",
-    "summary": "{emails} emails updated · {categories} categories · {settings} settings · {profiles} profiles added"
+    "summary": "{emails} emails updated · {categories} categories · {settings} settings · {profiles} profiles added",
+    "enc_title": "Restore an encrypted backup folder",
+    "enc_hint": "Brings back every message and your stars, categories and settings from a folder that Automatic backup encrypted. It runs as an import, so you can follow it on the Import page.",
+    "enc_folder": "Backup folder (full path)",
+    "enc_with_pass": "Passphrase",
+    "enc_with_key": "Recovery key",
+    "enc_start": "Restore",
+    "enc_started": "Restoring the encrypted backup. Progress is on the Import page."
   },
   "risk": {
     "title": "This message has signs of phishing",
@@ -1036,7 +1044,35 @@
     "temporary": "Backups are off in a temporary session.",
     "load_error": "Couldn't load backup settings",
     "save_error": "Couldn't save backup settings",
-    "run_error": "Couldn't start the backup"
+    "run_error": "Couldn't start the backup",
+    "enc": {
+      "status_off": "Not encrypted",
+      "status_on": "Encrypted",
+      "help_off": "Anyone who gets hold of the drive or the cloud folder can read these backups.",
+      "help_on": "Every file is encrypted with age. Only your passphrase or recovery key opens it, and this app can't read the backup either.",
+      "turn_on": "Encrypt backups",
+      "turn_off": "Stop encrypting",
+      "need_folder": "Save a backup folder first.",
+      "setup_title": "Encrypt backups",
+      "setup_body": "Choose a passphrase. Local Eml makes a key for this backup folder, locks it with the passphrase in the folder's key.age, and from then on writes every message and the database encrypted. The folder must be empty or already hold an encrypted backup.",
+      "passphrase": "Passphrase",
+      "passphrase_again": "Passphrase again",
+      "min": "At least {n} characters. A few random words work well.",
+      "mismatch": "The two passphrases don't match.",
+      "cancel": "Cancel",
+      "working": "Encrypting…",
+      "key_title": "Save your recovery key",
+      "key_body": "If you forget the passphrase, this key is the only other way to open the backup. Store it somewhere safe that isn't the backup drive, such as a password manager or a printout. It won't be shown again.",
+      "key_download": "Download as a text file",
+      "key_file_header": "# Local Eml backup recovery key. Anyone with this key can read the backup. Keep it secret.",
+      "key_saved": "I've saved the recovery key",
+      "done": "Done",
+      "on": "Backups are encrypted from now on.",
+      "reused": "This folder's key opened with your passphrase. Backups are encrypted again.",
+      "error": "Couldn't change backup encryption",
+      "off_title": "Stop encrypting backups?",
+      "off_body": "The encrypted files stay in the folder. Backups into this folder stop until you turn encryption back on, so choose a new, empty folder for unencrypted backups."
+    }
   },
   "duplicates": {
     "help": "The same email can end up in your library twice when it comes in two ways, for example from a Google Takeout .mbox and again through IMAP. Copies are matched by their Message-ID and date. Merging keeps one copy and deletes the others, and anything you did to any copy carries over: stars, read state and category.",
