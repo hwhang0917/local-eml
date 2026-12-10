@@ -327,16 +327,22 @@ func runApp(args []string) int {
 	// A temporary session must never attach to a running server: that would
 	// be the service, working on the real library. It takes a random port so
 	// that no later launch mistakes it for the library's server.
+	// With a window of its own (-tags wails), a second launch ends here:
+	// the first one brings its window forward.
+	win := newAppWindow(temporary)
 	if temporary {
-		return serve(serveOptions{appMode: true, temporary: true})
+		return serve(serveOptions{appMode: true, temporary: true, window: win})
 	}
 	if port := findExisting(); port != 0 {
+		if win != nil {
+			return win.run(existingServerURL(port))
+		}
 		showExisting(port)
 		return 0
 	}
 	// The same port every time keeps the browser's per-site storage (theme,
 	// layout, sign-in) and lets the next launch find this server.
-	return serve(serveOptions{appMode: true, port: defaultPort, portFallback: true})
+	return serve(serveOptions{appMode: true, port: defaultPort, portFallback: true, window: win})
 }
 
 // existingServerURL signs the browser in to the server already running on
@@ -407,6 +413,8 @@ type serveOptions struct {
 	background bool
 	// tempDir is the temporary session's folder; empty otherwise.
 	tempDir string
+	// window is the app's own window, or nil to use a browser window.
+	window *appWindow
 }
 
 // serve runs the server on either the persistent library or, for a temporary
@@ -626,6 +634,31 @@ func run(p paths.Paths, prefsFile string, opts serveOptions) int {
 		})
 	}
 
+	if opts.appMode && opts.window != nil {
+		signIn, err := server.AuthURL(url, token, srv.Port)
+		if err != nil {
+			slog.Error("sign-in link", "err", err)
+			return 1
+		}
+		sigCh := make(chan os.Signal, 1)
+		signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
+		go func() {
+			<-sigCh
+			opts.window.quit()
+		}()
+		go func() {
+			if err := httpSrv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				slog.Error("serve", "err", err)
+				opts.window.quit()
+			}
+		}()
+		slog.Info("listening", "addr", url, "window", "own")
+		// The window is the app: when it closes, so does the server.
+		code := opts.window.run(signIn)
+		shutdown("window closed")
+		<-shutdownDone
+		return code
+	}
 	if opts.appMode {
 		lastSeen := &atomic.Int64{}
 		lastSeen.Store(time.Now().UnixNano())
