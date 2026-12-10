@@ -16,6 +16,7 @@ import Button from '@/components/ui/Button.vue'
 import CopyBlock from '@/components/CopyBlock.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import DesktopOnly from '@/components/DesktopOnly.vue'
+import VerifyLibrary from '@/components/VerifyLibrary.vue'
 
 const { t, locale } = useI18n()
 const origin = window.location.origin
@@ -156,6 +157,10 @@ const latestLabel = computed(() => {
       </div>
       <p class="text-xs text-muted-foreground">{{ t('settings.resync_help') }}</p>
     </div>
+
+    <hr class="border-border" />
+
+    <VerifyLibrary />
 
     <hr class="border-border" />
 
