@@ -11,7 +11,7 @@ Local Eml을 실행하는 방법은 두 가지입니다.
 
 **Windows:** [`local-eml-windows-amd64.exe`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-amd64.exe)를 받아 더블클릭하세요. (ARM 노트북은 [`-arm64`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-arm64.exe)) 처음 열 때 **"Windows의 PC 보호"** 창이 뜰 수 있습니다. 아직 많이 쓰이지 않은 새 프로그램이면 어떤 것이든 뜨는 창입니다. **추가 정보**를 누르고 **실행**을 누르세요.
 
-**macOS:** Apple 실리콘은 [`local-eml-darwin-arm64.app.zip`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-darwin-arm64.app.zip), Intel은 [`local-eml-darwin-amd64.app.zip`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-darwin-amd64.app.zip)을 받으세요. 압축을 풀고 **Local Eml**을 더블클릭합니다. Apple의 공증을 받지 않은 앱이라 개발자를 확인할 수 없다는 메시지가 뜹니다. **시스템 설정 → 개인정보 보호 및 보안**에서 Local Eml 관련 메시지의 **그래도 열기**를 누르고, 앱을 다시 여세요. (macOS 14 이하는 앱을 오른쪽 클릭하고 **열기**)
+**macOS:** Apple 실리콘은 [`local-eml-darwin-arm64.app.zip`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-darwin-arm64.app.zip), Intel은 [`local-eml-darwin-amd64.app.zip`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-darwin-amd64.app.zip)을 받으세요. 압축을 풀고 **Local Eml**을 더블클릭합니다. Apple의 공증을 받지 않은 앱이라 개발자를 확인할 수 없다는 메시지가 뜹니다. **시스템 설정 → 개인정보 보호 및 보안**에서 Local Eml 관련 메시지의 **그래도 열기**를 누르고 앱을 다시 여세요. (macOS 14 이하는 앱을 오른쪽 클릭하고 **열기**)
 
 **Linux:** [`local-eml-linux-amd64`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-linux-amd64)(또는 [`-arm64`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-linux-arm64))를 받아 `chmod +x`로 실행 권한을 주고 실행하세요.
 
@@ -102,7 +102,7 @@ local-eml install
 
 ## 내려받은 파일 확인하기
 
-내려받은 파일이 정말 이 프로젝트의 릴리스 과정에서 만들어졌는지 확인할 수 있습니다. 릴리스 파일마다 [빌드 출처 증명(attestation)](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations)이 붙어 있어서, GitHub CLI로 검사하면 됩니다.
+내려받은 파일이 정말 이 프로젝트의 릴리스 과정에서 만들어졌는지 확인할 수 있습니다. 릴리스 파일마다 [빌드 출처 증명(attestation)](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations)이 붙어 있어서 GitHub CLI로 검사하면 됩니다.
 
 ```bash
 gh attestation verify local-eml-linux-amd64 --repo hwhang0917/local-eml
@@ -110,7 +110,7 @@ gh attestation verify local-eml-linux-amd64 --repo hwhang0917/local-eml
 
 릴리스마다 모든 파일의 체크섬을 적은 `SHA256SUMS` 파일도 들어 있습니다.
 
-Linux와 Windows용 프로그램은 `.zip`으로도 받을 수 있어요(예: `local-eml-windows-amd64.zip`). 프로그램과 함께 라이선스(`LICENSE.txt`), 포함된 오픈소스 구성 요소의 라이선스(`THIRD_PARTY_NOTICES.txt`), 그 버전의 소스 코드 링크가 담긴 `README.txt`가 들어 있습니다. 다른 사람에게 Local Eml을 전달할 때는 이 파일을 쓰세요. macOS 앱은 같은 파일을 **Local Eml.app/Contents/Resources** 안에 담고 있고, 어떤 사본이든 `local-eml license`로 출력할 수 있습니다.
+Linux와 Windows용 프로그램은 `.zip`으로도 받을 수 있습니다(예: `local-eml-windows-amd64.zip`). 프로그램과 함께 라이선스(`LICENSE.txt`), 포함된 오픈소스 구성 요소의 라이선스(`THIRD_PARTY_NOTICES.txt`), 그 버전의 소스 코드 링크가 담긴 `README.txt`가 들어 있습니다. 다른 사람에게 Local Eml을 전달할 때는 이 파일을 쓰세요. macOS 앱은 같은 파일을 **Local Eml.app/Contents/Resources** 안에 담고 있고, 어떤 사본이든 `local-eml license`로 출력할 수 있습니다.
 
 ## 삭제
 
@@ -130,4 +130,4 @@ irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/uninstal
 
 메일과 설정까지 모두 지우려면 `--purge`를 붙이세요. Linux와 macOS는 `… | sh -s -- --purge`, Windows는 `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/uninstall.ps1))) -Purge`입니다.
 
-**패키지 관리자로 설치했다면:** 백그라운드 서비스를 설정했다면 `local-eml uninstall`을 먼저 실행하고, 패키지를 지우세요. `brew uninstall local-eml`, `scoop uninstall local-eml`, `winget uninstall hwhang0917.LocalEml`, `sudo pacman -R local-eml-bin`, `sudo apt remove local-eml`, `sudo dnf remove local-eml` 중 해당하는 것을 쓰면 됩니다.
+**패키지 관리자로 설치했다면:** 백그라운드 서비스를 설정했다면 `local-eml uninstall`을 먼저 실행하고 패키지를 지우세요. `brew uninstall local-eml`, `scoop uninstall local-eml`, `winget uninstall hwhang0917.LocalEml`, `sudo pacman -R local-eml-bin`, `sudo apt remove local-eml`, `sudo dnf remove local-eml` 중 해당하는 것을 쓰면 됩니다.
