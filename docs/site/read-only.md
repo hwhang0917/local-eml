@@ -1,6 +1,6 @@
 # Read-only by design
 
-Local Eml is an archive, not a mail client. It reads mail from wherever it lives now and never changes the source: no message is deleted, moved, marked read or rewritten. This page lists what each import does, and how you can check both promises yourself.
+Local Eml is an archive, not a mail client. It reads mail from wherever it lives now and never changes the source: no message is deleted, moved, marked read or rewritten. This page lists what each import does, and how you can check both guarantees yourself.
 
 ## What each import does
 
@@ -15,9 +15,9 @@ Stars, read marks and categories you set in Local Eml are kept in Local Eml's ow
 
 Local Eml writes in only two places outside its own data folder, and only when you ask: [exports](./backup#exporting) (a `.zip` download or an S3 bucket you name) and [automatic backups](./backup#automatic-backup) to a folder you choose.
 
-## The test that holds the IMAP promise
+## The test that backs the IMAP guarantee
 
-A promise in a document can drift from the code. This one is checked on every change by a test, [`imap_readonly_test.go`](https://github.com/hwhang0917/local-eml/blob/main/internal/importer/imap_readonly_test.go), which runs as its own step, **Read-only guard (IMAP never writes)**, in [CI](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml).
+A guarantee written in a document can drift from the code. This one is checked on every change by a test, [`imap_readonly_test.go`](https://github.com/hwhang0917/local-eml/blob/main/internal/importer/imap_readonly_test.go), which runs as its own step, **Read-only guard (IMAP never writes)**, in [CI](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml).
 
 The test starts a mock IMAP server over TLS and runs Local Eml's real IMAP code against it: the folder scan, a full import of two folders, an incremental sync after new mail arrives, and the live push watcher. It watches two layers:
 

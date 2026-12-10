@@ -1,6 +1,6 @@
 # 設計から読み取り専用
 
-Local Emlはメールクライアントではなく、アーカイブです。メールを今ある場所から読み込むだけで、元のデータは変えません。メールを削除したり、移動したり、既読にしたり、書き換えたりはしません。このページでは、インポートの方法ごとに何をするのか、そしてこの2つの約束を自分で確かめる方法を説明します。
+Local Emlはメールクライアントではなく、アーカイブです。メールを今ある場所から読み込むだけで、元のデータは変えません。メールを削除したり、移動したり、既読にしたり、書き換えたりはしません。このページでは、インポートの方法ごとに何をするのか、そしてこの2つの保証を自分で確かめる方法を説明します。
 
 ## インポートの方法ごとの動作
 
@@ -15,9 +15,9 @@ Local Emlで付けたスター、既読、分類はLocal Emlのデータベー�
 
 Local Emlが自分のデータフォルダの外に書き込むのは2か所だけで、それも頼まれたときだけです。[エクスポート](./backup#exporting)（`.zip`のダウンロード、または指定したS3バケット）と、選んだフォルダへの[自動バックアップ](./backup#automatic-backup)です。
 
-## IMAPの約束を守るテスト
+## IMAPの保証を確かめるテスト
 
-ドキュメントの約束は、コードとずれていくことがあります。この約束は、変更があるたびにテスト[`imap_readonly_test.go`](https://github.com/hwhang0917/local-eml/blob/main/internal/importer/imap_readonly_test.go)で確かめています。このテストは[CI](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml)の中で、**Read-only guard (IMAP never writes)**という独立したステップとして動きます。
+ドキュメントに書いた保証は、コードとずれていくことがあります。この保証は、変更があるたびにテスト[`imap_readonly_test.go`](https://github.com/hwhang0917/local-eml/blob/main/internal/importer/imap_readonly_test.go)で確かめています。このテストは[CI](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml)の中で、**Read-only guard (IMAP never writes)**という独立したステップとして動きます。
 
 テストはTLSでモックのIMAPサーバーを立ち上げ、Local Emlの実際のIMAPコードをそこに対して動かします。フォルダのスキャン、2つのフォルダの全件インポート、新着メールが届いた後の差分同期、リアルタイムのプッシュの監視まで、すべてです。見張るのは2つの層です。
 
