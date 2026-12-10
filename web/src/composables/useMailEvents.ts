@@ -34,6 +34,13 @@ const listeners = new Set<Listener>()
 let started = false
 let channel: BroadcastChannel | null = null
 
+let appClosing = false
+
+/** True once the app itself asked this window to close (Exit in the tray menu). */
+export function isAppClosing(): boolean {
+  return appClosing
+}
+
 /**
  * Closes this window because the app is exiting. A page may only close a
  * window it opened itself, which the app window usually isn't, so as a
@@ -43,6 +50,7 @@ let channel: BroadcastChannel | null = null
  * the app's own tab closes itself.
  */
 function closeThisWindow(title: string) {
+  appClosing = true
   window.close()
   if (title) document.title = title
 }

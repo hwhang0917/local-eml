@@ -5,6 +5,9 @@ import "strings"
 // trayOptions wires the tray icon of app mode to the running server.
 type trayOptions struct {
 	temporary bool
+	// kept reports whether a temporary session's mail is being kept, in
+	// which case exiting loses nothing.
+	kept func() bool
 	// open opens another window onto the server.
 	open func()
 	// exit stops the server now, without waiting for the close grace.
@@ -13,12 +16,15 @@ type trayOptions struct {
 
 // trayText holds the tray menu in the UI's languages. Keep the three in step
 // with web/src/locales.
-type trayText struct{ tooltip, tooltipTemp, open, exit string }
+type trayText struct{ tooltip, tooltipTemp, open, exit, confirmExit string }
 
 var trayTexts = map[string]trayText{
-	"en": {"Local Eml", "Local Eml (temporary session)", "Open Local Eml", "Exit"},
-	"ko": {"Local Eml", "Local Eml (임시 세션)", "Local Eml 열기", "종료"},
-	"ja": {"Local Eml", "Local Eml（一時セッション）", "Local Emlを開く", "終了"},
+	"en": {"Local Eml", "Local Eml (temporary session)", "Open Local Eml", "Exit",
+		"This is a temporary session. Exiting deletes all of its mail.\n\nExit anyway?"},
+	"ko": {"Local Eml", "Local Eml (임시 세션)", "Local Eml 열기", "종료",
+		"임시 세션입니다. 종료하면 이 세션의 메일이 모두 삭제됩니다.\n\n그래도 종료할까요?"},
+	"ja": {"Local Eml", "Local Eml（一時セッション）", "Local Emlを開く", "終了",
+		"一時セッションです。終了すると、このセッションのメールはすべて削除されます。\n\n終了しますか？"},
 }
 
 // trayTextFor picks the menu language from a locale such as "ko-KR" or
@@ -32,4 +38,10 @@ func trayTextFor(locale string) trayText {
 		return t
 	}
 	return trayTexts["en"]
+}
+
+// losesMail reports whether exiting now throws mail away: a temporary session
+// that is not being kept.
+func (o trayOptions) losesMail() bool {
+	return o.temporary && (o.kept == nil || !o.kept())
 }
