@@ -1259,5 +1259,38 @@
     "marked_unread": "Marked an email as unread",
     "category_set": "Put an email in {name}",
     "category_cleared": "Removed an email’s category"
+  },
+  "integrity": {
+    "title": "Verify library",
+    "verify": "Verify library",
+    "running": "Verifying… {done} of {total}",
+    "help_1": "Re-reads every message and compares it with the SHA-256 fingerprint taken when it was imported.",
+    "help_2": "A match proves the file hasn't changed by a single byte since then.",
+    "help_3": "Nothing is written: your messages are only read.",
+    "never": "Not verified yet.",
+    "summary": "{ok} of {total} messages unchanged.",
+    "checked": "Checked {when}, took {took}.",
+    "cancelled": "The check stopped early; these counts cover only what was checked.",
+    "changed": "{n} changed | {n} changed",
+    "missing": "{n} missing | {n} missing",
+    "unreadable": "{n} unreadable | {n} unreadable",
+    "status": {
+      "changed": "Changed",
+      "missing": "Missing",
+      "unreadable": "Unreadable"
+    },
+    "more": "…and {n} more not listed.",
+    "no_subject": "(no subject)",
+    "done_ok": "Library verified: nothing has changed",
+    "done_bad": "Library verified: some messages don't match",
+    "error": "Couldn't verify the library",
+    "docs": "How Local Eml stays read-only",
+    "legend": {
+      "changed": "The .eml file was edited after import, by another program or by disk damage.",
+      "missing": "The file was deleted or moved out of the library folder.",
+      "unreadable": "The file is there but couldn't be read, usually because of permissions.",
+      "fix": "Restore these from a backup, or import them again from the original.",
+      "toggle": "What do these mean?"
+    }
   }
 }

@@ -716,3 +716,20 @@ func (s *Store) SetEmailRisk(ctx context.Context, id int64, rs []risk.Reason) er
 	_, err := s.DB.ExecContext(ctx, `UPDATE emails SET risk = ? WHERE id = ?`, riskJSON(rs), id)
 	return err
 }
+
+// IntegrityRow is what a library verification needs: the hash the message
+// was stored under, and enough to name it in a report.
+type IntegrityRow struct {
+	SHA256  string
+	Subject string
+	From    string
+}
+
+// ListIntegrityRows returns every message, oldest import first.
+func (s *Store) ListIntegrityRows(ctx context.Context) ([]IntegrityRow, error) {
+	return queryAll(ctx, s.DB, func(rs rowScanner) (IntegrityRow, error) {
+		var r IntegrityRow
+		err := rs.Scan(&r.SHA256, &r.Subject, &r.From)
+		return r, err
+	}, `SELECT sha256, COALESCE(subject, ''), COALESCE(from_addr, '') FROM emails ORDER BY id`)
+}
