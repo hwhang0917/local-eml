@@ -7,7 +7,7 @@ import type { DocPreviewKind } from '@/lib/docPreview'
 import type { HwpDocument } from '@rhwp/core'
 import { SheetPreview, type SheetData } from '@/lib/sheetPreview'
 
-// Renders HWP/HWPX, DOCX and spreadsheet attachments entirely in the browser.
+// Renders HWP/HWPX, DOCX, PPTX and spreadsheet attachments entirely in the browser.
 // Nothing leaves the machine: the bytes come from our own API and each
 // renderer is a lazily loaded chunk bundled into the app.
 const props = defineProps<{ sha: string; index: number; kind: DocPreviewKind }>()
@@ -22,11 +22,13 @@ async function load() {
   status.value = 'loading'
   freeHwp()
   freeSheets()
+  freePptx()
   try {
     const bytes = await api.getAttachmentBytes(props.sha, props.index)
     if (gen !== generation) return
     if (props.kind === 'hwp') await openHwp(bytes, gen)
     else if (props.kind === 'docx') await openDocx(bytes, gen)
+    else if (props.kind === 'pptx') await openPptx(bytes, gen)
     else await openSheet(bytes, gen)
     if (gen === generation) status.value = 'ready'
   } catch (e) {
@@ -124,7 +126,12 @@ const DOCX_FRAME = `<!doctype html><html><head><meta charset="utf-8">
 const docxFrame = ref<HTMLIFrameElement | null>(null)
 
 async function frameDocument(frame: HTMLIFrameElement): Promise<Document> {
-  const ready = () => frame.contentDocument?.readyState === 'complete' && frame.contentDocument.body
+  // A new frame first holds an already-complete about:blank document; wait
+  // for the srcdoc one, or the content lands in a document about to be replaced.
+  const ready = () => {
+    const doc = frame.contentDocument
+    return doc?.URL === 'about:srcdoc' && doc.readyState === 'complete' && !!doc.body
+  }
   if (!ready()) await new Promise((r) => frame.addEventListener('load', r, { once: true }))
   return frame.contentDocument!
 }
@@ -147,6 +154,79 @@ async function openDocx(bytes: Uint8Array, gen: number) {
     experimental: false,
   })
   // Links stay inert: a click would otherwise load a remote page in the frame.
+  doc.addEventListener('click', (e) => {
+    const a = (e.target as Element | null)?.closest?.('a')
+    if (a && !a.getAttribute('href')?.startsWith('#')) e.preventDefault()
+  })
+}
+
+// --- PowerPoint: PPTX, PPTM, PPSX, POTX (@jvmr/pptx-to-html) ---
+
+// Same kind of frame as DOCX: sanitized slide HTML, no scripts, and a CSP that
+// only lets inlined (data:) pictures load. Each slide is drawn at its own size
+// and scaled down to the frame's width.
+const PPTX_FRAME = `<!doctype html><html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:">
+<style>
+html,body{margin:0;background:#e5e5e5;font-family:Calibri,Carlito,Arial,sans-serif}
+body{padding:16px;display:flex;flex-direction:column;align-items:center;gap:16px}
+.pptx-slide{position:relative;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.25);background:#fff}
+.pptx-slide>.slide{transform-origin:top left}
+.pptx-num{font:12px system-ui,sans-serif;color:#666;margin-top:-10px}
+</style></head><body></body></html>`
+const pptxFrame = ref<HTMLIFrameElement | null>(null)
+let pptxObserver: ResizeObserver | null = null
+
+function freePptx() {
+  pptxObserver?.disconnect()
+  pptxObserver = null
+  pptxFrame.value?.contentDocument?.body?.replaceChildren()
+}
+
+function fitPptx(doc: Document) {
+  // Fit each slide inside the frame, both ways, so one is seen whole.
+  const availW = Math.max(doc.documentElement.clientWidth - 32, 100)
+  const availH = Math.max(doc.documentElement.clientHeight - 56, 100)
+  doc.querySelectorAll<HTMLElement>('.pptx-slide').forEach((box) => {
+    const w = Number(box.dataset.w)
+    const h = Number(box.dataset.h)
+    const scale = Math.min(1, availW / w, availH / h)
+    box.style.width = `${w * scale}px`
+    box.style.height = `${h * scale}px`
+    const slide = box.firstElementChild as HTMLElement | null
+    if (slide) slide.style.transform = `scale(${scale})`
+  })
+}
+
+async function openPptx(bytes: Uint8Array, gen: number) {
+  const { renderPptx } = await import('@/lib/pptxRender')
+  const slides = await renderPptx(bytes)
+  if (gen !== generation) return
+  status.value = 'ready'
+  await nextTick()
+  const frame = pptxFrame.value
+  if (!frame) return
+  const doc = await frameDocument(frame)
+  if (gen !== generation) return
+  const nodes: Node[] = []
+  slides.forEach((s, i) => {
+    const box = doc.createElement('div')
+    box.className = 'pptx-slide'
+    box.dataset.w = String(s.width)
+    box.dataset.h = String(s.height)
+    box.setAttribute('role', 'img')
+    box.setAttribute('aria-label', t('viewer.doc_preview.slide', { slide: i + 1, total: slides.length }))
+    box.innerHTML = s.html
+    const num = doc.createElement('div')
+    num.className = 'pptx-num'
+    num.textContent = t('viewer.doc_preview.slide', { slide: i + 1, total: slides.length })
+    nodes.push(box, num)
+  })
+  doc.body.replaceChildren(...nodes)
+  fitPptx(doc)
+  pptxObserver = new ResizeObserver(() => fitPptx(doc))
+  pptxObserver.observe(frame)
+  // Links stay inert, as in DOCX previews.
   doc.addEventListener('click', (e) => {
     const a = (e.target as Element | null)?.closest?.('a')
     if (a && !a.getAttribute('href')?.startsWith('#')) e.preventDefault()
@@ -207,6 +287,7 @@ onBeforeUnmount(() => {
   generation++
   freeHwp()
   freeSheets()
+  freePptx()
 })
 </script>
 
@@ -243,6 +324,16 @@ onBeforeUnmount(() => {
       ref="docxFrame"
       sandbox="allow-same-origin"
       :srcdoc="DOCX_FRAME"
+      :title="t('viewer.doc_preview.frame_title')"
+      class="block h-[var(--preview-h,70vh)] w-full rounded-md"
+    ></iframe>
+
+    <iframe
+      v-else-if="kind === 'pptx'"
+      v-show="status === 'ready'"
+      ref="pptxFrame"
+      sandbox="allow-same-origin"
+      :srcdoc="PPTX_FRAME"
       :title="t('viewer.doc_preview.frame_title')"
       class="block h-[var(--preview-h,70vh)] w-full rounded-md"
     ></iframe>

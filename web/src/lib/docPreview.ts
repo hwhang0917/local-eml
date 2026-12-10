@@ -1,7 +1,7 @@
 // Office and Hangul documents previewed in the browser. Each kind's renderer
 // is a lazily imported chunk (rhwp alone is a ~10 MB gzipped WASM module), so
 // none of this costs anything until someone opens a preview.
-export type DocPreviewKind = 'hwp' | 'docx' | 'sheet'
+export type DocPreviewKind = 'hwp' | 'docx' | 'sheet' | 'pptx'
 
 // Bigger documents are a download: parsing happens on the main thread.
 export const DOC_PREVIEW_MAX_BYTES = 50 * 1024 * 1024
@@ -10,6 +10,10 @@ const BY_EXT: Record<string, DocPreviewKind> = {
   hwp: 'hwp',
   hwpx: 'hwp',
   docx: 'docx',
+  pptx: 'pptx',
+  pptm: 'pptx',
+  ppsx: 'pptx',
+  potx: 'pptx',
   xlsx: 'sheet',
   xlsm: 'sheet',
   xls: 'sheet',
@@ -23,6 +27,10 @@ const BY_TYPE: Record<string, DocPreviewKind> = {
   'application/vnd.hancom.hwpx': 'hwp',
   'application/hwp+zip': 'hwp',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx',
+  'application/vnd.openxmlformats-officedocument.presentationml.slideshow': 'pptx',
+  'application/vnd.openxmlformats-officedocument.presentationml.template': 'pptx',
+  'application/vnd.ms-powerpoint.presentation.macroenabled.12': 'pptx',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'sheet',
   'application/vnd.ms-excel.sheet.macroenabled.12': 'sheet',
   'application/vnd.ms-excel': 'sheet',

@@ -31,7 +31,7 @@ features:
   - title: 백업과 내보내기
     details: 매일 또는 매주 새 메일을 백업 폴더에 복사하고, 검색 결과만 .eml 파일, .mbox, PDF로 내보낼 수도 있습니다.
   - title: 한글·오피스 문서 미리보기
-    details: 한글(HWP, HWPX), 워드, 엑셀 첨부파일을 다른 프로그램 없이 앱 안에서 열어 봅니다.
+    details: 한글(HWP, HWPX), 워드, 엑셀, 파워포인트 첨부파일을 다른 프로그램 없이 앱 안에서 열어 봅니다.
   - title: 어떤 S3 저장소든
     details: AWS S3는 물론 MinIO, Cloudflare R2, Backblaze B2 같은 S3 호환 저장소에서 가져오고 내보낼 수 있습니다.
   - title: 주고받은 사람별로
