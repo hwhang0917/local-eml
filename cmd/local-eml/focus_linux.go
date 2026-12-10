@@ -30,6 +30,7 @@ func focusAppWindow() bool {
 		}
 		// Source 2 marks the request as coming from the user (a pager), so
 		// the window manager's focus-stealing guard lets it through.
+		launchLog("bringing forward window %q", title)
 		done = x.ask(win, "_NET_ACTIVE_WINDOW", 2, xproto.TimeCurrentTime)
 		return false
 	})

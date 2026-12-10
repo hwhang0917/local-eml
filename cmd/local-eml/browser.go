@@ -77,10 +77,14 @@ func findExisting() int {
 // browser is around, else falls back to the default browser.
 func openWindow(url string) {
 	if bin := chromiumBin(); bin != "" {
-		if exec.Command(bin, "--app="+url).Start() == nil {
+		err := exec.Command(bin, "--app="+url).Start()
+		if err == nil {
+			launchLog("opened an app window with %s", bin)
 			return
 		}
+		launchLog("could not start %s: %v", bin, err)
 	}
+	launchLog("opening the default browser")
 	openDefault(url)
 }
 

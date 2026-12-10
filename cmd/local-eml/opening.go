@@ -66,6 +66,7 @@ func focusOrOpenWith(stamp string, focus func() bool, open func()) {
 	}
 	mine, wait := claimOpening(stamp, time.Now())
 	if !mine {
+		launchLog("another launch is opening a window; waiting up to %s for it", wait.Round(time.Second))
 		deadline := time.Now().Add(wait)
 		for time.Now().Before(deadline) {
 			time.Sleep(200 * time.Millisecond)

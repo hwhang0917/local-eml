@@ -45,6 +45,7 @@ func focusAppWindow() bool {
 			return true
 		}
 		found = hwnd
+		launchLog("bringing forward window %q", title)
 		return false
 	})
 	if found == 0 {
