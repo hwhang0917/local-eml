@@ -1276,12 +1276,18 @@
       "missing": "Missing",
       "unreadable": "Unreadable"
     },
-    "problems_help": "Changed: the .eml file was edited after import, by another program or by disk damage. Missing: the file was deleted or moved out of the library folder. Unreadable: the file is there but couldn't be read. Restore these from a backup or import them again from the original.",
     "more": "…and {n} more not listed.",
     "no_subject": "(no subject)",
     "done_ok": "Library verified: nothing has changed",
     "done_bad": "Library verified: some messages don't match",
     "error": "Couldn't verify the library",
-    "docs": "How Local Eml stays read-only"
+    "docs": "How Local Eml stays read-only",
+    "legend": {
+      "changed": "The .eml file was edited after import, by another program or by disk damage.",
+      "missing": "The file was deleted or moved out of the library folder.",
+      "unreadable": "The file is there but couldn't be read, usually because of permissions.",
+      "fix": "Restore these from a backup, or import them again from the original.",
+      "toggle": "What do these mean?"
+    }
   }
 }

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
-import { ShieldCheck, CheckCircle2, AlertTriangle, BookOpen } from '@lucide/vue'
+import { ShieldCheck, CheckCircle2, AlertTriangle, BookOpen, CircleHelp } from '@lucide/vue'
 import { docsUrl } from '@/lib/app'
 import { formatDate } from '@/lib/format'
 import { useIntegrity } from '@/composables/useIntegrity'
@@ -14,6 +14,11 @@ const { status, load, verify } = useIntegrity()
 onMounted(() => {
   load().catch(() => {})
 })
+
+const legendOpen = ref(false)
+const STATUSES = ['changed', 'missing', 'unreadable'] as const
+const badgeClass = (s: string) =>
+  s === 'changed' ? 'bg-red-500/10 text-red-600 dark:text-red-400' : 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
 
 const num = (n: number) => n.toLocaleString(locale.value)
 const running = computed(() => !!status.value?.running)
@@ -89,6 +94,18 @@ async function run() {
             last.unreadable ? t('integrity.unreadable', { n: num(last.unreadable) }, last.unreadable) : '',
           ].filter(Boolean).join(' · ') }}
         </span>
+        <button
+          v-if="!ok"
+          type="button"
+          class="text-muted-foreground hover:text-foreground"
+          :title="t('integrity.legend.toggle')"
+          :aria-label="t('integrity.legend.toggle')"
+          :aria-expanded="legendOpen"
+          data-testid="verify-library-legend-toggle"
+          @click="legendOpen = !legendOpen"
+        >
+          <CircleHelp class="h-4 w-4" />
+        </button>
       </div>
       <p class="text-xs text-muted-foreground">
         {{ t('integrity.checked', { when: formatDate(last.finished_at), took: took(last.started_at, last.finished_at) }) }}
@@ -96,12 +113,18 @@ async function run() {
       <p v-if="last.cancelled" class="text-xs text-amber-600 dark:text-amber-400">{{ t('integrity.cancelled') }}</p>
 
       <template v-if="!ok">
-        <p class="text-xs text-muted-foreground">{{ t('integrity.problems_help') }}</p>
+        <div v-if="legendOpen" class="rounded-md bg-muted/50 p-3 text-xs space-y-1.5" data-testid="verify-library-legend">
+          <div v-for="st in STATUSES" :key="st" class="flex items-start gap-2">
+            <span class="shrink-0 rounded px-1.5 py-0.5 font-medium" :class="badgeClass(st)">{{ t(`integrity.status.${st}`) }}</span>
+            <span class="text-muted-foreground pt-0.5">{{ t(`integrity.legend.${st}`) }}</span>
+          </div>
+          <p class="pt-1">{{ t('integrity.legend.fix') }}</p>
+        </div>
         <ul class="max-h-64 overflow-auto rounded-md border border-border divide-y divide-border text-xs">
           <li v-for="p in last.problems" :key="p.sha256" class="flex items-center gap-2 px-3 py-1.5">
             <span
               class="shrink-0 rounded px-1.5 py-0.5 font-medium"
-              :class="p.status === 'changed' ? 'bg-red-500/10 text-red-600 dark:text-red-400' : 'bg-amber-500/10 text-amber-700 dark:text-amber-400'"
+              :class="badgeClass(p.status)"
             >{{ t(`integrity.status.${p.status}`) }}</span>
             <router-link
               :to="{ name: 'viewer', params: { sha: p.sha256 } }"
