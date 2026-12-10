@@ -249,12 +249,15 @@ func TestBackupCopiesInParallel(t *testing.T) {
 			t.Fatalf("message %d: %q, %v", i, got, err)
 		}
 	}
+	// Overlap is proven by maxFlight. The wall clock only gets a loose
+	// bound: it also covers the database snapshot, which under -race on a
+	// busy CI runner took 449 ms of a 400 ms budget. One copy at a time
+	// would take at least 60 × 10 ms = 600 ms of copying alone.
 	if m := maxFlight.Load(); m < 2 || m > int32(backupWorkers) {
 		t.Errorf("max concurrent copies = %d, want 2..%d", m, backupWorkers)
 	}
-	// One at a time would take 60 × 10 ms = 600 ms.
-	if elapsed > 400*time.Millisecond {
-		t.Errorf("backup took %v: copies did not overlap", elapsed)
+	if elapsed > 2*time.Second {
+		t.Errorf("backup took %v", elapsed)
 	}
 	if left, _ := filepath.Glob(filepath.Join(dir, BackupEmailsDir, "*.tmp")); len(left) > 0 {
 		t.Errorf("temp files left: %v", left)
