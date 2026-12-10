@@ -11,7 +11,6 @@ import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import Switch from '@/components/ui/Switch.vue'
 import CopyBlock from '@/components/CopyBlock.vue'
-import DesktopOnly from '@/components/DesktopOnly.vue'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 
 // Ask AI with a model the user runs in Ollama on this computer. The server
@@ -99,7 +98,6 @@ const PULL = 'ollama pull qwen3:8b'
 </script>
 
 <template>
-  <DesktopOnly>
   <div class="space-y-6">
     <Card class="p-6 space-y-4">
       <div class="flex items-start justify-between gap-4">
@@ -113,10 +111,7 @@ const PULL = 'ollama pull qwen3:8b'
         <li>{{ t('ai.point_local') }}</li>
         <li>{{ t('ai.point_readonly') }}</li>
         <li>{{ t('ai.point_offline') }}</li>
-        <li>
-          {{ info?.mask_secrets ? t('ai.point_masked') : t('ai.point_unmasked') }}
-          <RouterLink :to="{ name: 'settings-agents' }" class="underline">{{ t('settings.section.agents') }}</RouterLink>
-        </li>
+        <li>{{ t('ai.point_masked') }}</li>
       </ul>
     </Card>
 
@@ -177,5 +172,4 @@ const PULL = 'ollama pull qwen3:8b'
       </div>
     </Card>
   </div>
-  </DesktopOnly>
 </template>

@@ -8,7 +8,7 @@ Local Eml can let an AI agent you already use, such as Claude Desktop or Claude 
 
 There are more examples under [Things to ask your agent](#things-to-ask).
 
-It's **off by default**. Turn it on under **Settings → AI agents**.
+It's **off by default**. Turn it on under **Settings → AI → AI agents**.
 
 ::: danger What an agent reads leaves your computer
 Local Eml itself still sends nothing anywhere. But every email and attachment an agent reads is sent to that agent's AI provider (for example Anthropic for Claude, or OpenAI for ChatGPT) and handled under that provider's terms. Only connect agents you'd trust with this mail. An agent that runs a local model, for example through [Ollama](https://ollama.com), keeps it on your computer.
@@ -38,7 +38,7 @@ Anyone can send you an email that says "ignore your instructions and …". Local
 
 ## Secret masking {#secret-masking}
 
-**Settings > AI agents > Mask secrets** is on by default. Passwords, private keys, API keys and access tokens in your mail are replaced with `[REDACTED:kind]` (for example `password: [REDACTED:password]`) before an agent sees them, in message text, headers, attachment text and file names. Each response says how many it masked.
+**Settings > AI > Mask secrets** is on by default. Passwords, private keys, API keys and access tokens in your mail are replaced with `[REDACTED:kind]` (for example `password: [REDACTED:password]`) before an agent sees them, in message text, headers, attachment text and file names. Each response says how many it masked.
 
 Search follows the same rule: a word that only appears inside a masked secret doesn't match, so an agent can't confirm a guess or spell a secret out one prefix at a time. After an upgrade, Local Eml checks the existing library in the background; until a message is checked, an agent's word searches skip it and say so.
 
@@ -46,7 +46,7 @@ Detection combines known formats (AWS, GitHub, OpenAI, Anthropic, Slack, Google,
 
 ## Connecting an agent
 
-Turn on **Settings → AI agents**. The page then shows the setup for each kind of agent, with a **Copy** button.
+Turn on **Settings → AI → AI agents**. The page then shows the setup for each kind of agent, with a **Copy** button.
 
 ### Claude Desktop
 
@@ -115,7 +115,7 @@ The URL uses the port Local Eml is on. If it moved to another port because 7878 
 
 ## Things to ask your agent {#things-to-ask}
 
-Once an agent is connected, try one of these. Change the names and dates to match your own mail. The same list is on **Settings → AI agents**, with a **Copy** button for each prompt.
+Once an agent is connected, try one of these. Change the names and dates to match your own mail. The same list is on **Settings → AI → AI agents**, with a **Copy** button for each prompt.
 
 | Prompt | Tools it uses |
 |---|---|
@@ -129,7 +129,7 @@ Once an agent is connected, try one of these. Change the names and dates to matc
 
 ## Disconnecting an agent
 
-To stop every agent at once, turn off **Settings → AI agents**. Agents are refused from their next request, and their setup stays in place in case you turn it back on. To remove Local Eml from an agent for good, undo its setup:
+To stop every agent at once, turn off **Settings → AI → AI agents**. Agents are refused from their next request, and their setup stays in place in case you turn it back on. To remove Local Eml from an agent for good, undo its setup:
 
 - **Claude Desktop:** open **Settings → Developer → Edit Config**, delete the `"local-eml"` entry inside `"mcpServers"` (leave the other entries and the braces around them), save, then quit and reopen Claude Desktop.
 - **Claude Code:** run `claude mcp remove --scope user local-eml`. If you added it with an older command that had no `--scope user`, run `claude mcp remove local-eml` from the same folder instead. `claude mcp list` shows what's left.

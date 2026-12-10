@@ -86,7 +86,7 @@ func (s *Server) requireMCPToken(next http.Handler) http.Handler {
 			return
 		}
 		if !cfg.Enabled || cfg.Token == "" {
-			http.Error(w, "AI agent access is turned off. Turn it on in Local Eml under Settings > AI agents.",
+			http.Error(w, "AI agent access is turned off. Turn it on in Local Eml under Settings > AI > AI agents.",
 				http.StatusForbidden)
 			return
 		}
@@ -94,7 +94,7 @@ func (s *Server) requireMCPToken(next http.Handler) http.Handler {
 		got, ok := strings.CutPrefix(h, bearerPrefix)
 		if !ok || subtle.ConstantTimeCompare([]byte(got), []byte(cfg.Token)) != 1 {
 			w.Header().Set("WWW-Authenticate", `Bearer realm="local-eml"`)
-			http.Error(w, "unauthorized: copy the agent token from Local Eml under Settings > AI agents",
+			http.Error(w, "unauthorized: copy the agent token from Local Eml under Settings > AI > AI agents",
 				http.StatusUnauthorized)
 			return
 		}

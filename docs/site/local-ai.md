@@ -12,7 +12,7 @@
    ```
 
    Llama 3.1, Mistral Small and Gemma 3 work too. The model has to support tool calling.
-3. In Local Eml, open **Settings → Local AI**, turn on **Ask AI with a model on this computer** and pick the model.
+3. In Local Eml, open **Settings → AI → Ask**, turn on **Ask AI with a model on this computer** and pick the model.
 4. **Ask** appears in the top bar.
 
 The server address is `http://127.0.0.1:11434`, where Ollama listens out of the box. If you changed Ollama's port, change the address too.
@@ -27,7 +27,7 @@ Local models make mistakes. Open the linked messages to check an answer before y
 
 - **Only this computer.** Local Eml refuses a server address that isn't `127.0.0.1`, `::1` or `localhost`, and the connection itself is blocked from going anywhere else. An Ollama on another machine on your network can't be used.
 - **Read-only.** The tools can search and read, never change, delete or send anything. Instructions hidden in an email can't make the model do more.
-- **Secrets masked.** Passwords, keys and tokens are masked before the model sees them, as for AI agents. The switch is under **Settings → AI agents** and applies to both.
+- **Secrets masked.** Passwords, keys and tokens are masked before the model sees them, as for AI agents. The **Mask secrets** switch at the top of **Settings → AI** covers both.
 - **Not saved.** The conversation lives in that browser tab. Local Eml doesn't store questions or answers, and its log only records how many tool calls an answer took.
 - **Works offline.** [Offline mode](./network#offline-mode) blocks the internet, not your own computer, so Ask keeps working.
 

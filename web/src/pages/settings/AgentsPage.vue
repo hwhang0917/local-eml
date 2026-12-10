@@ -10,7 +10,6 @@ import Button from '@/components/ui/Button.vue'
 import Switch from '@/components/ui/Switch.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import CopyBlock from '@/components/CopyBlock.vue'
-import DesktopOnly from '@/components/DesktopOnly.vue'
 
 // Lets an AI agent (Claude Desktop, Claude Code, any MCP client) search and
 // read the archive. Off by default; turning it on says plainly that what an
@@ -21,7 +20,6 @@ const info = ref<MCPInfo | null>(null)
 const busy = ref(false)
 const confirmOn = ref(false)
 const confirmRotate = ref(false)
-const confirmUnmask = ref(false)
 const reveal = ref(false)
 
 type Client = 'claude-desktop' | 'claude-code' | 'codex' | 'grok' | 'pi' | 'other'
@@ -52,28 +50,6 @@ async function apply(on: boolean) {
   try {
     info.value = await api.setMCP(on)
     toast.success(t(on ? 'agents.on' : 'agents.off'))
-  } catch (e) {
-    toast.error(t('agents.error'), { description: String(e) })
-  } finally {
-    busy.value = false
-  }
-}
-
-// Secret masking: on unless the user turns it off. Turning it off asks
-// first, since agents then read passwords and keys like any other text.
-const maskSecrets = computed({
-  get: () => info.value?.mask_secrets ?? true,
-  set: (on: boolean) => {
-    if (on) void applyMask(true)
-    else confirmUnmask.value = true
-  },
-})
-
-async function applyMask(on: boolean) {
-  busy.value = true
-  try {
-    info.value = await api.setMCPMaskSecrets(on)
-    toast.success(t(on ? 'agents.mask_on' : 'agents.mask_off'))
   } catch (e) {
     toast.error(t('agents.error'), { description: String(e) })
   } finally {
@@ -160,7 +136,6 @@ async function copyPrompt(key: string) {
 </script>
 
 <template>
-  <DesktopOnly>
   <div class="space-y-6">
     <Card class="p-6 space-y-4">
       <div class="flex items-start justify-between gap-4">
@@ -195,20 +170,6 @@ async function copyPrompt(key: string) {
         <li>{{ t('agents.point_flagged') }}</li>
       </ul>
 
-      <div class="flex items-start justify-between gap-4 border-t border-hairline pt-4">
-        <div class="space-y-1">
-          <h3 class="text-sm font-medium">{{ t('agents.mask_title') }}</h3>
-          <p class="text-sm text-muted-foreground break-keep">{{ t('agents.mask_help') }}</p>
-          <p class="text-xs text-muted-foreground break-keep">{{ t('agents.mask_limits') }}</p>
-        </div>
-        <Switch
-          v-model="maskSecrets"
-          :disabled="!info || busy"
-          :aria-label="t('agents.mask_title')"
-          class="mt-1"
-          data-testid="mcp-mask-secrets"
-        />
-      </div>
     </Card>
 
     <template v-if="info?.enabled">
@@ -364,15 +325,6 @@ async function copyPrompt(key: string) {
       @confirm="apply(true)"
     />
     <ConfirmDialog
-      v-model:open="confirmUnmask"
-      :title="t('agents.unmask_title')"
-      :description="t('agents.unmask_body')"
-      :confirm-label="t('agents.unmask_confirm')"
-      :cancel-label="t('agents.cancel')"
-      destructive
-      @confirm="applyMask(false)"
-    />
-    <ConfirmDialog
       v-model:open="confirmRotate"
       :title="t('agents.rotate_title')"
       :description="t('agents.rotate_body')"
@@ -382,5 +334,4 @@ async function copyPrompt(key: string) {
       @confirm="rotate"
     />
   </div>
-  </DesktopOnly>
 </template>

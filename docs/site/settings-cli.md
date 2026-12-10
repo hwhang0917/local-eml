@@ -17,7 +17,7 @@ The menu has three groups, with **About** at the bottom: **Preferences** (how th
 | **Spam & phishing** | See the messages you've marked, and turn phishing warnings on or off. |
 | **Restore from backup** | Bring back stars, categories, settings and profiles from an exported `.zip`, or restore a whole [encrypted backup folder](./import#encrypted-backups). |
 | **Privacy** | [Offline mode](./network#offline-mode), temporary sessions, Delete all data, and where the key for saved IMAP passwords is kept. |
-| **AI agents** | Let an AI agent such as Claude search and read your archive over MCP, with setup steps for each agent and sample prompts. Off by default. See [AI agents](./ai-agents). |
+| **AI** | **Mask secrets** for every AI, plus two tabs. **Ask**: answer questions with a model in Ollama on this computer, see [Ask AI](./local-ai). **AI agents**: let an AI agent such as Claude search and read your archive over MCP, with setup steps for each agent and sample prompts. Off by default. See [AI agents](./ai-agents). |
 | **About** | See the version and check for updates. Background service installs can update from here. Links to this documentation, GitHub and the issue tracker, and the licenses of the open-source libraries Local Eml uses. |
 
 ## Command line

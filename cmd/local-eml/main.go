@@ -276,7 +276,7 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "                             start in the background at sign-in (systemd/launchd/Windows startup)")
 	fmt.Fprintln(os.Stderr, "  uninstall [-y|--yes]       stop and unregister the background service")
 	fmt.Fprintln(os.Stderr, "  token                      print the session token the API and a browser need")
-	fmt.Fprintln(os.Stderr, "  mcp [--port N]             connect an AI agent over stdio (turn it on in Settings > AI agents)")
+	fmt.Fprintln(os.Stderr, "  mcp [--port N]             connect an AI agent over stdio (turn it on in Settings > AI > AI agents)")
 	fmt.Fprintln(os.Stderr, "  license [--third-party]    print the GPL-3.0 license, or the notices of the open-source parts")
 	fmt.Fprintln(os.Stderr, "  version | -V | --version")
 	fmt.Fprintln(os.Stderr, "\nFree software under the GNU GPL v3, with NO WARRANTY; see `local-eml license`.")

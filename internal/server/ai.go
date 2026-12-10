@@ -304,7 +304,7 @@ func (s *Server) handleAIChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !c.Enabled || c.Model == "" {
-		http.Error(w, "Ask AI is off. Turn it on and pick a model in Settings → Local AI.", http.StatusConflict)
+		http.Error(w, "Ask AI is off. Turn it on and pick a model in Settings → AI.", http.StatusConflict)
 		return
 	}
 	if _, err := checkAIURL(c.URL); err != nil {

@@ -639,7 +639,7 @@ export interface RestoreSummary {
   s3_profiles: number
 }
 
-/** AI agent (MCP) access, as Settings > AI agents shows it. */
+/** AI agent (MCP) access, as Settings > AI > AI agents shows it. */
 export interface MCPInfo {
   enabled: boolean
   /** Empty while access is off. */

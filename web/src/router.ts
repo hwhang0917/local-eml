@@ -29,8 +29,18 @@ const routes = [
       { path: 'flagged', name: 'settings-flagged', component: () => import('@/pages/settings/FlaggedPage.vue'), meta: { titleKey: 'settings.section.flagged' } },
       { path: 'restore', name: 'settings-restore', component: () => import('@/pages/settings/RestorePage.vue'), meta: { titleKey: 'settings.section.restore' } },
       { path: 'privacy', name: 'settings-privacy', component: () => import('@/pages/settings/PrivacyPage.vue'), meta: { titleKey: 'settings.section.privacy' } },
-      { path: 'ai', name: 'settings-ai', component: () => import('@/pages/settings/LocalAIPage.vue'), meta: { titleKey: 'settings.section.ai' } },
-      { path: 'agents', name: 'settings-agents', component: () => import('@/pages/settings/AgentsPage.vue'), meta: { titleKey: 'settings.section.agents' } },
+      {
+        path: 'ai',
+        name: 'settings-ai',
+        component: () => import('@/pages/settings/AIPage.vue'),
+        redirect: { name: 'settings-ai-ask' },
+        children: [
+          { path: 'ask', name: 'settings-ai-ask', component: () => import('@/pages/settings/LocalAIPage.vue'), meta: { titleKey: 'settings.section.ai' } },
+          { path: 'agents', name: 'settings-agents', component: () => import('@/pages/settings/AgentsPage.vue'), meta: { titleKey: 'settings.section.agents' } },
+        ],
+      },
+      // Before AI settings were one page, agents lived here.
+      { path: 'agents', redirect: { name: 'settings-agents' } },
       { path: 'about', name: 'settings-about', component: () => import('@/pages/settings/AboutPage.vue'), meta: { titleKey: 'settings.section.about' } },
       // Pages merged in the settings regroup. Old links and bookmarks still land
       // on the section that now holds them.

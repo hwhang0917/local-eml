@@ -581,7 +581,7 @@
       "agents": "AI agents",
       "general": "General",
       "maintenance": "Maintenance",
-      "ai": "Local AI"
+      "ai": "AI"
     },
     "flagged_help": "Marked messages are hidden from the library and open as plain text only: no HTML, images, attachments or links. Unmark one to bring it back.",
     "flagged_empty": "No flagged messages.",
@@ -1166,12 +1166,12 @@
     "point_local": "Only programs on this computer that have the agent token can connect. Your browser sign-in doesn’t work for it, and it’s refused while this is off.",
     "point_flagged": "Mail flagged as spam or phishing stays hidden from search, and its attachments can’t be read.",
     "mask_title": "Mask secrets",
-    "mask_help": "Passwords, private keys, API keys and access tokens in your mail are replaced with [REDACTED] before an agent sees them, in message text, attachments and search alike, so an agent can’t read them or find them by searching.",
+    "mask_help": "Passwords, private keys, API keys and access tokens in your mail are replaced with [REDACTED] before any AI sees them, whether that is the model behind Ask or an outside agent, in message text, attachments and search alike, so it can’t read them or find them by searching.",
     "mask_limits": "Detection is automatic and can’t catch everything: a password written in plain words, like “the dog’s name plus 2019”, gets through, and now and then a harmless random-looking ID is masked too. Local Eml itself still shows everything.",
     "mask_on": "Secrets are masked for AI agents",
     "mask_off": "Secret masking turned off",
     "unmask_title": "Let agents read passwords and keys?",
-    "unmask_body": "With masking off, any password, private key or API key in your mail is sent to the agent’s AI provider like the rest of the text, and agents can find them by searching.",
+    "unmask_body": "With masking off, any password, private key or API key in your mail is shown to Ask’s model and sent to an agent’s AI provider like the rest of the text, and both can find them by searching.",
     "unmask_confirm": "Turn off masking",
     "confirm_title": "Let AI agents read your archive?",
     "confirm_body": "Anything an agent reads from your archive is sent to that agent’s AI provider. You can turn this off at any time, and agents are refused from the next request on.",
@@ -1361,8 +1361,7 @@
     "point_local": "Your mail goes only to the address below, and Local Eml refuses any address that isn't this computer. Nothing is sent to a cloud service.",
     "point_readonly": "The model gets the same read-only tools as AI agents: it can search and read, never change, delete or send anything.",
     "point_offline": "Works in Offline mode, because the model runs on this computer.",
-    "point_masked": "Passwords, keys and tokens are masked before the model sees them. Change this under",
-    "point_unmasked": "Secret masking is off, so the model reads passwords and keys like any other text. Change this under",
+    "point_masked": "Secret masking above applies here too.",
     "on": "Ask AI is on",
     "off": "Ask AI is off",
     "error": "Couldn't save the Local AI settings",
@@ -1381,7 +1380,9 @@
     "model_pick": "Pick a model",
     "model_help": "The model has to support tool calling (Qwen 3, Llama 3.1, Mistral Small, Gemma 3 and others). Models of 7B or more answer far better than small ones.",
     "no_models": "Ollama is running but has no models yet. Download one:",
-    "open_ask": "Open Ask"
+    "open_ask": "Open Ask",
+    "tab_ask": "Ask (model on this computer)",
+    "tab_agents": "AI agents (MCP)"
   },
   "ask": {
     "title": "Ask your archive",

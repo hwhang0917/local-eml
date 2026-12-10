@@ -171,7 +171,7 @@ func (b *mcpBridge) target() (port int, token, protocol string, err error) {
 			return 0, "", "", fmt.Errorf("read %s: %w", b.mcpFile, err)
 		}
 		if !cfg.Enabled || cfg.Token == "" {
-			return 0, "", "", errors.New("AI agent access is turned off. Turn it on in Local Eml under Settings > AI agents")
+			return 0, "", "", errors.New("AI agent access is turned off. Turn it on in Local Eml under Settings > AI > AI agents")
 		}
 		b.token = cfg.Token
 	}
