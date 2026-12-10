@@ -39,5 +39,8 @@
     "typescript": "^6.0.3",
     "vite": "^8.0.13",
     "vue-tsc": "^3.3.0"
+  },
+  "allowScripts": {
+    "vue-demi@0.14.10": true
   }
 }
