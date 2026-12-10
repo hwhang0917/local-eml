@@ -3,8 +3,8 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { toast } from 'vue-sonner'
-import { Cpu, RefreshCw } from '@lucide/vue'
-import { api, type AIInfo, type AIModels } from '@/lib/api'
+import { Cpu, Gauge, RefreshCw, TriangleAlert } from '@lucide/vue'
+import { api, type AIHardware, type AIInfo, type AILoaded, type AIModels } from '@/lib/api'
 import { useSession } from '@/composables/useSession'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
@@ -24,6 +24,8 @@ const models = ref<AIModels | null>(null)
 const url = ref('')
 const busy = ref(false)
 const checking = ref(false)
+const hw = ref<AIHardware | null>(null)
+const loaded = ref<AILoaded | null>(null)
 
 onMounted(async () => {
   try {
@@ -33,6 +35,7 @@ onMounted(async () => {
     toast.error(t('ai.load_error'), { description: String(e) })
     return
   }
+  void api.getAIHardware().then((h) => (hw.value = h)).catch(() => {})
   await check()
 })
 
@@ -40,6 +43,7 @@ async function check() {
   checking.value = true
   try {
     models.value = await api.getAIModels()
+    loaded.value = models.value.reachable ? await api.getAILoaded().catch(() => null) : null
   } catch (e) {
     models.value = { reachable: false, error: String(e), models: [] }
   } finally {
@@ -95,6 +99,28 @@ function sizeLabel(name: string): string {
 }
 
 const PULL = 'ollama pull qwen3:8b'
+
+const gib = (n: number) => `${Math.round(n / 2 ** 30)} GB`
+
+// One sentence on what the model would run on.
+const hwLine = computed(() => {
+  const h = hw.value
+  if (!h || h.unknown) return t('ai.hw_unknown')
+  const gpus = h.hardware.gpus ?? []
+  if (gpus.length) return t('ai.hw_gpu', { name: gpus.map((g) => g.name).join(', '), mem: gib(gpus.reduce((a, g) => a + g.vram, 0)) })
+  if (h.accel === 'apple') return t('ai.hw_apple', { mem: gib(h.hardware.ram) })
+  return t('ai.hw_cpu', { mem: gib(h.hardware.ram) })
+})
+
+const suggestedInstalled = computed(() => !!hw.value && modelNames.value.includes(hw.value.model))
+const suggestedInUse = computed(() => !!hw.value && info.value?.model === hw.value.model)
+
+// Share of the chosen model Ollama holds in GPU memory, once it is loaded.
+const gpuShare = computed(() => {
+  const l = loaded.value
+  if (!l?.loaded || !l.size) return null
+  return Math.min(100, Math.round(((l.size_vram ?? 0) / l.size) * 100))
+})
 </script>
 
 <template>
@@ -143,6 +169,25 @@ const PULL = 'ollama pull qwen3:8b'
         <CopyBlock :text="PULL" />
       </div>
 
+      <div v-if="hw" class="space-y-2 border-t border-hairline pt-4" data-testid="ai-suggest">
+        <h3 class="flex items-center gap-1.5 text-sm font-medium"><Gauge class="h-4 w-4" aria-hidden="true" />{{ t('ai.suggest_title') }}</h3>
+        <p class="text-sm text-muted-foreground break-keep">{{ hwLine }}</p>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-sm break-keep">
+            {{ t('ai.suggest_model', { model: hw.model, size: hw.size_gb }) }}
+          </span>
+          <span v-if="suggestedInUse" class="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{{ t('ai.suggest_in_use') }}</span>
+          <Button v-else-if="suggestedInstalled" size="sm" variant="outline" :disabled="busy" @click="model = hw.model">
+            {{ t('ai.suggest_use') }}
+          </Button>
+        </div>
+        <CopyBlock v-if="!suggestedInstalled" :text="`ollama pull ${hw.model}`" />
+        <p v-if="hw.too_small" class="flex gap-1.5 text-sm text-amber-700 dark:text-amber-300 break-keep">
+          <TriangleAlert class="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />{{ t('ai.suggest_too_small') }}
+        </p>
+        <p v-else-if="hw.accel === 'cpu'" class="text-xs text-muted-foreground break-keep">{{ t('ai.suggest_cpu_slow') }}</p>
+      </div>
+
       <div class="space-y-2 border-t border-hairline pt-4">
         <label class="block text-sm font-medium">{{ t('ai.model') }}</label>
         <Select v-model="model" :disabled="busy || modelNames.length === 0">
@@ -159,6 +204,11 @@ const PULL = 'ollama pull qwen3:8b'
           </SelectContent>
         </Select>
         <p class="text-xs text-muted-foreground break-keep">{{ t('ai.model_help') }}</p>
+        <p v-if="gpuShare !== null && hw && hw.accel !== 'cpu'" data-testid="ai-gpu-share"
+          :class="['flex gap-1.5 text-sm break-keep', gpuShare < 95 ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground']">
+          <TriangleAlert v-if="gpuShare < 95" class="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
+          {{ gpuShare < 95 ? t('ai.spill', { model: loaded?.model, pct: gpuShare }) : t('ai.on_gpu', { model: loaded?.model }) }}
+        </p>
         <p v-if="models?.reachable && models.models.length === 0" class="text-sm break-keep">
           {{ t('ai.no_models') }}
         </p>

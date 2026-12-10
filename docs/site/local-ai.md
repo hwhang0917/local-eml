@@ -11,11 +11,17 @@
    ollama pull qwen3:8b
    ```
 
-   Llama 3.1, Mistral Small and Gemma 3 work too. The model has to support tool calling.
+   Llama 3.1 and Mistral Small work too. The model has to support tool calling.
 3. In Local Eml, open **Settings → AI → Ask**, turn on **Ask AI with a model on this computer** and pick the model.
 4. **Ask** appears in the top bar.
 
 The server address is `http://127.0.0.1:11434`, where Ollama listens out of the box. If you changed Ollama's port, change the address too.
+
+## Which model to pick
+
+**Settings → AI → Ask** suggests a model for your computer. It reads how much memory a model can use: the graphics card's own memory (NVIDIA through `nvidia-smi`, AMD on Linux through the driver), about two thirds of the memory on an Apple Silicon Mac, or half the RAM on a computer without a graphics card. It then picks the largest Qwen 3 model that fits with room for the conversation, and gives you the `ollama pull` command. Qwen 3 is on the list because every size can call tools and it reads Korean and Japanese mail well. This check only runs local commands; nothing is looked up online.
+
+Once the model has answered once, the page also shows how much of it sits in graphics memory. If only part of it fits, the rest runs on the processor and answers get much slower; pick a smaller model.
 
 ## How it answers
 

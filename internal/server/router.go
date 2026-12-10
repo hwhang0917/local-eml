@@ -200,6 +200,8 @@ func (s *Server) Router() http.Handler {
 		api.Get("/ai", s.handleGetAI)
 		api.Put("/ai", s.handlePutAI)
 		api.Get("/ai/models", s.handleAIModels)
+		api.Get("/ai/hardware", s.handleAIHardware)
+		api.Get("/ai/loaded", s.handleAILoaded)
 		api.Post("/ai/chat", s.handleAIChat)
 		api.Get("/session", s.handleSession)
 		api.Put("/session/temporary-launches", s.handlePutTemporaryLaunches)

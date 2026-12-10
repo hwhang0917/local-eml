@@ -572,6 +572,25 @@ export interface AIModels {
   models: AIModel[]
 }
 
+/** GET /api/ai/hardware: what a model could run on, and the suggested model. */
+export interface AIHardware {
+  accel: 'nvidia' | 'amd' | 'apple' | 'cpu'
+  hardware: { gpus: { name: string; vendor: string; vram: number }[] | null; ram: number; unified: boolean }
+  budget: number
+  model: string
+  size_gb: number
+  too_small?: boolean
+  unknown?: boolean
+}
+
+/** GET /api/ai/loaded: how much of the chosen model Ollama holds in GPU memory. */
+export interface AILoaded {
+  loaded: boolean
+  model?: string
+  size?: number
+  size_vram?: number
+}
+
 export interface AISource {
   id: string
   subject: string
@@ -737,6 +756,14 @@ export const api = {
 
   setAI(change: Partial<Pick<AIInfo, 'enabled' | 'url' | 'model'>>) {
     return fetch(API_ROOT + '/api/ai', jsonBody('PUT', change)).then(jsonOrThrow<AIInfo>)
+  },
+
+  getAIHardware() {
+    return fetch(API_ROOT + '/api/ai/hardware').then(jsonOrThrow<AIHardware>)
+  },
+
+  getAILoaded() {
+    return fetch(API_ROOT + '/api/ai/loaded').then(jsonOrThrow<AILoaded>)
   },
 
   getAIModels() {
