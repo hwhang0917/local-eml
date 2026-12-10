@@ -18,6 +18,8 @@ var demoBlocked = []struct{ method, prefix string }{
 	{http.MethodPost, "/api/exports/s3"},
 	{http.MethodPut, "/api/backup"},
 	{http.MethodPost, "/api/backup/run"},
+	{"", "/api/backup/encryption"},
+	{http.MethodPost, "/api/restore/encrypted"},
 	{http.MethodPut, "/api/mcp"},
 	{http.MethodPost, "/api/mcp/token"},
 	{"", "/api/update/"},

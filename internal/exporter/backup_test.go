@@ -15,7 +15,7 @@ func TestBackupToFolderIsIncremental(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "My Backup")
 	ctx := context.Background()
 
-	res, err := exp.BackupToFolder(ctx, dir)
+	res, err := exp.BackupToFolder(ctx, dir, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,7 +35,7 @@ func TestBackupToFolderIsIncremental(t *testing.T) {
 	if err := exp.Store.DeleteEmailBySHA(ctx, rows[0].SHA256); err != nil {
 		t.Fatal(err)
 	}
-	res, err = exp.BackupToFolder(ctx, dir)
+	res, err = exp.BackupToFolder(ctx, dir, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

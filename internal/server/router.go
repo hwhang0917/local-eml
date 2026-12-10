@@ -182,6 +182,9 @@ func (s *Server) Router() http.Handler {
 		api.Get("/backup", s.handleGetBackup)
 		api.Put("/backup", s.handlePutBackup)
 		api.Post("/backup/run", s.handleRunBackup)
+		api.Post("/backup/encryption", s.handleEnableBackupEncryption)
+		api.Delete("/backup/encryption", s.handleDisableBackupEncryption)
+		api.Post("/restore/encrypted", s.handleRestoreEncrypted)
 		api.Post("/exports/selection", s.handleExportSelection)
 		api.Post("/restore", s.handleRestore)
 

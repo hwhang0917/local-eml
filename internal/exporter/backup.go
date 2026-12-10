@@ -1,6 +1,7 @@
 package exporter
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -11,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/hwhang0917/local-eml/internal/backupcrypt"
 )
 
 // A folder backup is the S3 export's layout on a local or mounted disk: one
@@ -34,6 +37,73 @@ To restore on a new computer:
 
 Local Eml adds to this folder on every backup and never deletes from it.
 `
+
+const backupReadmeEncrypted = `This folder is an encrypted Local Eml backup.
+
+emails/            every message, one .eml.age file each, named by its SHA-256
+local-eml.db.age   stars, categories, settings and profiles (no passwords)
+key.age            the key that opens them, locked with your passphrase
+
+Every file is encrypted with age (https://age-encryption.org). Without the
+passphrase or the recovery key, nobody can read this backup, Local Eml
+included.
+
+To restore on a new computer: in Local Eml, go to Settings > Restore from
+backup, choose "Encrypted backup folder", and give this folder's path and
+your passphrase (or the recovery key).
+
+Without Local Eml, the age command-line tool opens any file:
+  age -d -o key.txt key.age                       (asks for the passphrase)
+  age -d -i key.txt -o message.eml emails/<sha>.eml.age
+
+Local Eml adds to this folder on every backup and never deletes from it.
+`
+
+// BackupEncryption encrypts a folder backup for one age recipient; see
+// package backupcrypt. Wrapped is key.age's contents, written to a folder
+// that doesn't have it yet.
+type BackupEncryption struct {
+	Recipient string
+	Wrapped   []byte
+}
+
+var (
+	// ErrBackupFolderEncrypted: the folder holds an encrypted backup, and
+	// encryption is off.
+	ErrBackupFolderEncrypted = errors.New("this folder holds an encrypted backup: turn encryption on with its passphrase, or choose another folder")
+	// ErrBackupFolderPlain: the folder holds an unencrypted backup, and
+	// encryption is on. Mixing the two would leave the old files readable.
+	ErrBackupFolderPlain = errors.New("this folder holds an unencrypted backup: choose an empty folder for encrypted backups")
+	// ErrBackupFolderOtherKey: the folder's key.age is not this library's.
+	ErrBackupFolderOtherKey = errors.New("this folder holds a backup encrypted with another key: choose another folder")
+)
+
+// CheckBackupFolderKind refuses to mix encrypted and unencrypted backups in
+// one folder, and backups made with different keys.
+func CheckBackupFolderKind(dir string, enc *BackupEncryption) error {
+	keyPath := filepath.Join(dir, backupcrypt.KeyFile)
+	existing, keyErr := os.ReadFile(keyPath)
+	hasKey := keyErr == nil
+	if enc == nil {
+		if hasKey {
+			return ErrBackupFolderEncrypted
+		}
+		return nil
+	}
+	if hasKey && !bytes.Equal(bytes.TrimSpace(existing), bytes.TrimSpace(enc.Wrapped)) {
+		return ErrBackupFolderOtherKey
+	}
+	if _, err := os.Stat(filepath.Join(dir, DBObjectName)); err == nil {
+		return ErrBackupFolderPlain
+	}
+	ents, _ := os.ReadDir(filepath.Join(dir, BackupEmailsDir))
+	for _, de := range ents {
+		if strings.HasSuffix(de.Name(), ".eml") {
+			return ErrBackupFolderPlain
+		}
+	}
+	return nil
+}
 
 // BackupResult is what one run did.
 type BackupResult struct {
@@ -63,13 +133,38 @@ func CheckBackupDir(dir string) error {
 // BackupToFolder copies every message the folder lacks, then replaces the
 // database snapshot. A message that fails to copy is counted and skipped; the
 // run fails only when the folder itself is unusable.
-func (e *Exporter) BackupToFolder(ctx context.Context, dir string) (BackupResult, error) {
+//
+// With enc, every file is encrypted for enc.Recipient: "<sha>.eml.age" and
+// "local-eml.db.age", plus key.age. The database snapshot is taken in the
+// library's own folder and only its encrypted copy reaches the backup.
+func (e *Exporter) BackupToFolder(ctx context.Context, dir string, enc *BackupEncryption) (BackupResult, error) {
 	start := time.Now()
 	var res BackupResult
 	if err := CheckBackupDir(dir); err != nil {
 		return res, err
 	}
+	if err := CheckBackupFolderKind(dir, enc); err != nil {
+		return res, err
+	}
 	emailsDir := filepath.Join(dir, BackupEmailsDir)
+	suffix := ".eml"
+	copyOne := copyFile
+	if enc != nil {
+		recipient, err := backupcrypt.ParseRecipient(enc.Recipient)
+		if err != nil {
+			return res, fmt.Errorf("backup key: %w", err)
+		}
+		keyPath := filepath.Join(dir, backupcrypt.KeyFile)
+		if _, err := os.Stat(keyPath); err != nil {
+			if err := os.WriteFile(keyPath, enc.Wrapped, 0o600); err != nil {
+				return res, fmt.Errorf("save %s: %w", backupcrypt.KeyFile, err)
+			}
+		}
+		suffix = ".eml" + backupcrypt.Suffix
+		copyOne = func(src, dst string) error {
+			return backupcrypt.EncryptFile(src, dst+backupcrypt.Suffix, recipient)
+		}
+	}
 
 	have := map[string]bool{}
 	ents, err := os.ReadDir(emailsDir)
@@ -77,7 +172,7 @@ func (e *Exporter) BackupToFolder(ctx context.Context, dir string) (BackupResult
 		return res, err
 	}
 	for _, de := range ents {
-		if name, ok := strings.CutSuffix(de.Name(), ".eml"); ok && len(name) == shaHexLen {
+		if name, ok := strings.CutSuffix(de.Name(), suffix); ok && len(name) == shaHexLen {
 			have[name] = true
 		}
 	}
@@ -94,10 +189,19 @@ func (e *Exporter) BackupToFolder(ctx context.Context, dir string) (BackupResult
 			todo = append(todo, em.SHA256)
 		}
 	}
-	added, failed := e.copyToBackup(ctx, todo, emailsDir)
+	added, failed := e.copyToBackup(ctx, todo, emailsDir, copyOne)
 	res.Added, res.Failed = added, failed
 	if err := ctx.Err(); err != nil {
 		return res, err
+	}
+
+	if enc != nil {
+		if err := e.backupDBEncrypted(ctx, dir, copyOne); err != nil {
+			return res, err
+		}
+		_ = os.WriteFile(filepath.Join(dir, "README.txt"), []byte(backupReadmeEncrypted), 0o600)
+		res.Elapsed = time.Since(start)
+		return res, nil
 	}
 
 	// The snapshot goes to a temp name in the folder and is renamed over the
@@ -118,6 +222,25 @@ func (e *Exporter) BackupToFolder(ctx context.Context, dir string) (BackupResult
 	return res, nil
 }
 
+// backupDBEncrypted snapshots the database next to the library's own and
+// writes only its encrypted copy into the backup folder.
+func (e *Exporter) backupDBEncrypted(ctx context.Context, dir string, encrypt func(src, dst string) error) error {
+	tmp, err := os.CreateTemp(filepath.Dir(e.Paths.DBFile()), ".backup-snapshot-*")
+	if err != nil {
+		return fmt.Errorf("snapshot db: %w", err)
+	}
+	tmp.Close()
+	_ = os.Remove(tmp.Name()) // SnapshotTo wants to create it
+	defer os.Remove(tmp.Name())
+	if err := e.Store.SnapshotTo(ctx, tmp.Name()); err != nil {
+		return fmt.Errorf("snapshot db: %w", err)
+	}
+	if err := encrypt(tmp.Name(), filepath.Join(dir, DBObjectName)); err != nil {
+		return fmt.Errorf("save db snapshot: %w", err)
+	}
+	return nil
+}
+
 // backupWorkers is how many messages a backup copies at once. On a local
 // disk one at a time is already about as fast as the disk, but on a network
 // share, NAS or USB drive every file costs a few milliseconds of round trips
@@ -130,7 +253,7 @@ var copyFile = copyAtomic
 // copyToBackup copies the given messages into dir, several at once. It stops
 // starting new copies once ctx is cancelled; a copy under way finishes, and
 // one stopped half way never leaves a partial .eml (see copyAtomic).
-func (e *Exporter) copyToBackup(ctx context.Context, shas []string, dir string) (added, failed int) {
+func (e *Exporter) copyToBackup(ctx context.Context, shas []string, dir string, copyOne func(src, dst string) error) (added, failed int) {
 	var mu sync.Mutex
 	work := make(chan string)
 	var wg sync.WaitGroup
@@ -139,7 +262,7 @@ func (e *Exporter) copyToBackup(ctx context.Context, shas []string, dir string) 
 		go func() {
 			defer wg.Done()
 			for sha := range work {
-				err := copyFile(e.Paths.BlobFor(sha), filepath.Join(dir, s3ObjectName(sha)))
+				err := copyOne(e.Paths.BlobFor(sha), filepath.Join(dir, s3ObjectName(sha)))
 				mu.Lock()
 				if err != nil {
 					failed++
