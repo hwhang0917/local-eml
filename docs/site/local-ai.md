@@ -19,7 +19,7 @@ The server address is `http://127.0.0.1:11434`, where Ollama listens out of the 
 
 ## Which model to pick
 
-**Settings → AI → Ask** suggests a model for your computer. It reads how much memory a model can use: the graphics card's own memory (NVIDIA through `nvidia-smi`, AMD on Linux through the driver), about two thirds of the memory on an Apple Silicon Mac, or half the RAM on a computer without a graphics card. It then picks the largest Qwen 3 model that fits with room for the conversation, and gives you the `ollama pull` command. Qwen 3 is on the list because every size can call tools and it reads Korean and Japanese mail well. This check only runs local commands; nothing is looked up online.
+**Settings → AI → Ask** suggests a model for your computer. It reads how much memory a model can use: 90% of the graphics card's own memory (the desktop keeps some) (NVIDIA through `nvidia-smi`, AMD on Linux through the driver), about two thirds of the memory on an Apple Silicon Mac, or 60% of the RAM on a computer without a graphics card. It then picks the largest Qwen 3 model that fits together with its conversation memory (about 2 to 4 GB for Ask's 16K-token context) and Ollama's working space, and gives you the `ollama pull` command. Qwen 3 is on the list because every size can call tools and it reads Korean and Japanese mail well. This check only runs local commands; nothing is looked up online.
 
 Once the model has answered once, the page also shows how much of it sits in graphics memory. If only part of it fits, the rest runs on the processor and answers get much slower; pick a smaller model.
 

@@ -25,23 +25,35 @@ type aiCatalogModel struct {
 	// that only runs about 3B parameters per word, so it stays usable on a
 	// CPU with enough RAM; the dense 14B and 32B don't.
 	CPUOK bool `json:"cpu_ok"`
+	// KVGB is the conversation memory (KV cache) at Ask's 16K-token context:
+	// layers × KV heads × head size × 2 (keys and values) × 2 bytes × 16384.
+	KVGB float64 `json:"kv_gb"`
 }
 
 var aiCatalog = []aiCatalogModel{
-	{"qwen3:4b", 2.5, true},
-	{"qwen3:8b", 5.2, true},
-	{"qwen3:14b", 9.3, false},
-	{"qwen3:30b", 19, true},
-	{"qwen3:32b", 20, false},
+	{"qwen3:4b", 2.5, true, 2.4},   // 36 layers, 8 KV heads
+	{"qwen3:8b", 5.2, true, 2.4},   // 36 layers, 8 KV heads
+	{"qwen3:14b", 9.3, false, 2.7}, // 40 layers, 8 KV heads
+	{"qwen3:30b", 19, true, 1.6},   // 48 layers, 4 KV heads
+	{"qwen3:32b", 20, false, 4.3},  // 64 layers, 8 KV heads
 }
 
 // aiFallbackModel is suggested when nothing on the list fits, with a warning
 // that answers will be poor.
-var aiFallbackModel = aiCatalogModel{"qwen3:1.7b", 1.4, true}
+var aiFallbackModel = aiCatalogModel{"qwen3:1.7b", 1.4, true, 1.9}
 
-// aiOverheadGB is what a model needs beyond its download: the conversation
-// memory for Ask's 16K-token context plus working space, roughly.
-const aiOverheadGB = 2.5
+// aiRuntimeGB is Ollama's working space on top of the weights and the
+// conversation memory.
+const aiRuntimeGB = 1.2
+
+// aiNeedGB is the memory a model takes once loaded for Ask. The first
+// estimate (download + 2.5 GB) said qwen3:14b fits a 12 GB RTX 3080 Ti;
+// Ollama then held only 80% of it on the GPU.
+func aiNeedGB(m aiCatalogModel) float64 { return m.Size + m.KVGB + aiRuntimeGB }
+
+// aiGPUShare is the part of a card's memory a model can count on: the
+// desktop, browser and other programs keep some.
+const aiGPUShare = 0.9
 
 type aiSuggestion struct {
 	// Accel: nvidia, amd, apple or cpu.
@@ -69,7 +81,7 @@ func suggestModel(h hwprobe.Hardware) aiSuggestion {
 	switch {
 	case len(h.GPUs) > 0:
 		s.Accel = h.GPUs[0].Vendor
-		s.Budget = vram
+		s.Budget = uint64(float64(vram) * aiGPUShare)
 	case h.Unified:
 		// macOS lets the GPU use about two thirds of memory, three
 		// quarters on larger machines.
@@ -81,7 +93,7 @@ func suggestModel(h hwprobe.Hardware) aiSuggestion {
 	default:
 		// Without a GPU the model shares RAM with everything else.
 		s.Accel = "cpu"
-		s.Budget = h.RAM / 2
+		s.Budget = h.RAM * 3 / 5
 	}
 	if s.Budget == 0 {
 		s.Unknown = true
@@ -94,7 +106,7 @@ func suggestModel(h hwprobe.Hardware) aiSuggestion {
 		if s.Accel == "cpu" && !m.CPUOK {
 			continue
 		}
-		if uint64((m.Size+aiOverheadGB)*gb) <= s.Budget {
+		if uint64(aiNeedGB(m)*gb) <= s.Budget {
 			pick, s.TooSmall = m, false
 		}
 	}

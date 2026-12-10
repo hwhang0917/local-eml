@@ -21,11 +21,13 @@ func TestSuggestModel(t *testing.T) {
 		accel string
 		small bool
 	}{
-		{"8 GB GPU", gpu(8), "qwen3:8b", "nvidia", false},
-		{"12 GB GPU", gpu(12), "qwen3:14b", "nvidia", false},
-		{"24 GB GPU", gpu(24), "qwen3:32b", "nvidia", false},
-		{"6 GB GPU", gpu(6), "qwen3:4b", "nvidia", false},
-		{"4 GB GPU", gpu(4), "qwen3:1.7b", "nvidia", true},
+		{"8 GB GPU", gpu(8), "qwen3:4b", "nvidia", false},
+		// Reported on an RTX 3080 Ti: qwen3:14b loaded only 80% on the GPU.
+		{"12 GB GPU", gpu(12), "qwen3:8b", "nvidia", false},
+		{"16 GB GPU", gpu(16), "qwen3:14b", "nvidia", false},
+		{"24 GB GPU", gpu(24), "qwen3:14b", "nvidia", false},
+		{"32 GB GPU", gpu(32), "qwen3:32b", "nvidia", false},
+		{"6 GB GPU", gpu(6), "qwen3:1.7b", "nvidia", true},
 		{"16 GB Mac", hwprobe.Hardware{RAM: 16 * gb, Unified: true}, "qwen3:8b", "apple", false},
 		{"64 GB Mac", hwprobe.Hardware{RAM: 64 * gb, Unified: true}, "qwen3:32b", "apple", false},
 		{"16 GB no GPU", hwprobe.Hardware{RAM: 16 * gb}, "qwen3:8b", "cpu", false},
