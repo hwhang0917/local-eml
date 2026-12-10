@@ -1394,7 +1394,9 @@
     "suggest_too_small": "Even the smallest model that can search your mail doesn't fit well here. This tiny one runs, but its answers will often be wrong.",
     "suggest_cpu_slow": "Without a graphics card, expect a minute or more per answer.",
     "spill": "Only {pct}% of {model} fits in graphics memory; the rest runs on the processor, which makes answers much slower. Try the suggested model above, or a smaller one.",
-    "on_gpu": "{model} is loaded entirely in graphics memory."
+    "on_gpu": "{model} is loaded entirely in graphics memory.",
+    "no_models_suggested": "Ollama is running but has no models yet. Download the suggested one above, then pick it here.",
+    "install_help_suggested": "Install Ollama from ollama.com and start it, then download the suggested model below."
   },
   "ask": {
     "title": "Ask your archive",

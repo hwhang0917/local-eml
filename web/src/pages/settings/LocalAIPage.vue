@@ -98,7 +98,9 @@ function sizeLabel(name: string): string {
   return [m.parameter_size, gb ? `${gb.toFixed(1)} GB` : ''].filter(Boolean).join(' · ')
 }
 
-const PULL = 'ollama pull qwen3:8b'
+// One download command on the page: the suggested model, or qwen3:8b until
+// the hardware check answers.
+const PULL = computed(() => `ollama pull ${hw.value?.model ?? 'qwen3:8b'}`)
 
 const gib = (n: number) => `${Math.round(n / 2 ** 30)} GB`
 
@@ -165,8 +167,8 @@ const gpuShare = computed(() => {
         </Button>
       </div>
       <div v-if="models && !models.reachable && !checking" class="space-y-2 text-sm text-muted-foreground break-keep">
-        <p>{{ t('ai.install_help') }}</p>
-        <CopyBlock :text="PULL" />
+        <p>{{ hw ? t('ai.install_help_suggested') : t('ai.install_help') }}</p>
+        <CopyBlock v-if="!hw" :text="PULL" />
       </div>
 
       <div v-if="hw" class="space-y-2 border-t border-hairline pt-4" data-testid="ai-suggest">
@@ -181,7 +183,7 @@ const gpuShare = computed(() => {
             {{ t('ai.suggest_use') }}
           </Button>
         </div>
-        <CopyBlock v-if="!suggestedInstalled" :text="`ollama pull ${hw.model}`" />
+        <CopyBlock v-if="!suggestedInstalled" :text="PULL" />
         <p v-if="hw.too_small" class="flex gap-1.5 text-sm text-amber-700 dark:text-amber-300 break-keep">
           <TriangleAlert class="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />{{ t('ai.suggest_too_small') }}
         </p>
@@ -210,9 +212,9 @@ const gpuShare = computed(() => {
           {{ gpuShare < 95 ? t('ai.spill', { model: loaded?.model, pct: gpuShare }) : t('ai.on_gpu', { model: loaded?.model }) }}
         </p>
         <p v-if="models?.reachable && models.models.length === 0" class="text-sm break-keep">
-          {{ t('ai.no_models') }}
+          {{ hw ? t('ai.no_models_suggested') : t('ai.no_models') }}
         </p>
-        <CopyBlock v-if="models?.reachable && models.models.length === 0" :text="PULL" />
+        <CopyBlock v-if="!hw && models?.reachable && models.models.length === 0" :text="PULL" />
       </div>
 
       <div v-if="info?.enabled && info.model" class="border-t border-hairline pt-4">
