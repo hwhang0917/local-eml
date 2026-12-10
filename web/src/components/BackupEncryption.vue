@@ -93,6 +93,7 @@ async function disable() {
       <component :is="props.state.encrypted ? Lock : LockOpen" class="h-4 w-4 shrink-0"
                  :class="props.state.encrypted ? 'text-green-600' : 'text-muted-foreground'" aria-hidden="true" />
       <div class="flex-1 min-w-[12rem]">
+        <p class="text-xs font-medium uppercase tracking-wide text-muted-foreground">{{ t('backup.enc.label') }}</p>
         <p class="text-sm font-medium">
           {{ props.state.encrypted ? t('backup.enc.status_on') : t('backup.enc.status_off') }}
         </p>

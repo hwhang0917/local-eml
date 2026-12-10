@@ -35,7 +35,7 @@ const groups = computed(() => [
       { name: 'settings-maintenance', label: t('settings.section.maintenance') },
       { name: 'settings-duplicates', label: t('settings.section.duplicates') },
       { name: 'settings-flagged', label: t('settings.section.flagged') },
-      { name: 'settings-restore', label: t('settings.section.restore') },
+      { name: 'settings-backup', label: t('settings.section.backup') },
     ],
   },
   {

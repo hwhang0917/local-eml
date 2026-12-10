@@ -18,7 +18,7 @@ import (
 )
 
 // BackupKeySettingKey holds the encrypted backup's public key and key.age.
-// It is kept apart from "backup" because the Export page saves that one
+// It is kept apart from "backup" because the backup settings save that one
 // whole, and it is never restored from a file: a crafted snapshot must not
 // be able to swap in a key someone else holds.
 const BackupKeySettingKey = "backup_key"
@@ -125,15 +125,82 @@ func (s *Server) handleDisableBackupEncryption(w http.ResponseWriter, r *http.Re
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// kindBackupRestore is restoring an encrypted backup folder. It shows on the
-// Import page like any import.
+// kindBackupRestore is restoring a backup folder. It shows on the Import page
+// like any import.
 const kindBackupRestore = "backup-restore"
 
-// POST /api/restore/encrypted  {"dir", "passphrase" | "recovery_key"}
+// Backup folder kinds, as POST /api/restore/folder/inspect reports them.
+const (
+	backupFolderEncrypted = "encrypted" // has key.age
+	backupFolderPlain     = "plain"     // emails/*.eml and/or local-eml.db
+	backupFolderNone      = "none"      // exists, but holds no Local Eml backup
+	backupFolderMissing   = "missing"   // no such folder
+)
+
+// inspectBackupFolder says what kind of backup dir holds, so the restore form
+// asks for a passphrase only when one is needed.
+func inspectBackupFolder(dir string) (kind string, messages int) {
+	st, err := os.Stat(dir)
+	if err != nil || !st.IsDir() {
+		return backupFolderMissing, 0
+	}
+	_, keyErr := os.Stat(filepath.Join(dir, backupcrypt.KeyFile))
+	encrypted := keyErr == nil
+	ents, _ := os.ReadDir(filepath.Join(dir, exporter.BackupEmailsDir))
+	for _, de := range ents {
+		name := de.Name()
+		if de.IsDir() {
+			continue
+		}
+		if (encrypted && strings.HasSuffix(name, ".eml"+backupcrypt.Suffix)) || (!encrypted && strings.HasSuffix(name, ".eml")) {
+			messages++
+		}
+	}
+	if encrypted {
+		return backupFolderEncrypted, messages
+	}
+	if _, err := os.Stat(filepath.Join(dir, exporter.DBObjectName)); err == nil || messages > 0 {
+		return backupFolderPlain, messages
+	}
+	return backupFolderNone, 0
+}
+
+// cleanBackupDir trims a typed folder path and insists on a full one.
+func cleanBackupDir(w http.ResponseWriter, raw string) (string, bool) {
+	dir := filepath.Clean(strings.TrimSpace(raw))
+	if !filepath.IsAbs(dir) {
+		http.Error(w, "give the backup folder's full path", http.StatusBadRequest)
+		return "", false
+	}
+	return dir, true
+}
+
+// POST /api/restore/folder/inspect  {"dir"}
 //
-// Imports every message of an encrypted backup folder, then merges its
-// database the way Restore from backup does. Runs as a job.
-func (s *Server) handleRestoreEncrypted(w http.ResponseWriter, r *http.Request) {
+// Reports whether dir holds an encrypted backup, a plain one, or none.
+func (s *Server) handleInspectBackupFolder(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Dir string `json:"dir"`
+	}
+	if !decodeJSON(w, r, &body) {
+		return
+	}
+	dir, ok := cleanBackupDir(w, body.Dir)
+	if !ok {
+		return
+	}
+	kind, n := inspectBackupFolder(dir)
+	writeJSON(w, http.StatusOK, map[string]any{"kind": kind, "messages": n})
+}
+
+// POST /api/restore/folder  {"dir", "passphrase" | "recovery_key"}
+// (also mounted at /api/restore/encrypted, its name before plain folders
+// could be restored too)
+//
+// Imports every message of a backup folder, then merges its database the way
+// a restore from an export file does. An encrypted folder needs the
+// passphrase or the recovery key; a plain one needs neither. Runs as a job.
+func (s *Server) handleRestoreFolder(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Dir         string `json:"dir"`
 		Passphrase  string `json:"passphrase"`
@@ -142,30 +209,76 @@ func (s *Server) handleRestoreEncrypted(w http.ResponseWriter, r *http.Request) 
 	if !decodeJSON(w, r, &body) {
 		return
 	}
-	dir := filepath.Clean(strings.TrimSpace(body.Dir))
-	if !filepath.IsAbs(dir) {
-		http.Error(w, "give the backup folder's full path", http.StatusBadRequest)
+	dir, ok := cleanBackupDir(w, body.Dir)
+	if !ok {
 		return
 	}
-	id, err := openBackupKey(dir, body.Passphrase, body.RecoveryKey)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+	emailsDir := filepath.Join(dir, exporter.BackupEmailsDir)
+	var (
+		src       importer.Source
+		mergeDB   func() error
+		recovered = strings.TrimSpace(body.RecoveryKey) != ""
+	)
+	switch kind, _ := inspectBackupFolder(dir); {
+	case kind == backupFolderEncrypted || recovered:
+		id, err := openBackupKey(dir, body.Passphrase, body.RecoveryKey)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		src = importer.NewEncryptedBackupSource(emailsDir, id)
+		mergeDB = func() error { return s.restoreEncryptedDB(dir, id) }
+	case kind == backupFolderPlain:
+		paths, names := plainBackupEmails(emailsDir)
+		src = importer.NewLocalEMLSource("backup folder", paths, names)
+		mergeDB = func() error { return s.restorePlainDB(dir) }
+	case kind == backupFolderMissing:
+		http.Error(w, "there is no folder at "+dir, http.StatusBadRequest)
+		return
+	default:
+		http.Error(w, "this folder doesn't hold a Local Eml backup (no emails folder, local-eml.db or key.age)", http.StatusBadRequest)
 		return
 	}
-	src := importer.NewEncryptedBackupSource(filepath.Join(dir, exporter.BackupEmailsDir), id)
-	jobID, err := s.queueJob(r.Context(), kindBackupRestore, "encrypted backup "+dir)
+	jobID, err := s.queueJob(r.Context(), kindBackupRestore, "backup "+dir)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	slog.Info("encrypted backup restore requested", "dir", dir, "import_id", jobID)
+	slog.Info("backup folder restore requested", "dir", dir, "import_id", jobID)
 	go s.runJob(jobID, kindBackupRestore, src, nil, func() {
-		if err := s.restoreEncryptedDB(dir, id); err != nil {
-			slog.Error("encrypted restore: database not merged", "err", err.Error())
-			_ = s.Store.RecordImportError(context.Background(), jobID, exporter.DBObjectName+backupcrypt.Suffix, err.Error())
+		if err := mergeDB(); err != nil {
+			slog.Error("backup restore: database not merged", "err", err.Error())
+			_ = s.Store.RecordImportError(context.Background(), jobID, exporter.DBObjectName, err.Error())
 		}
 	})
 	writeJobAccepted(w, "import_id", jobID, kindBackupRestore, nil)
+}
+
+// plainBackupEmails lists the .eml files of an unencrypted backup.
+func plainBackupEmails(emailsDir string) (paths, names []string) {
+	ents, _ := os.ReadDir(emailsDir)
+	for _, de := range ents {
+		if de.IsDir() || !strings.HasSuffix(de.Name(), ".eml") {
+			continue
+		}
+		paths = append(paths, filepath.Join(emailsDir, de.Name()))
+		names = append(names, de.Name())
+	}
+	return paths, names
+}
+
+// restorePlainDB merges an unencrypted backup's local-eml.db. It works on a
+// copy, so the backup folder is only ever read.
+func (s *Server) restorePlainDB(dir string) error {
+	f, err := os.Open(filepath.Join(dir, exporter.DBObjectName))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	return s.mergeSnapshot(f)
 }
 
 // openBackupKey gets the folder's private key from the recovery key, or from
@@ -207,12 +320,18 @@ func (s *Server) restoreEncryptedDB(dir string, id age.Identity) error {
 		return err
 	}
 	defer rc.Close()
+	return s.mergeSnapshot(rc)
+}
+
+// mergeSnapshot copies a database snapshot next to the library's own and
+// merges its metadata, then deletes the copy.
+func (s *Server) mergeSnapshot(r io.Reader) error {
 	tmp, err := os.CreateTemp(filepath.Dir(s.Importer.Paths.DBFile()), ".restore-*.db")
 	if err != nil {
 		return err
 	}
 	defer os.Remove(tmp.Name())
-	limited := &io.LimitedReader{R: rc, N: maxSnapshotBytes + 1}
+	limited := &io.LimitedReader{R: r, N: maxSnapshotBytes + 1}
 	_, err = io.Copy(tmp, limited)
 	tmp.Close()
 	if err != nil {
@@ -225,7 +344,7 @@ func (s *Server) restoreEncryptedDB(dir string, id age.Identity) error {
 	if err != nil {
 		return err
 	}
-	slog.Info("encrypted restore: metadata merged",
+	slog.Info("backup restore: metadata merged",
 		slog.Int64("emails", sum.Emails), slog.Int64("categories", sum.Categories),
 		slog.Int64("settings", sum.Settings))
 	return nil

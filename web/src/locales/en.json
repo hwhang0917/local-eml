@@ -89,7 +89,7 @@
     },
     "export": {
       "title": "Export and back up",
-      "body": "Download everything as a single .zip, or upload it to an S3 bucket. Automatic backup copies new mail into a folder of your choice every day or week."
+      "body": "Download everything as a single .zip, or upload it to an S3 bucket. Automatic backups to a folder, with optional encryption, are in Settings → Backup & restore."
     },
     "stats": {
       "title": "Library stats",
@@ -97,7 +97,7 @@
     },
     "settings": {
       "title": "Make it yours",
-      "body": "Change the language, theme and text size, manage categories and your addresses, clean up duplicates, restore a backup, and connect AI agents."
+      "body": "Change the language, theme and text size, manage categories and your addresses, clean up duplicates, set up backups, and connect AI agents."
     },
     "search": {
       "title": "Search everything",
@@ -370,7 +370,7 @@
       "imap": "imap",
       "resync": "rescan",
       "s3-export": "s3 export",
-      "backup-restore": "encrypted backup"
+      "backup-restore": "backup folder"
     },
     "confirm_title": "Ready to import",
     "confirm_summary_one": "1 file · {total}",
@@ -573,7 +573,7 @@
       "reading": "Reading",
       "attributions": "Attributions",
       "categories": "Categories",
-      "restore": "Restore from backup",
+      "backup": "Backup & restore",
       "flagged": "Spam & phishing",
       "privacy": "Privacy",
       "duplicates": "Duplicates",
@@ -911,8 +911,7 @@
     "close": "Close"
   },
   "restore": {
-    "title": "Restore metadata from a backup",
-    "hint": "Upload an export .zip (or the local-eml.db inside it) to bring back stars, categories, settings and connection profiles. Import your .eml files first — the restore only applies metadata to emails already in the library, and never deletes anything.",
+    "title": "Restore",
     "password_note": "IMAP passwords cannot be restored: they are encrypted with a key that never leaves the original machine, so they are dropped from backups. Restored IMAP profiles come back with sync off — re-enter the password to re-enable it.",
     "confirm": "Apply metadata from this backup? Stars, category assignments and settings in the backup overwrite current values.",
     "start": "Restore",
@@ -920,13 +919,21 @@
     "done_title": "Restore complete",
     "error": "Restore failed",
     "summary": "{emails} emails updated · {categories} categories · {settings} settings · {profiles} profiles added",
-    "enc_title": "Restore an encrypted backup folder",
-    "enc_hint": "Brings back every message and your stars, categories and settings from a folder that Automatic backup encrypted. It runs as an import, so you can follow it on the Import page.",
-    "enc_folder": "Backup folder (full path)",
-    "enc_with_pass": "Passphrase",
-    "enc_with_key": "Recovery key",
-    "enc_start": "Restore",
-    "enc_started": "Restoring the encrypted backup. Progress is on the Import page."
+    "intro": "Bring your mail back from a backup, for example on a new computer.",
+    "mode_folder": "Backup folder",
+    "mode_file": "Export file",
+    "folder_hint": "A folder that Automatic backup wrote, encrypted or not. Every message comes back, then its stars, categories and settings. It runs as an import, so you can follow it on the Import page.",
+    "folder": "Backup folder (full path)",
+    "checking": "Checking the folder…",
+    "kind_encrypted": "Encrypted backup with {n} message. Unlock it with its passphrase or recovery key. | Encrypted backup with {n} messages. Unlock it with its passphrase or recovery key.",
+    "kind_plain": "Backup with {n} message. No passphrase needed. | Backup with {n} messages. No passphrase needed.",
+    "kind_none": "This folder doesn't hold a Local Eml backup.",
+    "kind_missing": "There's no folder at this path.",
+    "with_pass": "Passphrase",
+    "with_key": "Recovery key",
+    "folder_started": "Restoring the backup. Progress is on the Import page.",
+    "file_hint": "Upload an export .zip (or the local-eml.db inside it) to bring back stars, categories, settings and connection profiles. Import your .eml files first: this only applies to emails already in the library, and never deletes anything.",
+    "pick_title": "Choose the backup folder to restore"
   },
   "risk": {
     "title": "This message has signs of phishing",
@@ -1071,7 +1078,7 @@
       "help_on": "Every file is encrypted with age. Only your passphrase or recovery key opens it, and this app can't read the backup either.",
       "turn_on": "Encrypt backups",
       "turn_off": "Stop encrypting",
-      "need_folder": "Save a backup folder first.",
+      "need_folder": "Save a backup folder first, then you can encrypt it.",
       "setup_title": "Encrypt backups",
       "setup_body": "Choose a passphrase. Local Eml makes a key for this backup folder, locks it with the passphrase in the folder's key.age, and from then on writes every message and the database encrypted. The folder must be empty or already hold an encrypted backup.",
       "passphrase": "Passphrase",
@@ -1090,8 +1097,16 @@
       "reused": "This folder's key opened with your passphrase. Backups are encrypted again.",
       "error": "Couldn't change backup encryption",
       "off_title": "Stop encrypting backups?",
-      "off_body": "The encrypted files stay in the folder. Backups into this folder stop until you turn encryption back on, so choose a new, empty folder for unencrypted backups."
-    }
+      "off_body": "The encrypted files stay in the folder. Backups into this folder stop until you turn encryption back on, so choose a new, empty folder for unencrypted backups.",
+      "label": "Encryption"
+    },
+    "link_off": "Off. Keep a copy of your library on another drive, encrypted if you like.",
+    "link_on": "{every} to {dir}",
+    "link_last": "Last backup {when}",
+    "link_failed": "Last backup failed",
+    "link_manage": "Backup settings",
+    "link_setup": "Set up backups",
+    "pick_title": "Choose a backup folder"
   },
   "duplicates": {
     "help": "The same email can end up in your library twice when it comes in two ways, for example from a Google Takeout .mbox and again through IMAP. Copies are matched by their Message-ID and date. Merging keeps one copy and deletes the others, and anything you did to any copy carries over: stars, read state and category.",
@@ -1351,5 +1366,10 @@
   "general": {
     "language_title": "Language and dates",
     "saved_note": "Settings on this page are saved in this browser."
+  },
+  "folder_picker": {
+    "browse": "Browse…",
+    "waiting": "Pick a folder in the window that opened. It may be behind this one.",
+    "error": "Couldn't open the folder window"
   }
 }

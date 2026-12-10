@@ -31,9 +31,8 @@ const backupReadme = `This folder is a Local Eml backup.
 emails/        every message, one .eml file each, named by its SHA-256
 local-eml.db   stars, categories, settings and profiles (no passwords)
 
-To restore on a new computer:
-1. In Local Eml, go to Import and drop the "emails" folder onto the page.
-2. Go to Settings > Restore from backup and choose local-eml.db.
+To restore on a new computer: in Local Eml, go to Settings > Backup &
+restore, choose "Backup folder" under Restore, and give this folder's path.
 
 Local Eml adds to this folder on every backup and never deletes from it.
 `
@@ -48,9 +47,9 @@ Every file is encrypted with age (https://age-encryption.org). Without the
 passphrase or the recovery key, nobody can read this backup, Local Eml
 included.
 
-To restore on a new computer: in Local Eml, go to Settings > Restore from
-backup, choose "Encrypted backup folder", and give this folder's path and
-your passphrase (or the recovery key).
+To restore on a new computer: in Local Eml, go to Settings > Backup &
+restore, choose "Backup folder" under Restore, and give this folder's path
+and your passphrase (or the recovery key).
 
 Without Local Eml, the age command-line tool opens any file:
   age -d -o key.txt key.age                       (asks for the passphrase)
