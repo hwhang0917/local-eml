@@ -110,6 +110,8 @@ gh attestation verify local-eml-linux-amd64 --repo hwhang0917/local-eml
 
 Each release also includes a `SHA256SUMS` file listing the checksums of all its files.
 
+For Linux and Windows there is also a `.zip` of each program (for example `local-eml-windows-amd64.zip`) that holds it together with its license (`LICENSE.txt`), the licenses of the open-source parts it includes (`THIRD_PARTY_NOTICES.txt`) and a `README.txt` that links to the source code of that version. Use it when you pass Local Eml on to someone else. The macOS app keeps the same files inside **Local Eml.app/Contents/Resources**, and `local-eml license` prints them from any copy.
+
 ## Uninstall
 
 If you connected AI agents, [remove Local Eml from them](./ai-agents#disconnecting-an-agent) first. Uninstalling keeps your mail unless you ask for it to be deleted.

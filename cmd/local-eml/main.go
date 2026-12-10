@@ -248,6 +248,8 @@ func main() {
 		os.Exit(runToken())
 	case "mcp":
 		os.Exit(runMCP(os.Args[2:]))
+	case "license":
+		os.Exit(runLicense(os.Args[2:]))
 	case "version", "-V", "--version":
 		fmt.Printf("local-eml v%s\n", version)
 	case "-h", "--help":
@@ -275,7 +277,9 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "  uninstall [-y|--yes]       stop and unregister the background service")
 	fmt.Fprintln(os.Stderr, "  token                      print the session token the API and a browser need")
 	fmt.Fprintln(os.Stderr, "  mcp [--port N]             connect an AI agent over stdio (turn it on in Settings > AI agents)")
+	fmt.Fprintln(os.Stderr, "  license [--third-party]    print the GPL-3.0 license, or the notices of the open-source parts")
 	fmt.Fprintln(os.Stderr, "  version | -V | --version")
+	fmt.Fprintln(os.Stderr, "\nFree software under the GNU GPL v3, with NO WARRANTY; see `local-eml license`.")
 }
 
 // backgroundPIDFile names the pid file of the server started at sign-in.
@@ -783,40 +787,29 @@ func listenFrom(port, attempts int, isLocalEml func(int) bool) (net.Listener, er
 	return nil, lastErr
 }
 
-// backfill is a one-time data repair, gated on PRAGMA user_version. countKey
-// names what n counts in the log line.
-type backfill struct {
-	name     string
-	countKey string
-	run      func(context.Context) (int, error)
-}
-
-// runBackfills applies the data repairs in order. It runs in the background
-// so a large library doesn't delay startup.
+// runBackfills applies the data repairs older rows need after an update. It
+// runs in the background so a large library doesn't delay startup.
 func runBackfills(ctx context.Context, imp *importer.Importer) {
-	// A blob the parser chokes on would otherwise crash every start, since
-	// the version gate only advances after a full pass.
+	// The repair pass recovers parser panics itself; this guards the rest.
 	defer func() {
 		if rec := recover(); rec != nil {
 			slog.Error("backfill panic", "panic", rec)
 		}
 	}()
-	backfills := []backfill{
-		{"attachment count backfill", "updated", imp.BackfillAttachmentCounts},
-		{"thread id backfill", "updated", imp.BackfillThreadIDs},
-		{"phishing risk backfill", "assessed", imp.BackfillRisk},
-		{"attachment list backfill", "emails", imp.BackfillAttachments},
-		{"zip contents backfill", "zips", imp.BackfillZipEntries},
-		{"secret scan backfill", "emails", imp.BackfillSecretScan},
-	}
-	for _, b := range backfills {
-		n, err := b.run(ctx)
-		switch {
-		case err != nil && !errors.Is(err, context.Canceled):
-			slog.Warn(b.name, "err", err)
-		case n > 0:
-			slog.Info(b.name+" done", b.countKey, n)
-		}
+	start := time.Now()
+	c, err := imp.Repair(ctx)
+	switch {
+	case err != nil && !errors.Is(err, context.Canceled):
+		slog.Warn("startup repairs", "err", err)
+	case c.Total() > 0:
+		slog.Info("startup repairs done",
+			"attachment_counts", c.AttachmentCounts,
+			"thread_ids", c.ThreadIDs,
+			"risk_assessed", c.Risk,
+			"attachment_lists", c.AttachmentLists,
+			"zips", c.Zips,
+			"secret_scans", c.SecretScans,
+			"took", time.Since(start).Round(time.Millisecond))
 	}
 }
 

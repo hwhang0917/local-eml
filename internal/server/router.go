@@ -81,6 +81,9 @@ type Server struct {
 	// Recently parsed messages, shared by the viewer's requests; see envcache.go.
 	envs envCache
 
+	// Library verification; see handlers_integrity.go.
+	integrity integrityRun
+
 	// MCPFile holds the AI-agent switch and token (see package mcpconf);
 	// empty disables agent access entirely.
 	MCPFile string
@@ -113,6 +116,8 @@ func (s *Server) Router() http.Handler {
 		api.With(offlineGuard).Post("/imports/s3", s.handleImportS3)
 		api.With(offlineGuard).Post("/imports/imap", s.handleImportImap)
 		api.Post("/imports/resync", s.handleResync)
+		api.Get("/integrity", s.handleGetIntegrity)
+		api.Post("/integrity/verify", s.handleVerifyIntegrity)
 		api.Get("/imports", s.handleListFinishedImports)
 		api.Get("/imports/{id}", s.handleImportStatus)
 		api.Get("/imports/{id}/events", s.handleImportEvents)

@@ -110,6 +110,8 @@ gh attestation verify local-eml-linux-amd64 --repo hwhang0917/local-eml
 
 各リリースにはすべてのファイルのチェックサムを記載した`SHA256SUMS`ファイルも含まれています。
 
+Linux版とWindows版には、プログラムを`.zip`にまとめたファイル（例: `local-eml-windows-amd64.zip`）もあります。ライセンス（`LICENSE.txt`）、含まれるオープンソース部品のライセンス（`THIRD_PARTY_NOTICES.txt`）、そのバージョンのソースコードへのリンクを記した`README.txt`が一緒に入っています。Local Emlを他の人に渡すときはこちらを使ってください。macOSアプリは同じファイルを**Local Eml.app/Contents/Resources**に収めており、どのコピーでも`local-eml license`で表示できます。
+
 ## アンインストール
 
 AIエージェントを接続している場合は、先に[エージェントからLocal Emlを外してください](./ai-agents#disconnecting-an-agent)。削除を指定しない限り、メールは残ります。

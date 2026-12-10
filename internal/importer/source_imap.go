@@ -3,6 +3,7 @@ package importer
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
@@ -335,8 +336,9 @@ func (s *imapSource) Close() error {
 	return nil
 }
 
-// imapClientSession is the real adapter over go-imap/v2. It is NOT unit-tested
-// (the maintainer smoke-tests it against a real server); it sits behind imapSession.
+// imapClientSession is the real adapter over go-imap/v2. It sits behind
+// imapSession; imap_readonly_test.go runs it against a mock server that fails
+// on any command that could change the mailbox.
 type imapClientSession struct {
 	client      *imapclient.Client
 	log         *slog.Logger
@@ -346,9 +348,21 @@ type imapClientSession struct {
 // imapDialTimeout matches go-imap's own default for a dialer it makes.
 const imapDialTimeout = 30 * time.Second
 
+// testTLSConfig lets the read-only test (imap_readonly_test.go) trust its
+// mock server's certificate. It is always nil outside tests.
+var testTLSConfig *tls.Config
+
 // dialIMAP connects to the configured server and logs in. opts may be nil;
 // it carries the unilateral-data handler the IDLE watcher listens on.
 func dialIMAP(cfg IMAPConfig, opts *imapclient.Options) (*imapclient.Client, *slog.Logger, error) {
+	if testTLSConfig != nil {
+		o := imapclient.Options{}
+		if opts != nil {
+			o = *opts
+		}
+		o.TLSConfig = testTLSConfig
+		opts = &o
+	}
 	port := cfg.Port
 	if port == 0 {
 		port = imapsPort
