@@ -7,18 +7,29 @@ const status = ref<IntegrityStatus | null>(null)
 let polling: Promise<void> | null = null
 const POLL_MS = 500
 
-// Polls until the check finishes; callers share one loop.
+// Polls until the check finishes; callers share one loop. The reset runs in
+// .finally(), a later tick, so it can't land before the assignment: when no
+// check is running the loop ends at once, and a reset inside the async body
+// would run first and leave a settled promise behind that every later call
+// returned without polling.
 function follow(): Promise<void> {
-  polling ??= (async () => {
-    try {
+  if (!polling) {
+    polling = (async () => {
       while (status.value?.running) {
         await new Promise((r) => setTimeout(r, POLL_MS))
-        status.value = await api.getIntegrity()
+        try {
+          status.value = await api.getIntegrity()
+        } catch (e) {
+          // Free the button rather than leave it spinning; the server keeps
+          // the result, and the next visit to the page shows it.
+          if (status.value) status.value = { ...status.value, running: false }
+          throw e
+        }
       }
-    } finally {
+    })().finally(() => {
       polling = null
-    }
-  })()
+    })
+  }
   return polling
 }
 
