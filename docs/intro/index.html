@@ -31,6 +31,15 @@
   </script>
   <link rel="icon" href="icon.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <!-- Same storage key as the VitePress docs under /docs/, so one choice covers both.
+       Runs before first paint so a dark choice never flashes light. -->
+  <script>
+    try {
+      var a = localStorage.getItem('vitepress-theme-appearance')
+      var d = a === 'dark' || (a !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+      document.documentElement.classList.toggle('dark', d)
+    } catch (e) {}
+  </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -41,18 +50,24 @@
       <span>Local Eml</span>
     </a>
     <nav class="top-nav">
-      <a href="#screens" data-i18n="nav.screens">Screens</a>
-      <a href="#install" data-i18n="nav.install">Download</a>
-      <a href="#features" data-i18n="nav.features">Features</a>
-      <a href="demo/" data-i18n="nav.demo">Demo</a>
-      <a href="app/" data-i18n="nav.app">Web app</a>
-      <a href="docs/" data-i18n="nav.docs">Docs</a>
-      <a href="https://github.com/hwhang0917/local-eml">GitHub</a>
-      <div class="lang" role="group" aria-label="Language">
-        <button type="button" data-lang="en">EN</button>
-        <button type="button" data-lang="ko">한국어</button>
-        <button type="button" data-lang="ja">日本語</button>
-      </div>
+      <a class="nav-link" href="#features" data-i18n="nav.features">Features</a>
+      <a class="nav-link" href="docs/" data-i18n="nav.docs">Docs</a>
+      <a class="icon-btn" href="https://github.com/hwhang0917/local-eml" aria-label="GitHub" title="GitHub">
+        <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+      <label class="lang">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>
+        <select id="lang-select" aria-label="Language">
+          <option value="en">English</option>
+          <option value="ko">한국어</option>
+          <option value="ja">日本語</option>
+        </select>
+      </label>
+      <button type="button" class="icon-btn" id="theme-toggle" aria-label="Switch theme">
+        <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+      <a class="nav-cta" href="#install" data-i18n="nav.install">Download</a>
     </nav>
   </header>
 
@@ -60,16 +75,12 @@
     <section class="hero">
       <p class="eyebrow" data-i18n="hero.eyebrow">Free, open-source EML viewer</p>
       <h1 data-i18n="hero.title"><span class="line">Open your old mail.</span><span class="line">Keep it on your own disk.</span></h1>
-      <p class="lead" data-i18n="hero.lead">
-        A viewer and archive for <code>.eml</code>, <code>.mbox</code> and <code>.pst</code> files on Windows, macOS and Linux.
-        Pull messages out of an overflowing mailbox, search them, and read them any time. One file to run, no account, nothing leaves your machine.
-      </p>
+      <p class="lead" data-i18n="hero.lead">Read and search your <code>.eml</code>, <code>.mbox</code> and <code>.pst</code> files on Windows, macOS and Linux. One file to run, no account, nothing leaves your machine.</p>
       <div class="cta">
         <a class="btn primary" id="dl-primary" href="https://github.com/hwhang0917/local-eml/releases/latest">
           <span data-i18n="hero.download">Download</span> <span id="dl-os"></span>
         </a>
         <a class="btn" href="demo/" data-i18n="hero.demo">Try it in your browser</a>
-        <a class="btn" href="https://github.com/hwhang0917/local-eml" data-i18n="hero.github">View on GitHub</a>
       </div>
       <p class="fineprint">
         <a href="https://github.com/hwhang0917/local-eml/releases/latest" data-i18n="hero.other">Other platforms</a>
@@ -82,6 +93,141 @@
         <div class="frame-bar"><span></span><span></span><span></span></div>
         <img id="hero-img" src="img/en/library.webp" alt="" width="1440" height="900" />
       </figure>
+    </section>
+
+    <section id="features" class="section">
+      <h2 data-i18n="features.title">What it does</h2>
+      <p class="sub" data-i18n="features.sub">Everything an archive needs, and nothing that phones home.</p>
+      <div class="bento">
+        <article class="tile wide">
+          <div class="viz viz-import" aria-hidden="true">
+            <div class="chips">
+              <span class="chip">.eml</span><span class="chip">.mbox</span><span class="chip">.pst</span><span class="chip">.zip</span>
+              <span class="chip">IMAP</span><span class="chip">S3</span><span class="chip">Takeout</span><span class="chip">Thunderbird</span>
+            </div>
+            <svg class="arrow" viewBox="0 0 48 24" width="48" height="24"><path d="M2 12h40M34 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <img class="app-icon" src="icon.png" alt="" width="64" height="64" />
+          </div>
+          <h3 data-i18n="f.import.t">Import anything</h3>
+          <p data-i18n="f.import.c">Files, folders, Google Takeout, Thunderbird, Outlook, IMAP or S3. Duplicates are skipped.</p>
+        </article>
+        <article class="tile">
+          <div class="viz viz-search" aria-hidden="true">
+            <div class="searchbox"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span data-i18n="v.q">ㅎㄱ</span><i class="caret"></i></div>
+            <div class="hit" data-i18n="v.hit1"><mark>한국</mark> 출장 일정</div>
+            <div class="hit" data-i18n="v.hit2"><mark>한글</mark> 문서 검토</div>
+            <div class="filters"><span class="chip">from:me</span><span class="chip">has:attachment</span></div>
+          </div>
+          <h3 data-i18n="f.search.t">Search that speaks CJK</h3>
+          <p data-i18n="f.search.c">Full text, saved filters, and Hangul initial consonants.</p>
+        </article>
+
+        <article class="tile">
+          <div class="viz viz-private" aria-hidden="true">
+            <div class="lock">
+              <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>
+              <code>127.0.0.1</code>
+            </div>
+            <div class="nope"><s data-i18n="v.account">account</s><s data-i18n="v.telemetry">telemetry</s><s data-i18n="v.cloud">cloud</s></div>
+          </div>
+          <h3 data-i18n="f.private.t">Private by design</h3>
+          <p data-i18n="f.private.c">Listens only on your own computer. Saved passwords stay encrypted.</p>
+        </article>
+        <article class="tile">
+          <div class="viz viz-safe" aria-hidden="true">
+            <div class="mail">
+              <div class="ln w60"></div><div class="ln w90"></div>
+              <div class="blocked">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+                <span data-i18n="v.blocked">Remote images blocked</span>
+              </div>
+              <div class="ln w75"></div>
+            </div>
+          </div>
+          <h3 data-i18n="f.safe.t">Reads HTML safely</h3>
+          <p data-i18n="f.safe.c">A sandboxed frame keeps tracking pixels blind.</p>
+        </article>
+        <article class="tile">
+          <div class="viz viz-sync" aria-hidden="true">
+            <div class="toast t2"><img src="icon.png" alt="" width="22" height="22" /><div><b data-i18n="v.newmail">New mail</b><span data-i18n="v.newmail.from2">Jamie Park · Lunch Thursday?</span></div></div>
+            <div class="toast"><img src="icon.png" alt="" width="22" height="22" /><div><b data-i18n="v.newmail">New mail</b><span data-i18n="v.newmail.from">Skyline Air · Your flight is confirmed</span></div></div>
+          </div>
+          <h3 data-i18n="f.sync.t">Keeps up with new mail</h3>
+          <p data-i18n="f.sync.c">Background IMAP sync in seconds. Your mailbox is never changed.</p>
+        </article>
+
+        <article class="tile wide">
+          <div class="viz viz-attach" aria-hidden="true">
+            <div class="file" style="--c:#1e88e5"><span>HWP</span></div>
+            <div class="file" style="--c:#2b579a"><span>DOCX</span></div>
+            <div class="file" style="--c:#217346"><span>XLSX</span></div>
+            <div class="file" style="--c:#d93025"><span>PDF</span></div>
+            <div class="file" style="--c:#6e6e73"><span>MD</span></div>
+            <div class="file" style="--c:#b8860b"><span>ZIP</span></div>
+          </div>
+          <h3 data-i18n="f.attach.t">Every attachment in one place</h3>
+          <p data-i18n="f.attach.c">One table of every file, previewed in the app: Hangul (HWP), Word, Excel, code, Markdown, even what's inside a zip.</p>
+        </article>
+        <article class="tile">
+          <div class="viz viz-stats" aria-hidden="true">
+            <div class="bars"><i style="--h:30%"></i><i style="--h:45%"></i><i style="--h:38%"></i><i style="--h:62%"></i><i style="--h:55%"></i><i style="--h:80%"></i><i style="--h:70%"></i><i style="--h:92%"></i><i style="--h:66%"></i><i style="--h:74%"></i><i style="--h:50%"></i><i style="--h:58%"></i></div>
+          </div>
+          <h3 data-i18n="f.stats.t">See what you have</h3>
+          <p data-i18n="f.stats.c">Mail over time, busy hours, top senders, what takes up space.</p>
+        </article>
+
+        <article class="tile">
+          <div class="viz viz-tidy" aria-hidden="true">
+            <div class="row"><i class="cb on"></i><i class="dot" style="--c:#34c759"></i><span class="ln w60"></span><span class="tag" style="--c:#34c759" data-i18n="v.cat.travel">Travel</span></div>
+            <div class="row"><i class="cb on"></i><i class="dot" style="--c:#0a84ff"></i><span class="ln w75"></span><span class="tag" style="--c:#0a84ff" data-i18n="v.cat.work">Work</span></div>
+            <div class="row"><i class="cb"></i><i class="dot" style="--c:#ff9f0a"></i><span class="ln w50"></span><span class="tag" style="--c:#ff9f0a" data-i18n="v.cat.family">Family</span></div>
+          </div>
+          <h3 data-i18n="f.tidy.t">Tidy up and print</h3>
+          <p data-i18n="f.tidy.c">Colour categories, bulk actions, print or PDF, merge duplicates.</p>
+        </article>
+        <article class="tile">
+          <div class="viz viz-people" aria-hidden="true">
+            <div class="avatars"><span style="--c:#ff6b6b">JP</span><span style="--c:#4dabf7">하</span><span style="--c:#51cf66">MK</span><span style="--c:#fcc419">田</span><span class="more">+42</span></div>
+            <span class="chip">with:jamie@example.com</span>
+          </div>
+          <h3 data-i18n="f.people.t">Everyone you've written to</h3>
+          <p data-i18n="f.people.c">A page per person: conversations, files, and when you talked.</p>
+        </article>
+        <article class="tile">
+          <div class="viz viz-export" aria-hidden="true">
+            <span class="chip big">.zip</span>
+            <svg class="arrow" viewBox="0 0 48 24" width="36" height="18"><path d="M2 12h40M34 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div class="dest">
+              <span class="chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><span data-i18n="v.folder">Folder</span></span>
+              <span class="chip">S3</span>
+              <span class="chip soft" data-i18n="v.daily">Every day</span>
+            </div>
+          </div>
+          <h3 data-i18n="f.export.t">Yours to take with you</h3>
+          <p data-i18n="f.export.c">Export it all or one search. Automatic backups to a folder.</p>
+        </article>
+
+        <article class="tile">
+          <div class="viz viz-agent" aria-hidden="true">
+            <div class="bubble me" data-i18n="v.ask">Find my router setup mail</div>
+            <div class="bubble bot"><span data-i18n="v.answer">Found it. Wi-Fi password:</span> <code>••••••••</code></div>
+          </div>
+          <h3 data-i18n="f.agents.t">Ask an AI agent, if you want</h3>
+          <p data-i18n="f.agents.c">MCP agents can search for you, read-only, with secrets masked.</p>
+        </article>
+        <article class="tile wide">
+          <div class="viz viz-layout" aria-hidden="true">
+            <div class="win light"><i class="side"></i><i class="list"></i><i class="read"></i></div>
+            <div class="win dark"><i class="side"></i><i class="list"></i><i class="read"></i></div>
+          </div>
+          <h3 data-i18n="f.layout.t">List or folders, light or dark</h3>
+          <p data-i18n="f.layout.c">One list of everything, or accounts and folders beside a reading pane. Light, dark, or follow your computer.</p>
+        </article>
+      </div>
+      <p class="not">
+        <strong data-i18n="not.t">What it isn't:</strong>
+        <span data-i18n="not.b">a mail client. You can't compose, send or reply. Keep your usual client for daily mail; use Local Eml for the mail you want to keep but not carry.</span>
+      </p>
     </section>
 
     <section id="screens" class="section">
@@ -109,6 +255,12 @@
     <section id="install" class="section">
       <h2 data-i18n="install.title">Download and double-click</h2>
       <p class="sub" data-i18n="install.sub">No installer, no account. Download the file for your OS and open it; Local Eml appears in its own window. Close the window when you're done and nothing keeps running.</p>
+      <div class="tabs" role="tablist" id="install-tabs">
+        <button type="button" role="tab" data-pane="dl" aria-selected="true" data-i18n="install.tab.dl">Download</button>
+        <button type="button" role="tab" data-pane="pkg" data-i18n="install.tab.pkg">Package manager</button>
+        <button type="button" role="tab" data-pane="svc" data-i18n="install.tab.svc">Background service</button>
+      </div>
+      <div class="pane" data-pane="dl">
       <div class="grid steps">
         <div class="card">
           <h3>Windows</h3>
@@ -123,7 +275,19 @@
           <p data-i18n="install.linux">Download <a href="https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-linux-amd64"><code>local-eml-linux-amd64</code></a>, mark it executable (<code>chmod +x</code>), and run it. It opens in your browser.</p>
         </div>
       </div>
-      <h3 class="sub-h" data-i18n="install.svc.title">Want it running all the time?</h3>
+      </div>
+      <div class="pane" data-pane="pkg" hidden>
+      <p class="sub" data-i18n="install.pkg.sub">It keeps Local Eml updated for you. Afterwards, run <code>local-eml install</code> once to start it in the background.</p>
+      <div class="pkgs">
+        <div class="pkg"><span class="pkg-os">macOS · Linux <em>Homebrew</em></span><code>brew install hwhang0917/tap/local-eml</code><button type="button" class="copy" data-copy="brew install hwhang0917/tap/local-eml" data-i18n="install.copy">Copy</button></div>
+        <div class="pkg"><span class="pkg-os">Windows <em>Scoop</em></span><code>scoop bucket add hwhang0917 https://github.com/hwhang0917/scoop-bucket<br>scoop install hwhang0917/local-eml</code><button type="button" class="copy" data-copy="scoop bucket add hwhang0917 https://github.com/hwhang0917/scoop-bucket&#10;scoop install hwhang0917/local-eml" data-i18n="install.copy">Copy</button></div>
+        <div class="pkg"><span class="pkg-os">Windows <em>winget¹</em></span><code>winget install hwhang0917.LocalEml</code><button type="button" class="copy" data-copy="winget install hwhang0917.LocalEml" data-i18n="install.copy">Copy</button></div>
+        <div class="pkg"><span class="pkg-os">Arch Linux <em>AUR</em></span><code>yay -S local-eml-bin</code><button type="button" class="copy" data-copy="yay -S local-eml-bin" data-i18n="install.copy">Copy</button></div>
+        <div class="pkg"><span class="pkg-os">Debian · Ubuntu · Fedora <em>.deb / .rpm</em></span><span data-i18n="install.pkg.deb">Download from the <a href="https://github.com/hwhang0917/local-eml/releases/latest">release page</a></span></div>
+      </div>
+      <p class="note pkg-note" data-i18n="install.pkg.note">¹ The winget listing is waiting for Microsoft's review.</p>
+      </div>
+      <div class="pane" data-pane="svc" hidden>
       <p class="sub" data-i18n="install.svc.sub">One line installs it as a background service that starts on boot and keeps fetching new IMAP mail. It downloads the latest release and verifies it first.</p>
       <div class="cmds">
         <div class="cmd">
@@ -135,75 +299,8 @@
           <pre><code>irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/install.ps1 | iex</code></pre>
         </div>
       </div>
-      <h3 class="sub-h" data-i18n="install.pkg.title">Or use your package manager</h3>
-      <p class="sub" data-i18n="install.pkg.sub">It keeps Local Eml updated for you. Afterwards, run <code>local-eml install</code> once to start it in the background.</p>
-      <div class="pkgs">
-        <div class="pkg"><span class="pkg-os">macOS · Linux <em>Homebrew</em></span><code>brew install hwhang0917/tap/local-eml</code><button type="button" class="copy" data-copy="brew install hwhang0917/tap/local-eml" data-i18n="install.copy">Copy</button></div>
-        <div class="pkg"><span class="pkg-os">Windows <em>Scoop</em></span><code>scoop bucket add hwhang0917 https://github.com/hwhang0917/scoop-bucket<br>scoop install hwhang0917/local-eml</code><button type="button" class="copy" data-copy="scoop bucket add hwhang0917 https://github.com/hwhang0917/scoop-bucket&#10;scoop install hwhang0917/local-eml" data-i18n="install.copy">Copy</button></div>
-        <div class="pkg"><span class="pkg-os">Windows <em>winget¹</em></span><code>winget install hwhang0917.LocalEml</code><button type="button" class="copy" data-copy="winget install hwhang0917.LocalEml" data-i18n="install.copy">Copy</button></div>
-        <div class="pkg"><span class="pkg-os">Arch Linux <em>AUR</em></span><code>yay -S local-eml-bin</code><button type="button" class="copy" data-copy="yay -S local-eml-bin" data-i18n="install.copy">Copy</button></div>
-        <div class="pkg"><span class="pkg-os">Debian · Ubuntu · Fedora <em>.deb / .rpm</em></span><span data-i18n="install.pkg.deb">Download from the <a href="https://github.com/hwhang0917/local-eml/releases/latest">release page</a></span></div>
       </div>
-      <p class="note pkg-note" data-i18n="install.pkg.note">¹ The winget listing is waiting for Microsoft's review.</p>
       <p class="sub howto" data-i18n="install.howto">Step-by-step guides: <a href="docs/how-to/open-eml-files">open .eml files</a> · <a href="docs/how-to/takeout-mbox">import a Google Takeout .mbox</a> · <a href="docs/how-to/pst-without-outlook">open a .pst without Outlook</a> · <a href="docs/how-to/free-up-gmail">free up Gmail storage</a></p>
-    </section>
-
-    <section id="features" class="section">
-      <h2 data-i18n="features.title">What it does</h2>
-      <div class="grid">
-        <div class="card">
-          <h3 data-i18n="f.import.t">Import anything</h3>
-          <p data-i18n="f.import.b"><code>.eml</code> files, folders, <code>.zip</code>, <code>.mbox</code> (Google Takeout, Thunderbird), Outlook <code>.pst</code>, an IMAP account (any folders you pick), or an S3 bucket on AWS, MinIO, R2 or B2. Duplicates are skipped by hash.</p>
-        </div>
-        <div class="card">
-          <h3 data-i18n="f.search.t">Search that speaks CJK</h3>
-          <p data-i18n="f.search.b">Full-text search over sender, subject, body and attachment names, with filters like <code>from:</code> and <code>has:attachment</code> that you can save. Korean, Japanese and Chinese work out of the box, and typing just the initial consonants (<code>ㅎㄱ</code> → 한국) finds it too.</p>
-        </div>
-        <div class="card">
-          <h3 data-i18n="f.private.t">Private by design</h3>
-          <p data-i18n="f.private.b">Listens only on <code>127.0.0.1</code>. No account, no telemetry, no cloud. IMAP passwords are never stored unless you opt in, and then only encrypted, with the key kept in your system's keychain where there is one.</p>
-        </div>
-        <div class="card">
-          <h3 data-i18n="f.safe.t">Reads HTML safely</h3>
-          <p data-i18n="f.safe.b">Messages render in a sandboxed frame with remote images blocked by default, so tracking pixels stay blind.</p>
-        </div>
-        <div class="card">
-          <h3 data-i18n="f.sync.t">Keeps up with new mail</h3>
-          <p data-i18n="f.sync.b">Turn on background sync for an IMAP profile and new mail lands within seconds on servers with IMAP IDLE, with an optional desktop notification. Read-only: your mailbox is never modified.</p>
-        </div>
-        <div class="card">
-          <h3 data-i18n="f.export.t">Yours to take with you</h3>
-          <p data-i18n="f.export.b">Export the whole library as a single <code>.zip</code> or push it to S3, or export just a search's results. Automatic backups copy new mail into a folder every day or week.</p>
-        </div>
-        <div class="card">
-          <h3 data-i18n="f.attach.t">Every attachment in one place</h3>
-          <p data-i18n="f.attach.b">One table of every file in every message. Filter by name, type, sender or date, sort by size, and preview Hangul (HWP), Word, Excel, code and Markdown files, or see what's inside a zip, right in the app.</p>
-        </div>
-        <div class="card">
-          <h3 data-i18n="f.stats.t">See what you have</h3>
-          <p data-i18n="f.stats.b">Charts of your mail over time, a weekday-by-hour grid of when it arrives, top senders and domains, and what takes up space.</p>
-        </div>
-        <div class="card">
-          <h3 data-i18n="f.tidy.t">Tidy up and print</h3>
-          <p data-i18n="f.tidy.b">Put mail in colour categories, including your own. Select many messages to categorize them, mark them read or unread or delete them. Print a message or save it as a PDF, and merge mail you imported twice.</p>
-        </div>
-        <div class="card">
-          <h3 data-i18n="f.people.t">Everyone you've written to</h3>
-          <p data-i18n="f.people.b">A page for each person with your conversations, the files they sent and when you were in touch. Search mail with someone using <code>with:</code>, or your own with <code>from:me</code>.</p>
-        </div>
-        <div class="card">
-          <h3 data-i18n="f.agents.t">Ask an AI agent, if you want</h3>
-          <p data-i18n="f.agents.b">Let Claude or another MCP agent search and read your archive for you. Read-only, off until you turn it on, and passwords and keys in your mail are masked before the agent sees them.</p>
-        </div>
-        <div class="card">
-          <h3 data-i18n="f.layout.t">List or folders, light or dark</h3>
-          <p data-i18n="f.layout.b">Keep one list of all your mail, or switch to folder view with accounts, folders and a reading pane side by side. Pick a light or dark theme, or follow your computer.</p>
-        </div>
-      </div>
-      <p class="not">
-        <strong data-i18n="not.t">What it isn't:</strong>
-        <span data-i18n="not.b">a mail client. You can't compose, send or reply. Keep your usual client for daily mail; use Local Eml for the mail you want to keep but not carry.</span>
-      </p>
     </section>
   </main>
 
