@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useEventListener, useStorage } from '@vueuse/core'
 import { toast } from 'vue-sonner'
-import { ArrowLeftRight, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Download, ExternalLink, FileWarning, Mail, MailQuestionMark, MailWarning, MailOpen, Printer, ShieldAlert, ShieldCheck, Star, Trash2, TriangleAlert } from '@lucide/vue'
+import { ArrowLeftRight, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Download, ExternalLink, FileWarning, Mail, MailQuestionMark, MailWarning, MailOpen, Printer, ShieldAlert, ShieldCheck, Star, Trash2, TriangleAlert, WifiOff } from '@lucide/vue'
 import { api, ApiError, quarantined, type Email, type EmailDetailInfo, type EmailFlag, type PartInfo, type PartsManifest } from '@/lib/api'
 import { NO_CATEGORY, useCategories } from '@/composables/useCategories'
 import { useEmailActions } from '@/composables/useEmailActions'
@@ -61,6 +61,9 @@ const tab = ref<'html' | 'text' | 'raw' | 'attachments'>('html')
 const textBody = ref('')
 const rawBody = ref('')
 const showRemote = ref(false)
+// Offline mode keeps remote images off whatever the checkbox says; the
+// server's policy for the message frame blocks them too.
+const remoteOn = computed(() => showRemote.value && !isOffline.value)
 const error = ref('')
 // The address names no message in this library: a deleted email, a mistyped
 // or truncated link (the server answers 404 or 400 for those).
@@ -75,7 +78,7 @@ const linkDialog = ref<HTMLDialogElement | null>(null)
 const previewIdx = ref<number | null>(null)
 
 const htmlSrc = computed(() =>
-  email.value ? api.htmlURL(email.value.sha256, showRemote.value, locale.value) : '')
+  email.value ? api.htmlURL(email.value.sha256, remoteOn.value, locale.value) : '')
 
 // Flagged (spam/phishing) mail is plain text only: no HTML frame, no
 // attachments. The server refuses those endpoints too; this just keeps the
@@ -302,7 +305,7 @@ async function deleteDangling() {
 // previous one, else back to the library.
 const deleteConfirmOpen = ref(false)
 const deleting = ref(false)
-const { canDeleteMail: canDelete } = useSession()
+const { canDeleteMail: canDelete, isOffline } = useSession()
 
 async function deleteThis() {
   if (deleting.value) return
@@ -377,7 +380,7 @@ async function printEmail() {
     let html: string | null = null
     let text = ''
     if (useHTML) {
-      html = await api.getHTML(e.sha256, showRemote.value, locale.value)
+      html = await api.getHTML(e.sha256, remoteOn.value, locale.value)
     } else if (tab.value === 'raw') {
       text = rawBody.value || await api.getRaw(e.sha256)
     } else {
@@ -400,7 +403,7 @@ async function printEmail() {
       })),
       html,
       text,
-    }, showRemote.value)
+    }, remoteOn.value)
     await printDocument(doc)
   } catch (err) {
     toast.error(t('viewer.print_error'), { description: String(err) })
@@ -764,7 +767,11 @@ function togglePreview(a: PartInfo) {
         {{ tb.label }}
       </button>
       <div class="ml-auto flex items-center gap-2 pb-1" v-if="tab === 'html'">
-        <label class="text-xs text-muted-foreground flex items-center gap-1 cursor-pointer">
+        <span v-if="isOffline" class="text-xs text-muted-foreground flex items-center gap-1"
+              :title="t('offline.remote_images_hint')" data-testid="remote-offline">
+          <WifiOff class="h-3.5 w-3.5" aria-hidden="true" /> {{ t('offline.remote_images') }}
+        </span>
+        <label v-else class="text-xs text-muted-foreground flex items-center gap-1 cursor-pointer">
           <input type="checkbox" v-model="showRemote" /> {{ t('viewer.load_remote') }}
         </label>
       </div>

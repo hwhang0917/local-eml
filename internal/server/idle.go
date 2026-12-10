@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/hwhang0917/local-eml/internal/importer"
+	"github.com/hwhang0917/local-eml/internal/netguard"
 )
 
 // IMAP IDLE push. Every profile that background sync may log into gets one
@@ -110,7 +111,7 @@ func (s *Server) stopIdle() {
 
 func (s *Server) idleTargets(ctx context.Context) map[int64]idleTarget {
 	want := map[int64]idleTarget{}
-	if s.Secret == nil || s.IMAPSyncInterval() <= 0 {
+	if s.Secret == nil || s.IMAPSyncInterval() <= 0 || netguard.Offline() {
 		return want
 	}
 	profiles, err := s.Store.ListIMAPProfilesForSync(ctx)

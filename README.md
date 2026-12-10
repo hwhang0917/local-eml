@@ -34,6 +34,7 @@ It is not an email client. You can't write, send or reply to mail, and it never 
 - **Take it with you.** Export everything as one `.zip`, or upload it to AWS S3 or an S3-compatible service. To hand over just some mail, export a search's results or your selection as `.eml` files, one `.mbox` or a PDF.
 - **Ask an AI agent.** If you want, Claude or another agent that supports MCP can search and read your archive for you, read-only. It's off until you turn it on, and passwords and keys found in your mail are masked before the agent sees them.
 - **Back it up.** Automatic backup copies new mail into a folder on an external drive, a NAS or a synced cloud folder, daily or weekly.
+- **Stay offline.** No account, no analytics, no telemetry. The app only goes online for IMAP, S3, the update check and remote images you choose to load, and [every connection is listed](https://local-eml.runfridge.dev/docs/network). Offline mode, or starting with `--offline`, blocks all of them.
 
 The app has light and dark themes (or follows your computer), and the app and the documentation are available in English, Korean and Japanese.
 

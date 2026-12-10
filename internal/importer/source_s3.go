@@ -7,14 +7,18 @@ import (
 	"io"
 	"log/slog"
 	"net"
+	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
+	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 
+	"github.com/hwhang0917/local-eml/internal/netguard"
 	"github.com/hwhang0917/local-eml/internal/store"
 )
 
@@ -38,6 +42,9 @@ type S3Config struct {
 // region is given. The SDK refuses to sign without one, and S3-compatible
 // services either ignore it or treat us-east-1 as their default.
 const defaultCompatRegion = "us-east-1"
+
+// s3DialTimeout matches the SDK's own default dialer.
+const s3DialTimeout = 30 * time.Second
 
 // S3Lister is the one call key listing needs; *s3.Client and test fakes
 // satisfy it.
@@ -68,6 +75,14 @@ func NewS3Client(ctx context.Context, cfg S3Config) (*s3.Client, error) {
 				cfg.AccessKeyID, cfg.SecretAccessKey, cfg.SessionToken),
 		))
 	}
+	// All S3 traffic, including any the credential chain makes (SSO,
+	// instance metadata), dials through netguard so Offline mode refuses it.
+	// A BuildableClient, not a plain http.Client: the SDK still has to add
+	// AWS_CA_BUNDLE's certificates to it.
+	optFns = append(optFns, config.WithHTTPClient(awshttp.NewBuildableClient().
+		WithTransportOptions(func(tr *http.Transport) {
+			tr.DialContext = netguard.Dialer(s3DialTimeout).DialContext
+		})))
 	awsCfg, err := config.LoadDefaultConfig(ctx, optFns...)
 	if err != nil {
 		return nil, fmt.Errorf("aws config: %w", err)

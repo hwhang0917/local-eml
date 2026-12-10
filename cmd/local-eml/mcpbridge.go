@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/hwhang0917/local-eml/internal/mcpconf"
+	"github.com/hwhang0917/local-eml/internal/netguard"
 	"github.com/hwhang0917/local-eml/internal/paths"
 	"github.com/hwhang0917/local-eml/internal/server"
 )
@@ -42,7 +43,7 @@ func runMCP(args []string) int {
 		mcpFile: p.MCPFile(),
 		port:    *port,
 		fixed:   *port != 0,
-		client:  &http.Client{Timeout: 5 * time.Minute},
+		client:  netguard.LoopbackClient(5 * time.Minute),
 		out:     bufio.NewWriter(os.Stdout),
 	}
 	return b.run(os.Stdin)

@@ -11,6 +11,7 @@ import S3FormCard from '@/components/S3FormCard.vue'
 import JobRunCard from '@/components/JobRunCard.vue'
 import BackupCard from '@/components/BackupCard.vue'
 import DesktopOnly from '@/components/DesktopOnly.vue'
+import NeedsNetwork from '@/components/NeedsNetwork.vue'
 import DesktopOnlyNote from '@/components/DesktopOnlyNote.vue'
 import { desktopOnlyClass } from '@/lib/utils'
 import { FETCH_DOWNLOADS, fetchDownload } from '@/lib/download'
@@ -75,17 +76,18 @@ async function downloadZip() {
       </div>
     </Card>
 
-    <S3FormCard
-      v-else
-      title-key="export.s3_title"
-      hint-key="export.s3_hint"
-      confirm-title-key="export.confirm_title"
-      confirm-hint-key="export.s3_confirm_hint"
-      start-key="export.start"
-      busy-key="export.busy"
-      :busy="exportActive"
-      :start="startS3Export"
-    />
+    <NeedsNetwork v-else>
+      <S3FormCard
+        title-key="export.s3_title"
+        hint-key="export.s3_hint"
+        confirm-title-key="export.confirm_title"
+        confirm-hint-key="export.s3_confirm_hint"
+        start-key="export.start"
+        busy-key="export.busy"
+        :busy="exportActive"
+        :start="startS3Export"
+      />
+    </NeedsNetwork>
 
     <div v-if="finishedExportCount > 1" class="flex justify-end">
       <Button size="sm" variant="ghost" @click="clearFinished('export')">

@@ -14,6 +14,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
+
+	"github.com/hwhang0917/local-eml/internal/netguard"
 )
 
 type fakeS3 struct {
@@ -187,5 +189,22 @@ func TestS3ScanHintsAtRegionWhenHostIsMissing(t *testing.T) {
 	src = &s3Source{cfg: S3Config{Bucket: "b"}, client: failingLister{errors.New("AccessDenied")}}
 	if _, err := src.Scan(context.Background()); err == nil || strings.Contains(err.Error(), "check the") {
 		t.Fatalf("err = %v, want no hint for other failures", err)
+	}
+}
+
+// Offline mode refuses S3 before any request leaves, whatever the endpoint.
+func TestNewS3ClientRefusedOffline(t *testing.T) {
+	netguard.SetOffline(true)
+	t.Cleanup(func() { netguard.SetOffline(false) })
+	c, err := NewS3Client(context.Background(), S3Config{
+		Endpoint: "http://127.0.0.1:9", PathStyle: true, Bucket: "b",
+		AccessKeyID: "k", SecretAccessKey: "s",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = c.ListObjectsV2(context.Background(), &s3.ListObjectsV2Input{Bucket: aws.String("b")})
+	if err == nil || !strings.Contains(err.Error(), netguard.ErrOffline.Error()) {
+		t.Fatalf("got %v, want the offline refusal", err)
 	}
 }

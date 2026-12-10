@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hwhang0917/local-eml/internal/netguard"
 	"github.com/hwhang0917/local-eml/internal/paths"
 	"github.com/hwhang0917/local-eml/internal/server"
 )
@@ -27,7 +28,7 @@ func probeExisting(port int) bool {
 // probeHealth asks the server on port who it is. windows is how many
 // browsers have the app open there; servers before that field report none.
 func probeHealth(port int) (windows int, ok bool) {
-	c := &http.Client{Timeout: time.Second}
+	c := netguard.LoopbackClient(time.Second)
 	resp, err := c.Get(fmt.Sprintf("http://127.0.0.1:%d/healthz", port))
 	if err != nil {
 		return 0, false

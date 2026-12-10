@@ -18,7 +18,7 @@ The folder is created so that other user accounts on the same computer can't ope
 
 ## Network
 
-Local Eml only accepts connections from your own computer (`127.0.0.1`). Other devices on your network can't reach it, and other websites open in your browser can't talk to it. It only connects to the internet when you ask it to: IMAP and S3 imports and exports, and the update check under **Settings → About**.
+Local Eml only accepts connections from your own computer (`127.0.0.1`). Other devices on your network can't reach it, and other websites open in your browser can't talk to it. It only connects to the internet for IMAP and S3 imports and exports, background sync, the update check under **Settings → About**, and remote images you choose to load. [Network connections](./network) lists every one, and **Offline mode** blocks them all.
 
 If you turn on [AI agents](./ai-agents), Local Eml still makes no new connections itself, but whatever an agent reads is sent on by that agent to its AI provider.
 

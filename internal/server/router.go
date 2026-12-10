@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"net/http"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -84,6 +85,10 @@ type Server struct {
 	// empty disables agent access entirely.
 	MCPFile string
 	mcp     mcpState
+
+	// Running IMAP and S3 jobs, stopped when Offline mode turns on; see
+	// offline.go.
+	netJobs sync.Map
 }
 
 func (s *Server) Router() http.Handler {
@@ -105,8 +110,8 @@ func (s *Server) Router() http.Handler {
 		api.Use(s.requireToken)
 		api.Use(s.demoGuard)
 		api.Post("/imports", s.handleImportUpload)
-		api.Post("/imports/s3", s.handleImportS3)
-		api.Post("/imports/imap", s.handleImportImap)
+		api.With(offlineGuard).Post("/imports/s3", s.handleImportS3)
+		api.With(offlineGuard).Post("/imports/imap", s.handleImportImap)
 		api.Post("/imports/resync", s.handleResync)
 		api.Get("/imports", s.handleListFinishedImports)
 		api.Get("/imports/{id}", s.handleImportStatus)
@@ -138,8 +143,8 @@ func (s *Server) Router() http.Handler {
 		api.Get("/imap/profiles", s.handleListIMAPProfiles)
 		api.Post("/imap/profiles", s.handleSaveIMAPProfile)
 		api.Delete("/imap/profiles/{id}", s.handleDeleteIMAPProfile)
-		api.Post("/imap/profiles/{id}/sync", s.handleSyncIMAPProfile)
-		api.Post("/imap/folders", s.handleListIMAPFolders)
+		api.With(offlineGuard).Post("/imap/profiles/{id}/sync", s.handleSyncIMAPProfile)
+		api.With(offlineGuard).Post("/imap/folders", s.handleListIMAPFolders)
 		api.Get("/imap/sync-interval", s.handleGetSyncInterval)
 		api.Put("/imap/sync-interval", s.handlePutSyncInterval)
 
@@ -168,7 +173,7 @@ func (s *Server) Router() http.Handler {
 		api.Delete("/categories/{id}", s.handleDeleteCategory)
 
 		api.Get("/exports/zip", s.handleExportZip)
-		api.Post("/exports/s3", s.handleExportS3)
+		api.With(offlineGuard).Post("/exports/s3", s.handleExportS3)
 		api.Get("/backup", s.handleGetBackup)
 		api.Put("/backup", s.handlePutBackup)
 		api.Post("/backup/run", s.handleRunBackup)
@@ -188,10 +193,11 @@ func (s *Server) Router() http.Handler {
 		api.Put("/session/temporary-launches", s.handlePutTemporaryLaunches)
 		api.Put("/session/database-mmap", s.handlePutDatabaseMmap)
 		api.Put("/session/keep", s.handlePutKeepSession)
+		api.Put("/session/offline", s.handlePutOffline)
 		api.Post("/data/wipe", s.handleWipeData)
 
 		api.Get("/update/check", s.handleUpdateCheck)
-		api.Post("/update/install", s.handleUpdateInstall)
+		api.With(offlineGuard).Post("/update/install", s.handleUpdateInstall)
 	})
 
 	r.Handle("/*", spaHandler())

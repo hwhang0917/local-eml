@@ -73,6 +73,7 @@ func (s *Server) runJob(id, kind string, src importer.Source, cleanup, afterDone
 	}
 	ctx, release := s.Canceller.Register(context.Background(), id)
 	defer release()
+	defer s.trackNetJob(id, kind)()
 	_ = s.Store.UpdateImportStatus(ctx, id, store.ImportRunning)
 
 	job := &importer.Job{

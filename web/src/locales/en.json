@@ -983,6 +983,21 @@
     "key_optout": "To keep the key in a file instead, start Local Eml with LOCAL_EML_KEYRING=off. The key is moved back out of secure storage on that start.",
     "disk_note": "Deleted data can't be recovered in Local Eml. Keep a backup of anything you need."
   },
+  "offline": {
+    "title": "Offline mode",
+    "help": "Local Eml only goes online for IMAP, S3, the update check and remote images in messages, and only when you ask. Offline mode blocks all of them, so nothing leaves this computer.",
+    "docs_link": "Every connection the app can make",
+    "toggle": "Offline mode",
+    "toggle_help": "Takes effect at once: running IMAP and S3 jobs stop, background sync pauses, and remote images stay blocked. Your library, search and previews keep working.",
+    "forced": "Local Eml was started with --offline or LOCAL_EML_OFFLINE, so Offline mode stays on until it is started without it.",
+    "turned_on": "Offline mode is on. Local Eml makes no network connections.",
+    "turned_off": "Offline mode is off.",
+    "error": "Couldn't change Offline mode",
+    "needs_network": "This needs the internet, and Offline mode is on.",
+    "settings_link": "Turn it off in Settings → Privacy",
+    "remote_images": "Remote images blocked (Offline mode)",
+    "remote_images_hint": "Offline mode is on, so images hosted on other sites are never loaded."
+  },
   "search_help": {
     "open": "Search filters",
     "title": "Search filters",
