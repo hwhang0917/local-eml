@@ -113,11 +113,11 @@ irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/install.
 - [Outlookなしで.pstを開く](https://local-eml.runfridge.dev/docs/ja/how-to/pst-without-outlook)
 - [Gmailの容量を空ける](https://local-eml.runfridge.dev/docs/ja/how-to/free-up-gmail)
 
-[ドキュメント全体](https://local-eml.runfridge.dev/docs/ja/)では、[インポート](https://local-eml.runfridge.dev/docs/ja/import)、[検索](https://local-eml.runfridge.dev/docs/ja/search)（ハングルの初声検索を含む）、[添付ファイルの探し方](https://local-eml.runfridge.dev/docs/ja/attachments)、[連絡先](https://local-eml.runfridge.dev/docs/ja/contacts)、[ライブラリの統計](https://local-eml.runfridge.dev/docs/ja/stats)、[新着メールの受信](https://local-eml.runfridge.dev/docs/ja/sync)、[迷惑メールとフィッシングの警告](https://local-eml.runfridge.dev/docs/ja/spam-phishing)、[MCPでAIエージェントを接続する](https://local-eml.runfridge.dev/docs/ja/ai-agents)、[データの保存場所](https://local-eml.runfridge.dev/docs/ja/privacy)、[設定とコマンドライン](https://local-eml.runfridge.dev/docs/ja/settings-cli)、[トラブルシューティング](https://local-eml.runfridge.dev/docs/ja/troubleshooting)についても説明しています。
+[ドキュメント全体](https://local-eml.runfridge.dev/docs/ja/)では、[インポート](https://local-eml.runfridge.dev/docs/ja/import)、[エクスポートとバックアップ](https://local-eml.runfridge.dev/docs/ja/backup)、[検索](https://local-eml.runfridge.dev/docs/ja/search)（ハングルの初声検索を含む）、[添付ファイルの探し方](https://local-eml.runfridge.dev/docs/ja/attachments)、[連絡先](https://local-eml.runfridge.dev/docs/ja/contacts)、[ライブラリの統計](https://local-eml.runfridge.dev/docs/ja/stats)、[新着メールの受信](https://local-eml.runfridge.dev/docs/ja/sync)、[迷惑メールとフィッシングの警告](https://local-eml.runfridge.dev/docs/ja/spam-phishing)、[MCPでAIエージェントを接続する](https://local-eml.runfridge.dev/docs/ja/ai-agents)、[データの保存場所](https://local-eml.runfridge.dev/docs/ja/privacy)、[設定](https://local-eml.runfridge.dev/docs/ja/settings)、[コマンドライン](https://local-eml.runfridge.dev/docs/ja/cli)、[トラブルシューティング](https://local-eml.runfridge.dev/docs/ja/troubleshooting)についても説明しています。
 
 ## コントリビュート
 
-ソースからビルドして実行する方法は[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)（英語）にあります。issueやプルリクエストを作成する前に[`CONTRIBUTING.md`](CONTRIBUTING.md)（英語）をお読みください。Local Emlが利用しているライブラリのライセンスは、アプリの**設定 → オープンソースライセンス**で確認できます。
+ソースからビルドして実行する方法は[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)（英語）にあります。issueやプルリクエストを作成する前に[`CONTRIBUTING.md`](CONTRIBUTING.md)（英語）をお読みください。Local Emlが利用しているライブラリのライセンスは、アプリの**設定 → このアプリについて**で確認できます。
 
 ## ライセンス
 

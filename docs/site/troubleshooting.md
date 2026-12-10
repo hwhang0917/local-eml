@@ -15,7 +15,7 @@ On Windows, open **Services**, find **Local Eml**, and restart it. If you use th
 
 ## The page says "Widen the window to continue"
 
-The window is too narrow. Make it wider or maximise it. If this happens when you print, update to v0.15.1 or later, which fixes it.
+The window is too narrow. Make it wider or maximise it.
 
 ## Port 7878 is already in use
 

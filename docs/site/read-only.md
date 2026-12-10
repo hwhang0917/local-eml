@@ -13,7 +13,7 @@ Local Eml is an archive, not a mail client. It reads mail from wherever it lives
 
 Stars, read marks and categories you set in Local Eml are kept in Local Eml's own database. They never go back to the server, so reading your archive leaves your mailbox exactly as it was. Deleting a message in Local Eml removes Local Eml's copy only.
 
-Local Eml writes in only two places outside its own data folder, and only when you ask: [exports](./import#exporting) (a `.zip` download or an S3 bucket you name) and [automatic backups](./import#automatic-backup) to a folder you choose.
+Local Eml writes in only two places outside its own data folder, and only when you ask: [exports](./backup#exporting) (a `.zip` download or an S3 bucket you name) and [automatic backups](./backup#automatic-backup) to a folder you choose.
 
 ## The test that holds the IMAP promise
 
@@ -44,7 +44,7 @@ A match proves the file hasn't changed by a single byte since it was imported. V
 
 | Result | What it means | What to do |
 |---|---|---|
-| Changed | The `.eml` file was edited after import, by another program or by disk damage. | Restore it from a [backup](./import#automatic-backup), or import it again from the original. |
+| Changed | The `.eml` file was edited after import, by another program or by disk damage. | Restore it from a [backup](./backup#automatic-backup), or import it again from the original. |
 | Missing | The file was deleted or moved out of the `eml/` folder. | The same. **Delete** on the message removes the empty entry. |
 | Unreadable | The file is there but couldn't be read, usually because of permissions. | Check the file's permissions and verify again. |
 
