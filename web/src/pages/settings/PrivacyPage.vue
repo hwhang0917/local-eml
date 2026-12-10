@@ -4,14 +4,17 @@ import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
 import { api } from '@/lib/api'
 import { dialogClass } from '@/lib/utils'
+import { docsUrl } from '@/lib/app'
 import { useSession } from '@/composables/useSession'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
 
-const { t } = useI18n()
-const { session, refresh } = useSession()
+const { t, locale } = useI18n()
+const { session, isDemo, refresh } = useSession()
+const networkDocsUrl = computed(() => docsUrl(locale.value) + 'network')
 
 const isService = computed(() => session.value?.mode === 'service')
+const offline = computed(() => session.value?.offline)
 const isTemporary = computed(() => session.value?.mode === 'temporary')
 const keyStorage = computed(() => session.value?.key_storage || '')
 const busy = ref(false)
@@ -69,6 +72,23 @@ async function onToggleKeep() {
   }
 }
 
+// Offline mode applies at once: the server stops IMAP and S3 jobs and the
+// push watchers, and refuses new connections, before it answers.
+async function onToggleOffline() {
+  const o = offline.value
+  if (!o || o.forced || busy.value) return
+  busy.value = true
+  try {
+    await api.setOffline(!o.on)
+    await refresh()
+    toast.success(t(o.on ? 'offline.turned_off' : 'offline.turned_on'))
+  } catch (e) {
+    toast.error(t('offline.error'), { description: String(e) })
+  } finally {
+    busy.value = false
+  }
+}
+
 function openWipe() {
   typed.value = ''
   wipeDialog.value?.showModal()
@@ -90,6 +110,31 @@ async function wipe_() {
 
 <template>
   <div class="space-y-6">
+    <Card v-if="offline && !isDemo" class="p-6 space-y-4" data-testid="offline-card">
+      <h2 class="text-lg font-semibold">{{ t('offline.title') }}</h2>
+      <p class="text-sm text-muted-foreground">
+        {{ t('offline.help') }}
+        <a :href="networkDocsUrl" target="_blank" rel="noopener noreferrer" class="underline hover:text-foreground">
+          {{ t('offline.docs_link') }}
+        </a>
+      </p>
+      <label :class="['flex items-start gap-2 text-sm', offline.forced ? 'opacity-60' : '']">
+        <input
+          type="checkbox"
+          class="mt-1"
+          data-testid="offline-toggle"
+          :checked="offline.on"
+          :disabled="offline.forced || busy"
+          @click.prevent="onToggleOffline"
+        />
+        <span>
+          {{ t('offline.toggle') }}
+          <span class="block text-xs text-muted-foreground">{{ t('offline.toggle_help') }}</span>
+        </span>
+      </label>
+      <p v-if="offline.forced" class="rounded-sm bg-accent p-3 text-sm">{{ t('offline.forced') }}</p>
+    </Card>
+
     <Card class="p-6 space-y-4">
       <h2 class="text-lg font-semibold">{{ t('privacy.temp_title') }}</h2>
       <p class="text-sm text-muted-foreground">{{ t('privacy.temp_help') }}</p>

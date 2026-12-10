@@ -12,10 +12,12 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	imap "github.com/emersion/go-imap/v2"
 
 	"github.com/emersion/go-imap/v2/imapclient"
+	"github.com/hwhang0917/local-eml/internal/netguard"
 	"github.com/hwhang0917/local-eml/internal/store"
 )
 
@@ -343,6 +345,9 @@ type imapClientSession struct {
 	bodySection *imap.FetchItemBodySection
 }
 
+// imapDialTimeout matches go-imap's own default for a dialer it makes.
+const imapDialTimeout = 30 * time.Second
+
 // testTLSConfig lets the read-only test (imap_readonly_test.go) trust its
 // mock server's certificate. It is always nil outside tests.
 var testTLSConfig *tls.Config
@@ -364,6 +369,16 @@ func dialIMAP(cfg IMAPConfig, opts *imapclient.Options) (*imapclient.Client, *sl
 	}
 	addr := net.JoinHostPort(cfg.Host, strconv.Itoa(port))
 	log := slog.Default().With(slog.String("addr", addr), slog.String("user", cfg.Username))
+
+	// Every IMAP connection goes through netguard, so Offline mode refuses
+	// it before even the server's name is looked up.
+	if opts == nil {
+		opts = &imapclient.Options{}
+	} else {
+		o := *opts
+		opts = &o
+	}
+	opts.Dialer = netguard.Dialer(imapDialTimeout)
 
 	var (
 		c   *imapclient.Client

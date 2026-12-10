@@ -25,6 +25,7 @@ import (
 
 	"github.com/hwhang0917/local-eml/internal/exporter"
 	"github.com/hwhang0917/local-eml/internal/importer"
+	"github.com/hwhang0917/local-eml/internal/netguard"
 	"github.com/hwhang0917/local-eml/internal/paths"
 	"github.com/hwhang0917/local-eml/internal/prefs"
 	"github.com/hwhang0917/local-eml/internal/secret"
@@ -65,6 +66,19 @@ const readHeaderTimeout = 10 * time.Second
 // ephemeralEnv requests a temporary session without a flag, for launchers
 // that can set the environment but not arguments.
 const ephemeralEnv = "LOCAL_EML_EPHEMERAL"
+
+// offlineEnv forces Offline mode on for this run, like --offline: no IMAP,
+// S3 or update check, and the Settings switch can't turn it off.
+const offlineEnv = "LOCAL_EML_OFFLINE"
+
+// applyOfflineFlag forces Offline mode when --offline or LOCAL_EML_OFFLINE
+// asks for it. It runs before anything can connect.
+func applyOfflineFlag(flagOn bool) {
+	v := os.Getenv(offlineEnv)
+	if flagOn || v == "1" || strings.EqualFold(v, "true") {
+		netguard.Force()
+	}
+}
 
 func ephemeralFromEnv() bool {
 	v := os.Getenv(ephemeralEnv)
@@ -249,11 +263,14 @@ func main() {
 func usage() {
 	fmt.Fprintf(os.Stderr, "local-eml v%s\n", version)
 	fmt.Fprintln(os.Stderr, "usage: local-eml [command] [flags]")
-	fmt.Fprintln(os.Stderr, "  app [--ephemeral]          open in its own window; the server stops when the window closes (default)")
-	fmt.Fprintln(os.Stderr, "  serve [--port 7878] [--ephemeral]")
+	fmt.Fprintln(os.Stderr, "  app [--ephemeral] [--offline]")
+	fmt.Fprintln(os.Stderr, "                             open in its own window; the server stops when the window closes (default)")
+	fmt.Fprintln(os.Stderr, "  serve [--port 7878] [--ephemeral] [--offline]")
 	fmt.Fprintln(os.Stderr, "                             run the local web server (loopback only)")
 	fmt.Fprintln(os.Stderr, "  --ephemeral                temporary session: data lives in a temp folder deleted on exit")
 	fmt.Fprintf(os.Stderr, "                             (or set %s=1)\n", ephemeralEnv)
+	fmt.Fprintln(os.Stderr, "  --offline                  make no network connections at all (IMAP, S3, update check)")
+	fmt.Fprintf(os.Stderr, "                             until restarted without it (or set %s=1)\n", offlineEnv)
 	fmt.Fprintf(os.Stderr, "  %s=off        keep the password encryption key in a file, not the OS keychain\n", keyringEnv)
 	fmt.Fprintln(os.Stderr, "  install [-y|--yes] [--port 7878]")
 	fmt.Fprintln(os.Stderr, "                             start in the background at sign-in (systemd/launchd/Windows startup)")
@@ -305,7 +322,9 @@ func runServe(args []string) int {
 	port := fs.Int("port", defaultPort, "TCP port to listen on (loopback only)")
 	ephemeral := fs.Bool("ephemeral", false, "temporary session: data is deleted on exit")
 	background := fs.Bool("background", false, "started at sign-in by `local-eml install` (Windows)")
+	offline := fs.Bool("offline", false, "make no network connections (IMAP, S3, update check) until restarted without it")
 	_ = fs.Parse(args)
+	applyOfflineFlag(*offline)
 	// An explicit --port is a promise about the URL, so only the default
 	// moves on to the next free port.
 	explicitPort := false
@@ -325,7 +344,9 @@ func runServe(args []string) int {
 func runApp(args []string) int {
 	fs := flag.NewFlagSet("app", flag.ExitOnError)
 	ephemeral := fs.Bool("ephemeral", false, "temporary session: data is deleted on exit")
+	offline := fs.Bool("offline", false, "make no network connections (IMAP, S3, update check) until restarted without it")
 	_ = fs.Parse(args)
+	applyOfflineFlag(*offline)
 
 	temporary := *ephemeral || ephemeralFromEnv() || temporaryLaunchesPref()
 	// A temporary session must never attach to a running server: that would
@@ -582,6 +603,8 @@ func run(p paths.Paths, prefsFile string, opts serveOptions) int {
 	}
 	srv.Demo, srv.DemoOwnFiles, srv.WebApp = demo.on, demo.ownFiles, demo.webApp
 	srv.MmapActive, srv.MmapFromEnv = mmapOn, mmapFromEnv
+	// Before the syncer starts, so a library saved as offline never connects.
+	server.LoadOffline(ctx, st)
 	srv.StartIMAPSyncer(ctx, resolveSyncInterval(ctx, st))
 	srv.StartBackupScheduler(ctx)
 	go runBackfills(ctx, imp)

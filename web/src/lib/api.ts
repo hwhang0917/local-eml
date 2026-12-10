@@ -366,6 +366,8 @@ export interface UpdateStatus {
   /** The command that updates this copy, when there is one. */
   update_command?: string
   error?: string
+  /** Offline mode is on, so nothing was checked. */
+  offline?: boolean
 }
 
 /** One message on /api/events. */
@@ -542,6 +544,14 @@ export interface SessionInfo {
   web_app?: boolean
   /** Whether the database is read through a memory map: now, and from the next start. */
   database_mmap?: DatabaseMmap
+  /** Offline mode: no IMAP, S3, update check or remote images. */
+  offline?: OfflineMode
+}
+
+export interface OfflineMode {
+  on: boolean
+  /** Started with --offline or LOCAL_EML_OFFLINE, so the switch can't turn it off. */
+  forced: boolean
 }
 
 export interface DatabaseMmap {
@@ -655,6 +665,10 @@ export const api = {
 
   setDatabaseMmap(enabled: boolean) {
     return fetch(API_ROOT + '/api/session/database-mmap', jsonBody('PUT', { enabled })).then(okOrThrow)
+  },
+
+  setOffline(enabled: boolean) {
+    return fetch(API_ROOT + '/api/session/offline', jsonBody('PUT', { enabled })).then(okOrThrow)
   },
 
   setKeepSession(keep: boolean) {

@@ -16,6 +16,7 @@ import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import PromptDialog from '@/components/ui/PromptDialog.vue'
 import S3FormCard from '@/components/S3FormCard.vue'
+import NeedsNetwork from '@/components/NeedsNetwork.vue'
 import JobRunCard from '@/components/JobRunCard.vue'
 import DesktopOnlyNote from '@/components/DesktopOnlyNote.vue'
 import ImapProfileCard from '@/components/ImapProfileCard.vue'
@@ -550,19 +551,20 @@ async function confirmImap() {
     </template>
 
     <!-- S3 provider -->
-    <S3FormCard
-      v-else-if="provider === 's3'"
-      title-key="import.s3_title"
-      confirm-title-key="import.confirm_title"
-      confirm-hint-key="import.s3_confirm_hint"
-      start-key="import.confirm"
-      busy-key="import.busy"
-      :busy="importActive"
-      :start="startS3Import"
-    />
+    <NeedsNetwork v-else-if="provider === 's3'">
+      <S3FormCard
+        title-key="import.s3_title"
+        confirm-title-key="import.confirm_title"
+        confirm-hint-key="import.s3_confirm_hint"
+        start-key="import.confirm"
+        busy-key="import.busy"
+        :busy="importActive"
+        :start="startS3Import"
+      />
+    </NeedsNetwork>
 
     <!-- IMAP provider -->
-    <template v-else>
+    <NeedsNetwork v-else>
       <Card v-if="imapConfirming" class="p-6">
         <div class="flex items-start justify-between gap-4 mb-4">
           <div>
@@ -747,7 +749,7 @@ async function confirmImap() {
           <Button class="ml-auto" :disabled="!imapValid" @click="reviewImap">{{ t('import.review') }}</Button>
         </div>
       </Card>
-    </template>
+    </NeedsNetwork>
 
     <div v-if="finishedImportCount > 1" class="flex justify-end">
       <Button size="sm" variant="ghost" @click="clearFinished('import')">

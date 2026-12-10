@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/hwhang0917/local-eml/internal/importer"
+	"github.com/hwhang0917/local-eml/internal/netguard"
 	"github.com/hwhang0917/local-eml/internal/store"
 )
 
@@ -20,6 +21,9 @@ var ErrSyncSkipped = errors.New("sync skipped")
 // errSyncBusy is the ErrSyncSkipped a profile reports while another sync of
 // it is running.
 var errSyncBusy = fmt.Errorf("%w: already running", ErrSyncSkipped)
+
+// errSyncOffline: Offline mode is on, so no poll connects.
+var errSyncOffline = fmt.Errorf("%w: offline mode", ErrSyncSkipped)
 
 // syncLocks serializes concurrent syncs of the same profile. Two timer ticks
 // landing close together, or a tick racing with a manual import, must not run
@@ -74,6 +78,9 @@ const firstSyncDelay = 5 * time.Second
 // blocking until the underlying import job finishes. Runs are exclusive per
 // profile: a second concurrent invocation returns ErrSyncSkipped.
 func (s *Server) RunIMAPSync(ctx context.Context, profileID int64) error {
+	if netguard.Offline() {
+		return errSyncOffline
+	}
 	if !imapSyncLocks.tryAcquire(profileID) {
 		return errSyncBusy
 	}
@@ -268,6 +275,9 @@ func (s *Server) SetIMAPSyncInterval(d time.Duration) {
 // Only profiles with a stored password can be reached unattended; the rest
 // get their list on their next import or Scan.
 func (s *Server) scanUnscannedProfiles(ctx context.Context) {
+	if netguard.Offline() {
+		return
+	}
 	profiles, err := s.Store.ListIMAPProfilesForSync(ctx)
 	if err != nil {
 		return

@@ -3,6 +3,8 @@ package server
 import (
 	"net/http"
 	"strings"
+
+	"github.com/hwhang0917/local-eml/internal/netguard"
 )
 
 // appCSP is the policy for the app's own page and, by default, every other
@@ -26,27 +28,44 @@ import (
 //     images in the viewer are still decided by the email body's own policy.
 //   - frame-ancestors 'self': the viewer frames the email body and PDFs from
 //     this same origin; nothing else may.
-var appCSP = strings.Join([]string{
-	"default-src 'self'",
-	"script-src 'self' 'wasm-unsafe-eval'",
-	"style-src 'self' 'unsafe-inline'",
-	"img-src 'self' data: blob: http: https:",
-	"font-src 'self' data:",
-	"connect-src 'self'",
-	"worker-src 'self'",
-	"frame-src 'self'",
-	"object-src 'none'",
-	"base-uri 'none'",
-	"form-action 'self'",
-	"frame-ancestors 'self'",
-}, "; ")
+var appCSP = appPolicy(true)
+
+// appCSPOffline is appCSP without remote images, for Offline mode: then not
+// even a print preview or an Office preview can load a picture from the
+// internet.
+var appCSPOffline = appPolicy(false)
+
+func appPolicy(remoteImages bool) string {
+	imgSrc := "img-src 'self' data: blob:"
+	if remoteImages {
+		imgSrc += " http: https:"
+	}
+	return strings.Join([]string{
+		"default-src 'self'",
+		"script-src 'self' 'wasm-unsafe-eval'",
+		"style-src 'self' 'unsafe-inline'",
+		imgSrc,
+		"font-src 'self' data:",
+		"connect-src 'self'",
+		"worker-src 'self'",
+		"frame-src 'self'",
+		"object-src 'none'",
+		"base-uri 'none'",
+		"form-action 'self'",
+		"frame-ancestors 'self'",
+	}, "; ")
+}
 
 // securityHeaders sets the headers every response should carry. A handler
 // that needs something else overwrites the header before it writes.
 func securityHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
-		h.Set("Content-Security-Policy", appCSP)
+		if netguard.Offline() {
+			h.Set("Content-Security-Policy", appCSPOffline)
+		} else {
+			h.Set("Content-Security-Policy", appCSP)
+		}
 		// Never guess a type: a message or attachment served as text must not
 		// be run as a script or a page because of how it starts.
 		h.Set("X-Content-Type-Options", "nosniff")

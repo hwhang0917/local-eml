@@ -43,6 +43,7 @@ func (s *Server) handleExportS3(w http.ResponseWriter, r *http.Request) {
 func (s *Server) runExport(id string, cfg importer.S3Config) {
 	ctx, release := s.Canceller.Register(context.Background(), id)
 	defer release()
+	defer s.trackNetJob(id, kindS3Export)()
 	_ = s.Store.UpdateImportStatus(ctx, id, store.ImportRunning)
 
 	job := s.Exporter.NewS3Job(id, cfg)

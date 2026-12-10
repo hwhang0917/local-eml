@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/hwhang0917/local-eml/internal/netguard"
 	"github.com/hwhang0917/local-eml/internal/updater"
 )
 
@@ -55,17 +56,24 @@ type updateStatus struct {
 	ManagedBy     string `json:"managed_by,omitempty"`
 	UpdateCommand string `json:"update_command,omitempty"`
 	Error         string `json:"error,omitempty"`
+	// Offline says Offline mode is on, so nothing was checked.
+	Offline bool `json:"offline,omitempty"`
 }
 
 func (s *Server) handleUpdateCheck(w http.ResponseWriter, r *http.Request) {
-	force := r.URL.Query().Get("force") == "1"
-	rel, err := updateChecker.get(r.Context(), force)
 	status := updateStatus{
 		Current:     s.Version,
 		AssetName:   updater.AssetName(),
 		CanInstall:  s.canSelfInstall(),
 		InstallNote: s.installNote(),
 	}
+	if netguard.Offline() {
+		status.Offline = true
+		writeJSON(w, http.StatusOK, status)
+		return
+	}
+	force := r.URL.Query().Get("force") == "1"
+	rel, err := updateChecker.get(r.Context(), force)
 	if m := managedBy(); m != updater.NotManaged {
 		status.ManagedBy = string(m)
 		status.UpdateCommand = updater.UpdateCommand(m)

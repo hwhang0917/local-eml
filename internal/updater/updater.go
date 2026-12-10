@@ -26,6 +26,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/hwhang0917/local-eml/internal/netguard"
 )
 
 const (
@@ -60,7 +62,7 @@ func LatestRelease(ctx context.Context) (*Release, error) {
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("User-Agent", httpUserAgent)
 
-	client := &http.Client{Timeout: httpListMaxAge}
+	client := netguard.Client(httpListMaxAge)
 	res, err := client.Do(req)
 	if err != nil {
 		return nil, err
@@ -236,7 +238,7 @@ func Download(ctx context.Context, url, expectedSHA string, expectedSize int64, 
 		return "", err
 	}
 	req.Header.Set("User-Agent", httpUserAgent)
-	client := &http.Client{Timeout: httpDLTimeout}
+	client := netguard.Client(httpDLTimeout)
 	res, err := client.Do(req)
 	if err != nil {
 		return "", err
@@ -341,7 +343,7 @@ func httpGet(ctx context.Context, url string, timeout time.Duration) ([]byte, er
 		return nil, err
 	}
 	req.Header.Set("User-Agent", httpUserAgent)
-	client := &http.Client{Timeout: timeout}
+	client := netguard.Client(timeout)
 	res, err := client.Do(req)
 	if err != nil {
 		return nil, err

@@ -18,6 +18,7 @@ import (
 
 	"github.com/hwhang0917/local-eml/internal/exporter"
 	"github.com/hwhang0917/local-eml/internal/importer"
+	"github.com/hwhang0917/local-eml/internal/netguard"
 	"github.com/hwhang0917/local-eml/internal/parser"
 	"github.com/hwhang0917/local-eml/internal/sanitize"
 	"github.com/hwhang0917/local-eml/internal/store"
@@ -335,7 +336,8 @@ func (s *Server) handleEmailHTML(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "no html part", http.StatusNotFound)
 		return
 	}
-	showRemote := r.URL.Query().Get("remote") == "1"
+	// Offline mode keeps remote images blocked whatever the viewer asks.
+	showRemote := r.URL.Query().Get("remote") == "1" && !netguard.Offline()
 	out, err := sanitize.Sanitize(env.HTML, sanitize.Options{
 		CIDBaseURL: fmt.Sprintf("/api/emails/%s/cid/", sha),
 		ShowRemote: showRemote,

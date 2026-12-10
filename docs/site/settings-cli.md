@@ -16,7 +16,7 @@ Open **Settings** from the top bar. The book icon at the right of the top bar op
 | **AI agents** | Let an AI agent such as Claude search and read your archive over MCP, with setup steps for each agent and sample prompts. Off by default. See [AI agents](./ai-agents). |
 | **Duplicates** | Find emails stored more than once, for example after importing a Takeout `.mbox` and then syncing the same account over IMAP, and keep one copy of each. Stars, read state and categories carry over. See [Duplicates](./import#duplicates). |
 | **Spam & phishing** | See the messages you've marked, and turn phishing warnings on or off. |
-| **Privacy** | Temporary sessions, Delete all data, and where the key for saved IMAP passwords is kept. |
+| **Privacy** | [Offline mode](./network#offline-mode), temporary sessions, Delete all data, and where the key for saved IMAP passwords is kept. |
 | **Advanced** | Whether the database is read through memory mapping (on by default, faster). Turn it off for a data folder on a network share or removable drive. Takes effect after a restart. |
 | **Attributions** | Licenses of the open-source libraries Local Eml uses. |
 
@@ -27,8 +27,9 @@ You don't need the command line for everyday use. It's here for the background s
 ```text
 local-eml <command> [flags]
 
-  app [--ephemeral]        open in its own window; stops when the window closes (default)
-  serve [--port 7878] [--ephemeral]
+  app [--ephemeral] [--offline]
+                           open in its own window; stops when the window closes (default)
+  serve [--port 7878] [--ephemeral] [--offline]
                            run the local web server (loopback only)
   install [-y|--yes] [--port 7878]
                            start in the background at sign-in (systemd/launchd/Windows startup)
@@ -61,6 +62,7 @@ A [temporary session](./privacy#temporary-sessions) gets its own token, and doub
 | `LOCAL_EML_PORT` | The port the install script sets up. Default `7878`. |
 | `LOCAL_EML_SYNC_INTERVAL` | How often background sync checks for new IMAP mail, for example `5m`, or `off`. A value set in the app takes priority. |
 | `LOCAL_EML_EPHEMERAL` | `1` starts a [temporary session](./privacy#temporary-sessions). The background service ignores it. |
+| `LOCAL_EML_OFFLINE` | `1` starts in [Offline mode](./network#offline-mode), the same as `--offline`: no IMAP, S3, update check or remote images, and the Settings switch can't turn it off. |
 | `LOCAL_EML_WINDOW` | `browser` opens the app in a Chrome or Edge window instead of its own window. Use it if the app's own window misbehaves on your desktop. |
 | `LOCAL_EML_KEYRING` | `off` keeps the key that encrypts saved IMAP passwords in a file instead of your system's secure storage, and moves it back out if it was there. See [What happens to your password](./sync#what-happens-to-your-password). |
 | `LOCAL_EML_MMAP` | `off` or `on` decides whether the app reads its database through memory mapping, overriding **Settings > Advanced**. Mapping is faster, but if the disk stops answering mid-read the app quits instead of showing an error. Turn it off if your data folder is on a network share or a removable drive. Unset, the Settings switch decides (on by default). |

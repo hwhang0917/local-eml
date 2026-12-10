@@ -54,6 +54,7 @@ func (s *Server) handleSession(w http.ResponseWriter, _ *http.Request) {
 		"demo":               s.Demo,
 		"demo_own_files":     s.DemoOwnFiles,
 		"web_app":            s.WebApp,
+		"offline":            offlineStatus(),
 		"database_mmap": map[string]any{
 			// What this process runs with, what the switch says (applied on
 			// the next start), and whether LOCAL_EML_MMAP overrides the switch.

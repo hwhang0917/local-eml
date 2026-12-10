@@ -16,6 +16,7 @@ import Button from '@/components/ui/Button.vue'
 import CopyBlock from '@/components/CopyBlock.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import DesktopOnly from '@/components/DesktopOnly.vue'
+import NeedsNetwork from '@/components/NeedsNetwork.vue'
 import VerifyLibrary from '@/components/VerifyLibrary.vue'
 
 const { t, locale } = useI18n()
@@ -52,11 +53,12 @@ async function installUpdate() {
   }
 }
 
-const { isDemo, isWebApp, ready } = useSession()
-// The demo has no network to check for updates over.
+const { isDemo, isWebApp, isOffline, ready } = useSession()
+// The demo has no network to check for updates over, and Offline mode means
+// not even this page asks GitHub.
 onMounted(async () => {
   await ready
-  if (!isDemo.value) void refreshUpdate(false)
+  if (!isDemo.value && !isOffline.value) void refreshUpdate(false)
 })
 
 // Shared state: the rescan keeps running (and the button stays disabled) when
@@ -166,6 +168,7 @@ const latestLabel = computed(() => {
     <hr class="border-border" />
 
     <DesktopOnly>
+    <NeedsNetwork>
     <div class="space-y-3">
       <div class="flex items-center gap-3">
         <h3 class="text-sm font-medium">{{ t('settings.update_section') }}</h3>
@@ -233,6 +236,7 @@ const latestLabel = computed(() => {
         </div>
       </div>
     </div>
+    </NeedsNetwork>
     </DesktopOnly>
   </Card>
 </template>
