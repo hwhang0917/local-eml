@@ -24,7 +24,7 @@ If you turn on [AI agents](./ai-agents), Local Eml still makes no new connection
 
 ## Your mailbox and files stay untouched
 
-Importing only reads. Local Eml never deletes, moves or marks read anything on an IMAP server, in an S3 bucket or in your own files, and a test in CI fails if its IMAP code ever sends a command that could. **Settings → About → Verify library** checks that every stored message is still byte for byte what was imported. See [Read-only by design](./read-only).
+Importing only reads. Local Eml never deletes, moves or marks read anything on an IMAP server, in an S3 bucket or in your own files, and a test in CI fails if its IMAP code ever sends a command that could. **Settings → Maintenance → Verify library** checks that every stored message is still byte for byte what was imported. See [Read-only by design](./read-only).
 
 ## Passwords and keys
 

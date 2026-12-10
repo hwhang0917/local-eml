@@ -36,7 +36,7 @@ import { onUndoApplied, recordBulkCategory, recordBulkRead, undoAction } from '@
 import EmailDetail from '@/components/EmailDetail.vue'
 import CategoryDot from '@/components/ui/CategoryDot.vue'
 
-// The folder view (Settings > Appearance > Folder view): accounts and
+// The folder view (Settings > General > Mail layout): accounts and
 // folders on the left, the chosen folder's mail in the middle, the open
 // email on the right. The address keeps the folder (?f=), the search (?fq=)
 // and the open email (?m=), so Back from the full page returns here.

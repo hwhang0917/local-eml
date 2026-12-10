@@ -36,7 +36,7 @@ go test ./internal/importer -run 'TestIMAPImportNeverWritesToTheMailbox|TestRead
 
 Each message is stored as `eml/<sha256>.eml`, named after the SHA-256 of its bytes as they arrived. That fingerprint is taken at import and is also the message's key in the database, so it can't be changed without the file and its name disagreeing.
 
-**Settings → About → Verify library** reads every message again and compares it with its fingerprint. The result looks like this:
+**Settings → Maintenance → Verify library** reads every message again and compares it with its fingerprint. The result looks like this:
 
 > 10,412 of 10,412 messages unchanged.
 
