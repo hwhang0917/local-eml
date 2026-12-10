@@ -2,13 +2,12 @@
 import { ref, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
-import { BookOpen, Bug, RefreshCw, Download, CheckCircle2, AlertCircle, FolderSync } from '@lucide/vue'
+import { BookOpen, Bug, RefreshCw, Download, CheckCircle2, AlertCircle } from '@lucide/vue'
 import { Github } from '@/lib/icons'
 import { APP_VERSION } from '@/version'
 import { REPO_URL, docsUrl } from '@/lib/app'
 import { API_ROOT, UNKERNEL } from '@/lib/base'
 import { api, type UpdateStatus } from '@/lib/api'
-import { useResync } from '@/composables/useResync'
 import { useSession } from '@/composables/useSession'
 import { expectRestart } from '@/composables/useHealth'
 import Card from '@/components/ui/Card.vue'
@@ -17,7 +16,7 @@ import CopyBlock from '@/components/CopyBlock.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import DesktopOnly from '@/components/DesktopOnly.vue'
 import NeedsNetwork from '@/components/NeedsNetwork.vue'
-import VerifyLibrary from '@/components/VerifyLibrary.vue'
+import AttributionsCard from './AttributionsCard.vue'
 
 const { t, locale } = useI18n()
 const origin = window.location.origin
@@ -61,26 +60,6 @@ onMounted(async () => {
   if (!isDemo.value && !isOffline.value) void refreshUpdate(false)
 })
 
-// Shared state: the rescan keeps running (and the button stays disabled) when
-// the user leaves this page and comes back mid-job.
-const { running: resyncing, start: startResync } = useResync()
-
-async function resyncLibrary() {
-  try {
-    const st = await startResync()
-    if (!st) return // already running elsewhere
-    const summary = t('import.toast_summary', {
-      processed: st.processed, dup: st.duplicates, err: st.errors,
-    })
-    if (st.status === 'done' && st.errors === 0) {
-      toast.success(t('settings.resync_done'), { description: summary })
-    } else {
-      toast.error(t('settings.resync_error'), { description: summary })
-    }
-  } catch (e) {
-    toast.error(t('settings.resync_error'), { description: String(e) })
-  }
-}
 
 const latestLabel = computed(() => {
   const u = update.value
@@ -91,6 +70,7 @@ const latestLabel = computed(() => {
 </script>
 
 <template>
+  <div class="space-y-6">
   <Card class="p-6 space-y-4">
     <h2 class="text-lg font-semibold">{{ t('settings.section.about') }}</h2>
     <dl class="text-sm grid grid-cols-[10rem_1fr] gap-y-2">
@@ -147,23 +127,6 @@ const latestLabel = computed(() => {
         {{ t('settings.report_issue') }}
       </a>
     </div>
-
-    <hr class="border-border" />
-
-    <div class="space-y-2">
-      <div class="flex items-center gap-3">
-        <h3 class="text-sm font-medium">{{ t('settings.resync_section') }}</h3>
-        <Button size="sm" variant="outline" :disabled="resyncing" @click="resyncLibrary">
-          <FolderSync class="h-3.5 w-3.5" :class="resyncing ? 'animate-spin' : ''" />
-          <span class="ml-1.5">{{ resyncing ? t('settings.resync_running') : t('settings.resync') }}</span>
-        </Button>
-      </div>
-      <p class="text-xs text-muted-foreground">{{ t('settings.resync_help') }}</p>
-    </div>
-
-    <hr class="border-border" />
-
-    <VerifyLibrary />
 
     <hr class="border-border" />
 
@@ -239,4 +202,8 @@ const latestLabel = computed(() => {
     </NeedsNetwork>
     </DesktopOnly>
   </Card>
+
+  <!-- Was its own page; /settings/attributions lands here. -->
+  <AttributionsCard id="attributions" class="scroll-mt-20" />
+  </div>
 </template>

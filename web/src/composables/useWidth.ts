@@ -8,7 +8,7 @@ import { textScale } from '@/lib/textSize'
 // laptop screen); narrower than that App.vue shows the "widen the window"
 // notice instead.
 //
-// Columns are sized in rem, so with larger text (Settings > Appearance) they
+// Columns are sized in rem, so with larger text (Settings > General) they
 // need proportionally more room: each width scales with the text. At XL a
 // column that comes back at 768px under S comes back at 960px.
 const { width } = useWindowSize({ includeScrollbar: true })

@@ -3,7 +3,7 @@ import { computed, defineAsyncComponent } from 'vue'
 import { mailLayout } from '@/lib/mailLayout'
 import { atLeastLg } from '@/composables/useWidth'
 
-// The Library route shows the layout chosen in Settings > Appearance. Three
+// The Library route shows the layout chosen in Settings > General. Three
 // columns need room, so a narrow window keeps the classic list (and its
 // separate email page) until it is wide again.
 const LibraryPage = defineAsyncComponent(() => import('@/pages/LibraryPage.vue'))

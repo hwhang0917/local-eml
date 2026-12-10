@@ -4,21 +4,21 @@
 
 Open **Settings** from the top bar. The book icon at the right of the top bar opens this documentation in a new tab.
 
+The menu has three groups, with **About** at the bottom: **Preferences** (how the app looks and behaves for you), **Library** (keeping your archive in shape) and **Privacy & AI** (what can see your mail or leave this computer). Old links such as `/settings/appearance` still work and open the page that now holds the setting.
+
 | Page | What you can do there |
 |---|---|
-| **About** | See the version and check for updates. Background service installs can update from here. **Rescan library** adds any `.eml` files in the data folder that the library doesn't know about yet. **Verify library** re-reads every message and checks it against the SHA-256 fingerprint taken at import; see [Verify your library](./read-only#verify-your-library). There are also links to this documentation, GitHub and the issue tracker. |
-| **Categories** | Name the colour categories, and add or delete your own. |
-| **Appearance** | Pick a theme: System (follows your computer), Light or Dark. Make the interface text larger or smaller (XS to XL). Menus, buttons, lists and plain-text messages follow; HTML emails keep their own sizes, so use your browser's zoom for those. Choose the mail layout: **Classic** (one list; an email opens on its own page) or **Folder view** (accounts and folders, the folder's mail, and the open email side by side; needs a wide window). Folders mirror where mail came from. Mail imported before folder view is in Unsorted; import the same file or account again to sort it, without storing anything twice (for IMAP, use a one-time import, since Sync now only fetches new mail). See [Folder view](./search#folder-view). |
-| **Locale** | Choose the interface language, and whether dates show as "Mar 3, 2024" or "2 years ago". |
-| **My addresses** | Tell Local Eml which addresses are yours. They're left out of Contacts and used by the `from:me`, `to:me` and `with:me` filters. See [My addresses](./contacts#my-addresses). |
+| **General** | Choose the interface language, whether dates show as "Mar 3, 2024" or "2 years ago", and which day starts the week. Pick a theme: System (follows your computer), Light or Dark. Make the interface text larger or smaller (XS to XL); HTML emails keep their own sizes, so use your browser's zoom for those. Choose the mail layout: **Classic** (one list; an email opens on its own page) or **Folder view** (accounts and folders, the folder's mail, and the open email side by side; needs a wide window). Mail imported before folder view is in Unsorted; import the same file or account again to sort it, without storing anything twice (for IMAP, use a one-time import, since Sync only fetches new mail). See [Folder view](./search#folder-view). |
 | **Reading** | Turn on read tracking (off by default). Unread subjects then show in bold, opening a message marks it read, and the list gets an **Unread** filter and a read/unread button on each row. When you first turn it on, you choose whether your existing mail starts as read or unread. After a big import, **Mark all as read** clears the backlog. |
-| **Restore from backup** | Bring back stars, categories, settings and profiles from an exported `.zip`, or restore a whole [encrypted backup folder](./import#encrypted-backups). |
-| **AI agents** | Let an AI agent such as Claude search and read your archive over MCP, with setup steps for each agent and sample prompts. Off by default. See [AI agents](./ai-agents). |
+| **Categories** | Name the colour categories, and add or delete your own. |
+| **My addresses** | Tell Local Eml which addresses are yours. They're left out of Contacts and used by the `from:me`, `to:me` and `with:me` filters. See [My addresses](./contacts#my-addresses). |
+| **Maintenance** | **Rescan library** adds any `.eml` files in the data folder that the library doesn't know about yet. **Verify library** re-reads every message and checks it against the SHA-256 fingerprint taken at import; see [Verify your library](./read-only#verify-your-library). **Database reading** decides whether the database is read through memory mapping (on by default, faster); turn it off for a data folder on a network share or removable drive. That one takes effect after a restart. |
 | **Duplicates** | Find emails stored more than once, for example after importing a Takeout `.mbox` and then syncing the same account over IMAP, and keep one copy of each. Stars, read state and categories carry over. See [Duplicates](./import#duplicates). |
 | **Spam & phishing** | See the messages you've marked, and turn phishing warnings on or off. |
+| **Restore from backup** | Bring back stars, categories, settings and profiles from an exported `.zip`, or restore a whole [encrypted backup folder](./import#encrypted-backups). |
 | **Privacy** | [Offline mode](./network#offline-mode), temporary sessions, Delete all data, and where the key for saved IMAP passwords is kept. |
-| **Advanced** | Whether the database is read through memory mapping (on by default, faster). Turn it off for a data folder on a network share or removable drive. Takes effect after a restart. |
-| **Attributions** | Licenses of the open-source libraries Local Eml uses. |
+| **AI agents** | Let an AI agent such as Claude search and read your archive over MCP, with setup steps for each agent and sample prompts. Off by default. See [AI agents](./ai-agents). |
+| **About** | See the version and check for updates. Background service installs can update from here. Links to this documentation, GitHub and the issue tracker, and the licenses of the open-source libraries Local Eml uses. |
 
 ## Command line
 
@@ -65,7 +65,7 @@ A [temporary session](./privacy#temporary-sessions) gets its own token, and doub
 | `LOCAL_EML_OFFLINE` | `1` starts in [Offline mode](./network#offline-mode), the same as `--offline`: no IMAP, S3, update check or remote images, and the Settings switch can't turn it off. |
 | `LOCAL_EML_WINDOW` | `browser` opens the app in a Chrome or Edge window instead of its own window. Use it if the app's own window misbehaves on your desktop. |
 | `LOCAL_EML_KEYRING` | `off` keeps the key that encrypts saved IMAP passwords in a file instead of your system's secure storage, and moves it back out if it was there. See [What happens to your password](./sync#what-happens-to-your-password). |
-| `LOCAL_EML_MMAP` | `off` or `on` decides whether the app reads its database through memory mapping, overriding **Settings > Advanced**. Mapping is faster, but if the disk stops answering mid-read the app quits instead of showing an error. Turn it off if your data folder is on a network share or a removable drive. Unset, the Settings switch decides (on by default). |
+| `LOCAL_EML_MMAP` | `off` or `on` decides whether the app reads its database through memory mapping, overriding **Settings > Maintenance**. Mapping is faster, but if the disk stops answering mid-read the app quits instead of showing an error. Turn it off if your data folder is on a network share or a removable drive. Unset, the Settings switch decides (on by default). |
 | `LOCAL_EML_LOG_LEVEL` | `debug`, `info`, `warn` or `error`. Default `info`. |
 
 For the background service, set these in the service's own configuration: the systemd unit on Linux, the LaunchAgent plist on macOS, or the Windows service settings.
