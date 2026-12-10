@@ -229,7 +229,7 @@ func TestBackupCopiesInParallel(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "backup")
 
 	start := time.Now()
-	res, err := exp.BackupToFolder(context.Background(), dir)
+	res, err := exp.BackupToFolder(context.Background(), dir, nil)
 	elapsed := time.Since(start)
 	if err != nil {
 		t.Fatal(err)
@@ -283,7 +283,7 @@ func TestBackupCancelLeavesNoPartialFiles(t *testing.T) {
 	}
 	t.Cleanup(func() { copyFile = slow })
 
-	res, err := exp.BackupToFolder(ctx, dir)
+	res, err := exp.BackupToFolder(ctx, dir, nil)
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("err = %v, want context.Canceled", err)
 	}

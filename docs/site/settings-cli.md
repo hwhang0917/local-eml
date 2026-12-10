@@ -12,7 +12,7 @@ Open **Settings** from the top bar. The book icon at the right of the top bar op
 | **Locale** | Choose the interface language, and whether dates show as "Mar 3, 2024" or "2 years ago". |
 | **My addresses** | Tell Local Eml which addresses are yours. They're left out of Contacts and used by the `from:me`, `to:me` and `with:me` filters. See [My addresses](./contacts#my-addresses). |
 | **Reading** | Turn on read tracking (off by default). Unread subjects then show in bold, opening a message marks it read, and the list gets an **Unread** filter and a read/unread button on each row. When you first turn it on, you choose whether your existing mail starts as read or unread. After a big import, **Mark all as read** clears the backlog. |
-| **Restore from backup** | Bring back stars, categories, settings and profiles from an exported `.zip`. |
+| **Restore from backup** | Bring back stars, categories, settings and profiles from an exported `.zip`, or restore a whole [encrypted backup folder](./import#encrypted-backups). |
 | **AI agents** | Let an AI agent such as Claude search and read your archive over MCP, with setup steps for each agent and sample prompts. Off by default. See [AI agents](./ai-agents). |
 | **Duplicates** | Find emails stored more than once, for example after importing a Takeout `.mbox` and then syncing the same account over IMAP, and keep one copy of each. Stars, read state and categories carry over. See [Duplicates](./import#duplicates). |
 | **Spam & phishing** | See the messages you've marked, and turn phishing warnings on or off. |

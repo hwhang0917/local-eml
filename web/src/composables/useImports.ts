@@ -177,6 +177,11 @@ export function useImports() {
     track(import_id, kind, 'import.queued')
   }
 
+  async function startEncryptedRestore(req: { dir: string; passphrase?: string; recovery_key?: string }) {
+    const { import_id, kind } = await api.restoreEncryptedBackup(req)
+    track(import_id, kind, 'import.queued')
+  }
+
   async function startS3Export(cfg: S3ImportConfig) {
     const { export_id, kind } = await api.exportS3(cfg)
     track(export_id, kind, 'export.queued')
@@ -184,7 +189,7 @@ export function useImports() {
 
   return {
     importRuns, exportRuns, importActive, exportActive,
-    startImport, startS3Import, startImapImport, startS3Export, cancelRun,
+    startImport, startS3Import, startImapImport, startS3Export, startEncryptedRestore, cancelRun,
     dismissRun, clearFinished,
   }
 }
