@@ -1,10 +1,23 @@
 name: CI
 
+# Docs-only changes (READMEs, the guide and landing page under docs/, issue
+# templates) skip the Go and web builds: nothing in them reaches the binary.
+# pages.yml still builds and publishes docs/ changes on main. If CI ever
+# becomes a required status check, a skipped run would leave docs-only PRs
+# waiting forever; add an always-running gate job before turning that on.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.github/ISSUE_TEMPLATE/**'
   pull_request:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.github/ISSUE_TEMPLATE/**'
 
 permissions:
   contents: read
