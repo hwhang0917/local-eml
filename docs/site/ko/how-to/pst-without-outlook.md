@@ -1,6 +1,6 @@
 # Outlook 없이 .pst 파일 열기
 
-`.pst`는 Outlook 메일함을 파일로 저장한 것입니다. 보통은 Outlook이 있어야 열 수 있습니다. Local Eml은 `.pst` 파일을 직접 읽을 수 있어서, Mac이나 Linux를 포함해 어떤 컴퓨터에서든 예전 메일을 볼 수 있습니다.
+`.pst`는 Outlook 메일함을 파일로 저장한 것입니다. 보통은 Outlook이 있어야 열 수 있습니다. Local Eml은 `.pst` 파일을 직접 읽을 수 있어서 Mac이나 Linux를 포함해 어떤 컴퓨터에서든 예전 메일을 볼 수 있습니다.
 
 ## .pst 파일은 어디서 생기나요
 
@@ -18,7 +18,7 @@
 
 ## 안 되는 것
 
-- **`.ost` 파일.** Outlook이 사용 중인 메일함을 임시로 복사해 둔 파일이라 보관용이 아니며, Local Eml에서 열 수 없습니다. Outlook에서 `.pst`로 내보내세요.
+- **`.ost` 파일.** Outlook이 사용 중인 메일함을 임시로 복사해 둔 파일이라 보관용이 아니며 Local Eml에서 열 수 없습니다. Outlook에서 `.pst`로 내보내세요.
 - **Outlook.com 계정의 IMAP 연결.** Microsoft가 Outlook.com 메일함에 비밀번호로 로그인하는 것을 막았기 때문에 Local Eml의 IMAP 가져오기로는 연결되지 않습니다. Outlook 데스크톱 앱에서 `.pst`로 내보내세요.
 
 `.pst`를 가져오다 실패하면 가져오기 화면에 나온 오류 메시지를 적어 [이슈](https://github.com/hwhang0917/local-eml/issues)를 올려 주세요. 파일 자체는 내 메일이 들어 있으니 첨부하지 마세요.
