@@ -207,7 +207,16 @@ func (s *Server) handleWipeData(w http.ResponseWriter, r *http.Request) {
 		if filepath.Base(path) == paths.LogName {
 			return os.Truncate(path, 0)
 		}
-		return os.RemoveAll(path)
+		err := os.RemoveAll(path)
+		if err != nil {
+			// Another Local Eml process (the app window, a launcher) may
+			// hold one of its own logs open, which on Windows blocks the
+			// delete. Emptying the file removes what it said all the same.
+			if os.Truncate(path, 0) == nil {
+				return nil
+			}
+		}
+		return err
 	}); err != nil {
 		http.Error(w, "clear logs: "+err.Error(), http.StatusInternalServerError)
 		return
