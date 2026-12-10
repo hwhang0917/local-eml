@@ -8,6 +8,7 @@ import { formatDate, formatEpoch } from '@/lib/format'
 import { fieldClass, segmentClass } from '@/lib/utils'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
+import BackupEncryption from '@/components/BackupEncryption.vue'
 
 // Automatic backups into a folder: an external drive, a NAS, or a folder that
 // Dropbox, OneDrive or Google Drive syncs. Each run copies only new mail.
@@ -115,6 +116,8 @@ async function runNow() {
           <Button :disabled="saving || !dirty" data-testid="backup-save" @click="save">{{ t('backup.save') }}</Button>
         </div>
       </div>
+
+      <BackupEncryption :state="state" @changed="refresh(true)" />
 
       <div class="rounded-lg border border-hairline bg-muted/40 p-3 text-sm" data-testid="backup-status" aria-live="polite">
         <p v-if="state.running" class="flex items-center gap-2">

@@ -110,6 +110,9 @@ export interface BackupState {
   }
   running: boolean
   default_dir: string
+  /** Backups are encrypted with age; recipient is the public key. */
+  encrypted?: boolean
+  recipient?: string
   /** False in a temporary session. */
   available: boolean
 }
@@ -987,6 +990,21 @@ export const api = {
 
   runBackup() {
     return fetch(API_ROOT + '/api/backup/run', { method: 'POST' }).then(okOrThrow)
+  },
+
+  /** recovery_key is set only when a new key was made; show it once. */
+  enableBackupEncryption(passphrase: string) {
+    return fetch(API_ROOT + '/api/backup/encryption', jsonBody('POST', { passphrase }))
+      .then(jsonOrThrow<{ recovery_key: string; recipient: string }>)
+  },
+
+  disableBackupEncryption() {
+    return fetch(API_ROOT + '/api/backup/encryption', { method: 'DELETE' }).then(okOrThrow)
+  },
+
+  restoreEncryptedBackup(req: { dir: string; passphrase?: string; recovery_key?: string }) {
+    return fetch(API_ROOT + '/api/restore/encrypted', jsonBody('POST', req))
+      .then(jsonOrThrow<{ import_id: string; kind: string }>)
   },
 
   restoreBackup(file: File) {

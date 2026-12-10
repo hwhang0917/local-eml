@@ -73,3 +73,16 @@ If you've deleted mail from your mailbox after archiving it, Local Eml may hold 
 Backups run while Local Eml is running: all the time if you installed it as a background service, or while its window is open otherwise. A backup that was due while it was closed runs a couple of minutes after it next starts. The first backup copies everything. After that, each backup copies only new mail, so it usually takes seconds. Nothing is ever deleted from the backup folder, so mail you delete in Local Eml stays in the backup. If a backup fails, for example because the drive isn't plugged in, the card shows why and when the last good backup was, and Local Eml tries again an hour later.
 
 The folder holds an `emails` folder with one `.eml` file per message, and `local-eml.db` with your stars, categories, settings and profiles (without passwords). To restore on a new computer, drop the `emails` folder onto the **Import** page, then choose `local-eml.db` under **Settings → Restore from backup**.
+
+### Encrypted backups {#encrypted-backups}
+
+A backup on a USB drive or in a synced cloud folder is only as private as that drive or account. To lock it, click **Encrypt backups** on the same card and choose a passphrase of at least 12 characters. Pick an empty folder, or one that already holds an encrypted Local Eml backup.
+
+- Local Eml makes a key for the folder and saves it there as `key.age`, locked with your passphrase. From then on each message is written as `emails/<sha>.eml.age` and the database as `local-eml.db.age`.
+- The library keeps only the public half of the key. It can add to the backup but can't read it, so someone who takes your computer doesn't get into the backup either.
+- You're shown a **recovery key** once. It opens the backup if you forget the passphrase. Keep it somewhere other than the backup drive, such as a password manager or a printout.
+- The files use [age](https://age-encryption.org), an open format with its own command-line tool, so you can open a backup without Local Eml: `age -d -o key.txt key.age` asks for the passphrase, then `age -d -i key.txt -o message.eml emails/<sha>.eml.age` decrypts a message.
+
+To restore, go to **Settings → Restore from backup → Restore an encrypted backup folder**, enter the folder's full path and your passphrase (or the recovery key), and click **Restore**. The messages come in as an import that you can follow on the **Import** page, and then your stars, categories and settings are merged.
+
+Encrypted and unencrypted backups never mix: Local Eml won't write encrypted files into a folder that has unencrypted ones, or the other way round. If you stop encrypting, choose a new folder for the unencrypted backups. File names are each message's SHA-256, so someone who already has a copy of a particular email could tell whether that email is in the backup, but they can't read anything in it.
