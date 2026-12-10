@@ -13,14 +13,14 @@ The [web version](https://local-eml.runfridge.dev/app/) keeps its library in you
 
 1. [Install the desktop app](/install) and open it.
 2. Go to **Import** and drop the `.zip` on the page, or click **Choose files…** and pick it. Wait until the import shows as done in the log. This brings the messages in, but none of their marks yet.
-3. Go to **Settings → Restore from backup**, choose the same `.zip`, and click **Restore**. Stars, read marks, categories, spam and phishing marks, saved searches and settings now match the web version.
+3. Go to **Settings → Backup & restore**, choose **Export file** under **Restore**, pick the same `.zip`, and click **Restore**. Stars, read marks, categories, spam and phishing marks, saved searches and settings now match the web version.
 
 The restore only adds marks to messages that are already in the library, and it never deletes anything. If you restore before the import has finished, run the restore again afterwards. Doing either step twice is safe: duplicate messages are skipped.
 
 Once everything is in the desktop app, you can clear the web version: clear the site data for `local-eml.runfridge.dev` in your browser's settings. That also clears the demo.
 
 ::: tip Moving the other way
-The same steps work from the desktop app to the web version: **Export → Download .zip** in the desktop app, then **Import** and **Settings → Restore from backup** in the web version. The web version is slower to import, so it suits up to a few hundred MB of mail.
+The same steps work from the desktop app to the web version: **Export → Download .zip** in the desktop app, then **Import** and **Settings → Backup & restore** in the web version. The web version is slower to import, so it suits up to a few hundred MB of mail.
 :::
 
 ## Does the web version sync with the desktop app, or between browsers?

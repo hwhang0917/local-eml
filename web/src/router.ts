@@ -26,7 +26,7 @@ const routes = [
       { path: 'maintenance', name: 'settings-maintenance', component: () => import('@/pages/settings/MaintenancePage.vue'), meta: { titleKey: 'settings.section.maintenance' } },
       { path: 'duplicates', name: 'settings-duplicates', component: () => import('@/pages/settings/DuplicatesPage.vue'), meta: { titleKey: 'settings.section.duplicates' } },
       { path: 'flagged', name: 'settings-flagged', component: () => import('@/pages/settings/FlaggedPage.vue'), meta: { titleKey: 'settings.section.flagged' } },
-      { path: 'restore', name: 'settings-restore', component: () => import('@/pages/settings/RestorePage.vue'), meta: { titleKey: 'settings.section.restore' } },
+      { path: 'backup', name: 'settings-backup', component: () => import('@/pages/settings/BackupPage.vue'), meta: { titleKey: 'settings.section.backup' } },
       { path: 'privacy', name: 'settings-privacy', component: () => import('@/pages/settings/PrivacyPage.vue'), meta: { titleKey: 'settings.section.privacy' } },
       { path: 'agents', name: 'settings-agents', component: () => import('@/pages/settings/AgentsPage.vue'), meta: { titleKey: 'settings.section.agents' } },
       { path: 'about', name: 'settings-about', component: () => import('@/pages/settings/AboutPage.vue'), meta: { titleKey: 'settings.section.about' } },
@@ -36,6 +36,7 @@ const routes = [
       { path: 'locale', redirect: { name: 'settings-general' } },
       { path: 'advanced', redirect: { name: 'settings-maintenance' } },
       { path: 'attributions', redirect: { name: 'settings-about', hash: '#attributions' } },
+      { path: 'restore', redirect: { name: 'settings-backup', hash: '#restore' } },
       // An unknown section keeps the settings sidebar, so the right one is a click away.
       { path: ':pathMatch(.*)*', name: 'settings-not-found', component: () => import('@/pages/NotFoundPage.vue'), props: { kind: 'settings' }, meta: { titleKey: 'not_found.title' } },
     ],

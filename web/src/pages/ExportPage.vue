@@ -9,8 +9,7 @@ import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
 import S3FormCard from '@/components/S3FormCard.vue'
 import JobRunCard from '@/components/JobRunCard.vue'
-import BackupCard from '@/components/BackupCard.vue'
-import DesktopOnly from '@/components/DesktopOnly.vue'
+import BackupSummaryCard from '@/components/BackupSummaryCard.vue'
 import NeedsNetwork from '@/components/NeedsNetwork.vue'
 import DesktopOnlyNote from '@/components/DesktopOnlyNote.vue'
 import { desktopOnlyClass } from '@/lib/utils'
@@ -96,6 +95,6 @@ async function downloadZip() {
     </div>
     <JobRunCard v-for="run in exportRuns" :key="run.id" :run="run" label-key="export.export_label" />
 
-    <DesktopOnly><BackupCard /></DesktopOnly>
+    <BackupSummaryCard />
   </div>
 </template>

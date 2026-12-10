@@ -9,6 +9,7 @@ import { fieldClass, segmentClass } from '@/lib/utils'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
 import BackupEncryption from '@/components/BackupEncryption.vue'
+import FolderPickButton from '@/components/FolderPickButton.vue'
 
 // Automatic backups into a folder: an external drive, a NAS, or a folder that
 // Dropbox, OneDrive or Google Drive syncs. Each run copies only new mail.
@@ -80,18 +81,23 @@ async function runNow() {
     <p v-if="state && !state.available" class="text-sm text-muted-foreground">{{ t('backup.temporary') }}</p>
 
     <template v-else-if="state">
-      <label class="block space-y-1">
-        <span class="text-sm">{{ t('backup.folder') }}</span>
-        <input
-          v-model="dir"
-          :class="fieldClass"
-          :placeholder="state.default_dir"
-          spellcheck="false"
-          autocomplete="off"
-          data-testid="backup-dir"
-        />
+      <div class="space-y-1">
+        <label for="backup-dir" class="text-sm">{{ t('backup.folder') }}</label>
+        <div class="flex flex-wrap gap-2">
+          <input
+            id="backup-dir"
+            v-model="dir"
+            class="min-w-[12rem] flex-1 basis-0"
+            :class="fieldClass"
+            :placeholder="state.default_dir"
+            spellcheck="false"
+            autocomplete="off"
+            data-testid="backup-dir"
+          />
+          <FolderPickButton :title="t('backup.pick_title')" :start="dir.trim() || state.dir" @picked="dir = $event" />
+        </div>
         <span class="block text-xs text-muted-foreground">{{ t('backup.folder_hint') }}</span>
-      </label>
+      </div>
 
       <div class="flex flex-wrap items-center gap-3">
         <span class="text-sm">{{ t('backup.every') }}</span>

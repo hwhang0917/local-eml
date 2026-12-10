@@ -94,6 +94,8 @@ export interface FolderTree {
 
 export type BackupEvery = 'off' | 'daily' | 'weekly'
 
+export type BackupFolderKind = 'encrypted' | 'plain' | 'none' | 'missing'
+
 export interface BackupState {
   dir: string
   every: BackupEvery
@@ -1002,8 +1004,27 @@ export const api = {
     return fetch(API_ROOT + '/api/backup/encryption', { method: 'DELETE' }).then(okOrThrow)
   },
 
-  restoreEncryptedBackup(req: { dir: string; passphrase?: string; recovery_key?: string }) {
-    return fetch(API_ROOT + '/api/restore/encrypted', jsonBody('POST', req))
+  /** Whether the server can open the OS folder window for the person at this computer. */
+  folderPickerState() {
+    return fetch(API_ROOT + '/api/folder-picker').then(jsonOrThrow<{ available: boolean }>)
+  },
+
+  /** Opens the OS folder window and waits; null when the person closes it. */
+  async pickFolder(title: string, start = '') {
+    const r = await fetch(API_ROOT + '/api/folder-picker', jsonBody('POST', { title, start }))
+    if (r.status === 204) return null
+    return (await jsonOrThrow<{ path: string }>(r)).path
+  },
+
+  /** What a backup folder holds, so the restore form asks for a passphrase only when needed. */
+  inspectBackupFolder(dir: string) {
+    return fetch(API_ROOT + '/api/restore/folder/inspect', jsonBody('POST', { dir }))
+      .then(jsonOrThrow<{ kind: BackupFolderKind; messages: number }>)
+  },
+
+  /** Restores a backup folder, encrypted (passphrase or recovery key) or plain. */
+  restoreBackupFolder(req: { dir: string; passphrase?: string; recovery_key?: string }) {
+    return fetch(API_ROOT + '/api/restore/folder', jsonBody('POST', req))
       .then(jsonOrThrow<{ import_id: string; kind: string }>)
   },
 

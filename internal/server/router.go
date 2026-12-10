@@ -75,6 +75,9 @@ type Server struct {
 	// Sign-in codes already spent; see auth.go.
 	codes usedCodes
 
+	// One OS folder window at a time; see handlers_folderpick.go.
+	folderPickMu sync.Mutex
+
 	// Automatic folder backups; see backup.go.
 	backup backupRunner
 
@@ -184,7 +187,11 @@ func (s *Server) Router() http.Handler {
 		api.Post("/backup/run", s.handleRunBackup)
 		api.Post("/backup/encryption", s.handleEnableBackupEncryption)
 		api.Delete("/backup/encryption", s.handleDisableBackupEncryption)
-		api.Post("/restore/encrypted", s.handleRestoreEncrypted)
+		api.Get("/folder-picker", s.handleFolderPickerState)
+		api.Post("/folder-picker", s.handlePickFolder)
+		api.Post("/restore/folder", s.handleRestoreFolder)
+		api.Post("/restore/folder/inspect", s.handleInspectBackupFolder)
+		api.Post("/restore/encrypted", s.handleRestoreFolder)
 		api.Post("/exports/selection", s.handleExportSelection)
 		api.Post("/restore", s.handleRestore)
 
