@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://local-eml.runfridge.dev/docs/settings">
+<script>
+// This page moved when the guide was regrouped (December 2026).
+(function () {
+  var map = {"settings": "settings", "desktop-only": "settings#desktop-only", "command-line": "cli", "session-token": "cli#session-token", "": "settings"};
+  var id = decodeURIComponent(location.hash.slice(1)).normalize('NFC');
+  var to = Object.prototype.hasOwnProperty.call(map, id) ? map[id] : 'cli' + location.hash;
+  location.replace('/docs/' + to);
+})();
+</script>
+<meta http-equiv="refresh" content="0; url=/docs/settings">
+</head>
+<body><p><a href="/docs/settings">Settings</a></p></body>
+</html>

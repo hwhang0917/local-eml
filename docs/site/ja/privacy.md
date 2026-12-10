@@ -10,7 +10,7 @@
 | `db/local-eml.db` | データベース。メールの詳細、検索インデックス、プロファイル、設定が入っています |
 | `logs/local-eml.log` | ログファイル。件名とメールアドレスが含まれます。日付が変わると、その日のログは`local-eml-YYYY-MM-DD.log`に移され、30日より古いログは削除されます |
 | `keys/secret.key` | 保存したIMAPパスワードの暗号化に使う鍵（システムに安全な保管場所がない場合）。それ以外の場合、鍵は資格情報マネージャー、キーチェーン、またはLinuxのSecret Serviceに`local-eml`という名前で保管され、`keys/`にはその旨を記したメモだけが置かれます |
-| `session-token` | ブラウザがサインインに使うパスワード。[セッショントークン](./settings-cli#session-token)を参照してください |
+| `session-token` | ブラウザがサインインに使うパスワード。[セッショントークン](./cli#session-token)を参照してください |
 | `prefs.json` | 起動時の設定（現在は一時セッションのスイッチのみ） |
 | `mcp.json` | AIエージェントの接続を許可するかどうかと、エージェントトークン。[AIエージェント](./ai-agents#the-agent-token)を参照してください |
 

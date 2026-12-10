@@ -113,11 +113,11 @@ irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/install.
 - [Outlook 없이 .pst 열기](https://local-eml.runfridge.dev/docs/ko/how-to/pst-without-outlook)
 - [Gmail 용량 확보하기](https://local-eml.runfridge.dev/docs/ko/how-to/free-up-gmail)
 
-[전체 문서](https://local-eml.runfridge.dev/docs/ko/)에는 [메일 가져오기](https://local-eml.runfridge.dev/docs/ko/import), 초성검색을 포함한 [검색](https://local-eml.runfridge.dev/docs/ko/search), [첨부파일 둘러보기](https://local-eml.runfridge.dev/docs/ko/attachments), [연락처](https://local-eml.runfridge.dev/docs/ko/contacts), [라이브러리 통계](https://local-eml.runfridge.dev/docs/ko/stats), [새 메일 받기](https://local-eml.runfridge.dev/docs/ko/sync), [스팸·피싱 경고](https://local-eml.runfridge.dev/docs/ko/spam-phishing), [MCP로 AI 에이전트 연결하기](https://local-eml.runfridge.dev/docs/ko/ai-agents), [데이터 보관 위치](https://local-eml.runfridge.dev/docs/ko/privacy), [설정과 명령어](https://local-eml.runfridge.dev/docs/ko/settings-cli), [문제 해결](https://local-eml.runfridge.dev/docs/ko/troubleshooting)이 정리되어 있습니다.
+[전체 문서](https://local-eml.runfridge.dev/docs/ko/)에는 [메일 가져오기](https://local-eml.runfridge.dev/docs/ko/import), [내보내기와 백업](https://local-eml.runfridge.dev/docs/ko/backup), 초성검색을 포함한 [검색](https://local-eml.runfridge.dev/docs/ko/search), [첨부파일 둘러보기](https://local-eml.runfridge.dev/docs/ko/attachments), [연락처](https://local-eml.runfridge.dev/docs/ko/contacts), [라이브러리 통계](https://local-eml.runfridge.dev/docs/ko/stats), [새 메일 받기](https://local-eml.runfridge.dev/docs/ko/sync), [스팸·피싱 경고](https://local-eml.runfridge.dev/docs/ko/spam-phishing), [MCP로 AI 에이전트 연결하기](https://local-eml.runfridge.dev/docs/ko/ai-agents), [데이터 보관 위치](https://local-eml.runfridge.dev/docs/ko/privacy), [설정](https://local-eml.runfridge.dev/docs/ko/settings), [명령어](https://local-eml.runfridge.dev/docs/ko/cli), [문제 해결](https://local-eml.runfridge.dev/docs/ko/troubleshooting)이 정리되어 있습니다.
 
 ## 기여하기
 
-소스에서 빌드하고 실행하는 방법은 [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)에 있습니다. 이슈나 풀 리퀘스트를 올리기 전에 [`CONTRIBUTING.md`](CONTRIBUTING.md)를 읽어 주세요. 사용한 오픈소스 라이브러리의 라이선스는 앱의 **설정 → 오픈소스 라이선스**에서 볼 수 있습니다.
+소스에서 빌드하고 실행하는 방법은 [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)에 있습니다. 이슈나 풀 리퀘스트를 올리기 전에 [`CONTRIBUTING.md`](CONTRIBUTING.md)를 읽어 주세요. 사용한 오픈소스 라이브러리의 라이선스는 앱의 **설정 → 정보**에서 볼 수 있습니다.
 
 ## 라이선스
 

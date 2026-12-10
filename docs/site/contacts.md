@@ -30,7 +30,7 @@ The buttons at the top act on all of the mail you share with them:
 
 - **Star** keeps them at hand under **Starred** on the contact list.
 - **Categorize all** puts every one of those emails in a category, after asking you first. It also moves mail that was already in another category.
-- **Export all** saves them as `.eml` files in a `.zip`, one `.mbox` or a PDF, the same as [exporting a selection](./search#exporting-search-results).
+- **Export all** saves them as `.eml` files in a `.zip`, one `.mbox` or a PDF, the same as [exporting a selection](./backup#exporting-search-results).
 - **Open in Library** shows them in the Library with the `with:` filter, so you can narrow them down further.
 
 ## Searching mail with someone

@@ -35,7 +35,7 @@ curl -fsSL https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/i
 irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/install.ps1 | iex
 ```
 
-설치가 끝나면 <http://localhost:7878>에 접속하세요. 처음에는 세션 토큰을 입력하라고 나오고, 토큰을 출력하는 명령도 함께 보여 줍니다. 그 명령을 터미널(또는 명령 프롬프트)에 붙여 넣어 실행하고, 출력된 토큰을 화면에 붙여 넣으면 됩니다. 토큰이 왜 필요한지는 [세션 토큰](./settings-cli#세션-토큰)에 설명해 두었습니다.
+설치가 끝나면 <http://localhost:7878>에 접속하세요. 처음에는 세션 토큰을 입력하라고 나오고, 토큰을 출력하는 명령도 함께 보여 줍니다. 그 명령을 터미널(또는 명령 프롬프트)에 붙여 넣어 실행하고, 출력된 토큰을 화면에 붙여 넣으면 됩니다. 토큰이 왜 필요한지는 [세션 토큰](./cli#session-token)에 설명해 두었습니다.
 
 다른 포트를 쓰려면 먼저 `LOCAL_EML_PORT`를 지정하세요. `LOCAL_EML_PORT=9000 curl … | sh`, PowerShell에서는 `$env:LOCAL_EML_PORT=9000`입니다. 어떤 포트를 쓰든 내 컴퓨터에서만 접속할 수 있습니다.
 
@@ -73,18 +73,9 @@ local-eml install
 ¹ winget 등록은 아직 Microsoft 심사를 기다리는 중입니다. 그 전까지는 Scoop이나 설치 스크립트를 쓰세요.<br>
 ² ARM에서는 `amd64`를 `arm64`로 바꾸세요. openSUSE에서는 .rpm 링크로 `sudo zypper install`을 실행하세요.
 
-## 설치 없이 브라우저에서 쓰기
+## 설치 없이 브라우저에서 쓰기 {#browser}
 
-브라우저 탭 안에서 실제 앱을 실행하는 버전이 두 가지 있습니다. 둘 다 컴퓨터의 최신 Chrome이나 Edge가 필요하고, 약 30MB를 내려받으며, 아무것도 업로드하지 않습니다.
-
-| | [데모](https://local-eml.runfridge.dev/demo/) | [웹 버전(베타)](https://local-eml.runfridge.dev/app/) |
-|---|---|---|
-| 시작 | 예시 메일함 또는 내 파일 | 내 파일 |
-| 탭을 닫으면 | 모두 사라집니다 | 이 컴퓨터의 이 브라우저에서 다시 열면 메일이 남아 있습니다 |
-| 다른 브라우저나 컴퓨터에서 | | 빈 상태로 시작합니다. 동기화되지 않습니다 |
-| IMAP, S3, 백업, 업데이트, AI 에이전트 | 쓸 수 없음 | 쓸 수 없음 |
-
-웹 버전은 메일을 직접 관리하는 파일이 아니라 브라우저의 저장 공간에 보관합니다. 인터넷 사용 기록을 지우거나, 시크릿 창을 쓰거나, 디스크 공간이 부족하거나, (Safari에서) 7일 동안 페이지를 열지 않으면 브라우저가 지울 수 있습니다. 가끔 사본을 내보내 두고, 잃으면 안 되는 메일은 내려받은 앱을 사용하세요. 웹 버전의 라이브러리를 내려받은 앱으로 옮기는 방법은 [자주 묻는 질문](/ko/faq#web-to-desktop)을 보세요.
+[데모와 웹 버전](./web-version)은 Chrome이나 Edge 탭 안에서 실제 앱을 실행하므로 설치할 것이 없습니다. IMAP, S3, 백업, AI 에이전트는 쓸 수 없습니다.
 
 ## 업데이트
 

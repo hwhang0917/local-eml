@@ -139,7 +139,7 @@ Uninstalling Local Eml doesn't change your agents' settings, so remove Local Eml
 
 ## The agent token
 
-The agent token is a separate password from your [session token](./settings-cli#session-token). It only opens the read-only agent tools, not the rest of Local Eml, and your browser's sign-in doesn't work for agents.
+The agent token is a separate password from your [session token](./cli#session-token). It only opens the read-only agent tools, not the rest of Local Eml, and your browser's sign-in doesn't work for agents.
 
 - **Show** reveals it. The setup commands copy it for you.
 - **Make a new token** replaces it at once. Agents that connect over HTTP need the new one pasted in. The Claude Desktop setup picks it up by itself.

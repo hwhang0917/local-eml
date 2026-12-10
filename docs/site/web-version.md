@@ -1,4 +1,15 @@
-# FAQ
+# Web version and demo
+
+Two versions run the real app inside a browser tab. Both need a recent Chrome or Edge on a computer, download about 30 MB, and upload nothing.
+
+| | [Demo](https://local-eml.runfridge.dev/demo/) | [Web version (beta)](https://local-eml.runfridge.dev/app/) |
+|---|---|---|
+| Starts with | A sample mailbox, or your own files | Your own files |
+| After you close the tab | Everything is gone | Your mail is still there next time, in this browser on this computer |
+| In another browser or on another computer | | Starts empty: nothing is synced |
+| IMAP, S3, backups, updates, AI agents | Not available | Not available |
+
+The web version keeps your mail in the browser's own storage, not in a file you control. The browser can delete it, for example when you clear browsing data, use a private window, run low on disk space, or (in Safari) don't open the page for 7 days. Export a copy now and then, and use the downloaded app for mail you can't lose. To move your library to the downloaded app, see [below](#web-to-desktop).
 
 ## How do I move from the web version to the desktop app? {#web-to-desktop}
 

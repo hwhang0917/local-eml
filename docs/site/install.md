@@ -35,7 +35,7 @@ curl -fsSL https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/i
 irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/install.ps1 | iex
 ```
 
-Then open <http://localhost:7878>. The first time, the page asks for a session token and shows you the command that prints it. You copy the command into Terminal (or Command Prompt), run it, and paste the token back. See [session token](./settings-cli#session-token) for why it's needed.
+Then open <http://localhost:7878>. The first time, the page asks for a session token and shows you the command that prints it. You copy the command into Terminal (or Command Prompt), run it, and paste the token back. See [session token](./cli#session-token) for why it's needed.
 
 To use another port, set `LOCAL_EML_PORT` first: `LOCAL_EML_PORT=9000 curl … | sh`, or `$env:LOCAL_EML_PORT=9000` in PowerShell. Whatever the port, only your own computer can connect.
 
@@ -73,18 +73,9 @@ local-eml install
 ¹ The winget listing is still waiting for Microsoft's review. Until then, use Scoop or the install script.<br>
 ² On ARM, replace `amd64` with `arm64`. On openSUSE, use `sudo zypper install` with the .rpm link.
 
-## Use it in a browser, without installing
+## Use it in a browser, without installing {#browser}
 
-Two versions run the real app inside a browser tab. Both need a recent Chrome or Edge on a computer, download about 30 MB, and upload nothing.
-
-| | [Demo](https://local-eml.runfridge.dev/demo/) | [Web version (beta)](https://local-eml.runfridge.dev/app/) |
-|---|---|---|
-| Starts with | A sample mailbox, or your own files | Your own files |
-| After you close the tab | Everything is gone | Your mail is still there next time, in this browser on this computer |
-| In another browser or on another computer | | Starts empty: nothing is synced |
-| IMAP, S3, backups, updates, AI agents | Not available | Not available |
-
-The web version keeps your mail in the browser's own storage, not in a file you control. The browser can delete it, for example when you clear browsing data, use a private window, run low on disk space, or (in Safari) don't open the page for 7 days. Export a copy now and then, and use the downloaded app for mail you can't lose. To move your library from the web version to the downloaded app, see [the FAQ](/faq#web-to-desktop).
+The [demo and the web version](./web-version) run the real app in a Chrome or Edge tab, with nothing to install. They can't use IMAP, S3, backups or AI agents.
 
 ## Updating
 

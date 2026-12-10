@@ -12,7 +12,7 @@ Most things on the page are links. Click a sender, a domain, a category or an in
 - **Mail over time** shows how many emails were sent each month. Switch to **Yearly** to see the bigger picture. Hover over the chart for exact numbers.
 - **When mail arrives** is a grid of weekdays and hours, in your own time zone. The darker the square, the more mail was sent at that time, so you can see at a glance whether your mail is mostly work hours or late evenings. The busiest slot is named underneath.
 - **Top senders** lists the people who've sent you the most. Switch to **Domains** to group them by company or provider instead, such as everyone at `example.com`.
-- **Inbox health** counts unread, starred and uncategorized mail, plus messages you've marked as spam or phishing and ones with a phishing warning. Unread only appears when [read tracking](./settings-cli#settings) is on.
+- **Inbox health** counts unread, starred and uncategorized mail, plus messages you've marked as spam or phishing and ones with a phishing warning. Unread only appears when [read tracking](./settings) is on.
 - **What takes up space** splits the library's size into message text and attachments by type: PDFs, images, audio and video, and so on. Click a type to open the [Attachments](./attachments) page with the largest files of that type first.
 - **Largest emails** lists the five biggest messages. Click one to open it.
 - **By category** shows how many messages are in each colour category.

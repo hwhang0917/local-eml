@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Web版とデモ</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://local-eml.runfridge.dev/docs/ja/web-version">
+<script>
+// This page moved when the guide was regrouped (December 2026).
+(function () {
+  var map = {};
+  var id = decodeURIComponent(location.hash.slice(1)).normalize('NFC');
+  var to = Object.prototype.hasOwnProperty.call(map, id) ? map[id] : 'web-version' + location.hash;
+  location.replace('/docs/ja/' + to);
+})();
+</script>
+<meta http-equiv="refresh" content="0; url=/docs/ja/web-version">
+</head>
+<body><p><a href="/docs/ja/web-version">Web版とデモ</a></p></body>
+</html>

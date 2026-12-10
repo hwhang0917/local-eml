@@ -13,7 +13,7 @@ Local Eml은 메일 클라이언트가 아니라 보관함입니다. 메일이 �
 
 Local Eml에서 단 별표, 읽음 표시, 분류는 Local Eml의 데이터베이스에만 저장되고 서버로 돌아가지 않습니다. 그래서 보관함을 읽어도 메일함은 그대로입니다. Local Eml에서 메일을 삭제해도 지워지는 것은 Local Eml의 사본뿐입니다.
 
-Local Eml이 자기 데이터 폴더 밖에 쓰는 곳은 두 군데뿐이고 직접 요청했을 때만 씁니다. [내보내기](./import#exporting)(`.zip` 다운로드나 지정한 S3 버킷)와, 고른 폴더로의 [자동 백업](./import#automatic-backup)입니다.
+Local Eml이 자기 데이터 폴더 밖에 쓰는 곳은 두 군데뿐이고 직접 요청했을 때만 씁니다. [내보내기](./backup#exporting)(`.zip` 다운로드나 지정한 S3 버킷)와, 고른 폴더로의 [자동 백업](./backup#automatic-backup)입니다.
 
 ## IMAP 약속을 지키는 테스트
 
@@ -44,7 +44,7 @@ go test ./internal/importer -run 'TestIMAPImportNeverWritesToTheMailbox|TestRead
 
 | 결과 | 뜻 | 할 일 |
 |---|---|---|
-| 변경됨 | 가져온 뒤 다른 프로그램이나 디스크 손상으로 `.eml` 파일이 바뀌었습니다. | [백업](./import#automatic-backup)에서 복원하거나 원본에서 다시 가져오세요. |
+| 변경됨 | 가져온 뒤 다른 프로그램이나 디스크 손상으로 `.eml` 파일이 바뀌었습니다. | [백업](./backup#automatic-backup)에서 복원하거나 원본에서 다시 가져오세요. |
 | 없음 | 파일이 지워졌거나 `eml/` 폴더 밖으로 옮겨졌습니다. | 위와 같습니다. 메일의 **삭제**로 빈 항목을 지울 수 있습니다. |
 | 읽을 수 없음 | 파일은 있지만 읽지 못했습니다. 보통 권한 문제입니다. | 파일 권한을 확인하고 다시 검증하세요. |
 

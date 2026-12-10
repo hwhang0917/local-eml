@@ -113,11 +113,11 @@ Step-by-step guides:
 - [Open a .pst without Outlook](https://local-eml.runfridge.dev/docs/how-to/pst-without-outlook)
 - [Free up Gmail storage](https://local-eml.runfridge.dev/docs/how-to/free-up-gmail)
 
-The [full documentation](https://local-eml.runfridge.dev/docs/) also explains [importing](https://local-eml.runfridge.dev/docs/import), [search](https://local-eml.runfridge.dev/docs/search) (including Korean 초성검색), [browsing attachments](https://local-eml.runfridge.dev/docs/attachments), [contacts](https://local-eml.runfridge.dev/docs/contacts), [library stats](https://local-eml.runfridge.dev/docs/stats), [receiving new mail](https://local-eml.runfridge.dev/docs/sync), [spam and phishing warnings](https://local-eml.runfridge.dev/docs/spam-phishing), [connecting AI agents over MCP](https://local-eml.runfridge.dev/docs/ai-agents), [where your data is kept](https://local-eml.runfridge.dev/docs/privacy), [settings and the command line](https://local-eml.runfridge.dev/docs/settings-cli), and [troubleshooting](https://local-eml.runfridge.dev/docs/troubleshooting).
+The [full documentation](https://local-eml.runfridge.dev/docs/) also explains [importing](https://local-eml.runfridge.dev/docs/import), [exports and backups](https://local-eml.runfridge.dev/docs/backup), [search](https://local-eml.runfridge.dev/docs/search) (including Korean 초성검색), [browsing attachments](https://local-eml.runfridge.dev/docs/attachments), [contacts](https://local-eml.runfridge.dev/docs/contacts), [library stats](https://local-eml.runfridge.dev/docs/stats), [receiving new mail](https://local-eml.runfridge.dev/docs/sync), [spam and phishing warnings](https://local-eml.runfridge.dev/docs/spam-phishing), [connecting AI agents over MCP](https://local-eml.runfridge.dev/docs/ai-agents), [where your data is kept](https://local-eml.runfridge.dev/docs/privacy), [settings](https://local-eml.runfridge.dev/docs/settings), [the command line](https://local-eml.runfridge.dev/docs/cli), and [troubleshooting](https://local-eml.runfridge.dev/docs/troubleshooting).
 
 ## Contributing
 
-[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) explains how to build and run from source. Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) before opening an issue or pull request. Licenses for the libraries Local Eml uses are listed in the app under **Settings → Attributions**.
+[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) explains how to build and run from source. Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) before opening an issue or pull request. Licenses for the libraries Local Eml uses are listed in the app under **Settings → About**.
 
 ## License
 

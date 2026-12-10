@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>설정</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://local-eml.runfridge.dev/docs/ko/settings">
+<script>
+// This page moved when the guide was regrouped (December 2026).
+(function () {
+  var map = {"설정": "settings", "데스크톱-전용": "settings#desktop-only", "명령어": "cli", "세션-토큰": "cli#session-token", "": "settings"};
+  var id = decodeURIComponent(location.hash.slice(1)).normalize('NFC');
+  var to = Object.prototype.hasOwnProperty.call(map, id) ? map[id] : 'cli' + location.hash;
+  location.replace('/docs/ko/' + to);
+})();
+</script>
+<meta http-equiv="refresh" content="0; url=/docs/ko/settings">
+</head>
+<body><p><a href="/docs/ko/settings">설정</a></p></body>
+</html>
