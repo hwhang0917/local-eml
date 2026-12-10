@@ -106,7 +106,7 @@ jobs:
   # codesign and ditto.
   bundle-macos:
     name: Bundle macOS ${{ matrix.arch }}
-    needs: build-binary
+    needs: [build-web, build-binary]
     runs-on: macos-latest
     strategy:
       fail-fast: false
@@ -119,11 +119,16 @@ jobs:
         with:
           name: local-eml-darwin-${{ matrix.arch }}
 
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-dist
+          path: web-dist/
+
       - name: Build app bundle
         run: |
           VERSION=$(tr -d '[:space:]' < VERSION)
           OUT=local-eml-darwin-${{ matrix.arch }}.app.zip
-          scripts/macos-bundle.sh local-eml-darwin-${{ matrix.arch }} "$VERSION" "$OUT"
+          scripts/macos-bundle.sh local-eml-darwin-${{ matrix.arch }} "$VERSION" "$OUT" web-dist/THIRD_PARTY_NOTICES.txt
           echo "OUT=$OUT" >> "$GITHUB_ENV"
 
       # The runner is the host arch, so only that build can actually run.
@@ -133,6 +138,8 @@ jobs:
           ditto -x -k "$OUT" extracted
           BIN="extracted/Local Eml.app/Contents/MacOS/local-eml"
           "$BIN" version
+          test -s "extracted/Local Eml.app/Contents/Resources/LICENSE.txt"
+          test -s "extracted/Local Eml.app/Contents/Resources/THIRD_PARTY_NOTICES.txt"
           "$BIN" serve --port 17878 &
           PID=$!
           for i in $(seq 1 20); do
@@ -232,7 +239,7 @@ jobs:
 
       # Ship the license texts beside the binaries: the project's own GPL-3.0
       # LICENSE, and the notices of every bundled npm package and Go module
-      # (the same file the app serves from Settings > Attributions).
+      # (the same files the app serves from Settings > About and Attributions).
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: web-dist
@@ -242,6 +249,22 @@ jobs:
         run: |
           cp LICENSE dist/LICENSE.txt
           cp web-dist/THIRD_PARTY_NOTICES.txt dist/THIRD_PARTY_NOTICES.txt
+
+      # One zip per Linux and Windows binary, with the license texts, the
+      # notices and a README pointing at this version's source, so a copy
+      # passed along keeps them. macOS already ships a zip (.app.zip, which
+      # carries the same files in Contents/Resources). The bare binaries stay:
+      # install scripts, the in-app updater and the package managers fetch
+      # them by name.
+      - name: Zip binaries with license files
+        run: |
+          VERSION=$(tr -d '[:space:]' < VERSION)
+          for target in linux-amd64 linux-arm64 windows-amd64.exe windows-arm64.exe; do
+            base=${target%.exe}
+            scripts/release-zip.sh "dist/local-eml-$target" "${base%-*}" "${base#*-}" \
+              "$VERSION" dist/THIRD_PARTY_NOTICES.txt "dist/local-eml-$base.zip"
+          done
+          unzip -l dist/local-eml-windows-amd64.zip
 
       # A tag with a suffix (v0.18.0-rc.1) is a release candidate: published as
       # a GitHub pre-release, never marked latest, and kept off winget. Stable

@@ -689,7 +689,8 @@
       "brown": "갈색",
       "slate": "청회색"
     },
-    "license": "라이선스"
+    "license": "라이선스",
+    "license_notice": "Copyright © 2026 hwhang0917. Local Eml은 자유 소프트웨어로, GNU GPL v3에 따라 자유롭게 공유하고 고칠 수 있어요. 법이 허용하는 범위에서 어떠한 보증도 하지 않습니다."
   },
   "stats": {
     "title": "라이브러리 통계",

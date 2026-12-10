@@ -689,7 +689,8 @@
       "brown": "Brown",
       "slate": "Slate"
     },
-    "license": "License"
+    "license": "License",
+    "license_notice": "Copyright © 2026 hwhang0917. Local Eml is free software: you can share and change it under the GNU GPL v3. It comes with no warranty, to the extent permitted by law."
   },
   "stats": {
     "title": "Library stats",

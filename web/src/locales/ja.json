@@ -689,7 +689,8 @@
       "brown": "ブラウン",
       "slate": "スレート"
     },
-    "license": "ライセンス"
+    "license": "ライセンス",
+    "license_notice": "Copyright © 2026 hwhang0917. Local Eml は自由ソフトウェアです。GNU GPL v3 に従って自由に共有・改変できます。法律で認められる範囲で、一切の保証はありません。"
   },
   "stats": {
     "title": "ライブラリの統計",

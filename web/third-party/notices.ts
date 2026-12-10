@@ -9,7 +9,9 @@
 //
 // The Go binary embeds dist/, so the file is in the app at
 // /THIRD_PARTY_NOTICES.txt (linked from Settings > Attributions), and the
-// release workflow attaches the same file to each GitHub release.
+// release workflow attaches the same file to each GitHub release. The
+// project's own LICENSE goes along as dist/LICENSE.txt (Settings > About,
+// `local-eml license`), so every copy of the binary carries both texts.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import type { Plugin } from 'vite'
@@ -123,6 +125,11 @@ export function thirdPartyNotices(): Plugin {
         type: 'asset',
         fileName: 'THIRD_PARTY_NOTICES.txt',
         source: `${header}\n\n${'#'.repeat(80)}\nPart 1: Web interface\n${'#'.repeat(80)}\n${web}\n\n${'#'.repeat(80)}\nPart 2: ${go}\n`,
+      })
+      this.emitFile({
+        type: 'asset',
+        fileName: 'LICENSE.txt',
+        source: `${read(join(webRoot, '..', 'LICENSE'))}\n`,
       })
     },
   }

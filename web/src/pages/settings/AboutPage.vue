@@ -6,7 +6,7 @@ import { BookOpen, Bug, RefreshCw, Download, CheckCircle2, AlertCircle, FolderSy
 import { Github } from '@/lib/icons'
 import { APP_VERSION } from '@/version'
 import { REPO_URL, docsUrl } from '@/lib/app'
-import { UNKERNEL } from '@/lib/base'
+import { API_ROOT, UNKERNEL } from '@/lib/base'
 import { api, type UpdateStatus } from '@/lib/api'
 import { useResync } from '@/composables/useResync'
 import { useSession } from '@/composables/useSession'
@@ -104,13 +104,14 @@ const latestLabel = computed(() => {
       <dt class="text-muted-foreground">{{ t('settings.license') }}</dt>
       <dd>
         <a
-          :href="`${REPO_URL}/blob/main/LICENSE`"
+          :href="`${API_ROOT}/LICENSE.txt`"
           target="_blank"
           rel="noopener noreferrer"
           class="text-primary hover:underline"
         >GNU General Public License v3.0</a>
       </dd>
     </dl>
+    <p class="text-xs text-muted-foreground">{{ t('settings.license_notice') }}</p>
     <p class="text-xs text-muted-foreground">
       {{ isWebApp ? t('settings.data_location_web') : isDemo ? t('settings.data_location_demo') : t('settings.data_location', { path: '~/.local-eml/' }) }}
     </p>
