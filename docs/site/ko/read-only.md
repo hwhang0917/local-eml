@@ -1,6 +1,6 @@
 # 설계부터 읽기 전용
 
-Local Eml은 메일 클라이언트가 아니라 보관함입니다. 메일이 지금 있는 곳에서 읽어 오기만 하고 원본은 바꾸지 않습니다. 메일을 지우거나, 옮기거나, 읽음으로 표시하거나, 다시 쓰지 않습니다. 이 페이지에서는 가져오기 방식마다 무엇을 하는지, 그리고 두 약속을 직접 확인하는 방법을 설명합니다.
+Local Eml은 메일 클라이언트가 아니라 보관함입니다. 메일이 지금 있는 곳에서 읽어 오기만 하고 원본은 바꾸지 않습니다. 메일을 지우거나, 옮기거나, 읽음으로 표시하거나, 다시 쓰지 않습니다. 이 페이지에서는 가져오기 방식마다 무엇을 하는지, 그리고 두 가지 보장을 직접 확인하는 방법을 설명합니다.
 
 ## 가져오기 방식별 동작
 
@@ -15,9 +15,9 @@ Local Eml에서 단 별표, 읽음 표시, 분류는 Local Eml의 데이터베�
 
 Local Eml이 자기 데이터 폴더 밖에 쓰는 곳은 두 군데뿐이고 직접 요청했을 때만 씁니다. [내보내기](./backup#exporting)(`.zip` 다운로드나 지정한 S3 버킷)와, 고른 폴더로의 [자동 백업](./backup#automatic-backup)입니다.
 
-## IMAP 약속을 지키는 테스트
+## IMAP 보장을 확인하는 테스트
 
-문서의 약속은 코드와 어긋날 수 있습니다. 이 약속은 변경이 있을 때마다 테스트 [`imap_readonly_test.go`](https://github.com/hwhang0917/local-eml/blob/main/internal/importer/imap_readonly_test.go)로 확인합니다. 이 테스트는 [CI](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml)에서 **Read-only guard (IMAP never writes)**라는 별도 단계로 돌아갑니다.
+문서에 적은 보장은 코드와 어긋날 수 있습니다. 이 보장은 변경이 있을 때마다 테스트 [`imap_readonly_test.go`](https://github.com/hwhang0917/local-eml/blob/main/internal/importer/imap_readonly_test.go)로 확인합니다. 이 테스트는 [CI](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml)에서 **Read-only guard (IMAP never writes)**라는 별도 단계로 돌아갑니다.
 
 테스트는 TLS로 가짜 IMAP 서버를 띄우고 Local Eml의 실제 IMAP 코드를 그 서버에 돌립니다. 폴더 검색, 폴더 두 개 전체 가져오기, 새 메일이 온 뒤의 증분 동기화, 실시간 푸시 감시까지 모두입니다. 두 층에서 지켜봅니다.
 
