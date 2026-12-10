@@ -121,7 +121,7 @@ Use the arrows to step to the previous or next message in your list, or click an
 
 ## Folder view {#folder-view}
 
-If you're used to a mail app with folders on the left, switch the Library to **Folder view** under **Settings → Appearance → Mail layout**. The window then splits into three columns:
+If you're used to a mail app with folders on the left, switch the Library to **Folder view** under **Settings → General → Mail layout**. The window then splits into three columns:
 
 - **Accounts and folders** on the left. Each IMAP account (with every folder you chose to import), and each `.pst`, `.mbox` or `.zip` file you imported, shows the folders its mail came from, such as Inbox, Sent or Projects. **All inboxes** and **All sent** gather those folders from every account. Click an account's arrow to fold it away, or the collapse button to shrink the column to a strip of icons (hover one to see its name).
 - **The folder's mail** in the middle, with its own search box, checkboxes and the same bulk actions as the classic list. Clicking a row opens it; Shift-click selects a run of rows, and Ctrl-click (⌘-click on a Mac) adds or removes one.

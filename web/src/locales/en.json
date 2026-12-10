@@ -98,7 +98,7 @@
     },
     "settings": {
       "title": "Make it yours",
-      "body": "Change the language, dates and text size, manage categories and your own addresses, merge duplicates, restore from a backup, and connect AI agents."
+      "body": "Change the language, theme and text size, manage categories and your addresses, clean up duplicates, restore a backup, and connect AI agents."
     },
     "search": {
       "title": "Search everything",
@@ -570,7 +570,6 @@
     "section": {
       "about": "About",
       "appearance": "Appearance",
-      "locale": "Locale",
       "my_addresses": "My addresses",
       "reading": "Reading",
       "attributions": "Attributions",
@@ -580,16 +579,17 @@
       "privacy": "Privacy",
       "duplicates": "Duplicates",
       "agents": "AI agents",
-      "advanced": "Advanced",
+      "general": "General",
+      "maintenance": "Maintenance",
       "ai": "Local AI"
     },
-    "flagged_help": "Messages flagged as spam or phishing are hidden from the library and, when opened, shown as plain text only: no HTML, no images, no attachments, no clickable links. Unflag a message to restore it.",
+    "flagged_help": "Marked messages are hidden from the library and open as plain text only: no HTML, images, attachments or links. Unmark one to bring it back.",
     "flagged_empty": "No flagged messages.",
     "flagged_load_error": "Couldn't load flagged messages",
     "unflag": "Unflag",
     "unflagged": "Message restored to the library.",
     "risk_warnings": "Warn about likely phishing",
-    "risk_warnings_help": "Checks each message offline for structural signs of phishing — links whose text doesn't match their destination, links to raw IP addresses or lookalike domains, failed SPF/DKIM/DMARC, a Reply-To on another site, executable attachments, password forms. It's a warning, never a verdict; nothing is hidden automatically.",
+    "risk_warnings_help": "Checks each message offline for signs of phishing, such as links whose text doesn't match where they go, failed SPF/DKIM/DMARC, or executable attachments. It only warns; nothing is hidden automatically.",
     "version": "Version",
     "server": "Server",
     "server_web": "Inside this browser tab",
@@ -599,7 +599,7 @@
     "docs": "Documentation",
     "github": "GitHub",
     "report_issue": "Report an issue",
-    "resync_section": "Library",
+    "resync_section": "Missing files",
     "resync": "Rescan library",
     "resync_running": "Rescanning…",
     "resync_help": "Re-scans the .eml files on disk and adds any that are missing from the database. Existing messages are skipped.",
@@ -635,13 +635,12 @@
       "system": "your system's package manager"
     },
     "language": "Language",
-    "language_help": "Switch the interface language.",
     "date_format": "Date format",
-    "date_format_help": "Choose how dates are shown in the email list. The detail view always uses the full date.",
+    "date_format_help": "For the email list. An open email always shows the full date.",
     "date_format_absolute": "Absolute (e.g. May 28, 2026, 13:05)",
     "date_format_relative": "Relative (e.g. 3 hours ago)",
     "week_start": "Start of the week",
-    "week_start_help": "Which day begins the week in the date range calendar.",
+    "week_start_help": "For the date range calendar.",
     "week_start_sunday": "Sunday",
     "week_start_monday": "Monday",
     "attributions_intro": "Local Eml is built with these open-source projects.",
@@ -651,7 +650,7 @@
     "attributions_web_intro": "This web version runs Local Eml inside unkernel, a Linux kernel compiled to WebAssembly, with Linux and BusyBox inside it. The desktop app does not include it.",
     "attributions_web_notices": "unkernel license and third-party notices",
     "license_label": "license",
-    "categories_help": "Colour labels for organising mail, like Finder tags. Each email can carry one. The first seven are built in: rename them here, or leave a name blank to use the colour's own name. Categories you add can be renamed or deleted.",
+    "categories_help": "Colour labels for organising mail; each email can carry one. Name the seven built-in ones (blank uses the colour name), or add your own.",
     "category_name": "Category name",
     "category_save_error": "Couldn't save the category",
     "category_new_title": "New category",
@@ -693,7 +692,12 @@
       "slate": "Slate"
     },
     "license": "License",
-    "license_notice": "Copyright © 2026 hwhang0917. Local Eml is free software: you can share and change it under the GNU GPL v3. It comes with no warranty, to the extent permitted by law."
+    "license_notice": "Copyright © 2026 hwhang0917. Local Eml is free software: you can share and change it under the GNU GPL v3. It comes with no warranty, to the extent permitted by law.",
+    "group": {
+      "preferences": "Preferences",
+      "library": "Library",
+      "privacy": "Privacy & AI"
+    }
   },
   "stats": {
     "title": "Library stats",
@@ -942,7 +946,7 @@
   },
   "reading": {
     "title": "Read tracking",
-    "help": "Keep track of which messages you have opened. Unread subjects are shown in bold, opening a message marks it read, and you can flip the state from the list or the viewer. Off by default; nothing changes until you turn it on.",
+    "help": "Track which messages you've opened: unread subjects show in bold, and opening a message marks it read. Off by default.",
     "toggle": "Track read and unread mail",
     "toggle_help": "Newly imported messages start unread.",
     "on": "Read tracking turned on",
@@ -960,7 +964,7 @@
   },
   "privacy": {
     "temp_title": "Temporary sessions",
-    "temp_help": "When this is on, every double-click launch starts with an empty library in a throwaway folder. Everything from that session is deleted when the app closes: mail, the search index, logs, and any profiles you saved. If the app crashes, the leftovers are removed the next time it starts.",
+    "temp_help": "Each double-click launch starts with an empty library in a throwaway folder. Its mail, search index, logs and saved profiles are deleted when the app closes, or on the next start after a crash.",
     "temp_toggle": "Double-click sessions are temporary",
     "temp_toggle_help": "Takes effect from the next launch. The only thing kept on disk is a small file that remembers this switch.",
     "temp_now": "You're in a temporary session right now. Nothing from this window is kept after it closes.",
@@ -1233,14 +1237,14 @@
   },
   "appearance": {
     "theme": "Theme",
-    "theme_help": "System follows your computer's light or dark setting. Saved in this browser.",
+    "theme_help": "System follows your computer's light or dark setting.",
     "themes": {
       "system": "System",
       "light": "Light",
       "dark": "Dark"
     },
     "text_size": "Text size",
-    "text_size_help": "Makes menus, buttons, lists and plain-text messages larger or smaller. HTML emails keep the sizes their sender chose; use your browser's zoom (Ctrl +) for those. Saved in this browser.",
+    "text_size_help": "Applies to menus, buttons, lists and plain-text messages. HTML emails keep their own sizes; use browser zoom (Ctrl +) for those.",
     "size": {
       "xs": "XS",
       "sm": "S",
@@ -1248,15 +1252,15 @@
       "lg": "L",
       "xl": "XL"
     },
-    "preview": "This is how text in menus and lists will look. M is the default; S is the size earlier versions used.",
+    "preview": "This is how text in menus and lists will look. M is the default.",
     "layout": "Mail layout",
-    "layout_help": "How the Library shows your mail. Saved in this browser. Folder view needs a wide window; in a narrow one the Library stays classic.",
+    "layout_help": "How the Library shows your mail. Folder view needs a wide window.",
     "layout_classic": "Classic",
     "layout_classic_help": "One list of all your mail. An email opens on its own page.",
     "layout_folders": "Folder view",
     "layout_folders_help": "Three columns: accounts and folders, the folder’s mail, and the open email beside it.",
     "layout_folders_note": "Folders come from where mail was imported from: an IMAP account and its mailbox, or a PST, mbox or zip file and the folders inside it.",
-    "layout_unsorted_note": "Mail imported before this version is in Unsorted. To sort it into its folders, import the same file or account again; nothing is stored twice. For an IMAP account, Sync now on a saved profile only fetches new mail, so run a new import from Import from IMAP on the Import page instead."
+    "layout_unsorted_note": "Mail imported before folder view is in Unsorted. Import the same file or account again to sort it; nothing is stored twice. For IMAP, start a new import on the Import page, since Sync only fetches new mail."
   },
   "folders": {
     "sidebar": "Accounts and folders",
@@ -1288,9 +1292,9 @@
   },
   "advanced": {
     "mmap_title": "Database reading",
-    "mmap_help": "Local Eml can read its database through memory mapping: the database file is read straight from the memory your system already uses to cache files, instead of being copied in piece by piece. This makes browsing, searching, Stats and Contacts about 10–35% faster on large libraries.",
+    "mmap_help": "Reads the database straight from your system's file cache, which makes browsing, search, Stats and Contacts about 10–35% faster on large libraries.",
     "mmap_toggle": "Read the database through memory mapping",
-    "mmap_toggle_help": "Turn this off if your data folder is on a network share or a removable drive. With mapping on, if that drive disconnects while Local Eml is reading, the app quits instead of showing an error.",
+    "mmap_toggle_help": "Turn off if your data folder is on a network share or removable drive: if that drive disconnects mid-read, the app quits instead of showing an error.",
     "mmap_restart_off": "Saved. Restart Local Eml to stop memory mapping; until then it stays on.",
     "mmap_restart_on": "Saved. Restart Local Eml to start memory mapping; until then it stays off.",
     "mmap_from_env": "Set by the {name} environment variable, which takes priority over this switch.",
@@ -1345,6 +1349,10 @@
       "fix": "Restore these from a backup, or import them again from the original.",
       "toggle": "What do these mean?"
     }
+  },
+  "general": {
+    "language_title": "Language and dates",
+    "saved_note": "Settings on this page are saved in this browser."
   },
   "ai": {
     "title": "Ask AI with a model on this computer",

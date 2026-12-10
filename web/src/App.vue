@@ -258,7 +258,7 @@ watchEffect(() => {
       {{ t('app.demo_footer') }}
       <a :href="UNKERNEL.url" target="_blank" rel="noopener noreferrer" class="underline">unkernel</a>
       ({{ UNKERNEL.license }}) ·
-      <RouterLink :to="{ name: 'settings-attributions' }" class="underline">{{ t('settings.section.attributions') }}</RouterLink>
+      <RouterLink :to="{ name: 'settings-about', hash: '#attributions' }" class="underline">{{ t('settings.section.attributions') }}</RouterLink>
     </footer>
   </div>
   </template>

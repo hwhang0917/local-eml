@@ -1,13 +1,44 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Monitor, Moon, Sun } from '@lucide/vue'
+import { setLocale, type Locale } from '@/i18n'
+import { dateFormat, weekStartsOn, type DateFormat, type WeekStart } from '@/lib/format'
 import { TEXT_SIZES, textSize, type TextSize } from '@/lib/textSize'
 import { MAIL_LAYOUTS, mailLayout } from '@/lib/mailLayout'
 import { THEMES, theme } from '@/lib/theme'
 import Card from '@/components/ui/Card.vue'
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 
-const { t } = useI18n()
+// General = what used to be two pages, Locale and Appearance. Everything here
+// is kept in this browser's localStorage, which the note at the bottom says once.
+const { t, locale } = useI18n()
+
+const langs: { value: Locale; label: string }[] = [
+  { value: 'en', label: 'English' },
+  { value: 'ko', label: '한국어' },
+  { value: 'ja', label: '日本語' },
+]
+const currentLangLabel = computed(
+  () => langs.find((l) => l.value === locale.value)?.label ?? locale.value,
+)
+
+const dateFormats = computed<{ value: DateFormat; label: string }[]>(() => [
+  { value: 'absolute', label: t('settings.date_format_absolute') },
+  { value: 'relative', label: t('settings.date_format_relative') },
+])
+const currentDateFormatLabel = computed(
+  () => dateFormats.value.find((d) => d.value === dateFormat.value)?.label ?? dateFormat.value,
+)
+
+const weekStarts = computed<{ value: WeekStart; label: string }[]>(() => [
+  { value: 0, label: t('settings.week_start_sunday') },
+  { value: 1, label: t('settings.week_start_monday') },
+])
+const currentWeekStartLabel = computed(
+  () => weekStarts.value.find((w) => w.value === weekStartsOn.value)?.label ?? '',
+)
 
 const themeIcon = { system: Monitor, light: Sun, dark: Moon }
 
@@ -23,6 +54,67 @@ const sample: Record<TextSize, string> = {
 </script>
 
 <template>
+  <div class="space-y-6">
+  <Card class="p-6 space-y-5" data-testid="settings-language">
+    <h2 class="text-lg font-semibold">{{ t('general.language_title') }}</h2>
+
+    <!-- One row per choice: label and help on the left, the picker on the right. -->
+    <div class="grid gap-x-6 gap-y-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+      <div>
+        <h3 class="text-sm font-medium">{{ t('settings.language') }}</h3>
+      </div>
+      <Select
+        :model-value="locale"
+        @update:model-value="(v) => v && setLocale(v as Locale)"
+      >
+        <SelectTrigger class="w-80" :aria-label="t('settings.language')">
+          <SelectValue>{{ currentLangLabel }}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem v-for="l in langs" :key="l.value" :value="l.value">
+            {{ l.label }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
+
+      <div>
+        <h3 class="text-sm font-medium">{{ t('settings.date_format') }}</h3>
+        <p class="text-xs text-muted-foreground">{{ t('settings.date_format_help') }}</p>
+      </div>
+      <Select
+        :model-value="dateFormat"
+        @update:model-value="(v) => v && (dateFormat = v as DateFormat)"
+      >
+        <SelectTrigger class="w-80 whitespace-nowrap" :aria-label="t('settings.date_format')">
+          <SelectValue>{{ currentDateFormatLabel }}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem v-for="d in dateFormats" :key="d.value" :value="d.value">
+            {{ d.label }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
+
+      <div>
+        <h3 class="text-sm font-medium">{{ t('settings.week_start') }}</h3>
+        <p class="text-xs text-muted-foreground">{{ t('settings.week_start_help') }}</p>
+      </div>
+      <Select
+        :model-value="String(weekStartsOn)"
+        @update:model-value="(v) => v != null && (weekStartsOn = Number(v) as WeekStart)"
+      >
+        <SelectTrigger class="w-80" :aria-label="t('settings.week_start')">
+          <SelectValue>{{ currentWeekStartLabel }}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem v-for="w in weekStarts" :key="w.value" :value="String(w.value)">
+            {{ w.label }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  </Card>
+
   <Card class="p-6 space-y-6">
     <h2 class="text-lg font-semibold">{{ t('settings.section.appearance') }}</h2>
 
@@ -135,4 +227,7 @@ const sample: Record<TextSize, string> = {
       </p>
     </div>
   </Card>
+
+  <p class="text-xs text-muted-foreground">{{ t('general.saved_note') }}</p>
+  </div>
 </template>

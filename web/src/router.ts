@@ -19,21 +19,25 @@ const routes = [
     component: () => import('@/pages/settings/SettingsLayout.vue'),
     meta: { titleKey: 'nav.settings' },
     children: [
-      { path: '', redirect: { name: 'settings-about' } },
-      { path: 'about', name: 'settings-about', component: () => import('@/pages/settings/AboutPage.vue'), meta: { titleKey: 'settings.section.about' } },
-      { path: 'categories', name: 'settings-categories', component: () => import('@/pages/settings/CategoriesPage.vue'), meta: { titleKey: 'settings.section.categories' } },
-      { path: 'appearance', name: 'settings-appearance', component: () => import('@/pages/settings/AppearancePage.vue'), meta: { titleKey: 'settings.section.appearance' } },
-      { path: 'locale', name: 'settings-locale', component: () => import('@/pages/settings/LocalePage.vue'), meta: { titleKey: 'settings.section.locale' } },
-      { path: 'my-addresses', name: 'settings-my-addresses', component: () => import('@/pages/settings/MyAddressesPage.vue'), meta: { titleKey: 'settings.section.my_addresses' } },
+      { path: '', redirect: { name: 'settings-general' } },
+      { path: 'general', name: 'settings-general', component: () => import('@/pages/settings/GeneralPage.vue'), meta: { titleKey: 'settings.section.general' } },
       { path: 'reading', name: 'settings-reading', component: () => import('@/pages/settings/ReadingPage.vue'), meta: { titleKey: 'settings.section.reading' } },
-      { path: 'restore', name: 'settings-restore', component: () => import('@/pages/settings/RestorePage.vue'), meta: { titleKey: 'settings.section.restore' } },
-      { path: 'ai', name: 'settings-ai', component: () => import('@/pages/settings/LocalAIPage.vue'), meta: { titleKey: 'settings.section.ai' } },
-      { path: 'agents', name: 'settings-agents', component: () => import('@/pages/settings/AgentsPage.vue'), meta: { titleKey: 'settings.section.agents' } },
-      { path: 'privacy', name: 'settings-privacy', component: () => import('@/pages/settings/PrivacyPage.vue'), meta: { titleKey: 'settings.section.privacy' } },
+      { path: 'categories', name: 'settings-categories', component: () => import('@/pages/settings/CategoriesPage.vue'), meta: { titleKey: 'settings.section.categories' } },
+      { path: 'my-addresses', name: 'settings-my-addresses', component: () => import('@/pages/settings/MyAddressesPage.vue'), meta: { titleKey: 'settings.section.my_addresses' } },
+      { path: 'maintenance', name: 'settings-maintenance', component: () => import('@/pages/settings/MaintenancePage.vue'), meta: { titleKey: 'settings.section.maintenance' } },
       { path: 'duplicates', name: 'settings-duplicates', component: () => import('@/pages/settings/DuplicatesPage.vue'), meta: { titleKey: 'settings.section.duplicates' } },
       { path: 'flagged', name: 'settings-flagged', component: () => import('@/pages/settings/FlaggedPage.vue'), meta: { titleKey: 'settings.section.flagged' } },
-      { path: 'advanced', name: 'settings-advanced', component: () => import('@/pages/settings/AdvancedPage.vue'), meta: { titleKey: 'settings.section.advanced' } },
-      { path: 'attributions', name: 'settings-attributions', component: () => import('@/pages/settings/AttributionsPage.vue'), meta: { titleKey: 'settings.section.attributions' } },
+      { path: 'restore', name: 'settings-restore', component: () => import('@/pages/settings/RestorePage.vue'), meta: { titleKey: 'settings.section.restore' } },
+      { path: 'privacy', name: 'settings-privacy', component: () => import('@/pages/settings/PrivacyPage.vue'), meta: { titleKey: 'settings.section.privacy' } },
+      { path: 'ai', name: 'settings-ai', component: () => import('@/pages/settings/LocalAIPage.vue'), meta: { titleKey: 'settings.section.ai' } },
+      { path: 'agents', name: 'settings-agents', component: () => import('@/pages/settings/AgentsPage.vue'), meta: { titleKey: 'settings.section.agents' } },
+      { path: 'about', name: 'settings-about', component: () => import('@/pages/settings/AboutPage.vue'), meta: { titleKey: 'settings.section.about' } },
+      // Pages merged in the settings regroup. Old links and bookmarks still land
+      // on the section that now holds them.
+      { path: 'appearance', redirect: { name: 'settings-general' } },
+      { path: 'locale', redirect: { name: 'settings-general' } },
+      { path: 'advanced', redirect: { name: 'settings-maintenance' } },
+      { path: 'attributions', redirect: { name: 'settings-about', hash: '#attributions' } },
       // An unknown section keeps the settings sidebar, so the right one is a click away.
       { path: ':pathMatch(.*)*', name: 'settings-not-found', component: () => import('@/pages/NotFoundPage.vue'), props: { kind: 'settings' }, meta: { titleKey: 'not_found.title' } },
     ],
@@ -44,6 +48,12 @@ const routes = [
 export const router = createRouter({
   history: createWebHistory(APP_BASE),
   routes,
+  // Only a #hash scrolls (e.g. /settings/about#attributions); other moves keep
+  // today's behaviour, where each page handles its own scroll.
+  scrollBehavior(to) {
+    if (to.hash) return { el: to.hash, behavior: 'smooth' }
+    return undefined
+  },
 })
 
 trackLibraryEntry(router)

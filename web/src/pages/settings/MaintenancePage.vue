@@ -4,11 +4,38 @@ import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
 import { api } from '@/lib/api'
 import { useSession } from '@/composables/useSession'
+import { useResync } from '@/composables/useResync'
 import Card from '@/components/ui/Card.vue'
+import Button from '@/components/ui/Button.vue'
+import VerifyLibrary from '@/components/VerifyLibrary.vue'
+import { FolderSync } from '@lucide/vue'
 
+// Maintenance = the library checks that used to sit on About (Rescan, Verify)
+// plus the single switch that was the whole Advanced page.
 const { t } = useI18n()
 const { session, isDemo, refresh } = useSession()
 const busy = ref(false)
+
+// Shared state: the rescan keeps running (and the button stays disabled) when
+// the user leaves this page and comes back mid-job.
+const { running: resyncing, start: startResync } = useResync()
+
+async function resyncLibrary() {
+  try {
+    const st = await startResync()
+    if (!st) return // already running elsewhere
+    const summary = t('import.toast_summary', {
+      processed: st.processed, dup: st.duplicates, err: st.errors,
+    })
+    if (st.status === 'done' && st.errors === 0) {
+      toast.success(t('settings.resync_done'), { description: summary })
+    } else {
+      toast.error(t('settings.resync_error'), { description: summary })
+    }
+  } catch (e) {
+    toast.error(t('settings.resync_error'), { description: String(e) })
+  }
+}
 
 const mmap = computed(() => session.value?.database_mmap)
 // The switch is read when the database opens, so a change waits for the next
@@ -33,6 +60,24 @@ async function onToggle() {
 
 <template>
   <div class="space-y-6">
+    <Card class="p-6 space-y-4" data-testid="settings-library-checks">
+      <h2 class="text-lg font-semibold">{{ t('settings.section.maintenance') }}</h2>
+      <div class="space-y-2">
+        <div class="flex items-center gap-3">
+          <h3 class="text-sm font-medium">{{ t('settings.resync_section') }}</h3>
+          <Button size="sm" variant="outline" :disabled="resyncing" @click="resyncLibrary">
+            <FolderSync class="h-3.5 w-3.5" :class="resyncing ? 'animate-spin' : ''" />
+            <span class="ml-1.5">{{ resyncing ? t('settings.resync_running') : t('settings.resync') }}</span>
+          </Button>
+        </div>
+        <p class="text-xs text-muted-foreground">{{ t('settings.resync_help') }}</p>
+      </div>
+
+      <hr class="border-border" />
+
+      <VerifyLibrary />
+    </Card>
+
     <Card class="p-6 space-y-4">
       <h2 class="text-lg font-semibold">{{ t('advanced.mmap_title') }}</h2>
       <p class="text-sm text-muted-foreground">{{ t('advanced.mmap_help') }}</p>

@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// The folder view (Settings → Appearance → Folder view) groups the library by
+// The folder view (Settings → General → Mail layout) groups the library by
 // where each message came from: an account or an imported file, and the
 // folder inside it. See the mail_sources, folders and email_folders tables in
 // sqlite.go. Everything here is bookkeeping in the database; the .eml files
