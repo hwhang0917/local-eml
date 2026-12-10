@@ -88,6 +88,7 @@ const nav = computed(() => [
   { to: '/contacts', label: t('nav.contacts'), tour: 'contacts' },
   { to: '/import', label: t('nav.import'), tour: 'import' },
   { to: '/export', label: t('nav.export'), tour: 'export' },
+  ...(session.value?.ai?.enabled ? [{ to: '/ask', label: t('nav.ask'), tour: 'ask' }] : []),
   { to: '/stats', label: t('nav.stats'), tour: 'stats' },
   { to: '/settings', label: t('nav.settings'), tour: 'settings' },
 ])

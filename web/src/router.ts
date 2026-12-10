@@ -12,6 +12,7 @@ const routes = [
   { path: '/contacts/person', name: 'contact', component: () => import('@/pages/ContactPage.vue'), meta: { titleKey: 'nav.contacts' } },
   { path: '/import', name: 'import', component: () => import('@/pages/ImportPage.vue'), meta: { titleKey: 'nav.import' } },
   { path: '/export', name: 'export', component: () => import('@/pages/ExportPage.vue'), meta: { titleKey: 'nav.export' } },
+  { path: '/ask', name: 'ask', component: () => import('@/pages/AskPage.vue'), meta: { titleKey: 'nav.ask' } },
   { path: '/stats', name: 'stats', component: () => import('@/pages/StatsPage.vue'), meta: { titleKey: 'nav.stats' } },
   {
     path: '/settings',
@@ -26,6 +27,7 @@ const routes = [
       { path: 'my-addresses', name: 'settings-my-addresses', component: () => import('@/pages/settings/MyAddressesPage.vue'), meta: { titleKey: 'settings.section.my_addresses' } },
       { path: 'reading', name: 'settings-reading', component: () => import('@/pages/settings/ReadingPage.vue'), meta: { titleKey: 'settings.section.reading' } },
       { path: 'restore', name: 'settings-restore', component: () => import('@/pages/settings/RestorePage.vue'), meta: { titleKey: 'settings.section.restore' } },
+      { path: 'ai', name: 'settings-ai', component: () => import('@/pages/settings/LocalAIPage.vue'), meta: { titleKey: 'settings.section.ai' } },
       { path: 'agents', name: 'settings-agents', component: () => import('@/pages/settings/AgentsPage.vue'), meta: { titleKey: 'settings.section.agents' } },
       { path: 'privacy', name: 'settings-privacy', component: () => import('@/pages/settings/PrivacyPage.vue'), meta: { titleKey: 'settings.section.privacy' } },
       { path: 'duplicates', name: 'settings-duplicates', component: () => import('@/pages/settings/DuplicatesPage.vue'), meta: { titleKey: 'settings.section.duplicates' } },

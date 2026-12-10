@@ -25,6 +25,7 @@ const sections = computed(() => [
   { name: 'settings-duplicates', label: t('settings.section.duplicates') },
   { name: 'settings-flagged', label: t('settings.section.flagged') },
   { name: 'settings-privacy', label: t('settings.section.privacy') },
+  { name: 'settings-ai', label: t('settings.section.ai') },
   { name: 'settings-agents', label: t('settings.section.agents') },
   { name: 'settings-advanced', label: t('settings.section.advanced') },
   { name: 'settings-attributions', label: t('settings.section.attributions') },

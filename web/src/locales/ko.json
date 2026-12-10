@@ -63,7 +63,8 @@
     "export": "내보내기",
     "settings": "설정",
     "viewer": "이메일",
-    "stats": "통계"
+    "stats": "통계",
+    "ask": "질문"
   },
   "tour": {
     "replay": "사용 안내 다시 보기",
@@ -578,7 +579,8 @@
       "privacy": "개인정보",
       "duplicates": "중복 메일",
       "agents": "AI 에이전트",
-      "advanced": "고급"
+      "advanced": "고급",
+      "ai": "로컬 AI"
     },
     "flagged_help": "스팸이나 피싱으로 표시한 메일은 라이브러리에서 숨겨지고, 열어 보더라도 본문 텍스트만 보여줍니다. HTML·이미지·첨부파일은 열리지 않고 링크도 클릭할 수 없습니다. 표시를 해제하면 라이브러리로 돌아옵니다.",
     "flagged_empty": "표시된 메일이 없습니다.",
@@ -1273,5 +1275,65 @@
     "marked_unread": "메일을 안 읽음으로 표시했습니다",
     "category_set": "메일을 {name}(으)로 분류했습니다",
     "category_cleared": "메일의 분류를 해제했습니다"
+  },
+  "ai": {
+    "title": "이 컴퓨터의 모델로 AI에게 질문",
+    "help": "메일에 대해 평소 말로 질문하세요. 직접 Ollama에서 실행하는 모델이 보관함을 검색하고 읽어서 답합니다.",
+    "toggle": "AI 질문",
+    "point_local": "메일은 아래 주소로만 전달되며, Local Eml은 이 컴퓨터가 아닌 주소를 거부합니다. 클라우드 서비스로는 아무것도 보내지 않습니다.",
+    "point_readonly": "모델은 AI 에이전트와 같은 읽기 전용 도구만 씁니다. 검색하고 읽을 수만 있고, 바꾸거나 지우거나 보낼 수는 없습니다.",
+    "point_offline": "모델이 이 컴퓨터에서 돌기 때문에 오프라인 모드에서도 작동합니다.",
+    "point_masked": "비밀번호, 키, 토큰은 모델이 보기 전에 가려집니다. 변경:",
+    "point_unmasked": "비밀 정보 가리기가 꺼져 있어 모델이 비밀번호와 키를 그대로 읽습니다. 변경:",
+    "on": "AI 질문을 켰습니다",
+    "off": "AI 질문을 껐습니다",
+    "error": "로컬 AI 설정을 저장하지 못했습니다",
+    "load_error": "로컬 AI 설정을 불러오지 못했습니다",
+    "server_title": "Ollama",
+    "url": "서버 주소",
+    "url_help": "Ollama가 듣는 주소입니다. 바꾸지 않았다면 http://127.0.0.1:11434입니다. 이 컴퓨터의 주소만 쓸 수 있습니다.",
+    "url_saved": "주소를 저장했습니다",
+    "save": "저장",
+    "checking": "확인 중…",
+    "reachable": "연결됨. 모델 {n}개 설치됨.",
+    "unreachable": "이 주소에서 Ollama에 연결할 수 없습니다. 실행 중인가요?",
+    "recheck": "다시 확인",
+    "install_help": "ollama.com에서 Ollama를 설치해 실행한 뒤, 도구 호출을 지원하는 모델을 받으세요. 예:",
+    "model": "모델",
+    "model_pick": "모델 선택",
+    "model_help": "도구 호출을 지원하는 모델이어야 합니다(Qwen 3, Llama 3.1, Mistral Small, Gemma 3 등). 7B 이상 모델이 작은 모델보다 훨씬 잘 답합니다.",
+    "no_models": "Ollama는 실행 중이지만 모델이 없습니다. 하나 받으세요:",
+    "open_ask": "질문 열기"
+  },
+  "ask": {
+    "title": "보관함에 질문하기",
+    "local_badge": "{model}, 이 컴퓨터에서 실행 중. 밖으로 나가는 것은 없습니다.",
+    "new_chat": "새 대화",
+    "setup_title": "먼저 로컬 AI를 설정하세요",
+    "setup_help": "질문 기능은 이 컴퓨터의 Ollama에서 직접 실행하는 모델을 씁니다. 설정 → 로컬 AI에서 켜고 모델을 고르세요.",
+    "setup_go": "로컬 AI 설정 열기",
+    "empty": "메일에 대해 무엇이든 물어보세요. 모델이 보관함을 검색하고 읽어서 답하고, 참고한 메일을 링크로 보여 줍니다.",
+    "example_1": "전세 계약이 언제 끝나지?",
+    "example_2": "은행과 주고받은 최근 메일 요약해 줘",
+    "example_3": "올해 받은 청구서 목록 알려 줘",
+    "placeholder": "메일에 대해 질문하세요…  (Enter로 보내기, Shift+Enter로 줄바꿈)",
+    "send": "보내기",
+    "stop": "중지",
+    "stopped": "중지했습니다.",
+    "thinking": "생각 중…",
+    "reading": "메일을 읽는 중…",
+    "sources": "참고한 메일 ({n})",
+    "a_message": "메일",
+    "disclaimer": "답은 로컬 모델이 만들며 틀릴 수 있습니다. 링크된 메일을 열어 확인하세요. 이 대화는 저장되지 않습니다.",
+    "step": {
+      "search": "“{q}” 검색",
+      "search_all": "최근 메일 목록 확인",
+      "read": "“{subject}” 읽음",
+      "thread": "“{subject}” 대화 읽음",
+      "attachments": "첨부파일 살펴봄",
+      "read_attachment": "첨부파일 읽음",
+      "contacts": "연락처 살펴봄",
+      "contact": "{address} 조회"
+    }
   }
 }

@@ -21,6 +21,8 @@ var demoBlocked = []struct{ method, prefix string }{
 	{http.MethodPut, "/api/mcp"},
 	{http.MethodPost, "/api/mcp/token"},
 	{"", "/api/update/"},
+	{http.MethodPut, "/api/ai"},
+	{"", "/api/ai/"},
 	{"", MCPPath},
 }
 

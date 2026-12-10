@@ -34,7 +34,7 @@ func (s *Server) mode() string {
 }
 
 // GET /api/session
-func (s *Server) handleSession(w http.ResponseWriter, _ *http.Request) {
+func (s *Server) handleSession(w http.ResponseWriter, r *http.Request) {
 	var p prefs.Prefs
 	if s.PrefsFile != "" {
 		var err error
@@ -55,6 +55,7 @@ func (s *Server) handleSession(w http.ResponseWriter, _ *http.Request) {
 		"demo_own_files":     s.DemoOwnFiles,
 		"web_app":            s.WebApp,
 		"offline":            offlineStatus(),
+		"ai":                 s.aiStatus(r.Context()),
 		"database_mmap": map[string]any{
 			// What this process runs with, what the switch says (applied on
 			// the next start), and whether LOCAL_EML_MMAP overrides the switch.

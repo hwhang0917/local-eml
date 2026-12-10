@@ -26,6 +26,7 @@ Some things look like network features but aren't:
 
 - **Automatic backups** write to a folder you choose. If that folder is on a network drive, your operating system copies the files there, not Local Eml.
 - **[AI agents](./ai-agents)** connect to Local Eml on your own computer. Local Eml makes no connection for them, but the agent sends what it reads to its own AI provider.
+- **[Ask AI](./local-ai)** talks only to Ollama on your own computer (`127.0.0.1`). Any other address is refused, so it keeps working in Offline mode.
 - **Links in a message** open in your web browser when you click them. That's your browser's connection.
 - **The app window** is your system's web view (Edge WebView2 on Windows, WebKit on macOS and Linux), or a browser window on systems without one. Local Eml only points it at `127.0.0.1`. The web view or browser may check for its own updates.
 - **Package managers** (winget, Scoop, Homebrew, AUR, apt, dnf) update Local Eml themselves, outside the app.
@@ -41,7 +42,7 @@ Some things look like network features but aren't:
 - Remote images stay blocked in the viewer and when printing, whatever the checkbox said.
 - The Import and Export pages grey out IMAP and S3, with a link back to the switch.
 
-The block is in the server, not just the page: an attempt to connect is refused before the server's name is even looked up in DNS. Everything that works on your own files keeps working: the library, search, previews, contacts, stats, ZIP export, backups to a local folder and AI agents.
+The block is in the server, not just the page: an attempt to connect is refused before the server's name is even looked up in DNS. Everything that works on your own files keeps working: the library, search, previews, contacts, stats, ZIP export, backups to a local folder, AI agents and [Ask AI](./local-ai) with a local model.
 
 The switch is saved, so Local Eml starts offline the next time too. Turn it off to connect again; background sync picks up where it left off.
 

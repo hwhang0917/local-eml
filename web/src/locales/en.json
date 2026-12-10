@@ -63,7 +63,8 @@
     "export": "Export",
     "settings": "Settings",
     "viewer": "Viewer",
-    "stats": "Stats"
+    "stats": "Stats",
+    "ask": "Ask"
   },
   "tour": {
     "replay": "Show the guided tour",
@@ -578,7 +579,8 @@
       "privacy": "Privacy",
       "duplicates": "Duplicates",
       "agents": "AI agents",
-      "advanced": "Advanced"
+      "advanced": "Advanced",
+      "ai": "Local AI"
     },
     "flagged_help": "Messages flagged as spam or phishing are hidden from the library and, when opened, shown as plain text only: no HTML, no images, no attachments, no clickable links. Unflag a message to restore it.",
     "flagged_empty": "No flagged messages.",
@@ -1273,5 +1275,65 @@
     "marked_unread": "Marked an email as unread",
     "category_set": "Put an email in {name}",
     "category_cleared": "Removed an email’s category"
+  },
+  "ai": {
+    "title": "Ask AI with a model on this computer",
+    "help": "Ask questions about your mail in plain words. A model you run yourself in Ollama answers by searching and reading your archive.",
+    "toggle": "Ask AI",
+    "point_local": "Your mail goes only to the address below, and Local Eml refuses any address that isn't this computer. Nothing is sent to a cloud service.",
+    "point_readonly": "The model gets the same read-only tools as AI agents: it can search and read, never change, delete or send anything.",
+    "point_offline": "Works in Offline mode, because the model runs on this computer.",
+    "point_masked": "Passwords, keys and tokens are masked before the model sees them. Change this under",
+    "point_unmasked": "Secret masking is off, so the model reads passwords and keys like any other text. Change this under",
+    "on": "Ask AI is on",
+    "off": "Ask AI is off",
+    "error": "Couldn't save the Local AI settings",
+    "load_error": "Couldn't load the Local AI settings",
+    "server_title": "Ollama",
+    "url": "Server address",
+    "url_help": "Where Ollama listens: http://127.0.0.1:11434 unless you changed it. Only addresses on this computer are allowed.",
+    "url_saved": "Address saved",
+    "save": "Save",
+    "checking": "Checking…",
+    "reachable": "Connected. {n} model installed. | Connected. {n} models installed.",
+    "unreachable": "Can't reach Ollama at this address. Is it running?",
+    "recheck": "Check again",
+    "install_help": "Install Ollama from ollama.com and start it, then download a model that can call tools, for example:",
+    "model": "Model",
+    "model_pick": "Pick a model",
+    "model_help": "The model has to support tool calling (Qwen 3, Llama 3.1, Mistral Small, Gemma 3 and others). Models of 7B or more answer far better than small ones.",
+    "no_models": "Ollama is running but has no models yet. Download one:",
+    "open_ask": "Open Ask"
+  },
+  "ask": {
+    "title": "Ask your archive",
+    "local_badge": "{model}, running on this computer. Nothing leaves it.",
+    "new_chat": "New chat",
+    "setup_title": "Set up Local AI first",
+    "setup_help": "Ask uses a model you run yourself in Ollama, on this computer. Turn it on and pick a model in Settings → Local AI.",
+    "setup_go": "Open Local AI settings",
+    "empty": "Ask anything about your mail. The model searches and reads your archive to answer, and links the messages it used.",
+    "example_1": "When does my lease end?",
+    "example_2": "Summarize my last emails with my bank",
+    "example_3": "Which invoices did I get this year?",
+    "placeholder": "Ask about your mail…  (Enter to send, Shift+Enter for a new line)",
+    "send": "Send",
+    "stop": "Stop",
+    "stopped": "Stopped.",
+    "thinking": "Thinking…",
+    "reading": "Reading your mail…",
+    "sources": "Messages it looked at ({n})",
+    "a_message": "a message",
+    "disclaimer": "Answers come from a local model and can be wrong. Open the linked messages to check. This chat is not saved.",
+    "step": {
+      "search": "Searched for “{q}”",
+      "search_all": "Listed recent mail",
+      "read": "Read “{subject}”",
+      "thread": "Read the conversation of “{subject}”",
+      "attachments": "Looked through attachments",
+      "read_attachment": "Read an attachment",
+      "contacts": "Looked through contacts",
+      "contact": "Looked up {address}"
+    }
   }
 }

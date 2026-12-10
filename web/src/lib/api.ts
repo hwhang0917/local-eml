@@ -514,6 +514,50 @@ export interface SessionInfo {
   database_mmap?: DatabaseMmap
   /** Offline mode: no IMAP, S3, update check or remote images. */
   offline?: OfflineMode
+  /** Ask AI: on and a model picked, so the Ask page is shown. */
+  ai?: { enabled: boolean }
+}
+
+/** Settings → Local AI. */
+export interface AIInfo {
+  enabled: boolean
+  url: string
+  model: string
+  /** The AI agents secret-masking switch, which applies to Ask AI too. */
+  mask_secrets: boolean
+}
+
+export interface AIModel {
+  name: string
+  size: number
+  family?: string
+  parameter_size?: string
+}
+
+export interface AIModels {
+  reachable: boolean
+  error?: string
+  models: AIModel[]
+}
+
+export interface AISource {
+  id: string
+  subject: string
+  from?: string
+  date?: string
+}
+
+/** One line of the Ask AI answer stream. */
+export type AIEvent =
+  | { type: 'text'; text: string }
+  | { type: 'tool'; tool: string; args?: Record<string, unknown> }
+  | { type: 'sources'; sources: AISource[] }
+  | { type: 'error'; text: string }
+  | { type: 'done' }
+
+export interface AIChatMessage {
+  role: 'user' | 'assistant'
+  content: string
 }
 
 export interface OfflineMode {
@@ -653,6 +697,37 @@ export const api = {
 
   setMCPMaskSecrets(on: boolean) {
     return fetch(API_ROOT + '/api/mcp', jsonBody('PUT', { mask_secrets: on })).then(jsonOrThrow<MCPInfo>)
+  },
+
+  getAI() {
+    return fetch(API_ROOT + '/api/ai').then(jsonOrThrow<AIInfo>)
+  },
+
+  setAI(change: Partial<Pick<AIInfo, 'enabled' | 'url' | 'model'>>) {
+    return fetch(API_ROOT + '/api/ai', jsonBody('PUT', change)).then(jsonOrThrow<AIInfo>)
+  },
+
+  getAIModels() {
+    return fetch(API_ROOT + '/api/ai/models').then(jsonOrThrow<AIModels>)
+  },
+
+  /** Asks the local model and calls onEvent for each line of its answer as it arrives. */
+  async askAI(messages: AIChatMessage[], onEvent: (e: AIEvent) => void, signal?: AbortSignal) {
+    const res = await fetch(API_ROOT + '/api/ai/chat', { ...jsonBody('POST', { messages }), signal })
+    await okOrThrow(res)
+    const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader()
+    let buf = ''
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      buf += value
+      let nl: number
+      while ((nl = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, nl).trim()
+        buf = buf.slice(nl + 1)
+        if (line) onEvent(JSON.parse(line) as AIEvent)
+      }
+    }
   },
 
   rotateMCPToken() {
