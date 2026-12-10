@@ -1,24 +1,18 @@
-/* Static landing page: language switch, screenshot tabs, OS-aware download, copy buttons. */
+/* Static landing page: language and theme switches, screenshot and install tabs, OS-aware download, copy buttons. */
 ;(() => {
   const REPO = 'https://github.com/hwhang0917/local-eml'
   const ASSET = (name) => `${REPO}/releases/latest/download/${name}`
 
   const I18N = {
     en: {
-      'nav.screens': 'Screens',
       'nav.install': 'Download',
       'nav.features': 'Features',
-      'nav.demo': 'Demo',
-      'nav.app': 'Web app',
       'nav.docs': 'Docs',
       'hero.eyebrow': 'Free, open-source EML viewer',
       'hero.title': '<span class="line">Open your old mail.</span><span class="line">Keep it on your own disk.</span>',
-      'hero.lead':
-        'A viewer and archive for <code>.eml</code>, <code>.mbox</code> and <code>.pst</code> files on Windows, macOS and Linux. Pull messages out of an overflowing mailbox, search them, and read them any time. One file to run, no account, nothing leaves your machine.',
       'hero.download': 'Download',
       'hero.demo': 'Try it in your browser',
       'hero.app': 'Web version (beta): keeps your mail in the browser',
-      'hero.github': 'View on GitHub',
       'hero.other': 'Other platforms',
       'hero.badges': 'Windows · macOS · Linux · GPL-3.0',
       'screens.title': 'A quiet place to read',
@@ -49,67 +43,80 @@
       'install.linux': `Download <a href="${ASSET('local-eml-linux-amd64')}"><code>local-eml-linux-amd64</code></a>, mark it executable (<code>chmod +x</code>), and run it. It opens in your browser.`,
       'install.howto':
         'Step-by-step guides: <a href="docs/how-to/open-eml-files">open .eml files</a> · <a href="docs/how-to/takeout-mbox">import a Google Takeout .mbox</a> · <a href="docs/how-to/pst-without-outlook">open a .pst without Outlook</a> · <a href="docs/how-to/free-up-gmail">free up Gmail storage</a>',
-      'install.svc.title': 'Want it running all the time?',
       'install.svc.sub':
         'One line installs it as a background service that starts on boot and keeps fetching new IMAP mail. It downloads the latest release and verifies it first.',
       'install.copy': 'Copy',
       'install.copied': 'Copied',
-      'install.pkg.title': 'Or use your package manager',
       'install.pkg.sub': 'It keeps Local Eml updated for you. Afterwards, run <code>local-eml install</code> once to start it in the background.',
       'install.pkg.deb': `Download from the <a href="${REPO}/releases/latest">release page</a>`,
       'install.pkg.note': "¹ The winget listing is waiting for Microsoft's review.",
       'features.title': 'What it does',
       'f.import.t': 'Import anything',
-      'f.import.b':
-        '<code>.eml</code> files, folders, <code>.zip</code>, <code>.mbox</code> (Google Takeout, Thunderbird), Outlook <code>.pst</code>, an IMAP account (any folders you pick), or an S3 bucket on AWS, MinIO, R2 or B2. Duplicates are skipped by hash.',
       'f.search.t': 'Search that speaks CJK',
-      'f.search.b':
-        'Full-text search over sender, subject, body and attachment names, with filters like <code>from:</code> and <code>has:attachment</code> that you can save. Korean, Japanese and Chinese work out of the box, and typing just the initial consonants (<code>ㅎㄱ</code> → 한국) finds it too.',
       'f.private.t': 'Private by design',
-      'f.private.b':
-        'Listens only on <code>127.0.0.1</code>. No account, no telemetry, no cloud. IMAP passwords are never stored unless you opt in, and then only encrypted, with the key kept in your system\'s keychain where there is one.',
       'f.safe.t': 'Reads HTML safely',
-      'f.safe.b': 'Messages render in a sandboxed frame with remote images blocked by default, so tracking pixels stay blind.',
       'f.sync.t': 'Keeps up with new mail',
-      'f.sync.b':
-        'Turn on background sync for an IMAP profile and new mail lands within seconds on servers with IMAP IDLE, with an optional desktop notification. Read-only: your mailbox is never modified.',
       'f.export.t': 'Yours to take with you',
-      'f.export.b': 'Export the whole library as a single <code>.zip</code> or push it to S3, or export just a search\'s results. Automatic backups copy new mail into a folder every day or week.',
       'f.attach.t': 'Every attachment in one place',
-      'f.attach.b': 'One table of every file in every message. Filter by name, type, sender or date, sort by size, and preview Hangul (HWP), Word, Excel, code and Markdown files, or see what\'s inside a zip, right in the app.',
       'f.stats.t': 'See what you have',
-      'f.stats.b': 'Charts of your mail over time, a weekday-by-hour grid of when it arrives, top senders and domains, and what takes up space.',
       'f.tidy.t': 'Tidy up and print',
-      'f.tidy.b': 'Put mail in colour categories, including your own. Select many messages to categorize them, mark them read or unread or delete them. Print a message or save it as a PDF, and merge mail you imported twice.',
       'f.people.t': 'Everyone you\'ve written to',
-      'f.people.b': 'A page for each person with your conversations, the files they sent and when you were in touch. Search mail with someone using <code>with:</code>, or your own with <code>from:me</code>.',
       'f.agents.t': 'Ask an AI agent, if you want',
-      'f.agents.b': 'Let Claude or another MCP agent search and read your archive for you. Read-only, off until you turn it on, and passwords and keys in your mail are masked before the agent sees them.',
       'f.layout.t': 'List or folders, light or dark',
-      'f.layout.b': 'Keep one list of all your mail, or switch to folder view with accounts, folders and a reading pane side by side. Pick a light or dark theme, or follow your computer.',
       'not.t': "What it isn't:",
       'not.b':
         "a mail client. You can't compose, send or reply. Keep your usual client for daily mail; use Local Eml for the mail you want to keep but not carry.",
+      "nav.theme.dark": "Switch to dark theme",
+      "nav.theme.light": "Switch to light theme",
+      "nav.lang": "Language",
+      "hero.lead": "Read and search your <code>.eml</code>, <code>.mbox</code> and <code>.pst</code> files on Windows, macOS and Linux. One file to run, no account, nothing leaves your machine.",
+      "features.sub": "Everything an archive needs, and nothing that phones home.",
+      "f.import.c": "Files, folders, Google Takeout, Thunderbird, Outlook, IMAP or S3. Duplicates are skipped.",
+      "f.search.c": "Full text, saved filters, and Hangul initial consonants.",
+      "f.private.c": "Listens only on your own computer. Saved passwords stay encrypted.",
+      "f.safe.c": "A sandboxed frame keeps tracking pixels blind.",
+      "f.sync.c": "Background IMAP sync in seconds. Your mailbox is never changed.",
+      "f.attach.c": "One table of every file, previewed in the app: Hangul (HWP), Word, Excel, code, Markdown, even what's inside a zip.",
+      "f.stats.c": "Mail over time, busy hours, top senders, what takes up space.",
+      "f.tidy.c": "Colour categories, bulk actions, print or PDF, merge duplicates.",
+      "f.people.c": "A page per person: conversations, files, and when you talked.",
+      "f.export.c": "Export it all or one search. Automatic backups to a folder.",
+      "f.agents.c": "MCP agents can search for you, read-only, with secrets masked.",
+      "f.layout.c": "One list of everything, or accounts and folders beside a reading pane. Light, dark, or follow your computer.",
+      "v.account": "account",
+      "v.telemetry": "telemetry",
+      "v.cloud": "cloud",
+      "v.blocked": "Remote images blocked",
+      "v.newmail": "New mail",
+      "v.newmail.from": "Skyline Air · Your flight is confirmed",
+      "v.newmail.from2": "Jamie Park · Lunch Thursday?",
+      "v.cat.travel": "Travel",
+      "v.cat.work": "Work",
+      "v.cat.family": "Family",
+      "v.folder": "Folder",
+      "v.daily": "Every day",
+      "v.ask": "Find my router setup mail",
+      "v.answer": "Found it. Wi-Fi password:",
+      "install.tab.dl": "Download",
+      "install.tab.pkg": "Package manager",
+      "install.tab.svc": "Background service",
+      "v.q": "ㅎㄱ",
+      "v.hit1": "<mark>한국</mark> 출장 일정",
+      "v.hit2": "<mark>한글</mark> 문서 검토",
       'foot.contrib': 'Contributing',
       'foot.releases': 'Releases',
       os: { windows: 'for Windows', mac: 'for macOS', linux: 'for Linux' },
       title: 'Local Eml — free, open-source EML viewer for Windows, macOS and Linux',
     },
     ko: {
-      'nav.screens': '화면',
       'nav.install': '다운로드',
       'nav.features': '기능',
-      'nav.demo': '데모',
-      'nav.app': '웹 앱',
       'nav.docs': '문서',
       'hero.eyebrow': '무료 오픈소스 EML 뷰어',
       'hero.title': '<span class="line">오래된 메일을 열어 보고,</span><span class="line">내 PC에 그대로 보관하세요.</span>',
-      'hero.lead':
-        'Windows·macOS·Linux에서 <code>.eml</code>, <code>.mbox</code>, <code>.pst</code> 파일을 열어 보고 보관하는 뷰어입니다. 가득 찬 메일함에서 메일을 꺼내 검색하고 언제든 읽으세요. 실행 파일 하나, 계정 없음, 데이터는 내 PC를 벗어나지 않습니다.',
       'hero.download': '다운로드',
       'hero.demo': '브라우저에서 체험하기',
       'hero.app': '웹 버전(베타): 메일을 브라우저에 보관',
-      'hero.github': 'GitHub에서 보기',
       'hero.other': '다른 플랫폼',
       'hero.badges': 'Windows · macOS · Linux · GPL-3.0',
       'screens.title': '조용히 읽을 수 있는 곳',
@@ -139,64 +146,78 @@
       'install.linux': `<a href="${ASSET('local-eml-linux-amd64')}"><code>local-eml-linux-amd64</code></a>를 내려받아 실행 권한을 주고(<code>chmod +x</code>) 실행하세요. 브라우저에서 열립니다.`,
       'install.howto':
         '따라하기: <a href="docs/ko/how-to/open-eml-files">.eml 파일 열기</a> · <a href="docs/ko/how-to/takeout-mbox">Google 테이크아웃 .mbox 가져오기</a> · <a href="docs/ko/how-to/pst-without-outlook">Outlook 없이 .pst 열기</a> · <a href="docs/ko/how-to/free-up-gmail">Gmail 용량 확보하기</a>',
-      'install.svc.title': '항상 켜 두고 싶다면',
       'install.svc.sub': '한 줄이면 부팅 시 자동으로 시작되고 새 IMAP 메일을 계속 받아오는 백그라운드 서비스로 설치됩니다. 최신 릴리스를 내려받아 무결성을 먼저 확인합니다.',
       'install.copy': '복사',
       'install.copied': '복사됨',
-      'install.pkg.title': '패키지 관리자로 설치하기',
       'install.pkg.sub': '업데이트는 패키지 관리자가 알아서 해 줍니다. 설치한 뒤 <code>local-eml install</code>을 한 번 실행하면 백그라운드에서 돌아갑니다.',
       'install.pkg.deb': `<a href="${REPO}/releases/latest">릴리스 페이지</a>에서 내려받기`,
       'install.pkg.note': '¹ winget 등록은 Microsoft 심사를 기다리는 중입니다.',
       'features.title': '이런 걸 합니다',
       'f.import.t': '무엇이든 가져오기',
-      'f.import.b':
-        '<code>.eml</code> 파일, 폴더, <code>.zip</code>, <code>.mbox</code>(Google 테이크아웃, Thunderbird), Outlook <code>.pst</code>, IMAP 계정(고른 폴더 모두), 그리고 AWS·MinIO·R2·B2의 S3 버킷. 중복은 해시로 걸러냅니다.',
       'f.search.t': '한글에 강한 검색',
-      'f.search.b':
-        '보낸 사람, 제목, 본문, 첨부파일 이름을 한 번에 검색하고 <code>from:</code>, <code>has:attachment</code> 같은 필터도 쓰고 저장해 둘 수 있습니다. 한국어·일본어·중국어가 그대로 검색되고, 초성만 입력해도(<code>ㅎㄱ</code> → 한국) 찾아냅니다.',
       'f.private.t': '내 정보는 내 컴퓨터에만',
-      'f.private.b':
-        '내 컴퓨터(<code>127.0.0.1</code>)에서 오는 접속만 받습니다. 계정도, 사용 기록 수집도, 클라우드도 없습니다. IMAP 비밀번호는 직접 켜지 않는 한 저장하지 않고, 켜더라도 암호화하며 그 키는 운영체제의 보안 저장소(없으면 내 계정만 읽을 수 있는 파일)에 둡니다.',
       'f.safe.t': 'HTML도 안전하게',
-      'f.safe.b': '메일은 격리된 영역에 표시되고 외부 이미지는 기본으로 막혀 있어서 메일을 열었는지 몰래 확인하는 추적 이미지가 동작하지 않습니다.',
       'f.sync.t': '새 메일도 놓치지 않게',
-      'f.sync.b': 'IMAP 프로필에 백그라운드 동기화를 켜 두면, IMAP IDLE을 지원하는 서버에서는 새 메일이 몇 초 안에 들어오고 데스크톱 알림도 받을 수 있습니다. 읽기 전용이라 메일함은 절대 건드리지 않습니다.',
       'f.export.t': '언제든 들고 나갈 수 있게',
-      'f.export.b': '라이브러리 전체를 <code>.zip</code> 하나로 내려받거나 S3에 올리고, 검색 결과만 골라 내보낼 수도 있습니다. 자동 백업은 매일 또는 매주 새 메일을 폴더에 복사합니다.',
       'f.attach.t': '첨부파일을 한곳에서',
-      'f.attach.b': '모든 메일의 첨부파일이 한 표에. 이름, 종류, 보낸 사람, 날짜로 거르고, 크기순으로 정렬하고, 한글(HWP)·워드·엑셀·코드·Markdown 파일도 앱 안에서 바로 열어 보고, zip 안에 든 파일도 확인합니다.',
       'f.stats.t': '한눈에 보는 통계',
-      'f.stats.b': '기간별 메일 수 그래프, 요일·시간대별로 메일이 오는 때, 많이 보낸 사람과 도메인, 용량을 차지하는 것까지 보여 줍니다.',
       'f.tidy.t': '정리하고 인쇄하기',
-      'f.tidy.b': '직접 만든 분류를 포함해 색깔별 분류로 메일을 나눕니다. 여러 메일을 골라 한꺼번에 분류하거나, 읽음·안 읽음으로 바꾸거나, 지웁니다. 메일을 인쇄하거나 PDF로 저장하고, 두 번 들어온 메일은 하나로 합칩니다.',
       'f.people.t': '주고받은 사람별로',
-      'f.people.b': '사람마다 대화, 보내온 파일, 연락한 시기를 한 페이지에. 특정 사람과의 메일은 <code>with:</code>로, 내가 보낸 메일은 <code>from:me</code>로 찾습니다.',
       'f.agents.t': '원하면 AI 에이전트에게',
-      'f.agents.b': 'Claude 같은 MCP 에이전트가 보관함을 대신 검색하고 읽게 할 수 있습니다. 읽기 전용이고 직접 켜기 전에는 꺼져 있으며, 메일 속 비밀번호와 키는 에이전트에게 넘기기 전에 가립니다.',
       'f.layout.t': '목록이나 폴더로, 라이트나 다크로',
-      'f.layout.b': '모든 메일을 한 목록으로 보거나, 계정·폴더·읽기 창이 나란히 있는 폴더 보기로 바꿀 수 있습니다. 테마는 라이트, 다크, 또는 컴퓨터 설정을 따르게 고릅니다.',
       'not.t': '이런 건 아닙니다:',
       'not.b': '메일 클라이언트가 아닙니다. 쓰기·보내기·답장은 할 수 없어요. 평소 메일은 쓰던 클라이언트에서, 오래 남길 메일만 Local Eml에 보관하세요.',
+      "nav.theme.dark": "다크 테마로 바꾸기",
+      "nav.theme.light": "라이트 테마로 바꾸기",
+      "nav.lang": "언어",
+      "hero.lead": "Windows·macOS·Linux에서 <code>.eml</code>, <code>.mbox</code>, <code>.pst</code> 파일을 읽고 검색하세요. 실행 파일 하나, 계정 없음, 데이터는 내 PC를 벗어나지 않습니다.",
+      "features.sub": "보관함에 필요한 건 다 있고, 밖으로 새는 건 없습니다.",
+      "f.import.c": "파일, 폴더, Google 테이크아웃, Thunderbird, Outlook, IMAP, S3까지. 중복은 건너뜁니다.",
+      "f.search.c": "본문 검색, 저장해 두는 필터, 초성 검색까지.",
+      "f.private.c": "내 컴퓨터에서 오는 접속만 받습니다. 저장한 비밀번호는 암호화됩니다.",
+      "f.safe.c": "격리된 영역에서 열려 추적 이미지가 동작하지 않습니다.",
+      "f.sync.c": "백그라운드 IMAP 동기화로 몇 초 안에. 메일함은 절대 건드리지 않습니다.",
+      "f.attach.c": "모든 첨부파일을 한 표에. 한글(HWP)·워드·엑셀·코드·Markdown, zip 안까지 앱에서 바로 봅니다.",
+      "f.stats.c": "기간별 메일 수, 바쁜 시간대, 많이 보낸 사람, 용량 차지하는 것.",
+      "f.tidy.c": "색깔 분류, 한꺼번에 처리, 인쇄와 PDF, 중복 합치기.",
+      "f.people.c": "사람마다 한 페이지: 대화, 파일, 연락한 시기.",
+      "f.export.c": "전체나 검색 결과만 내보내기. 폴더로 자동 백업.",
+      "f.agents.c": "MCP 에이전트가 대신 검색. 읽기 전용이고 비밀 정보는 가립니다.",
+      "f.layout.c": "한 목록으로, 또는 계정·폴더 옆에 읽기 창을 두고. 라이트, 다크, 또는 컴퓨터 설정대로.",
+      "v.account": "계정",
+      "v.telemetry": "사용 기록 수집",
+      "v.cloud": "클라우드",
+      "v.blocked": "외부 이미지 차단됨",
+      "v.newmail": "새 메일",
+      "v.newmail.from": "Skyline Air · 항공권이 확정되었습니다",
+      "v.newmail.from2": "박지민 · 목요일 점심 어때요?",
+      "v.cat.travel": "여행",
+      "v.cat.work": "업무",
+      "v.cat.family": "가족",
+      "v.folder": "폴더",
+      "v.daily": "매일",
+      "v.ask": "공유기 설정 메일 찾아 줘",
+      "v.answer": "찾았어요. Wi-Fi 비밀번호:",
+      "install.tab.dl": "내려받기",
+      "install.tab.pkg": "패키지 관리자",
+      "install.tab.svc": "백그라운드 서비스",
+      "v.q": "ㅎㄱ",
+      "v.hit1": "<mark>한국</mark> 출장 일정",
+      "v.hit2": "<mark>한글</mark> 문서 검토",
       'foot.contrib': '기여하기',
       'foot.releases': '릴리스',
       os: { windows: 'Windows용', mac: 'macOS용', linux: 'Linux용' },
       title: 'Local Eml — 무료 오픈소스 EML 뷰어 (Windows·macOS·Linux)',
     },
     ja: {
-      'nav.screens': '画面',
       'nav.install': 'ダウンロード',
       'nav.features': '機能',
-      'nav.demo': 'デモ',
-      'nav.app': 'Web版',
       'nav.docs': 'ドキュメント',
       'hero.eyebrow': '無料・オープンソースのEMLビューア',
       'hero.title': '<span class="line">古いメールを開いて、</span><span class="line">自分のPCに保管する。</span>',
-      'hero.lead':
-        'Windows・macOS・Linuxで<code>.eml</code>、<code>.mbox</code>、<code>.pst</code>ファイルを開いて保管できるビューアです。いっぱいになったメールボックスからメールを取り出し、検索して、いつでも読めます。実行ファイルは1つだけ。アカウントは不要で、データがPCの外に出ることはありません。',
       'hero.download': 'ダウンロード',
       'hero.demo': 'ブラウザで試す',
       'hero.app': 'Web版（ベータ）：メールをブラウザに保存',
-      'hero.github': 'GitHubで見る',
       'hero.other': 'ほかのプラットフォーム',
       'hero.badges': 'Windows · macOS · Linux · GPL-3.0',
       'screens.title': '落ち着いて読める場所',
@@ -227,47 +248,66 @@
       'install.linux': `<a href="${ASSET('local-eml-linux-amd64')}"><code>local-eml-linux-amd64</code></a>をダウンロードし、実行権限を付けて（<code>chmod +x</code>）実行します。ブラウザで開きます。`,
       'install.howto':
         '手順ガイド：<a href="docs/ja/how-to/open-eml-files">.emlファイルを開く</a> · <a href="docs/ja/how-to/takeout-mbox">Google データエクスポートの.mboxを取り込む</a> · <a href="docs/ja/how-to/pst-without-outlook">Outlookなしで.pstを開く</a> · <a href="docs/ja/how-to/free-up-gmail">Gmailの容量を空ける</a>',
-      'install.svc.title': '常に起動しておきたい場合',
       'install.svc.sub':
         '1行のコマンドで、起動時に自動で立ち上がり、新着のIMAPメールを受信し続けるバックグラウンドサービスとしてインストールできます。最新リリースをダウンロードし、先に検証を行います。',
       'install.copy': 'コピー',
       'install.copied': 'コピーしました',
-      'install.pkg.title': 'パッケージマネージャーでインストールする',
       'install.pkg.sub': 'アップデートはパッケージマネージャーが行います。インストール後に<code>local-eml install</code>を一度実行すると、バックグラウンドで動きます。',
       'install.pkg.deb': `<a href="${REPO}/releases/latest">リリースページ</a>からダウンロード`,
       'install.pkg.note': '¹ wingetへの登録はMicrosoftの審査待ちです。',
       'features.title': 'できること',
       'f.import.t': '何でもインポート',
-      'f.import.b':
-        '<code>.eml</code>ファイル、フォルダ、<code>.zip</code>、<code>.mbox</code>（Google データエクスポート、Thunderbird）、Outlookの<code>.pst</code>、IMAPアカウント（選んだフォルダーすべて）、そしてAWS・MinIO・R2・B2のS3バケット。重複はハッシュで判定してスキップします。',
       'f.search.t': '日本語もそのまま検索',
-      'f.search.b':
-        '差出人、件名、本文、添付ファイル名をまとめて検索し、<code>from:</code>や<code>has:attachment</code>などのフィルターも保存して使えます。日本語・韓国語・中国語は設定なしで検索でき、ハングルは初声だけの入力（<code>ㅎㄱ</code> → 한국）でも見つかります。',
       'f.private.t': '情報は自分のコンピューターだけに',
-      'f.private.b':
-        '接続を受け付けるのは自分のコンピューター（<code>127.0.0.1</code>）からだけ。アカウントも、利用状況の収集も、クラウドもありません。IMAPパスワードは自分でオンにしない限り保存されず、保存する場合も暗号化され、その鍵はOSの安全な保管場所（ない場合は自分だけが読めるファイル）に置かれます。',
       'f.safe.t': 'HTMLも安全に表示',
-      'f.safe.b': 'メールは制限をかけた領域に表示され、外部画像は既定でブロックされるため、開封を確かめるトラッキング画像は機能しません。',
       'f.sync.t': '新着メールにも対応',
-      'f.sync.b':
-        'IMAPプロファイルでバックグラウンド同期をオンにすると、IMAP IDLEに対応したサーバーでは新着メールが数秒で届き、デスクトップ通知も受け取れます。読み取り専用なので、メールボックスが変更されることはありません。',
       'f.export.t': 'いつでも持ち出せる',
-      'f.export.b': 'ライブラリ全体を1つの<code>.zip</code>としてエクスポートするかS3に送れるほか、検索結果だけをエクスポートすることもできます。自動バックアップは毎日または毎週、新しいメールをフォルダにコピーします。',
       'f.attach.t': '添付ファイルを一か所で',
-      'f.attach.b': 'すべてのメールの添付ファイルを1つの表に。名前、種類、差出人、日付で絞り込み、サイズ順に並べ、ハングル（HWP）、Word、Excel、コード、Markdownのファイルもアプリ内でプレビューし、ZIPの中身も確認できます。',
       'f.stats.t': '全体を一目で',
-      'f.stats.b': 'メール数の推移のグラフ、曜日と時間帯ごとの届き方、上位の差出人とドメイン、何が容量を使っているかを表示します。',
       'f.tidy.t': '整理と印刷',
-      'f.tidy.b': '自分で作ったものも含め、色分けカテゴリでメールを分けられます。複数のメールを選んでまとめて分類したり、既読・未読にしたり、削除したりできます。メールを印刷したりPDFとして保存したりでき、2回取り込まれたメールは1つにまとめられます。',
       'f.people.t': 'やり取りした人ごとに',
-      'f.people.b': '人ごとに会話、送られてきたファイル、連絡を取っていた時期を1ページに。特定の人とのメールは<code>with:</code>で、自分が送ったメールは<code>from:me</code>で探せます。',
       'f.agents.t': '必要ならAIエージェントに',
-      'f.agents.b': 'ClaudeなどのMCPエージェントに、アーカイブを代わりに検索して読ませられます。読み取り専用で、自分でオンにするまではオフ。メール内のパスワードやキーは、エージェントに渡す前に伏せられます。',
       'f.layout.t': '一覧かフォルダー、ライトかダーク',
-      'f.layout.b': 'すべてのメールを1つの一覧で見るか、アカウント、フォルダー、閲覧ウィンドウが並ぶフォルダー表示に切り替えられます。テーマはライト、ダーク、またはパソコンの設定に合わせて選べます。',
       'not.t': 'できないこと：',
       'not.b':
         'メールクライアントではありません。作成、送信、返信はできません。日々のメールはいつものクライアントで、手元に残しておきたいメールはLocal Emlで。',
+      "nav.theme.dark": "ダークテーマに切り替え",
+      "nav.theme.light": "ライトテーマに切り替え",
+      "nav.lang": "言語",
+      "hero.lead": "Windows・macOS・Linuxで<code>.eml</code>、<code>.mbox</code>、<code>.pst</code>ファイルを読んで検索できます。実行ファイルは1つだけ、アカウント不要、データはPCの外に出ません。",
+      "features.sub": "アーカイブに必要なものはすべて。外に送るものは何もありません。",
+      "f.import.c": "ファイル、フォルダ、Google データエクスポート、Thunderbird、Outlook、IMAP、S3。重複はスキップ。",
+      "f.search.c": "全文検索、保存できるフィルター、ハングルの初声検索。",
+      "f.private.c": "自分のコンピューターからの接続だけを受け付けます。保存したパスワードは暗号化。",
+      "f.safe.c": "制限をかけた領域で表示し、トラッキング画像を無効にします。",
+      "f.sync.c": "バックグラウンドのIMAP同期で数秒以内に。メールボックスは変更しません。",
+      "f.attach.c": "すべての添付ファイルを1つの表に。HWP、Word、Excel、コード、Markdown、ZIPの中身までアプリ内でプレビュー。",
+      "f.stats.c": "メール数の推移、届く時間帯、上位の差出人、容量の内訳。",
+      "f.tidy.c": "色分けカテゴリ、一括操作、印刷とPDF、重複の統合。",
+      "f.people.c": "人ごとに1ページ：会話、ファイル、やり取りの時期。",
+      "f.export.c": "全体や検索結果だけをエクスポート。フォルダへ自動バックアップ。",
+      "f.agents.c": "MCPエージェントが代わりに検索。読み取り専用で、秘密は伏せます。",
+      "f.layout.c": "1つの一覧で、またはアカウントとフォルダーの横に閲覧ウィンドウ。ライト、ダーク、またはパソコンの設定に合わせて。",
+      "v.account": "アカウント",
+      "v.telemetry": "利用状況の収集",
+      "v.cloud": "クラウド",
+      "v.blocked": "外部画像をブロック",
+      "v.newmail": "新着メール",
+      "v.newmail.from": "Skyline Air · フライトが確定しました",
+      "v.newmail.from2": "田中 · 木曜のランチどう？",
+      "v.cat.travel": "旅行",
+      "v.cat.work": "仕事",
+      "v.cat.family": "家族",
+      "v.folder": "フォルダ",
+      "v.daily": "毎日",
+      "v.ask": "ルーター設定のメールを探して",
+      "v.answer": "ありました。Wi-Fi：",
+      "install.tab.dl": "ダウンロード",
+      "install.tab.pkg": "パッケージマネージャー",
+      "install.tab.svc": "バックグラウンドサービス",
+      "v.q": "出張",
+      "v.hit1": "大阪<mark>出張</mark>の日程",
+      "v.hit2": "<mark>出張</mark>報告書の確認",
       'foot.contrib': 'コントリビュート',
       'foot.releases': 'リリース',
       os: { windows: 'Windows版', mac: 'macOS版', linux: 'Linux版' },
@@ -282,6 +322,25 @@
   const $ = (s, r = document) => r.querySelector(s)
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s))
   const prefersDark = matchMedia('(prefers-color-scheme: dark)')
+
+  // Theme: follows the system until the visitor picks one. Shares VitePress's
+  // storage key and values ('auto' | 'light' | 'dark') so /docs/ matches.
+  // The inline script in <head> applies it before first paint.
+  const THEME_KEY = 'vitepress-theme-appearance'
+  function storedTheme() {
+    try {
+      return localStorage.getItem(THEME_KEY) || 'auto'
+    } catch {
+      return 'auto'
+    }
+  }
+  function isDark() {
+    const a = storedTheme()
+    return a === 'dark' || (a !== 'light' && prefersDark.matches)
+  }
+  function applyTheme() {
+    document.documentElement.classList.toggle('dark', isDark())
+  }
 
   function detectLang() {
     const q = new URLSearchParams(location.search).get('lang')
@@ -309,12 +368,16 @@
       const v = t[el.dataset.i18n]
       if (v !== undefined) el.innerHTML = v
     })
-    $$('.lang button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)))
+    $('#lang-select').value = lang
+    $('#lang-select').setAttribute('aria-label', t['nav.lang'])
+    const tt = $('#theme-toggle')
+    tt.setAttribute('aria-label', t[isDark() ? 'nav.theme.light' : 'nav.theme.dark'])
+    tt.title = tt.getAttribute('aria-label')
     // The demo and web-version pages pick up the language from their links.
     for (const page of ['demo/', 'app/']) {
       $$(`a[href^="${page}"]`).forEach((el) => (el.href = lang === 'en' ? page : `${page}?lang=${lang}`))
     }
-    $('#hero-img').src = shotSrc('library', prefersDark.matches)
+    $('#hero-img').src = shotSrc('library', isDark())
     $('#hero-img').alt = t['screens.cap.library'].replace(/<[^>]+>/g, '')
     $('#dl-os').textContent = t.os[detectOS().key] || ''
     renderShot()
@@ -330,20 +393,36 @@
 
   function detectOS() {
     const ua = navigator.userAgent
+    // Phones and tablets can't run it (iOS says "like Mac OS X"); offer no OS there.
+    if (/iPhone|iPad|iPod|Android/i.test(ua)) return { key: '', asset: '' }
     if (/Windows/i.test(ua)) return { key: 'windows', asset: 'local-eml-windows-amd64.exe' }
     if (/Mac OS X|Macintosh/i.test(ua)) return { key: 'mac', asset: 'local-eml-darwin-arm64.app.zip' }
     if (/Linux/i.test(ua)) return { key: 'linux', asset: 'local-eml-linux-amd64' }
     return { key: '', asset: '' }
   }
 
-  $$('.lang button').forEach((b) =>
+  $('#lang-select').addEventListener('change', (e) => {
+    lang = e.target.value
+    try {
+      localStorage.setItem('intro-lang', lang)
+    } catch {}
+    history.replaceState(null, '', lang === 'en' ? location.pathname : `?lang=${lang}`)
+    render()
+  })
+  $('#theme-toggle').addEventListener('click', () => {
+    const dark = !isDark()
+    // Picking what the system already shows means "follow the system" again.
+    const value = dark === prefersDark.matches ? 'auto' : dark ? 'dark' : 'light'
+    try {
+      localStorage.setItem(THEME_KEY, value)
+    } catch {}
+    applyTheme()
+    render()
+  })
+  $$('#install-tabs [role=tab]').forEach((b) =>
     b.addEventListener('click', () => {
-      lang = b.dataset.lang
-      try {
-        localStorage.setItem('intro-lang', lang)
-      } catch {}
-      history.replaceState(null, '', lang === 'en' ? location.pathname : `?lang=${lang}`)
-      render()
+      $$('#install-tabs [role=tab]').forEach((x) => x.setAttribute('aria-selected', String(x === b)))
+      $$('#install .pane').forEach((p) => (p.hidden = p.dataset.pane !== b.dataset.pane))
     }),
   )
   $$('#shot-tabs [role=tab]').forEach((b) =>
@@ -361,7 +440,10 @@
       } catch {}
     }),
   )
-  prefersDark.addEventListener('change', render)
+  prefersDark.addEventListener('change', () => {
+    applyTheme()
+    render()
+  })
 
   const os = detectOS()
   if (os.asset) $('#dl-primary').href = ASSET(os.asset)
