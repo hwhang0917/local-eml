@@ -37,3 +37,22 @@ func trayIcon(png []byte) []byte {
 	binary.LittleEndian.PutUint32(ico[18:], headerSize)
 	return append(ico, png...)
 }
+
+// confirmExit asks before a temporary session is thrown away.
+func confirmExit(text trayText) bool {
+	const (
+		mbYesNo         = 0x00000004
+		mbIconWarning   = 0x00000030
+		mbDefButton2    = 0x00000100
+		mbSetForeground = 0x00010000
+		mbTopmost       = 0x00040000
+		idYes           = 6
+	)
+	msg, err1 := windows.UTF16PtrFromString(text.confirmExit)
+	title, err2 := windows.UTF16PtrFromString(text.tooltipTemp)
+	if err1 != nil || err2 != nil {
+		return true
+	}
+	ret, _ := windows.MessageBox(0, msg, title, mbYesNo|mbIconWarning|mbDefButton2|mbSetForeground|mbTopmost)
+	return ret == idYes
+}

@@ -652,6 +652,7 @@ func run(p paths.Paths, prefsFile string, opts serveOptions) int {
 		go openApp()
 		stopTray := startTray(trayOptions{
 			temporary: opts.temporary,
+			kept:      func() bool { return tempsession.IsKept(opts.tempDir) },
 			open:      openApp,
 			exit: func() {
 				closeAppWindows(srv)

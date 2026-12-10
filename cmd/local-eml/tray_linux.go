@@ -30,3 +30,7 @@ func userLocale() string {
 
 // trayIcon passes the PNG through: the Linux tray decodes it itself.
 func trayIcon(png []byte) []byte { return png }
+
+// confirmExit can't ask here: the tray library has no dialogs on Linux. The
+// window's own "Leave site?" prompt still guards the close button.
+func confirmExit(trayText) bool { return true }

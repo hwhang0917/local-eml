@@ -12,6 +12,7 @@ import { DESKTOP_APP_URL, UNKERNEL } from '@/lib/base'
 
 import { useHealth } from '@/composables/useHealth'
 import { useTour } from '@/composables/useTour'
+import { isAppClosing } from '@/composables/useMailEvents'
 import { useSession } from '@/composables/useSession'
 import { startNewMailWatcher } from '@/composables/useNewMailNotifier'
 import ShortcutsHelp from '@/components/ShortcutsHelp.vue'
@@ -39,6 +40,15 @@ const largeText = computed(() => textSize.value === 'lg' || textSize.value === '
 
 // Listens for new mail the server announces; notifies only when turned on.
 onMounted(startNewMailWatcher)
+
+// Closing a temporary session's window deletes its mail, so the browser asks
+// first ("Leave site?"; a page can't choose the wording). Not when the mail
+// is being kept, and not when Exit in the tray menu already asked.
+useEventListener(window, 'beforeunload', (e: BeforeUnloadEvent) => {
+  if (session.value?.mode !== 'temporary' || session.value.session_kept || isAppClosing()) return
+  e.preventDefault()
+  e.returnValue = ''
+})
 
 // Ctrl+Z / Ctrl+Shift+Z for star, read and category changes, on every page.
 useEventListener(window, 'keydown', onUndoKeydown)

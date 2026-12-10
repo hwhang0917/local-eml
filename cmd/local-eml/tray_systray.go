@@ -55,6 +55,9 @@ func startTray(opts trayOptions) (stop func()) {
 					case <-open.ClickedCh:
 						go opts.open()
 					case <-exit.ClickedCh:
+						if opts.losesMail() && !confirmExit(text) {
+							continue
+						}
 						opts.exit()
 						return
 					}
