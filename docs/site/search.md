@@ -107,7 +107,7 @@ In a [temporary session](./privacy#temporary-sessions) there's no **Delete all**
 
 HTML email is shown in a locked-down frame so scripts in the email can't run. Images hosted on the internet are blocked until you click to load them, which stops senders from seeing that you opened the message. Before a link opens, Local Eml shows you where it really goes.
 
-Images, PDFs, audio, video, text, Hangul (HWP, HWPX), Word (DOCX) and Excel (XLSX, XLS) attachments can be previewed. Zip files show the list of files inside, even when the zip is password-protected. Source code files are shown with syntax highlighting and line numbers, and Markdown files are shown formatted, with a switch to see the source. Other attachments are downloaded when you click them.
+Images, PDFs, audio, video, text, Hangul (HWP, HWPX), Word (DOCX), Excel (XLSX, XLS) and PowerPoint (PPTX) attachments can be previewed. Zip files show the list of files inside, even when the zip is password-protected. Source code files are shown with syntax highlighting and line numbers, and Markdown files are shown formatted, with a switch to see the source. Other attachments are downloaded when you click them.
 
 ![Reading a message](https://local-eml.runfridge.dev/img/en/viewer.webp)
 

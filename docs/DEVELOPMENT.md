@@ -108,7 +108,7 @@ The database is read through a 256 MB memory map (`mmap_size` in the DSN, `inter
 | Layer | Stack |
 |---|---|
 | Backend | Go, chi, `modernc.org/sqlite` (pure-Go), enmime, bluemonday, kardianos/service, aws-sdk-go-v2 (S3), go-imap/v2 (IMAP) |
-| Frontend | Vue 3, Vite, TypeScript, Tailwind v4, reka-ui (shadcn-vue primitives), vue-i18n, vue-sonner; attachment previews: rhwp (HWP/HWPX, WASM), docx-preview, SheetJS (vendored in `web/vendor/`, from cdn.sheetjs.com), highlight.js + marked + DOMPurify (code and Markdown) |
+| Frontend | Vue 3, Vite, TypeScript, Tailwind v4, reka-ui (shadcn-vue primitives), vue-i18n, vue-sonner; attachment previews: rhwp (HWP/HWPX, WASM), docx-preview, pptx-to-html (PPTX), SheetJS (vendored in `web/vendor/`, from cdn.sheetjs.com), highlight.js + marked + DOMPurify (code and Markdown) |
 | Service | systemd user-unit (Linux), LaunchAgent (macOS), per-user Run key at sign-in (Windows) |
 
 ## Third-party license notices

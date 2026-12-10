@@ -23,7 +23,7 @@ Each row has up to three buttons:
 - **Download** saves the file.
 - **Go to the email** opens the message the file came in, on its **Attachments** tab. For a file that can be previewed, the preview is already open.
 
-Clicking the file name opens a preview right on this page for anything Local Eml can show: images, PDFs, audio, video, text, Hangul, Word and Excel files, source code with syntax highlighting, formatted Markdown, and zip file lists. The full-screen button (or the **F** key) makes the preview fill the window, and Local Eml remembers that choice for the next file. For any other file, it asks whether to download it.
+Clicking the file name opens a preview right on this page for anything Local Eml can show: images, PDFs, audio, video, text, Hangul, Word, Excel and PowerPoint files, source code with syntax highlighting, formatted Markdown, and zip file lists. The full-screen button (or the **F** key) makes the preview fill the window, and Local Eml remembers that choice for the next file. For any other file, it asks whether to download it.
 
 ## Files inside a zip
 

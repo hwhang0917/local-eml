@@ -22,6 +22,7 @@ export const attributions: Attribution[] = [
   { name: 'tailwind-merge', url: 'https://github.com/dcastil/tailwind-merge', license: 'MIT' },
   { name: 'rhwp', url: 'https://github.com/edwardkim/rhwp', license: 'MIT' },
   { name: 'docx-preview', url: 'https://github.com/VolodymyrBaydalka/docxjs', license: 'Apache-2.0' },
+  { name: 'pptx-to-html', url: 'https://github.com/javier-mora/pptx-to-html', license: 'MIT' },
   { name: 'JSZip', url: 'https://stuk.github.io/jszip/', license: 'MIT' },
   { name: 'pako', url: 'https://github.com/nodeca/pako', license: 'MIT AND Zlib' },
   { name: 'highlight.js', url: 'https://highlightjs.org', license: 'BSD-3-Clause' },

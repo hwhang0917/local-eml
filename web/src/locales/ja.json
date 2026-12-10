@@ -297,12 +297,13 @@
       "loading": "文書を開いています…",
       "failed": "この文書はプレビューできませんでした。パスワードで保護されているか、破損している可能性があります。ダウンロードして対応するアプリで開いてください。",
       "page": "{page} / {total}ページ",
+      "slide": "スライド {slide} / {total}",
       "pages_shown": "全{total}ページ中{shown}ページを表示中",
       "more_pages": "さらにページを表示",
       "frame_title": "文書のプレビュー",
       "empty_sheet": "このシートは空です。",
       "sheet_truncated": "全{totalRows}行 × {totalCols}列のうち、最初の{rows}行・{cols}列を表示しています。すべてを見るにはファイルをダウンロードしてください。",
-      "disclaimer": "プレビューです。レイアウト、フォント、書式は、本来のアプリ（Hangul、Word、Excel など）で開いた場合と異なって見えることがあります。"
+      "disclaimer": "プレビューです。レイアウト、フォント、書式は、本来のアプリ（Hangul、Word、Excel、PowerPoint など）で開いた場合と異なって見えることがあります。"
     },
     "code_preview": {
       "loading": "ファイルを開いています…",
