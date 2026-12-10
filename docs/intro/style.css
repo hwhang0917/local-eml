@@ -61,9 +61,9 @@ pre code { display: block; padding: 14px 16px; overflow-x: auto; background: tra
   backdrop-filter: saturate(180%) blur(14px);
   border-bottom: 1px solid var(--hairline);
 }
-.brand { display: flex; align-items: center; gap: 10px; color: var(--fg); font-weight: 650; letter-spacing: -0.01em; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--fg); font-weight: 650; letter-spacing: -0.01em; white-space: nowrap; flex-shrink: 0; }
 .brand img { border-radius: 7px; }
-.top-nav { display: flex; align-items: center; gap: 6px; font-size: 15px; }
+.top-nav { display: flex; align-items: center; gap: 6px; font-size: 15px; white-space: nowrap; min-width: 0; }
 .nav-link { color: var(--fg); opacity: 0.8; padding: 6px 10px; }
 .nav-link:hover { opacity: 1; text-decoration: none; }
 .icon-btn {
@@ -107,6 +107,11 @@ html[lang="ko"] h1, html[lang="ja"] h1 { letter-spacing: -0.02em; }
   text-wrap: pretty;
 }
 html[lang="ko"] .lead, html[lang="ko"] .sub, html[lang="ko"] .note, html[lang="ko"] .not { word-break: keep-all; }
+/* Japanese has no spaces, so let the browser break between phrases (BudouX in
+   Chromium) instead of anywhere, which stranded single kana such as で. */
+html[lang="ja"] .lead, html[lang="ja"] .sub, html[lang="ja"] .note, html[lang="ja"] .not,
+html[lang="ja"] h2, html[lang="ja"] .tile p, html[lang="ja"] .card p { word-break: auto-phrase; }
+.lead code { white-space: nowrap; }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 30px; }
 .btn {
   display: inline-flex; align-items: center; gap: 6px;
@@ -186,8 +191,13 @@ html[lang="ko"] .card p { word-break: keep-all; }
   .nav-link { display: none; }
   .hero-shot { margin-top: 32px; }
 }
-@media (max-width: 400px) {
+/* The hero has its own big Download button, so on phones the header keeps
+   only the brand and the icons; a CJK label or a large system font made the
+   pill wrap onto two lines. */
+@media (max-width: 600px) {
   .nav-cta { display: none; }
+  .fineprint { flex-direction: column; align-items: center; gap: 6px; }
+  .fineprint > span[aria-hidden] { display: none; }
 }
 
 /* install section: one tab per way to install */
