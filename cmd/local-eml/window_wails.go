@@ -9,7 +9,9 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
@@ -28,8 +30,18 @@ func redactURL(raw string) string {
 	return u.String()
 }
 
-// SPIKE: app mode in a window of its own (Wails v3) instead of a borrowed
-// browser window. Built only with -tags wails.
+// App mode in a window of its own (Wails v3) instead of one borrowed from
+// Edge or Chrome. A borrowed window can't be told apart from the browser's
+// other windows, so "is it open", "bring it forward" and "close it" were all
+// guesses by window title. Its own window answers them properly, and a
+// second launch is handed to the first by the single-instance lock.
+//
+// Built with -tags wails (the release builds are). The server is unchanged:
+// the window loads it over HTTP like a browser would.
+
+// windowEnv picks the window: "browser" forces a browser window, for a
+// desktop where the app's own window misbehaves.
+const windowEnv = "LOCAL_EML_WINDOW"
 
 // appWindow is the app's own window, its tray icon, and the lock that keeps
 // a second launch from opening another.
@@ -37,6 +49,9 @@ type appWindow struct {
 	app       *application.App
 	temporary bool
 	log       *slog.Logger
+	// kept reports whether a temporary session's mail is being kept.
+	kept      func() bool
+	confirmed atomic.Bool
 	mu        sync.Mutex
 	window    *application.WebviewWindow
 }
@@ -44,14 +59,25 @@ type appWindow struct {
 // newAppWindow claims the single-instance lock. A second launch of a normal
 // (not temporary) session never returns from here: Wails hands its launch to
 // the first one, which brings its window forward, and exits.
+//
+// It returns nil when the app can't show a window of its own here, and the
+// caller opens a browser window instead.
 func newAppWindow(temporary bool) *appWindow {
+	if strings.EqualFold(os.Getenv(windowEnv), "browser") {
+		launchLog("%s=browser: using a browser window", windowEnv)
+		return nil
+	}
+	if ok, why := windowAvailable(); !ok {
+		launchLog("no app window (%s): using a browser window", why)
+		return nil
+	}
 	w := &appWindow{temporary: temporary}
 	// A double-click has no console, so everything the window does, and any
 	// crash, goes to logs/app-window.log.
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	if f := openWindowLog(); f != nil {
 		_ = debug.SetCrashOutput(f, debug.CrashOptions{})
-		logger = slog.New(slog.NewTextHandler(f, &slog.HandlerOptions{Level: slog.LevelDebug})).
+		logger = slog.New(slog.NewTextHandler(f, nil)).
 			With("pid", os.Getpid(), "version", version)
 	}
 	w.log = logger
@@ -61,7 +87,7 @@ func newAppWindow(temporary bool) *appWindow {
 		Description: "Private, local .eml archive and viewer",
 		Icon:        web.AppIcon,
 		Logger:      logger,
-		LogLevel:    slog.LevelDebug,
+		LogLevel:    slog.LevelInfo,
 		PanicHandler: func(d *application.PanicDetails) {
 			logger.Error("panic", "err", d.Error, "stack", d.FullStackTrace)
 		},
@@ -158,7 +184,15 @@ func (w *appWindow) run(url string) int {
 	menu := w.app.NewMenu()
 	menu.Add(text.open).OnClick(func(*application.Context) { w.show() })
 	menu.AddSeparator()
-	menu.Add(text.exit).OnClick(func(*application.Context) { w.app.Quit() })
+	menu.Add(text.exit).OnClick(func(*application.Context) { w.requestExit(text) })
+	// The close button of a temporary session asks first: closing deletes
+	// its mail.
+	win.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		if w.losesMail() && !w.confirmed.Load() {
+			e.Cancel()
+			w.requestExit(text)
+		}
+	})
 	tray.SetMenu(menu)
 	tray.OnClick(w.show)
 
@@ -171,5 +205,41 @@ func (w *appWindow) run(url string) int {
 	return 0
 }
 
+func (w *appWindow) setKept(kept func() bool) { w.kept = kept }
+
+func (w *appWindow) losesMail() bool {
+	return w.temporary && (w.kept == nil || !w.kept())
+}
+
+// requestExit quits, after asking when that throws a temporary session's
+// mail away.
+func (w *appWindow) requestExit(text trayText) {
+	if !w.losesMail() {
+		w.app.Quit()
+		return
+	}
+	w.show()
+	d := w.app.Dialog.Question().SetTitle(text.tooltipTemp).SetMessage(text.confirmExit)
+	yes := d.AddButton(text.exit)
+	yes.OnClick(func() {
+		w.log.Info("temporary session: exit confirmed")
+		w.confirmed.Store(true)
+		w.app.Quit()
+	})
+	no := d.AddButton(text.cancel)
+	d.SetDefaultButton(no)
+	d.SetCancelButton(no)
+	w.mu.Lock()
+	win := w.window
+	w.mu.Unlock()
+	if win != nil {
+		d.AttachToWindow(win)
+	}
+	d.Show()
+}
+
 // quit closes the window from outside (the server is shutting down).
-func (w *appWindow) quit() { w.app.Quit() }
+func (w *appWindow) quit() {
+	w.confirmed.Store(true)
+	w.app.Quit()
+}

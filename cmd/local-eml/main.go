@@ -247,7 +247,7 @@ func main() {
 func usage() {
 	fmt.Fprintf(os.Stderr, "local-eml v%s\n", version)
 	fmt.Fprintln(os.Stderr, "usage: local-eml [command] [flags]")
-	fmt.Fprintln(os.Stderr, "  app [--ephemeral]          open in a browser window; server stops when the window closes (default)")
+	fmt.Fprintln(os.Stderr, "  app [--ephemeral]          open in its own window; the server stops when the window closes (default)")
 	fmt.Fprintln(os.Stderr, "  serve [--port 7878] [--ephemeral]")
 	fmt.Fprintln(os.Stderr, "                             run the local web server (loopback only)")
 	fmt.Fprintln(os.Stderr, "  --ephemeral                temporary session: data lives in a temp folder deleted on exit")
@@ -635,6 +635,7 @@ func run(p paths.Paths, prefsFile string, opts serveOptions) int {
 	}
 
 	if opts.appMode && opts.window != nil {
+		opts.window.setKept(func() bool { return tempsession.IsKept(opts.tempDir) })
 		signIn, err := server.AuthURL(url, token, srv.Port)
 		if err != nil {
 			slog.Error("sign-in link", "err", err)

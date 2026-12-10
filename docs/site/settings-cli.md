@@ -27,7 +27,7 @@ You don't need the command line for everyday use. It's here for the background s
 ```text
 local-eml <command> [flags]
 
-  app [--ephemeral]        open in a browser window; stops when the window closes (default)
+  app [--ephemeral]        open in its own window; stops when the window closes (default)
   serve [--port 7878] [--ephemeral]
                            run the local web server (loopback only)
   install [-y|--yes] [--port 7878]
@@ -61,6 +61,7 @@ A [temporary session](./privacy#temporary-sessions) gets its own token, and doub
 | `LOCAL_EML_PORT` | The port the install script sets up. Default `7878`. |
 | `LOCAL_EML_SYNC_INTERVAL` | How often background sync checks for new IMAP mail, for example `5m`, or `off`. A value set in the app takes priority. |
 | `LOCAL_EML_EPHEMERAL` | `1` starts a [temporary session](./privacy#temporary-sessions). The background service ignores it. |
+| `LOCAL_EML_WINDOW` | `browser` opens the app in a Chrome or Edge window instead of its own window. Use it if the app's own window misbehaves on your desktop. |
 | `LOCAL_EML_KEYRING` | `off` keeps the key that encrypts saved IMAP passwords in a file instead of your system's secure storage, and moves it back out if it was there. See [What happens to your password](./sync#what-happens-to-your-password). |
 | `LOCAL_EML_MMAP` | `off` or `on` decides whether the app reads its database through memory mapping, overriding **Settings > Advanced**. Mapping is faster, but if the disk stops answering mid-read the app quits instead of showing an error. Turn it off if your data folder is on a network share or a removable drive. Unset, the Settings switch decides (on by default). |
 | `LOCAL_EML_LOG_LEVEL` | `debug`, `info`, `warn` or `error`. Default `info`. |

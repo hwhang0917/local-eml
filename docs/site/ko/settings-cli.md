@@ -27,7 +27,7 @@
 ```text
 local-eml <command> [flags]
 
-  app [--ephemeral]        브라우저 창으로 열기. 창을 닫으면 종료 (기본값)
+  app [--ephemeral]        자체 창으로 열기. 창을 닫으면 종료 (기본값)
   serve [--port 7878] [--ephemeral]
                            로컬 웹 서버 실행 (내 컴퓨터에서만 접속 가능)
   install [-y|--yes] [--port 7878]
@@ -61,6 +61,7 @@ Local Eml에는 내 컴퓨터에서만 접속할 수 있지만, 같은 컴퓨터
 | `LOCAL_EML_PORT` | 설치 스크립트가 등록할 포트. 기본값 `7878` |
 | `LOCAL_EML_SYNC_INTERVAL` | 백그라운드 동기화로 새 IMAP 메일을 확인하는 간격. 예: `5m`, `off`. 앱에서 정한 값이 우선 |
 | `LOCAL_EML_EPHEMERAL` | `1`이면 [임시 세션](./privacy#임시-세션)으로 시작. 백그라운드 서비스는 무시 |
+| `LOCAL_EML_WINDOW` | `browser`이면 자체 창 대신 Chrome이나 Edge 창으로 엽니다. 자체 창이 제대로 동작하지 않는 환경에서 사용하세요. |
 | `LOCAL_EML_KEYRING` | `off`이면 IMAP 비밀번호 암호화 키를 시스템 보안 저장소 대신 파일에 둡니다. 이미 보안 저장소에 있었다면 파일로 다시 옮깁니다. [비밀번호는 어떻게 되나요](./sync#비밀번호는-어떻게-되나요) 참고 |
 | `LOCAL_EML_MMAP` | `off` 또는 `on`으로 메모리 매핑 사용 여부를 정하며, **설정 > 고급**보다 우선합니다. 매핑하는 쪽이 빠르지만, 읽는 도중 디스크가 응답하지 않으면 오류를 보여 주는 대신 앱이 종료됩니다. 데이터 폴더가 네트워크 공유나 이동식 드라이브에 있다면 꺼 두세요. 설정하지 않으면 설정 화면의 스위치를 따릅니다(기본값 켜짐). |
 | `LOCAL_EML_LOG_LEVEL` | `debug`, `info`, `warn`, `error` 중 하나. 기본값 `info` |

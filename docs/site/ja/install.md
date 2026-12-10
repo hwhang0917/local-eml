@@ -15,7 +15,9 @@ Local Emlの実行方法は2つあります。
 
 **Linux：** [`local-eml-linux-amd64`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-linux-amd64)（または[`-arm64`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-linux-arm64)）をダウンロードし、`chmod +x`で実行権限を付けて実行します。
 
-Local Emlが専用のブラウザウィンドウで開きます。ウィンドウを閉じると約15秒後にプログラムも終了し、何も残りません。その15秒以内に開き直せば、そのまま続きから使えます。開いている間にもう一度ダブルクリックすると、WindowsとLinuxでは開いているウィンドウが前面に出て（ブラウザがWaylandに直接描画している場合は、もう1つウィンドウが開きます）、2つ目は起動しません。WindowsとLinuxではトレイアイコンに**Local Emlを開く**と、ウィンドウを閉じてすぐに終了する**終了**があります。バックグラウンドサービスがすでに動いている場合は、2つ目は起動せずサービスの画面が開きます。毎回空の状態で始めて何も残さないようにしたい場合は、[一時セッション](./privacy#temporary-sessions)を参照してください。
+Local Emlが専用のウィンドウで開きます。ウィンドウを閉じるとプログラムも終了し、何も残りません。開いている間にもう一度ダブルクリックすると、2つ目は起動せず、そのウィンドウが前面に出ます。トレイアイコンには**Local Emlを開く**と**終了**があります。
+
+このウィンドウはシステムのWebビューを使います。WindowsではWebView2ランタイム（Windows 11には標準で含まれ、Windows 10ではEdgeと一緒に入ります）、macOSでは追加で必要なものはなく、LinuxではGTK 4とWebKitGTK 6.0（Debian 12 / Ubuntu 24.04以降の`libgtk-4-1`と`libwebkitgtk-6.0-4`）が必要です。ない場合はChromeかEdgeのウィンドウで開き、閉じてから約15秒後に終了します。常にブラウザのウィンドウを使うには`LOCAL_EML_WINDOW=browser`を設定します。バックグラウンドサービスがすでに動いている場合は、2つ目は起動せずサービスの画面が開きます。毎回空の状態で始めて何も残さないようにしたい場合は、[一時セッション](./privacy#temporary-sessions)を参照してください。
 
 ## バックグラウンドで実行 {#background-service}
 

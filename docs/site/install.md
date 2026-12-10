@@ -15,7 +15,9 @@ If you're not sure, start with the first one. You can switch later, and your mai
 
 **Linux:** download [`local-eml-linux-amd64`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-linux-amd64) (or [`-arm64`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-linux-arm64)), make it executable with `chmod +x`, and run it.
 
-Local Eml opens in its own browser window. About 15 seconds after you close the window, it quits, and nothing is left running. Open it again within those seconds and it picks up where it was. Double-clicking while it is open brings the open window forward on Windows and on Linux (not when the browser draws straight to Wayland, where it opens another window); it never starts a second copy. On Windows and Linux a tray icon offers **Open Local Eml** and **Exit**, which closes the window and quits right away. If the background service is already running, double-clicking opens a window onto it instead of starting a second copy. To start empty each time and leave nothing behind, see [temporary sessions](./privacy#temporary-sessions).
+Local Eml opens in a window of its own. Close the window and it quits; nothing is left running. Double-clicking while it is open brings that window forward instead of starting a second copy. A tray icon offers **Open Local Eml** and **Exit**.
+
+The window needs the system's web view: the WebView2 Runtime on Windows (part of Windows 11, and installed with Edge on Windows 10), nothing extra on macOS, and GTK 4 with WebKitGTK 6.0 on Linux (`libgtk-4-1` and `libwebkitgtk-6.0-4` on Debian 12 / Ubuntu 24.04 or newer). Where that is missing, Local Eml opens in a Chrome or Edge window instead and quits about 15 seconds after you close it. Set `LOCAL_EML_WINDOW=browser` to always use the browser window. If the background service is already running, double-clicking opens a window onto it instead of starting a second copy. To start empty each time and leave nothing behind, see [temporary sessions](./privacy#temporary-sessions).
 
 ## Run it in the background {#background-service}
 

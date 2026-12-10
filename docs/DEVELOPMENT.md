@@ -28,12 +28,14 @@ make cover        go test with coverage; prints the total, writes coverage.out
 make cross        Cross-compile all 6 platforms into dist/
 ```
 
+`make build` and the release builds pass `-tags wails,production,purego`: app mode then opens in a window of its own ([Wails](https://wails.io) v3, `cmd/local-eml/window_wails.go`), still with `CGO_ENABLED=0`. `purego` selects Wails' CGO-free backend on macOS and Linux, which Wails marks experimental. A plain `go build ./cmd/local-eml` and `go test` leave the tags out; that binary opens a browser window instead, the same fallback a tagged build uses when the system web view is missing.
+
 ## CLI
 
 ```text
 local-eml <command> [flags]
 
-  app [--ephemeral]        open in a browser window; stops when the window closes (default)
+  app [--ephemeral]        open in its own window; stops when the window closes (default)
   serve [--port 7878] [--ephemeral]
                            run the local web server (loopback only)
   install [-y|--yes] [--port 7878]
