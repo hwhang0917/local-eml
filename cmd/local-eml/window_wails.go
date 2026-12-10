@@ -3,12 +3,14 @@
 package main
 
 import (
+	_ "embed"
 	"encoding/json"
 	"io"
 	"log/slog"
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"runtime/debug"
 	"strings"
 	"sync"
@@ -21,6 +23,34 @@ import (
 	"github.com/hwhang0917/local-eml/internal/paths"
 	"github.com/hwhang0917/local-eml/web"
 )
+
+// hostScript runs in every page the window shows.
+//
+//go:embed window_host.js
+var hostScript string
+
+// pageWindow opens a window on a page of the server, with hostScript in it.
+func (w *appWindow) pageWindow(page string, width, height int) *application.WebviewWindow {
+	opts := application.WebviewWindowOptions{
+		Title:     "Local Eml",
+		Width:     width,
+		Height:    height,
+		MinWidth:  640,
+		MinHeight: 480,
+		URL:       page,
+		JS:        hostScript,
+	}
+	if runtime.GOOS == "windows" {
+		// WebView2 only takes a script for every page along with a start
+		// page given as HTML, so the start page is one that goes straight
+		// to the real one.
+		target, _ := json.Marshal(page)
+		opts.URL = ""
+		opts.HTML = `<!doctype html><meta charset="utf-8"><title>Local Eml</title>` +
+			`<script>location.replace(` + string(target) + `)</script>`
+	}
+	return w.app.Window.NewWithOptions(opts)
+}
 
 // redactURL drops the sign-in code from a URL before it is logged.
 func redactURL(raw string) string {
@@ -171,14 +201,7 @@ func (w *appWindow) run(url string) int {
 	w.mu.Lock()
 	w.origin = originOf(url)
 	w.mu.Unlock()
-	win := w.app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:     "Local Eml",
-		Width:     1280,
-		Height:    860,
-		MinWidth:  640,
-		MinHeight: 480,
-		URL:       url,
-	})
+	win := w.pageWindow(url, 1280, 860)
 	w.mu.Lock()
 	w.window = win
 	w.mu.Unlock()
@@ -285,22 +308,48 @@ func (w *appWindow) askClose(reason string) {
 		if win != nil {
 			tell(win, map[string]any{"type": "confirm-close", "reason": reason, "windows": n})
 		}
-		select {
-		case <-w.ack:
-		case <-time.After(1500 * time.Millisecond):
-			w.log.Info("the page did not take the close question; using the system dialog")
-			application.InvokeSync(func() { w.askCloseNative(reason) })
+		if w.acked(1500 * time.Millisecond) {
+			return
 		}
+		// An older server's page has no dialog for this; the script the
+		// app puts in every page draws one.
+		w.log.Info("the page did not take the close question; drawing it from the app")
+		if win != nil {
+			q, _ := json.Marshal(w.question(reason))
+			win.ExecJS(`window.__localEmlAsk&&window.__localEmlAsk(` + string(q) + `)`)
+		}
+		if w.acked(1500 * time.Millisecond) {
+			return
+		}
+		w.log.Info("no dialog in the page; using the system dialog")
+		application.InvokeSync(func() { w.askCloseNative(reason) })
 	}()
 }
 
-func (w *appWindow) askCloseNative(reason string) {
-	title, msg, yesText := w.text.tooltipTemp, w.text.confirmExit, w.text.exit
-	if reason == closeWindows {
-		title, msg, yesText = w.text.tooltip, w.text.confirmCloseAll, w.text.closeAll
+// acked waits for the page to say it is showing the question.
+func (w *appWindow) acked(wait time.Duration) bool {
+	select {
+	case <-w.ack:
+		return true
+	case <-time.After(wait):
+		return false
 	}
-	d := w.app.Dialog.Question().SetTitle(title).SetMessage(msg)
-	yes := d.AddButton(yesText)
+}
+
+// question is the close question in the system's language.
+func (w *appWindow) question(reason string) map[string]any {
+	if reason == closeWindows {
+		return map[string]any{"title": w.text.tooltip, "body": w.text.confirmCloseAll,
+			"yes": w.text.closeAll, "no": w.text.cancel, "danger": false}
+	}
+	return map[string]any{"title": w.text.tooltipTemp, "body": w.text.confirmExit,
+		"yes": w.text.exit, "no": w.text.cancel, "danger": true}
+}
+
+func (w *appWindow) askCloseNative(reason string) {
+	q := w.question(reason)
+	d := w.app.Dialog.Question().SetTitle(q["title"].(string)).SetMessage(q["body"].(string))
+	yes := d.AddButton(q["yes"].(string))
 	yes.OnClick(w.closeConfirmed)
 	no := d.AddButton(w.text.cancel)
 	d.SetDefaultButton(no)
@@ -350,6 +399,9 @@ func (w *appWindow) onMessage(win application.Window, msg string, from *applicat
 	origin, main := w.origin, w.window
 	w.mu.Unlock()
 	if from == nil || origin == "" || originOf(from.Origin) != origin {
+		if from != nil && from.Origin != "" && !strings.HasPrefix(from.Origin, "about:") && !strings.HasPrefix(from.Origin, "data:") {
+			w.log.Info("ignored a message from another origin", "verb", verb, "from", originOf(from.Origin), "want", origin)
+		}
 		return
 	}
 	isMain := main != nil && win.ID() == main.ID()
@@ -386,14 +438,7 @@ func (w *appWindow) onMessage(win application.Window, msg string, from *applicat
 
 // openChild opens another window on a page of the server.
 func (w *appWindow) openChild(url string) {
-	win := w.app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:     "Local Eml",
-		Width:     1100,
-		Height:    800,
-		MinWidth:  640,
-		MinHeight: 480,
-		URL:       url,
-	})
+	win := w.pageWindow(url, 1100, 800)
 	id := win.ID()
 	w.mu.Lock()
 	w.children[id] = win
