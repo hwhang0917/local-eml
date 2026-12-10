@@ -1,7 +1,7 @@
 import { createApp } from 'vue'
 import App from './App.vue'
 import { router } from './router'
-import { i18n } from './i18n'
+import { i18n, i18nReady } from './i18n'
 import { APP_NAME, REPO_URL } from './lib/app'
 import { APP_VERSION } from './version'
 import { applyTextSize } from './lib/textSize'
@@ -23,4 +23,5 @@ applyTextSize()
 applyTheme()
 installDownloadLinks((err) => toast.error(i18n.global.t('download.failed'), { description: String(err) }))
 
-createApp(App).use(router).use(i18n).mount('#app')
+// Mount after the saved locale's messages arrive, so the first paint isn't English.
+i18nReady.then(() => createApp(App).use(router).use(i18n).mount('#app'))
