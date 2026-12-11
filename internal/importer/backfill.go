@@ -45,9 +45,10 @@ const (
 	repairAttachmentList
 	repairZips
 	repairSecretScan
+	repairCJK
 
 	repairAll = repairAttachmentCount | repairThreadID | repairRisk |
-		repairAttachmentList | repairZips | repairSecretScan
+		repairAttachmentList | repairZips | repairSecretScan | repairCJK
 )
 
 // RepairCounts says how many rows (zips, for Zips) each repair changed.
@@ -58,11 +59,12 @@ type RepairCounts struct {
 	AttachmentLists  int // attachments recorded
 	Zips             int // zip file lists read
 	SecretScans      int // scanned for secrets
+	CJK              int // Chinese/Japanese text indexed
 }
 
 // Total is the number of changes across all repairs.
 func (c RepairCounts) Total() int {
-	return c.AttachmentCounts + c.ThreadIDs + c.Risk + c.AttachmentLists + c.Zips + c.SecretScans
+	return c.AttachmentCounts + c.ThreadIDs + c.Risk + c.AttachmentLists + c.Zips + c.SecretScans + c.CJK
 }
 
 // Repair runs every startup repair that has work to do, parsing each blob
@@ -112,6 +114,14 @@ func (im *Importer) BackfillZipEntries(ctx context.Context) (int, error) {
 func (im *Importer) BackfillSecretScan(ctx context.Context) (int, error) {
 	c, err := im.repair(ctx, repairSecretScan)
 	return c.SecretScans, err
+}
+
+// BackfillCJK indexes the Chinese and Japanese text of rows imported before
+// the CJK index existed (see store/cjk.go). An unreadable blob is skipped and
+// tried again on the next start.
+func (im *Importer) BackfillCJK(ctx context.Context) (int, error) {
+	c, err := im.repair(ctx, repairCJK)
+	return c.CJK, err
 }
 
 // repairParse is parser.Parse, swappable so tests can count parses.
@@ -226,6 +236,12 @@ func (im *Importer) repairsDue(ctx context.Context, kinds repairKind) ([]*repair
 	}
 	if kinds&repairSecretScan != 0 {
 		if err := addRows(repairSecretScan, im.Store.ListEmailsNeedingSecretScan); err != nil {
+			return nil, 0, err
+		}
+	}
+
+	if kinds&repairCJK != 0 {
+		if err := addRows(repairCJK, im.Store.ListEmailsMissingCJK); err != nil {
 			return nil, 0, err
 		}
 	}
@@ -355,6 +371,12 @@ func (im *Importer) applyRepair(ctx context.Context, r *repairRow, c *RepairCoun
 			return err
 		}
 		c.SecretScans++
+	}
+	if r.kinds&repairCJK != 0 {
+		if err := st.SetCJKIndex(ctx, r.id, p.BodyText); err != nil {
+			return err
+		}
+		c.CJK++
 	}
 	return nil
 }

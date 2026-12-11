@@ -397,6 +397,15 @@ func (s *Store) migrate(ctx context.Context) error {
 	if err := s.ensureColumn(ctx, "emails", "chosung_text", "TEXT"); err != nil {
 		return err
 	}
+	// cjk_indexed: 1 once the row's Chinese/Japanese text is in
+	// emails_fts_cjk (see cjk.go); NULL for rows the startup repair still has
+	// to index.
+	if _, err := s.DB.ExecContext(ctx, cjkFTSSchema); err != nil {
+		return err
+	}
+	if err := s.ensureColumn(ctx, "emails", "cjk_indexed", "INTEGER"); err != nil {
+		return err
+	}
 	// read: 0 until the message is opened. Only meaningful once read tracking
 	// is switched on; the partial index serves the "unread only" filter.
 	if err := s.ensureColumn(ctx, "emails", "read", "INTEGER NOT NULL DEFAULT 0"); err != nil {

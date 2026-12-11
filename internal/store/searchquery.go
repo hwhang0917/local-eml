@@ -246,7 +246,8 @@ func (b *condBuilder) addPlainTerm(c searchClause) {
 		b.addChosung(c)
 		return
 	}
-	m := ftsMatch(ftsPhrase(c.value, c.phrase))
+	m := withCJK(ftsMatch(ftsPhrase(c.value, c.phrase)), c.value, "",
+		"subject", "from_addr", "to_addrs", "body_text")
 	m.extra = `id IN (SELECT email_id FROM attachments WHERE filename LIKE ? ESCAPE '\')
 				OR id IN (SELECT email_id FROM zip_entries WHERE name LIKE ? ESCAPE '\')`
 	m.extraArgs = []any{likeContains(c.value), likeContains(c.value)}
@@ -262,21 +263,21 @@ func (b *condBuilder) addFromOrSubject(c searchClause) {
 	if c.field == "subject" {
 		col = "subject"
 	}
-	b.addText(c.negate, ftsMatch(col+" : "+ftsPhrase(c.value, c.phrase)))
+	b.addText(c.negate, withCJK(ftsMatch(col+" : "+ftsPhrase(c.value, c.phrase)), c.value, col, col))
 }
 
 // addTo also covers Cc, like Gmail. Cc isn't in the FTS index, so it's a
 // substring match on the stored JSON list.
 func (b *condBuilder) addTo(c searchClause) {
 	q, l := "to_addrs : "+ftsPhrase(c.value, c.phrase), likeContains(c.value)
-	b.addText(c.negate, textMatch{
+	b.addText(c.negate, withCJK(textMatch{
 		cond: `(id IN (SELECT rowid FROM emails_fts WHERE emails_fts MATCH ?)
 				OR cc_addrs LIKE ? ESCAPE '\')`,
 		args: []any{q, l},
 		maskedRowids: `SELECT rowid FROM emails_fts_masked WHERE emails_fts_masked MATCH ?
 				UNION SELECT rowid FROM emails_fts_masked WHERE cc_addrs LIKE ? ESCAPE '\'`,
 		maskedArgs: []any{q, l},
-	})
+	}, c.value, "to_addrs", "to_addrs"))
 }
 
 func (b *condBuilder) addCc(c searchClause) {
