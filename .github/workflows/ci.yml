@@ -141,3 +141,49 @@ jobs:
       - name: Build web SPA
         working-directory: web
         run: npm run build
+
+  # Renders every page in English, Korean and Japanese at window widths from
+  # 360px up (normal and largest text size) and fails when a label breaks
+  # inside a word ("다운로" / "드"), a button wraps, or the page scrolls
+  # sideways. See web/e2e/check.ts.
+  layout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache: true
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      # Korean uses the bundled Pretendard; Japanese uses a system font, so
+      # give the runner one with real Japanese metrics.
+      - name: Install Japanese fonts
+        run: sudo apt-get update -q && sudo apt-get install -y -q fonts-noto-cjk
+
+      - name: Install web deps
+        working-directory: web
+        run: npm ci
+
+      - name: Install Chromium
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+
+      - name: Build web SPA
+        working-directory: web
+        run: npx vite build
+
+      - name: Build binary
+        run: go build -o local-eml ./cmd/local-eml
+
+      - name: Layout tests
+        working-directory: web
+        env:
+          LOCAL_EML_BIN: ${{ github.workspace }}/local-eml
+        run: npx playwright test

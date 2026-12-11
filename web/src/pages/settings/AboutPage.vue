@@ -133,7 +133,7 @@ const latestLabel = computed(() => {
     <DesktopOnly>
     <NeedsNetwork>
     <div class="space-y-3">
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h3 class="text-sm font-medium">{{ t('settings.update_section') }}</h3>
         <Button size="sm" variant="outline" :disabled="checking" @click="refreshUpdate(true)">
           <RefreshCw class="h-3.5 w-3.5" :class="checking ? 'animate-spin' : ''" />

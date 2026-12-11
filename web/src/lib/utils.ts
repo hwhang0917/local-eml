@@ -12,7 +12,7 @@ export const fieldClass =
 /** One button of a segmented switch (provider/mode tabs). */
 export function segmentClass(active: boolean) {
   return cn(
-    'px-4 py-1.5 text-sm rounded-md cursor-pointer transition-colors',
+    'px-4 py-1.5 text-sm whitespace-nowrap rounded-md cursor-pointer transition-colors',
     active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
   )
 }

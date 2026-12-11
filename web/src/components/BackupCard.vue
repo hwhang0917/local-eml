@@ -101,7 +101,7 @@ async function runNow() {
 
       <div class="flex flex-wrap items-center gap-3">
         <span class="text-sm">{{ t('backup.every') }}</span>
-        <div class="inline-flex gap-1 p-1 rounded-lg bg-muted" role="radiogroup" :aria-label="t('backup.every')">
+        <div class="inline-flex max-w-full flex-wrap gap-1 p-1 rounded-lg bg-muted" role="radiogroup" :aria-label="t('backup.every')">
           <button
             v-for="e in EVERY"
             :key="e"

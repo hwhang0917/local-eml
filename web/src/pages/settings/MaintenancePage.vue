@@ -63,7 +63,7 @@ async function onToggle() {
     <Card class="p-4 sm:p-6 space-y-4" data-testid="settings-library-checks">
       <h2 class="text-lg font-semibold">{{ t('settings.section.maintenance') }}</h2>
       <div class="space-y-2">
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
           <h3 class="text-sm font-medium">{{ t('settings.resync_section') }}</h3>
           <Button size="sm" variant="outline" :disabled="resyncing" @click="resyncLibrary">
             <FolderSync class="h-3.5 w-3.5" :class="resyncing ? 'animate-spin' : ''" />
@@ -95,7 +95,7 @@ async function onToggle() {
           />
           <span>
             {{ t('advanced.mmap_toggle') }}
-            <span class="block text-xs text-muted-foreground">{{ t('advanced.mmap_toggle_help') }}</span>
+            <span class="block text-xs text-muted-foreground [overflow-wrap:anywhere]">{{ t('advanced.mmap_toggle_help') }}</span>
           </span>
         </label>
 

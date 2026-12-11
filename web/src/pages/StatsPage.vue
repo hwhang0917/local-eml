@@ -233,7 +233,9 @@ const cpuLabel = computed(() => {
     </p>
 
     <template v-else-if="stats">
-      <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <!-- Two tiles a row (never three) while a 9rem label fits; one when it
+           would not, which comes sooner with larger text. -->
+      <div class="grid grid-cols-[repeat(auto-fit,minmax(max(9rem,calc(50%_-_0.5rem)),1fr))] gap-4 lg:grid-cols-4">
         <Card v-for="tile in tiles" :key="tile.label" class="p-4">
           <div class="text-sm text-muted-foreground">{{ tile.label }}</div>
           <div class="mt-1 text-2xl font-semibold tabular-nums">{{ tile.value }}</div>
@@ -388,7 +390,7 @@ const cpuLabel = computed(() => {
         <h2 class="text-base font-semibold">{{ t('stats.app.title') }}</h2>
         <span class="text-xs text-muted-foreground">{{ t('stats.app.live') }}</span>
       </div>
-      <div class="mt-4 grid gap-6 md:grid-cols-3">
+      <div class="mt-4 grid gap-6 [&>*]:min-w-0 md:grid-cols-3">
         <div>
           <div class="text-sm text-muted-foreground">{{ t('stats.app.memory') }}</div>
           <div class="mt-1 text-2xl font-semibold tabular-nums">{{ formatBytes(app.memory_bytes) }}</div>

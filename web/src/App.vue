@@ -173,7 +173,7 @@ watchEffect(() => {
         </button>
       </div>
       <header class="bg-black text-white">
-        <div :class="['px-4 md:px-6 h-11 flex items-center text-xs whitespace-nowrap', largeText ? 'gap-2 lg:gap-6' : 'gap-3 md:gap-6']">
+        <div :class="['px-4 md:px-6 h-11 flex items-center text-xs whitespace-nowrap', largeText ? 'gap-2 lg:gap-6' : 'gap-3 lg:gap-6']">
           <RouterLink to="/" :aria-label="APP_NAME" class="flex items-center gap-2 font-semibold tracking-tight text-white/90 hover:text-white">
             <img src="/icon-64.png" srcset="/favicon.png 1x, /icon-64.png 2x" alt="" class="h-6 w-6 rounded-sm" />
             <!-- Below md the name gives its room to the nav; the icon stays. At
@@ -220,7 +220,7 @@ watchEffect(() => {
               :key="r.to"
               :to="r.to"
               :data-tour="r.tour"
-              :class="['py-1 rounded-xs text-white/70 hover:text-white', largeText ? 'px-1.5 lg:px-3' : 'px-2 md:px-3']"
+              :class="['py-1 rounded-xs text-white/70 hover:text-white', largeText ? 'px-1.5 lg:px-3' : 'px-2 lg:px-3']"
               active-class="text-white"
             >
               {{ r.label }}

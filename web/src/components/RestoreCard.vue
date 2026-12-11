@@ -123,7 +123,7 @@ async function runFileRestore() {
     </div>
 
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <div class="inline-flex gap-1 p-1 rounded-lg bg-muted" role="radiogroup" :aria-label="t('restore.title')">
+      <div class="inline-flex max-w-full flex-wrap gap-1 p-1 rounded-lg bg-muted" role="radiogroup" :aria-label="t('restore.title')">
         <button
           type="button"
           role="radio"
