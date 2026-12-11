@@ -27,6 +27,9 @@ cat_of = {
     "pay.example": 2, "bank.example": 2,  # receipts
     "jisu": 3, "library": 3,  # family / personal
     "air.example": 4,  # travel
+    "huaxin.example": 1, "aoba.example": 1, "naniwa.example": 1, "yonghe.example": 1, "harbour.example": 1,
+    "cjbank.example": 2, "yhbank.example": 2, "aobabank.example": 2, "midori-shop.example": 2,
+    "rail.example": 4, "kamogawa-hotel.example": 4,
 }
 for e in items:
     frm = e["from"]
