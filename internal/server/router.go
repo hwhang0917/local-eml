@@ -132,6 +132,7 @@ func (s *Server) Router() http.Handler {
 		api.Get("/imports/{id}", s.handleImportStatus)
 		api.Get("/imports/{id}/events", s.handleImportEvents)
 		api.Get("/emails", s.handleListEmails)
+		api.Get("/emails/sound-extra", s.handleSoundExtra)
 		api.Post("/emails/bulk", s.handleBulkEmails)
 		api.Get("/duplicates", s.handleListDuplicates)
 		api.Post("/duplicates/merge", s.handleMergeDuplicates)
