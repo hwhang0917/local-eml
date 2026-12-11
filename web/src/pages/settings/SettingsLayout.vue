@@ -24,6 +24,7 @@ const groups = computed(() => [
     items: [
       { name: 'settings-general', label: t('settings.section.general') },
       { name: 'settings-reading', label: t('settings.section.reading') },
+      { name: 'settings-search', label: t('settings.section.search') },
       { name: 'settings-categories', label: t('settings.section.categories') },
       { name: 'settings-my-addresses', label: t('settings.section.my_addresses') },
     ],

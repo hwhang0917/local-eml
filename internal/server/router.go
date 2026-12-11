@@ -203,6 +203,8 @@ func (s *Server) Router() http.Handler {
 
 		api.Get("/read-tracking", s.handleGetReadTracking)
 		api.Put("/read-tracking", s.handlePutReadTracking)
+		api.Get("/search-settings", s.handleGetSearchSettings)
+		api.Put("/search-settings", s.handlePutSearchSettings)
 		api.Get("/saved-searches", s.handleGetSavedSearches)
 		api.Put("/saved-searches", s.handlePutSavedSearches)
 		api.Get("/mcp", s.handleGetMCP)

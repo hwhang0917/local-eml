@@ -66,6 +66,7 @@ const TARGETS: Target[] = [
   ...[
     'general',
     'reading',
+    'search',
     'categories',
     'my-addresses',
     'maintenance',

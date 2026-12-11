@@ -47,6 +47,7 @@ func (s *Store) WipeLibrary(ctx context.Context) (int64, error) {
 	if err := tx.Commit(); err != nil {
 		return 0, err
 	}
+	s.readings.reset()
 
 	// Deleted rows linger in free pages and in the WAL until rewritten.
 	// VACUUM rebuilds the file without them and the checkpoint truncates the

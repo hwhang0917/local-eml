@@ -32,6 +32,7 @@ const ROWS: Row[] = [
   { example: 'until:2024-05-31', key: 'until', insert: 'until:' },
   { example: 'larger:5M', key: 'larger', insert: 'larger:' },
   { example: 'smaller:100K', key: 'smaller', insert: 'smaller:' },
+  { example: 'bj by:sound', key: 'by_sound', insert: 'by:sound' },
   { example: '"exact phrase"', key: 'phrase' },
   { example: '-newsletter', key: 'exclude' },
 ]

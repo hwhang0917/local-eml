@@ -101,7 +101,21 @@ source code is available from that repository.
 
 Part 1: Web interface (npm packages bundled into the app)
 Part 2: Go modules compiled into the local-eml binary
+Part 3: Data files embedded in the local-eml binary
 `
+
+// Word lists the Go binary embeds from its own source tree, which no module
+// listing sees: [title, license file under the repository root].
+const dataFiles: [string, string][] = [
+  [
+    'phrase-pinyin-data 0.20.1 pinyin.txt (MIT), https://github.com/mozillazg/phrase-pinyin-data: Chinese word readings for pinyin search',
+    'internal/pinyin/data/LICENSE-phrase-pinyin-data',
+  ],
+  [
+    'OpenCC TSCharacters.txt (Apache-2.0), https://github.com/BYVoid/OpenCC: traditional to simplified Chinese characters',
+    'internal/pinyin/data/LICENSE-OpenCC',
+  ],
+]
 
 export function thirdPartyNotices(): Plugin {
   return {
@@ -121,10 +135,11 @@ export function thirdPartyNotices(): Plugin {
       }
       const web = [...names].sort().map(packageNotices).join('')
       const go = read(join(root, 'go-notices.txt'))
+      const data = dataFiles.map(([title, file]) => section(title, [read(join(webRoot, '..', file))])).join('')
       this.emitFile({
         type: 'asset',
         fileName: 'THIRD_PARTY_NOTICES.txt',
-        source: `${header}\n\n${'#'.repeat(80)}\nPart 1: Web interface\n${'#'.repeat(80)}\n${web}\n\n${'#'.repeat(80)}\nPart 2: ${go}\n`,
+        source: `${header}\n\n${'#'.repeat(80)}\nPart 1: Web interface\n${'#'.repeat(80)}\n${web}\n\n${'#'.repeat(80)}\nPart 2: ${go}\n\n${'#'.repeat(80)}\nPart 3: Data files embedded in the local-eml binary\n${'#'.repeat(80)}\n${data}\n`,
       })
       this.emitFile({
         type: 'asset',

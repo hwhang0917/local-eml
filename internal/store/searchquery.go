@@ -29,6 +29,8 @@ import (
 //	                                        a category by colour or name
 //	after:  before:  on:  until:            YYYY, YYYY-MM or YYYY-MM-DD
 //	larger:  smaller:                       size, e.g. 500K, 2M, 1G
+//	by:sound                                plain words also match by
+//	                                        pronunciation (pinyin: bj finds 北京)
 //	folder:12  folder:inbox  folder:sent  folder:none
 //	                                        a folder (by id; an account's or
 //	                                        file's top folder takes all of it),
@@ -65,6 +67,7 @@ var searchOperators = map[string]func(*condBuilder, searchClause){
 	"on":       (*condBuilder).addPeriod,
 	"until":    (*condBuilder).addPeriod,
 	"larger":   (*condBuilder).addSize,
+	"by":       (*condBuilder).addBy,
 	"smaller":  (*condBuilder).addSize,
 }
 
@@ -139,7 +142,11 @@ func HasTextTerms(raw string) bool {
 // text for messages that have secrets (see addText).
 func searchConds(raw string, loc *time.Location, masked bool, me []string) ([]string, []any) {
 	b := &condBuilder{loc: loc, masked: masked, me: me}
-	for _, c := range parseSearch(raw) {
+	clauses := parseSearch(raw)
+	for _, c := range clauses {
+		b.sound = b.sound || c.isSound()
+	}
+	for _, c := range clauses {
 		switch {
 		case c.mentionsMe():
 			b.addMe(c)
@@ -157,6 +164,8 @@ type condBuilder struct {
 	loc    *time.Location
 	masked bool
 	me     []string
+	// sound: the query has by:sound, so Latin words also match readings.
+	sound bool
 
 	conds []string
 	args  []any
@@ -251,6 +260,7 @@ func (b *condBuilder) addPlainTerm(c searchClause) {
 	m.extra = `id IN (SELECT email_id FROM attachments WHERE filename LIKE ? ESCAPE '\')
 				OR id IN (SELECT email_id FROM zip_entries WHERE name LIKE ? ESCAPE '\')`
 	m.extraArgs = []any{likeContains(c.value), likeContains(c.value)}
+	b.soundMatch(&m, c)
 	b.addText(c.negate, m)
 }
 

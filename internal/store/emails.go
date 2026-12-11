@@ -72,14 +72,15 @@ func (s *Store) InsertEmail(ctx context.Context, e EmailRow) (int64, error) {
 	}
 
 	chosung := toChosung(e.Subject + " " + e.FromAddr)
+	reading := readingText(e.Subject, e.FromAddr)
 	_, err = tx.ExecContext(ctx, `
 		INSERT INTO emails (id, sha256, filename, subject, from_addr, to_addrs, cc_addrs,
 			message_id, thread_id, sent_at, received_at, size_bytes, has_attachments,
-			attachment_count, imported_at, chosung_text, risk)
-		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+			attachment_count, imported_at, chosung_text, reading_text, risk)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		id, e.SHA256, e.Filename, e.Subject, e.FromAddr, string(to), string(cc),
 		e.MessageID, nullIfEmpty(e.ThreadID), unixOrZero(e.SentAt), unixOrZero(e.ReceivedAt),
-		e.SizeBytes, e.HasAttachments, e.AttachmentCount, time.Now().Unix(), chosung, riskJSON(e.Risk),
+		e.SizeBytes, e.HasAttachments, e.AttachmentCount, time.Now().Unix(), chosung, reading, riskJSON(e.Risk),
 	)
 	if err != nil {
 		if isUniqueViolation(err) {
@@ -122,6 +123,9 @@ func (s *Store) InsertEmail(ctx context.Context, e EmailRow) (int64, error) {
 
 	if err := tx.Commit(); err != nil {
 		return 0, err
+	}
+	if reading != "" {
+		s.readings.mark()
 	}
 	return id, nil
 }

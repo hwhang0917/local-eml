@@ -21,6 +21,7 @@ const routes = [
       { path: '', redirect: { name: 'settings-general' } },
       { path: 'general', name: 'settings-general', component: () => import('@/pages/settings/GeneralPage.vue'), meta: { titleKey: 'settings.section.general' } },
       { path: 'reading', name: 'settings-reading', component: () => import('@/pages/settings/ReadingPage.vue'), meta: { titleKey: 'settings.section.reading' } },
+      { path: 'search', name: 'settings-search', component: () => import('@/pages/settings/SearchPage.vue'), meta: { titleKey: 'settings.section.search' } },
       { path: 'categories', name: 'settings-categories', component: () => import('@/pages/settings/CategoriesPage.vue'), meta: { titleKey: 'settings.section.categories' } },
       { path: 'my-addresses', name: 'settings-my-addresses', component: () => import('@/pages/settings/MyAddressesPage.vue'), meta: { titleKey: 'settings.section.my_addresses' } },
       { path: 'maintenance', name: 'settings-maintenance', component: () => import('@/pages/settings/MaintenancePage.vue'), meta: { titleKey: 'settings.section.maintenance' } },

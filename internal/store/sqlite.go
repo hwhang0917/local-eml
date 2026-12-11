@@ -15,6 +15,7 @@ type Store struct {
 	// contacts caches whole-archive contact figures; see contacts_cache.go.
 	contacts contactsCache
 	searches searchCache
+	readings readingsState
 }
 
 // connParams are applied by the driver to every connection it opens. They
@@ -404,6 +405,11 @@ func (s *Store) migrate(ctx context.Context) error {
 		return err
 	}
 	if err := s.ensureColumn(ctx, "emails", "cjk_indexed", "INTEGER"); err != nil {
+		return err
+	}
+	// reading_text: pinyin of subject + sender for by:sound (readings.go);
+	// NULL until BackfillReadings reaches rows from before it existed.
+	if err := s.ensureColumn(ctx, "emails", "reading_text", "TEXT"); err != nil {
 		return err
 	}
 	// read: 0 until the message is opened. Only meaningful once read tracking
