@@ -55,7 +55,7 @@ func TestRepairParsesEachBlobOnce(t *testing.T) {
 
 	// A database from before all of it existed.
 	for _, q := range []string{
-		`UPDATE emails SET thread_id = NULL, risk = NULL, secret_scan = NULL`,
+		`UPDATE emails SET thread_id = NULL, risk = NULL, secret_scan = NULL, cjk_indexed = NULL`,
 		`DELETE FROM attachments`,
 		`PRAGMA user_version = 0`,
 	} {
@@ -76,7 +76,7 @@ func TestRepairParsesEachBlobOnce(t *testing.T) {
 	if got := parses.Load(); got != n {
 		t.Errorf("parsed %d times for %d messages", got, n)
 	}
-	want := RepairCounts{ThreadIDs: n, Risk: n, AttachmentLists: n, SecretScans: n}
+	want := RepairCounts{ThreadIDs: n, Risk: n, AttachmentLists: n, SecretScans: n, CJK: n}
 	if c != want {
 		t.Errorf("counts = %+v, want %+v", c, want)
 	}

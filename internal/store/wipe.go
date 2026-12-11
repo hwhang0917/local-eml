@@ -25,6 +25,7 @@ func (s *Store) WipeLibrary(ctx context.Context) (int64, error) {
 		// emails_fts is contentless, so per-row deletes can't clear it (see
 		// the schema); 'delete-all' is the one command that can.
 		`INSERT INTO emails_fts(emails_fts) VALUES('delete-all')`,
+		`INSERT INTO emails_fts_cjk(emails_fts_cjk) VALUES('delete-all')`,
 	}
 	for _, q := range steps {
 		if _, err := tx.ExecContext(ctx, q); err != nil {

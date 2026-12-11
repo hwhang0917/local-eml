@@ -96,6 +96,10 @@ func (s *Store) InsertEmail(ctx context.Context, e EmailRow) (int64, error) {
 		return 0, err
 	}
 
+	if err := insertCJK(ctx, tx, id, e.Subject, e.FromAddr, e.ToAddrs, e.BodyText); err != nil {
+		return 0, err
+	}
+
 	if err := writeSecretScan(ctx, tx, id,
 		maskFields(e.Subject, e.FromAddr, e.ToAddrs, e.CcAddrs, e.BodyText)); err != nil {
 		return 0, err
