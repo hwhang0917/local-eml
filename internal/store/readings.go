@@ -44,7 +44,9 @@ func (s *Store) HasReadings(ctx context.Context) (bool, error) {
 	}
 	var n int
 	err := s.DB.QueryRowContext(ctx,
-		`SELECT count(*) FROM (SELECT 1 FROM emails WHERE reading_text != '' OR reading_ja != '' LIMIT 1)`).Scan(&n)
+		`SELECT EXISTS (SELECT 1 FROM emails WHERE reading_text != '' OR reading_ja != '')
+		     OR EXISTS (SELECT 1 FROM attachments WHERE reading != '' OR reading_ja != '')
+		     OR EXISTS (SELECT 1 FROM zip_entries WHERE reading != '' OR reading_ja != '')`).Scan(&n)
 	if err != nil {
 		return false, err
 	}
@@ -190,11 +192,19 @@ func (b *condBuilder) soundMatch(m *textMatch, c searchClause) {
 		m.extra = cond
 		m.extraArgs = append(m.extraArgs, arg)
 	}
+	// Each reading is matched on the message (subject and sender) and on its
+	// attachment and zip entry names.
 	if pinyin.IsQuery(c.value) {
-		add(`reading_text LIKE ?`, "%"+strings.ToLower(c.value)+"%")
+		arg := "%" + strings.ToLower(c.value) + "%"
+		add(`reading_text LIKE ?`, arg)
+		add(fileSoundMatch("reading"), arg)
+		m.extraArgs = append(m.extraArgs, arg)
 	}
 	// Both kinds may apply: "lian" is pinyin and romaji alike.
 	if q, ok := japanese.Query(c.value); ok {
-		add(`reading_ja LIKE ?`, "%"+q+"%")
+		arg := "%" + q + "%"
+		add(`reading_ja LIKE ?`, arg)
+		add(fileSoundMatch("reading_ja"), arg)
+		m.extraArgs = append(m.extraArgs, arg)
 	}
 }

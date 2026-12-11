@@ -10,17 +10,17 @@ You can also search by how words sound: Korean by 초성, Chinese by pinyin (bui
 
 ### 초성검색 (Korean initial-consonant search)
 
-You can type just the first consonant of each Korean syllable. `ㅎㄱ` finds `한국`, and `ㅇㅁ` finds `이메일`. This works across your whole library.
+You can type just the first consonant of each Korean syllable. `ㅎㄱ` finds `한국`, and `ㅇㅁ` finds `이메일`. This works across your whole library, and on attachment names too: `ㄱㅈㅅ` finds a message with `견적서.pdf` attached, or inside an attached zip.
 
 ### Chinese by pinyin
 
-Chinese can be found by how it sounds, like 초성 for Korean: `bj` or `beijing` finds `北京`, `cq` finds `重庆`, and `yh` finds `银行`. Words are read as a whole, so characters with several readings come out right, and traditional characters work too. It covers the subject and sender.
+Chinese can be found by how it sounds, like 초성 for Korean: `bj` or `beijing` finds `北京`, `cq` finds `重庆`, and `yh` finds `银行`. Words are read as a whole, so characters with several readings come out right, and traditional characters work too. It covers the subject, the sender and attachment names, including the files inside zips (`bj` finds `北京会议日程.txt`).
 
-A few Latin letters could just as well be an ordinary word, so pinyin matches aren't mixed into your results on their own. When a search would find more by pronunciation, a line under the search box says how many, and **Show them** adds them. That writes `by:sound` into the search box, which you can also type yourself. The line can be turned off in Settings → Search.
+A few Latin letters could just as well be an ordinary word, so pinyin matches aren't mixed into your results on their own. When a search would find more by pronunciation, a line under the search box says how many, and **Show them** adds them. That writes `by:sound` into the search box, which you can also type yourself.
 
 ### Japanese by reading
 
-Japanese can be found by its reading too, once you download the Japanese dictionary in **Settings → Search** (11.7 MB, nothing else to install): `tokyo`, `toukyou` or `とうきょう` finds `東京`, and `oosaka` finds `大阪`. Long vowels and spelling styles don't matter, so `shucchou`, `syuttyou` and `しゅっちょう` all find `出張`. Like pinyin, it covers the subject and sender, and the matches come through the same **Show them** line or `by:sound`.
+Japanese can be found by its reading too, once you download the Japanese dictionary in **Settings → Search** (11.7 MB, nothing else to install): `tokyo`, `toukyou` or `とうきょう` finds `東京`, and `oosaka` finds `大阪`. Long vowels and spelling styles don't matter, so `shucchou`, `syuttyou` and `しゅっちょう` all find `出張`. Like pinyin, it covers the subject, the sender and attachment names (`tokyo` finds `東京出張_日程表.txt`), and the matches come through the same **Show them** line or `by:sound`.
 
 After the download, readings are added to the mail you already have in the background, with progress shown in Settings; new mail gets them as it arrives. The dictionary takes about 90 MB of memory only while it adds readings, and is unloaded afterwards. Given names can be read several ways, so a name like 陽菜 may be missed. **Remove** deletes the dictionary and the readings; your mail is untouched.
 

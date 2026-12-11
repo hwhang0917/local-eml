@@ -178,10 +178,8 @@ export interface EmailList {
 }
 
 export interface SearchSettings {
-  /** Offer "N more by pronunciation" under search results. */
-  sound: boolean
-  /** The optional Japanese reading pack; sent by the server only. */
-  japanese?: JapanesePack
+  /** The optional Japanese reading pack. */
+  japanese: JapanesePack
 }
 
 /** State of the downloadable Japanese reading dictionary. */
@@ -735,10 +733,6 @@ export const api = {
 
   getSearchSettings() {
     return fetch(API_ROOT + '/api/search-settings').then(jsonOrThrow<SearchSettings>)
-  },
-
-  setSearchSettings(s: SearchSettings) {
-    return fetch(API_ROOT + '/api/search-settings', jsonBody('PUT', s)).then(jsonOrThrow<SearchSettings>)
   },
 
   installJapanesePack() {

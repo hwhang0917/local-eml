@@ -124,7 +124,7 @@ func (s *Store) InsertEmail(ctx context.Context, e EmailRow) (int64, error) {
 	if err := tx.Commit(); err != nil {
 		return 0, err
 	}
-	if reading != "" {
+	if reading != "" || filesHaveHan(e.Attachments) {
 		s.readings.mark()
 	}
 	return id, nil

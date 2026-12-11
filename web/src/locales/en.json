@@ -1383,15 +1383,13 @@
   },
   "search_settings": {
     "title": "Search",
-    "sound": "Offer matches by pronunciation",
-    "sound_help": "When a search in Latin letters or kana could also mean Chinese or Japanese, a line under the results says how many more emails it finds by pronunciation, and one click adds them. Typing by:sound does the same, whatever this says.",
     "pinyin": "Chinese pinyin",
     "pinyin_badge": "Built in",
-    "pinyin_help": "bj or beijing finds 北京, cq finds 重庆, yh finds 银行. Words are read as a whole, so characters with several readings come out right, and traditional characters work too. The subject and sender are covered, like 초성 search.",
+    "pinyin_help": "bj or beijing finds 北京, cq finds 重庆, yh finds 银行. Words are read as a whole, so characters with several readings come out right, and traditional characters work too. It covers the subject, the sender and attachment names (zip contents too), like 초성 search.",
     "ja": {
       "title": "Japanese readings",
       "badge": "Optional download",
-      "help": "tokyo or とうきょう finds 東京, oosaka finds 大阪. Reading kanji needs a dictionary, so it is a download for those who want it. The subject and sender are covered, like pinyin.",
+      "help": "tokyo or とうきょう finds 東京, oosaka finds 大阪. Reading kanji needs a dictionary, so it is a download for those who want it. It covers the subject, the sender and attachment names, like pinyin.",
       "download": "Download",
       "size": "{mb} MB download · about 90 MB of memory while adding readings",
       "where": "Fetched from the kagome-dict project on GitHub, checked against its SHA-256 fingerprint, and kept in your data folder. No mail leaves this computer.",
@@ -1409,7 +1407,6 @@
       "remove_failed": "Couldn't remove the dictionary",
       "names": "Given names can be read several ways and may be missed (陽菜 is ひな or はるな)."
     },
-    "saved": "Saved",
     "error": "Couldn't save the setting"
   }
 }
