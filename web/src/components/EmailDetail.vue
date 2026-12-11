@@ -20,7 +20,7 @@ import { returnToLibrary } from '@/lib/libraryReturn'
 import { dialogClass } from '@/lib/utils'
 import { buildPrintDocument, printDocument } from '@/lib/printEmail'
 import { saveEml } from '@/lib/saveEml'
-import { attachmentName, formatBytes, formatDate, formatDateAbsolute, riskFor, senderName, shortSHA } from '@/lib/format'
+import { attachmentName, formatBytes, formatDate, formatDateAbsolute, formatDateCompact, riskFor, senderName, shortSHA } from '@/lib/format'
 import ErrorState from '@/components/ErrorState.vue'
 import Button from '@/components/ui/Button.vue'
 import CategoryDot from '@/components/ui/CategoryDot.vue'
@@ -29,6 +29,7 @@ import Card from '@/components/ui/Card.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import AttachmentPreview from '@/components/AttachmentPreview.vue'
 import { previewKind } from '@/lib/attachmentPreview'
+import { atLeastSm } from '@/composables/useWidth'
 
 const props = defineProps<{
   sha: string
@@ -39,6 +40,7 @@ const props = defineProps<{
    */
   embedded?: boolean
 }>()
+const titleOwnLine = computed(() => props.embedded || !atLeastSm.value)
 const emit = defineEmits<{
   /**
    * Embedded only: show this message in the pane instead. folderId, when
@@ -525,11 +527,12 @@ function togglePreview(a: PartInfo) {
       </div>
     </div>
 
-    <Card class="p-5">
-      <div :class="['flex items-start gap-3', embedded ? 'flex-wrap' : '', showMeta ? 'mb-3' : '']">
-        <!-- In the narrower reading pane the title takes its own line and the
-             actions wrap under it, rather than squeezing it to a few words. -->
-        <h1 :class="['text-xl font-semibold flex-1 min-w-0', embedded ? 'basis-full' : '']">
+    <Card class="p-4 sm:p-5">
+      <div :class="['flex items-start gap-3', titleOwnLine ? 'flex-wrap' : '', showMeta ? 'mb-3' : '']">
+        <!-- In the narrower reading pane (or a narrow window) the title takes
+             its own line and the actions wrap under it, rather than squeezing
+             it to a few words. -->
+        <h1 :class="['text-xl font-semibold flex-1 min-w-0 break-words break-keep', titleOwnLine ? 'basis-full' : '']">
           {{ email.subject || t('library.no_subject') }}
           <!-- One inline-flex wrapper so the icon centres on the hash text
                rather than the h1's much taller line box. -->
@@ -654,7 +657,7 @@ function togglePreview(a: PartInfo) {
           <ChevronDown :class="['h-4 w-4 transition-transform', showMeta ? '' : '-rotate-90']" />
         </button>
       </div>
-      <dl v-show="showMeta" class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+      <dl v-show="showMeta" class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm [&_dd]:break-words">
         <dt class="text-muted-foreground">{{ t('viewer.from') }}</dt><dd><ContactLink :header="email.from" /></dd>
         <dt class="text-muted-foreground">{{ t('viewer.to') }}</dt>
         <dd>
@@ -710,11 +713,11 @@ function togglePreview(a: PartInfo) {
             :class="['flex items-baseline gap-3 rounded-sm px-2 py-1 hover:bg-accent/60',
               m.sha256 === email.sha256 ? 'bg-accent' : '']"
           >
-            <span class="w-28 shrink-0 truncate" :title="m.from">{{ senderName(m.from) || m.from }}</span>
+            <span class="w-20 sm:w-28 shrink-0 truncate" :title="m.from">{{ senderName(m.from) || m.from }}</span>
             <span class="min-w-0 flex-1 truncate" :class="m.sha256 === email.sha256 ? '' : 'text-muted-foreground'">
               {{ m.subject || t('library.no_subject') }}
             </span>
-            <span class="shrink-0 whitespace-nowrap text-xs text-muted-foreground">{{ formatDate(m.sent_at) }}</span>
+            <span class="shrink-0 whitespace-nowrap text-xs text-muted-foreground" :title="atLeastSm ? undefined : formatDateAbsolute(m.sent_at)">{{ atLeastSm ? formatDate(m.sent_at) : formatDateCompact(m.sent_at) }}</span>
           </RouterLink>
         </li>
       </ol>
@@ -778,7 +781,7 @@ function togglePreview(a: PartInfo) {
       </div>
     </Card>
 
-    <div v-else class="flex items-center gap-1 border-b" role="tablist">
+    <div v-else class="flex flex-wrap items-center gap-1 border-b" role="tablist">
       <button v-for="tb in tabs" :key="tb.key" type="button" role="tab"
         :aria-selected="tab === tb.key" @click="tab = tb.key"
         :class="['px-3 py-2 text-sm border-b-2 -mb-px',

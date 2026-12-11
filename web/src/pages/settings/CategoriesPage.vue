@@ -128,7 +128,7 @@ const swatch = 'relative h-7 w-7 shrink-0 rounded-full outline-none ring-offset-
 
 <template>
   <div class="space-y-6">
-  <Card class="p-6 space-y-4">
+  <Card class="p-4 sm:p-6 space-y-4">
     <h2 class="text-lg font-semibold">{{ t('settings.section.categories') }}</h2>
     <p class="text-sm text-muted-foreground">{{ t('settings.categories_help') }}</p>
 
@@ -166,7 +166,7 @@ const swatch = 'relative h-7 w-7 shrink-0 rounded-full outline-none ring-offset-
     </ul>
   </Card>
 
-  <Card class="p-6 space-y-4" data-testid="new-category">
+  <Card class="p-4 sm:p-6 space-y-4" data-testid="new-category">
     <div class="space-y-1">
       <h3 class="text-base font-semibold">{{ t('settings.category_new_title') }}</h3>
       <p class="text-sm text-muted-foreground">{{ t('settings.category_new_help') }}</p>

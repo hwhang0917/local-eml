@@ -60,7 +60,7 @@ async function onToggle() {
 
 <template>
   <div class="space-y-6">
-    <Card class="p-6 space-y-4" data-testid="settings-library-checks">
+    <Card class="p-4 sm:p-6 space-y-4" data-testid="settings-library-checks">
       <h2 class="text-lg font-semibold">{{ t('settings.section.maintenance') }}</h2>
       <div class="space-y-2">
         <div class="flex items-center gap-3">
@@ -78,7 +78,7 @@ async function onToggle() {
       <VerifyLibrary />
     </Card>
 
-    <Card class="p-6 space-y-4">
+    <Card class="p-4 sm:p-6 space-y-4">
       <h2 class="text-lg font-semibold">{{ t('advanced.mmap_title') }}</h2>
       <p class="text-sm text-muted-foreground">{{ t('advanced.mmap_help') }}</p>
 

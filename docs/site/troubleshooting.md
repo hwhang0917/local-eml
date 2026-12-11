@@ -13,9 +13,9 @@ launchctl kickstart -k gui/$(id -u)/local-eml
 
 On Windows, open **Services**, find **Local Eml**, and restart it. If you use the double-click version, just open the program again.
 
-## The page says "Widen the window to continue"
+## The page says "Open Local Eml on a computer"
 
-The window is too narrow. Make it wider or maximise it.
+Local Eml shows this on phones and tablets. It's a desktop app: open it in a browser on your PC or Mac. A desktop window of any size works.
 
 ## Port 7878 is already in use
 

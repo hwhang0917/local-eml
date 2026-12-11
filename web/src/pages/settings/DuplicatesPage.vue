@@ -91,7 +91,7 @@ function page(dir: 1 | -1) {
 </script>
 
 <template>
-  <Card class="p-6 space-y-4">
+  <Card class="p-4 sm:p-6 space-y-4">
     <h2 class="text-lg font-semibold">{{ t('settings.section.duplicates') }}</h2>
     <p class="text-sm text-muted-foreground">{{ t('duplicates.help') }}</p>
 

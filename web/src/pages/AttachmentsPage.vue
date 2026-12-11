@@ -32,9 +32,9 @@ import { previewKind } from '@/lib/attachmentPreview'
 import { startDownload } from '@/lib/download'
 import { splitPath } from '@/lib/zipPreview'
 import Highlight from '@/components/ui/Highlight.vue'
-import { dateFormat, formatBytes, formatDate, formatDateAbsolute, senderName } from '@/lib/format'
+import { dateFormat, formatBytes, formatDate, formatDateAbsolute, formatDateCompact, senderName } from '@/lib/format'
 import { onMailSignal } from '@/composables/useMailEvents'
-import { atLeastLg, atLeastMd, atLeastXl } from '@/composables/useWidth'
+import { atLeastLg, atLeastMd, atLeastSm, atLeastXl } from '@/composables/useWidth'
 import { PAGE_SIZES, useListQuery } from '@/composables/useListQuery'
 import Input from '@/components/ui/Input.vue'
 import Button from '@/components/ui/Button.vue'
@@ -253,7 +253,9 @@ function moreZipFiles(a: AttachmentItem) {
 // A new page or search starts with every zip collapsed.
 watch(items, () => expandedZips.value.clear())
 
-const colCount = computed(() => 4 + Number(atLeastMd.value) + Number(atLeastLg.value) + Number(atLeastXl.value))
+// Below sm the date and sender move under the file name (see the template).
+const stacked = computed(() => !atLeastSm.value)
+const colCount = computed(() => (stacked.value ? 2 : 4) + Number(atLeastMd.value) + Number(atLeastLg.value) + Number(atLeastXl.value))
 </script>
 
 <template>
@@ -263,9 +265,9 @@ const colCount = computed(() => 4 + Number(atLeastMd.value) + Number(atLeastLg.v
       <p v-if="total > 0" class="text-sm text-muted-foreground tabular-nums">
         {{ t('attachments.summary', { count: n(total), size: formatBytes(totalBytes) }, total) }}
       </p>
-      <div class="ml-auto flex items-center gap-3">
-        <label class="flex items-center gap-2 text-sm text-muted-foreground">
-          <span>{{ t('library.per_page') }}</span>
+      <div class="ml-auto flex flex-wrap items-center justify-end gap-3">
+        <label class="flex items-center gap-2 text-sm text-muted-foreground" :title="t('library.per_page')">
+          <span class="hidden sm:inline">{{ t('library.per_page') }}</span>
           <Select :model-value="String(limit)" @update:model-value="setPageSize">
             <SelectTrigger class="w-24 h-8">
               <SelectValue>{{ limit }}</SelectValue>
@@ -355,8 +357,10 @@ const colCount = computed(() => 4 + Number(atLeastMd.value) + Number(atLeastLg.v
           <col :class="atLeastXl ? 'w-[30%]' : ''" />
           <col v-if="atLeastLg" class="w-36" />
           <col v-if="atLeastMd" class="w-24" />
-          <col class="w-52" />
-          <col class="w-36" />
+          <template v-if="!stacked">
+            <col class="w-52" />
+            <col class="w-36" />
+          </template>
           <col v-if="atLeastXl" />
           <col class="w-28" />
         </colgroup>
@@ -365,8 +369,10 @@ const colCount = computed(() => 4 + Number(atLeastMd.value) + Number(atLeastLg.v
             <SortHeader :label="t('attachments.col.name')" col="name" :sort="sort" :order="order" @sort="setSort" />
             <SortHeader v-if="atLeastLg" :label="t('attachments.col.type')" col="type" :sort="sort" :order="order" @sort="setSort" />
             <SortHeader v-if="atLeastMd" :label="t('attachments.col.size')" col="size" :sort="sort" :order="order" align="right" @sort="setSort" />
-            <SortHeader :label="t('attachments.col.date')" col="date" :sort="sort" :order="order" @sort="setSort" />
-            <SortHeader :label="t('attachments.col.sender')" col="sender" :sort="sort" :order="order" @sort="setSort" />
+            <template v-if="!stacked">
+              <SortHeader :label="t('attachments.col.date')" col="date" :sort="sort" :order="order" @sort="setSort" />
+              <SortHeader :label="t('attachments.col.sender')" col="sender" :sort="sort" :order="order" @sort="setSort" />
+            </template>
             <th v-if="atLeastXl" scope="col" class="px-3 py-2 text-left">{{ t('attachments.col.email') }}</th>
             <th scope="col" class="px-3 py-2"><span class="sr-only">{{ t('attachments.col.actions') }}</span></th>
           </tr>
@@ -408,18 +414,30 @@ const colCount = computed(() => 4 + Number(atLeastMd.value) + Number(atLeastLg.v
                   @click="openAttachment(a)"
                 >{{ displayName(a) }}</button>
               </span>
+              <!-- Below sm: the date and sender columns, on a small line. -->
+              <span v-if="stacked" class="mt-0.5 flex min-w-0 items-center gap-1.5 pl-6 text-xs text-muted-foreground">
+                <time
+                  class="shrink-0"
+                  :datetime="isoDate(a.sent_at) || undefined"
+                  :title="formatDateAbsolute(isoDate(a.sent_at))"
+                >{{ formatDateCompact(isoDate(a.sent_at)) }}</time>
+                <span aria-hidden="true">·</span>
+                <span class="min-w-0 truncate" :title="a.email_from"><ContactLink :header="a.email_from">{{ senderName(a.email_from) }}</ContactLink></span>
+              </span>
             </td>
             <td v-if="atLeastLg" class="px-3 py-2 truncate text-muted-foreground" :title="a.content_type">
               {{ t(`attachments.kind.${a.kind}`) }}
             </td>
             <td v-if="atLeastMd" class="px-3 py-2 text-right whitespace-nowrap tabular-nums text-muted-foreground">{{ formatBytes(a.size) }}</td>
-            <td class="px-3 py-2 whitespace-nowrap text-muted-foreground">
-              <time
-                :datetime="isoDate(a.sent_at) || undefined"
-                :title="dateFormat === 'relative' ? formatDateAbsolute(isoDate(a.sent_at)) : undefined"
-              >{{ formatDate(isoDate(a.sent_at)) }}</time>
-            </td>
-            <td class="px-3 py-2 truncate" :title="a.email_from"><ContactLink :header="a.email_from">{{ senderName(a.email_from) }}</ContactLink></td>
+            <template v-if="!stacked">
+              <td class="px-3 py-2 whitespace-nowrap text-muted-foreground">
+                <time
+                  :datetime="isoDate(a.sent_at) || undefined"
+                  :title="dateFormat === 'relative' ? formatDateAbsolute(isoDate(a.sent_at)) : undefined"
+                >{{ formatDate(isoDate(a.sent_at)) }}</time>
+              </td>
+              <td class="px-3 py-2 truncate" :title="a.email_from"><ContactLink :header="a.email_from">{{ senderName(a.email_from) }}</ContactLink></td>
+            </template>
             <td v-if="atLeastXl" class="px-3 py-2 truncate">
               <RouterLink
                 :to="emailRoute(a)"

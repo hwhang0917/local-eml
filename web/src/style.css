@@ -170,3 +170,11 @@
     background-color: color-mix(in srgb, var(--primary) 8%, transparent);
   }
 }
+
+/* break-keep keeps Korean words whole, but Japanese has no spaces, so a long
+   sentence then has nowhere to wrap but its punctuation and runs out of a
+   narrow window. Let such a line break anywhere, only where it would
+   otherwise overflow. */
+.break-keep {
+  overflow-wrap: anywhere;
+}

@@ -71,9 +71,9 @@ const latestLabel = computed(() => {
 
 <template>
   <div class="space-y-6">
-  <Card class="p-6 space-y-4">
+  <Card class="p-4 sm:p-6 space-y-4">
     <h2 class="text-lg font-semibold">{{ t('settings.section.about') }}</h2>
-    <dl class="text-sm grid grid-cols-[10rem_1fr] gap-y-2">
+    <dl class="text-sm grid grid-cols-[7rem_minmax(0,1fr)] sm:grid-cols-[10rem_minmax(0,1fr)] gap-y-2 [&_dd]:break-words [&_code]:break-all">
       <dt class="text-muted-foreground">{{ t('settings.version') }}</dt>
       <dd>v{{ APP_VERSION }}</dd>
       <dt class="text-muted-foreground">{{ t('settings.server') }}</dt>

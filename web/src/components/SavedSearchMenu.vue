@@ -124,7 +124,7 @@ async function save(name: string) {
       <DropdownMenuContent
         :side-offset="6"
         align="start"
-        class="z-50 w-80 rounded-lg border border-hairline bg-background p-1 shadow-lg"
+        class="z-50 w-80 max-w-[calc(100vw-1rem)] rounded-lg border border-hairline bg-background p-1 shadow-lg"
         @close-auto-focus="onMenuCloseFocus"
       >
         <p v-if="list.length === 0" class="px-2 py-1.5 text-xs text-muted-foreground">

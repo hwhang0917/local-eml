@@ -10,7 +10,7 @@ const { t } = useI18n()
 
 <template>
   <nav :aria-label="t('library.pagination')" class="flex items-center gap-3">
-    <span class="text-sm text-muted-foreground">{{ info }}</span>
+    <span class="text-sm text-muted-foreground whitespace-nowrap">{{ info }}</span>
     <div class="flex items-center gap-1">
       <!-- In the Library's toolbar (a size container named "bar") the words
            give way to arrows when space is short; elsewhere they always show. -->

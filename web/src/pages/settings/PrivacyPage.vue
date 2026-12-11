@@ -135,7 +135,7 @@ async function wipe_() {
       <p v-if="offline.forced" class="rounded-sm bg-accent p-3 text-sm">{{ t('offline.forced') }}</p>
     </Card>
 
-    <Card class="p-6 space-y-4">
+    <Card class="p-4 sm:p-6 space-y-4">
       <h2 class="text-lg font-semibold">{{ t('privacy.temp_title') }}</h2>
       <p class="text-sm text-muted-foreground">{{ t('privacy.temp_help') }}</p>
 

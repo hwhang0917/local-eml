@@ -8,7 +8,7 @@ import { api, type Contact, type ContactListParams } from '@/lib/api'
 import { contactRoute } from '@/lib/contacts'
 import { formatDateAbsolute, formatDateCompact } from '@/lib/format'
 import { onMailSignal } from '@/composables/useMailEvents'
-import { atLeastLg, atLeastMd } from '@/composables/useWidth'
+import { atLeastLg, atLeastMd, atLeastSm } from '@/composables/useWidth'
 import { PAGE_SIZES, useListQuery } from '@/composables/useListQuery'
 import Input from '@/components/ui/Input.vue'
 import Button from '@/components/ui/Button.vue'
@@ -113,7 +113,8 @@ watch(items, (list) => {
 })
 
 const pageInfo = computed(() => pageLabel(items.value.length, total.value))
-const colCount = computed(() => 4 + Number(atLeastMd.value) + Number(atLeastLg.value))
+// Below sm the last-mail column steps aside so the name keeps its room.
+const colCount = computed(() => 3 + Number(atLeastSm.value) + Number(atLeastMd.value) + Number(atLeastLg.value))
 </script>
 
 <template>
@@ -123,9 +124,9 @@ const colCount = computed(() => 4 + Number(atLeastMd.value) + Number(atLeastLg.v
       <p v-if="total > 0" class="text-sm text-muted-foreground tabular-nums">
         {{ t('contacts.summary', { count: n(total) }, total) }}
       </p>
-      <div class="ml-auto flex items-center gap-3">
-        <label class="flex items-center gap-2 text-sm text-muted-foreground">
-          <span>{{ t('library.per_page') }}</span>
+      <div class="ml-auto flex flex-wrap items-center justify-end gap-3">
+        <label class="flex items-center gap-2 text-sm text-muted-foreground" :title="t('library.per_page')">
+          <span class="hidden sm:inline">{{ t('library.per_page') }}</span>
           <Select :model-value="String(limit)" @update:model-value="setPageSize">
             <SelectTrigger class="w-24 h-8">
               <SelectValue>{{ limit }}</SelectValue>
@@ -196,10 +197,10 @@ const colCount = computed(() => 4 + Number(atLeastMd.value) + Number(atLeastLg.v
         <colgroup>
           <col class="w-10" />
           <col />
-          <col :class="atLeastMd ? 'w-56' : 'w-24'" />
+          <col :class="atLeastMd ? 'w-56' : atLeastSm ? 'w-24' : 'w-20'" />
           <col v-if="atLeastMd" class="w-32" />
           <col v-if="atLeastLg" class="w-32" />
-          <col class="w-32" />
+          <col v-if="atLeastSm" class="w-32" />
         </colgroup>
         <thead class="bg-muted/40 text-xs uppercase text-muted-foreground">
           <tr class="h-10">
@@ -208,7 +209,7 @@ const colCount = computed(() => 4 + Number(atLeastMd.value) + Number(atLeastLg.v
             <SortHeader :label="t('contacts.col.count')" col="count" :sort="sort" :order="order" @sort="setSort" />
             <th v-if="atLeastMd" scope="col" class="px-3 py-2 text-left">{{ t('contacts.col.split') }}</th>
             <SortHeader v-if="atLeastLg" :label="t('contacts.col.first')" col="first" :sort="sort" :order="order" @sort="setSort" />
-            <SortHeader :label="t('contacts.col.last')" col="recent" :sort="sort" :order="order" @sort="setSort" />
+            <SortHeader v-if="atLeastSm" :label="t('contacts.col.last')" col="recent" :sort="sort" :order="order" @sort="setSort" />
           </tr>
         </thead>
         <tbody>
@@ -259,7 +260,7 @@ const colCount = computed(() => 4 + Number(atLeastMd.value) + Number(atLeastLg.v
             <td v-if="atLeastLg" class="px-3 py-2 whitespace-nowrap text-muted-foreground">
               <time :datetime="c.first_at" :title="formatDateAbsolute(c.first_at)">{{ formatDateCompact(c.first_at) }}</time>
             </td>
-            <td class="px-3 py-2 whitespace-nowrap text-muted-foreground">
+            <td v-if="atLeastSm" class="px-3 py-2 whitespace-nowrap text-muted-foreground">
               <time
                 :datetime="c.last_at"
                 :title="formatDateAbsolute(c.last_at)"

@@ -91,7 +91,7 @@ function onFilePicked(e: Event) {
 
 const dropzoneClass = computed(() =>
   cn(
-    'border-2 border-dashed text-center p-12 transition-colors',
+    'border-2 border-dashed text-center p-6 sm:p-12 transition-colors',
     dragOver.value ? 'border-primary bg-accent/50' : 'border-border',
   ),
 )

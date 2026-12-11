@@ -322,7 +322,7 @@ function back() {
       <p class="mt-1 text-sm text-muted-foreground">{{ t('contacts.not_found_body', { address }) }}</p>
       <RouterLink :to="{ name: 'contacts' }" class="mt-4 inline-block text-sm underline">{{ t('contacts.all') }}</RouterLink>
     </Card>
-    <Card v-else-if="loadError" class="p-6 text-sm text-destructive">{{ loadError }}</Card>
+    <Card v-else-if="loadError" class="p-4 sm:p-6 text-sm text-destructive">{{ loadError }}</Card>
     <template v-else-if="contact">
       <!-- Who they are -->
       <Card class="p-5">
@@ -423,7 +423,7 @@ function back() {
         </Card>
       </div>
 
-      <Card v-if="contact.per_month.length" class="p-6">
+      <Card v-if="contact.per_month.length" class="p-4 sm:p-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 class="text-base font-semibold">{{ t('contacts.activity') }}</h2>
           <div class="inline-flex rounded-md border border-hairline p-0.5 text-xs" role="group">
