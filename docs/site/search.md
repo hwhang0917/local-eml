@@ -6,6 +6,8 @@ The search box at the top of the **Library** finds anything in your archive. Thi
 
 The search box looks through the sender, recipients, subject, body and attachment file names of every message. Korean, Japanese and Chinese text work without any setup, and a Chinese or Japanese word is found even in the middle of a sentence written without spaces (`银行` finds `中国银行对账单`, `議事録` finds `会議の議事録を共有します`). When you type several words, a message has to contain all of them, in any field.
 
+You can also search by how words sound: Korean by 초성, Chinese by pinyin (built in), and Japanese by reading (with an optional dictionary download). The sections below explain each.
+
 ### 초성검색 (Korean initial-consonant search)
 
 You can type just the first consonant of each Korean syllable. `ㅎㄱ` finds `한국`, and `ㅇㅁ` finds `이메일`. This works across your whole library.
