@@ -36,7 +36,14 @@ export default defineConfig({
           postcssPlugin: 'font-display-optional',
           AtRule: {
             'font-face': (rule: { walkDecls: (name: string, cb: (d: { value: string }) => void) => void }) => {
-              rule.walkDecls('font-display', (d) => { d.value = 'optional' })
+              // Noto Sans JP and SC come as about 100 unicode-range slices
+              // each, fetched as their characters first appear. 'optional'
+              // would leave every late slice on the fallback font for good,
+              // mixing two typefaces; these swap in instead. CJK glyphs are
+              // all one em wide in either font, so the swap moves nothing.
+              let sliced = false
+              rule.walkDecls('font-family', (d) => { sliced = /Noto Sans (JP|SC)/.test(d.value) })
+              rule.walkDecls('font-display', (d) => { d.value = sliced ? 'swap' : 'optional' })
               // @fontsource lists a .woff fallback after each .woff2. Every
               // browser local-eml supports reads woff2, so the .woff copies
               // were never fetched; dropping them keeps them out of dist/ and

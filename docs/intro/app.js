@@ -304,6 +304,111 @@
       os: { windows: 'Windows版', mac: 'macOS版', linux: 'Linux版' },
       title: 'Local Eml — 無料・オープンソースのEMLビューア（Windows・macOS・Linux）',
     },
+    // Simplified Chinese; the same code as the app's locale.
+    'zh-CN': {
+      'nav.install': '下载',
+      'nav.features': '功能',
+      'nav.docs': '文档',
+      'hero.eyebrow': '免费、开源的 EML 查看器',
+      'hero.title': '<span class="line">打开你的旧邮件，</span><span class="line">保存在自己的硬盘上。</span>',
+      'hero.download': '下载',
+      'hero.demo': '在浏览器中试用',
+      'hero.app': '网页版（测试版）：邮件保存在浏览器中',
+      'hero.other': '其他平台',
+      'hero.badges': 'Windows · macOS · Linux · GPL-3.0',
+      'screens.title': '一个安静的阅读之处',
+      'screens.sub': '一切都在你常用的浏览器中运行，地址是 127.0.0.1。它用起来像一个应用，而不是服务器。',
+      'screens.library': '邮件库',
+      'screens.search': '搜索',
+      'screens.viewer': '阅读',
+      'screens.stats': '统计',
+      'screens.import': '导入',
+      'screens.attachments': '附件',
+      'screens.cap.attachments': '所有邮件中的所有文件汇成一张表。按类型或发件人筛选，按大小排序，并打开附带该文件的邮件。',
+      'screens.contacts': '联系人',
+      'screens.cap.contacts': '归档中的每一个人，邮件最多的排在最前。给常查找的人加星标，或只保留你自己写过信的人，然后打开某个人，查看你们的会话和对方发来的文件。',
+      'screens.folders': '文件夹',
+      'screens.cap.folders': '可选的文件夹视图：左侧是账户和文件夹，中间是文件夹中的邮件，旁边是打开的邮件。文件夹与邮件的来源保持一致。',
+      'screens.cap.library': '按会话分组、星标、颜色分类和已读跟踪。选中多行即可一起标记或删除。',
+      'screens.cap.search': '全文搜索，匹配之处高亮显示，并支持 <code>from:</code>、<code>has:attachment</code>、<code>after:</code> 等筛选条件。可以保存搜索以便日后使用，或把结果导出为 .zip、.mbox 或 PDF。',
+      'screens.cap.viewer': 'HTML 邮件显示在沙盒框架中，远程图片被屏蔽，整个会话一键可达，还有打印和删除按钮。',
+      'screens.cap.stats': '邮件数量变化、到达时间、谁发得最多，以及什么占用了空间。在决定保留什么时很有用。',
+      'screens.cap.import': '拖入文件、文件夹或归档，或从 S3 和 IMAP 拉取。已保存的账户以卡片显示，带有后台同步开关。',
+      'install.title': '下载后双击即可',
+      'install.sub':
+        '没有安装程序，不需要账号。下载适合你系统的文件并打开，Local Eml 就会出现在自己的窗口中。用完后关闭窗口，不会有任何东西继续运行。',
+      'install.win':
+        `下载 <a href="${ASSET('local-eml-windows-amd64.exe')}"><code>local-eml-windows-amd64.exe</code></a> 并双击。第一次运行时，由于 Windows 还不认识这个文件，可能会显示“Windows 已保护你的电脑”：请选择<strong>更多信息 → 仍要运行</strong>。`,
+      'install.mac':
+        `下载 <a href="${ASSET('local-eml-darwin-arm64.app.zip')}"><code>local-eml-darwin-arm64.app.zip</code></a>（Apple 芯片）或 <a href="${ASSET('local-eml-darwin-amd64.app.zip')}"><code>local-eml-darwin-amd64.app.zip</code></a>（Intel），解压后双击 <strong>Local Eml</strong>。如果 macOS 提示无法验证开发者，请前往<strong>系统设置 → 隐私与安全性</strong>，选择<strong>仍要打开</strong>，然后再次打开它。`,
+      'install.linux': `下载 <a href="${ASSET('local-eml-linux-amd64')}"><code>local-eml-linux-amd64</code></a>，赋予可执行权限（<code>chmod +x</code>），然后运行。它会在浏览器中打开。`,
+      'install.howto':
+        '操作指南：<a href="docs/zh/how-to/open-eml-files">打开 .eml 文件</a> · <a href="docs/zh/how-to/takeout-mbox">导入 Google 导出的 .mbox</a> · <a href="docs/zh/how-to/pst-without-outlook">不用 Outlook 打开 .pst</a> · <a href="docs/zh/how-to/free-up-gmail">释放 Gmail 存储空间</a>',
+      'install.svc.sub':
+        '一行命令即可把它安装为后台服务，开机自动启动，并持续收取新的 IMAP 邮件。它会下载最新版本并先进行校验。',
+      'install.copy': '复制',
+      'install.copied': '已复制',
+      'install.pkg.sub': '包管理器会替你保持 Local Eml 为最新版本。安装后运行一次 <code>local-eml install</code>，即可让它在后台运行。',
+      'install.pkg.deb': `从<a href="${REPO}/releases/latest">发布页面</a>下载`,
+      'install.pkg.note': '¹ winget 上的条目正在等待 Microsoft 审核。',
+      'features.title': '它能做什么',
+      'f.import.t': '什么都能导入',
+      'f.search.t': '中文也能直接搜',
+      'f.private.t': '从设计上保护隐私',
+      'f.safe.t': '安全地阅读 HTML',
+      'f.sync.t': '新邮件也跟得上',
+      'f.export.t': '随时可以带走',
+      'f.attach.t': '所有附件，一处查看',
+      'f.stats.t': '一眼看清全貌',
+      'f.tidy.t': '整理与打印',
+      'f.people.t': '每一位通信对象',
+      'f.agents.t': '需要时，交给 AI 智能体',
+      'f.layout.t': '列表或文件夹，浅色或深色',
+      'not.t': '它不是什么：',
+      'not.b':
+        '它不是邮件客户端。不能撰写、发送或回复邮件。日常邮件请继续使用你习惯的客户端；想留存但不必随身带着的邮件，交给 Local Eml。',
+      "nav.theme.dark": "切换到深色主题",
+      "nav.theme.light": "切换到浅色主题",
+      "nav.lang": "语言",
+      "hero.lead": "在 Windows、macOS 和 Linux 上阅读和搜索你的 <code>.eml</code>、<code>.mbox</code> 和 <code>.pst</code> 文件。只需运行一个文件，不需要账号，没有任何数据离开你的电脑。",
+      "features.sub": "归档所需的一切都有，而且不向外发送任何数据。",
+      "f.import.c": "文件、文件夹、Google 导出、Thunderbird、Outlook、IMAP 或 S3。重复的邮件会被跳过。",
+      "f.search.c": "全文搜索、可保存的筛选条件，还能用拼音查找。",
+      "f.private.c": "只在你自己的电脑上监听。保存的密码始终加密。",
+      "f.safe.c": "沙盒框架让跟踪像素一无所获。",
+      "f.sync.c": "后台 IMAP 同步，几秒内到达。绝不改动你的邮箱。",
+      "f.attach.c": "所有文件汇成一张表，并在应用内预览：HWP、Word、Excel、代码、Markdown，甚至 zip 里的内容。",
+      "f.stats.c": "邮件数量变化、繁忙时段、主要发件人、空间占用。",
+      "f.tidy.c": "颜色分类、批量操作、打印或 PDF、合并重复邮件。",
+      "f.people.c": "每人一页：会话、文件，以及你们何时联系过。",
+      "f.export.c": "导出全部或某次搜索的结果。自动备份到文件夹。",
+      "f.agents.c": "MCP 智能体可以替你搜索，只读，并遮蔽机密信息。",
+      "f.layout.c": "所有邮件一个列表，或账户和文件夹旁边配上阅读窗格。浅色、深色，或跟随电脑设置。",
+      "v.account": "账号",
+      "v.telemetry": "遥测",
+      "v.cloud": "云端",
+      "v.blocked": "已屏蔽远程图片",
+      "v.newmail": "新邮件",
+      "v.newmail.from": "Skyline Air · 您的航班已确认",
+      "v.newmail.from2": "王伟 · 周四一起吃午饭？",
+      "v.cat.travel": "旅行",
+      "v.cat.work": "工作",
+      "v.cat.family": "家人",
+      "v.folder": "文件夹",
+      "v.daily": "每天",
+      "v.ask": "找一下路由器设置的邮件",
+      "v.answer": "找到了。Wi-Fi 密码：",
+      "install.tab.dl": "下载",
+      "install.tab.pkg": "包管理器",
+      "install.tab.svc": "后台服务",
+      "v.q": "bj",
+      "v.hit1": "<mark>北京</mark>出差行程",
+      "v.hit2": "<mark>北京</mark>分公司月度报告",
+      'foot.contrib': '参与贡献',
+      'foot.releases': '版本发布',
+      os: { windows: 'Windows 版', mac: 'macOS 版', linux: 'Linux 版' },
+      title: 'Local Eml — 免费、开源的 EML 查看器（Windows、macOS、Linux）',
+    },
   }
 
   const LANGS = Object.keys(I18N)
@@ -334,14 +439,16 @@
   }
 
   function detectLang() {
-    const q = new URLSearchParams(location.search).get('lang')
+    // Every Chinese tag (zh, zh-CN, zh-TW, zh-Hans) gets Simplified for now.
+    const norm = (l) => (/^zh\b/i.test(l || '') ? 'zh-CN' : l)
+    const q = norm(new URLSearchParams(location.search).get('lang'))
     if (LANGS.includes(q)) return q
     try {
       const s = localStorage.getItem('intro-lang')
       if (LANGS.includes(s)) return s
     } catch {}
-    const browser = navigator.language?.toLowerCase().split('-')[0]
-    return LANGS.includes(browser) ? browser : 'en'
+    const browser = norm(navigator.language)?.split('-')[0].toLowerCase()
+    return LANGS.includes(norm(browser)) ? norm(browser) : 'en'
   }
 
   let lang = detectLang()

@@ -142,7 +142,7 @@ jobs:
         working-directory: web
         run: npm run build
 
-  # Renders every page in English, Korean and Japanese at window widths from
+  # Renders every page in English, Korean, Japanese and Chinese at widths from
   # 360px up (normal and largest text size) and fails when a label breaks
   # inside a word ("다운로" / "드"), a button wraps, or the page scrolls
   # sideways. See web/e2e/check.ts.
@@ -162,9 +162,10 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
 
-      # Korean uses the bundled Pretendard; Japanese uses a system font, so
-      # give the runner one with real Japanese metrics.
-      - name: Install Japanese fonts
+      # Every language uses a bundled font (Pretendard, Noto Sans JP, Noto Sans
+      # SC). Noto CJK on the runner covers the moment before a slice of those
+      # loads, and the mail in the seed that is not in the UI's language.
+      - name: Install CJK fonts
         run: sudo apt-get update -q && sudo apt-get install -y -q fonts-noto-cjk
 
       - name: Install web deps

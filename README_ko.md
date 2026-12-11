@@ -1,6 +1,6 @@
 # Local Eml
 
-[English](README.md) · [한국어](README_ko.md) · [日本語](README_ja.md) · **[문서](https://local-eml.runfridge.dev/docs/ko/)** · **[데모 체험](https://local-eml.runfridge.dev/demo/)** · **[웹 버전(베타)](https://local-eml.runfridge.dev/app/)**
+[English](README.md) · [한국어](README_ko.md) · [日本語](README_ja.md) · [简体中文](README_zh.md) · **[문서](https://local-eml.runfridge.dev/docs/ko/)** · **[데모 체험](https://local-eml.runfridge.dev/demo/)** · **[웹 버전(베타)](https://local-eml.runfridge.dev/app/)**
 
 [![CI](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml/badge.svg)](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fhwhang0917%2Flocal-eml%2Fbadges%2Fcoverage.json)](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml?query=branch%3Amain)
@@ -36,7 +36,7 @@ Local Eml은 오래된 메일을 내 컴퓨터에 보관해 두고 인터넷 없
 - **백업하기.** 자동 백업이 매일 또는 매주 새 메일을 외장 드라이브, NAS, 클라우드 동기화 폴더에 복사합니다. 원하면 패스프레이즈로 암호화할 수 있고, 공개 형식인 [age](https://age-encryption.org)를 써서 Local Eml 없이도 열 수 있습니다.
 - **오프라인으로 쓰기.** 계정도, 사용 통계도, 텔레메트리도 없습니다. 앱이 인터넷에 연결하는 경우는 IMAP, S3, 업데이트 확인, 직접 불러온 외부 이미지뿐이고, [모든 연결 목록](https://local-eml.runfridge.dev/docs/ko/network)을 문서에 공개해 두었습니다. 오프라인 모드를 켜거나 `--offline`으로 실행하면 이 연결을 모두 막습니다.
 
-라이트·다크 테마를 고를 수 있고(컴퓨터 설정을 따를 수도 있습니다), 앱과 문서는 한국어, 영어, 일본어로 제공됩니다.
+라이트·다크 테마를 고를 수 있고(컴퓨터 설정을 따를 수도 있습니다), 앱과 문서는 한국어, 영어, 일본어, 중국어(간체)로 제공됩니다.
 
 ## 성능
 

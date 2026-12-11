@@ -36,7 +36,7 @@ const t0 = performance.now();
 const timings = {};
 const demo = (window.__demo = { timings, ready: false, dirty: false });
 
-// --- page text (en, ko, ja) ---
+// --- page text (en, ko, ja, zh-CN) ---
 const TEXT = {
   en: {
     title: "Local Eml in your browser",
@@ -80,6 +80,20 @@ const TEXT = {
     copy: "リンクをコピー", copied: "リンクをコピーしました",
     cached: "保存済みのコピー",
   },
+  "zh-CN": {
+    title: "在浏览器中运行的 Local Eml",
+    sub: "一台小型 Linux 电脑会在这个标签页中启动，并运行真正的应用。不会上传任何内容，关闭标签页后一切都会消失。",
+    toApp: "想打开自己的邮件，并在下次访问时保留？请使用",
+    toAppLink: "网页版（测试版）",
+    kernel: "启动 Linux 电脑", download: "下载应用", unpack: "准备邮件库",
+    server: "启动 Local Eml", ui: "打开应用",
+    unsupported: "此浏览器暂时无法运行演示。需要较新版本的 Chrome 或 Edge（WebAssembly JSPI）。",
+    download_app: "改为下载应用",
+    credit: "运行于", notices: "第三方声明",
+    mobile: "演示只能在电脑（PC 或 Mac）上运行。请在电脑的 Chrome 或 Edge 中打开此页面。这台设备上没有下载任何内容。",
+    copy: "复制链接", copied: "链接已复制",
+    cached: "已保存的副本",
+  },
 };
 // The page shares its origin with the landing page and the app, so it reads
 // their saved choices too: the app's "locale", then the landing page's.
@@ -89,7 +103,8 @@ function storedLang(key) {
 function detectLang() {
   const picks = [params.get("lang"), storedLang("locale"), storedLang("intro-lang"),
     ...(navigator.languages || [navigator.language]).map((l) => l?.slice(0, 2))];
-  return picks.find((l) => l && TEXT[l]) || "en";
+  // Every Chinese tag (zh, zh-CN, zh-TW) gets Simplified, the app's "zh-CN".
+  return picks.map((l) => (/^zh\b/i.test(l || "") ? "zh-CN" : l)).find((l) => l && TEXT[l]) || "en";
 }
 function saveLang(l) {
   // The app reads the same key, so it opens in this language too.

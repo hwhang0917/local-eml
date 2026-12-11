@@ -31,6 +31,8 @@ export const attributions: Attribution[] = [
   { name: 'SheetJS Community Edition', url: 'https://sheetjs.com', license: 'Apache-2.0' },
   { name: 'Roboto', url: 'https://fonts.google.com/specimen/Roboto', license: 'SIL OFL 1.1' },
   { name: 'Pretendard', url: 'https://github.com/orioncactus/pretendard', license: 'SIL OFL 1.1' },
+  { name: 'Noto Sans JP', url: 'https://fonts.google.com/noto/specimen/Noto+Sans+JP', license: 'SIL OFL 1.1' },
+  { name: 'Noto Sans SC', url: 'https://fonts.google.com/noto/specimen/Noto+Sans+SC', license: 'SIL OFL 1.1' },
   { name: 'Go', url: 'https://go.dev', license: 'BSD-3-Clause' },
   { name: 'golang.org/x/net', url: 'https://pkg.go.dev/golang.org/x/net', license: 'BSD-3-Clause' },
   { name: 'chi', url: 'https://github.com/go-chi/chi', license: 'MIT' },

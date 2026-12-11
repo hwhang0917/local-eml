@@ -101,6 +101,7 @@ func TestIsAppTitle(t *testing.T) {
 func TestTrayTextFor(t *testing.T) {
 	for locale, want := range map[string]string{
 		"ko-KR": "종료", "ko_KR.UTF-8": "종료", "ja-JP": "終了", "ja": "終了",
+		"zh-CN": "退出", "zh_CN.UTF-8": "退出", "zh-Hans-CN": "退出", "zh-TW": "退出",
 		"en-US": "Exit", "fr-FR": "Exit", "": "Exit", "C.UTF-8": "Exit",
 	} {
 		if got := trayTextFor(locale).exit; got != want {

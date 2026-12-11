@@ -32,7 +32,7 @@ Open an issue and describe the problem you are trying to solve, not only the sol
    ```bash
    make check                      # gofmt + go vet + go test ./... -race
    cd web && npx vue-tsc --noEmit  # type-check the SPA
-   make layout-test                # UI changes: text wraps cleanly in en/ko/ja from 360px up
+   make layout-test                # UI changes: text wraps cleanly in en/ko/ja/zh from 360px up
    ```
 
    `make layout-test` renders every page with Playwright and fails when a label breaks inside a word (Korean "다운로" / "드"), a button wraps, or the page scrolls sideways. Run `cd web && npx playwright install chromium` once first. User data that may wrap anywhere can opt out with a `data-wrap-ok` attribute; see `web/e2e/check.ts`.
@@ -49,10 +49,11 @@ Do not commit `web/dist/` output or `VERSION` bumps; releases are cut by the mai
 Translations are welcome. To add a locale:
 
 1. Copy `web/src/locales/en.json` to `<code>.json` and translate the values, keeping every key.
-2. Register the code in `web/src/i18n.ts`: the `Locale` type, the `messages` map, and `detectInitial` (stored value and browser-language detection).
-3. Add the option to the language picker in `web/src/pages/settings/LocalePage.vue`.
-4. Add the "remote image blocked" labels for the language to `blockedLabels` in `internal/sanitize/html.go`, with a test case.
-5. If you can, translate `README.md` to `README_<code>.md` and link it from the language line at the top of each README.
+2. Register the code in `web/src/i18n.ts`: add it to `LOCALES` and to `loaders`, and to `fromBrowser` if the browser's language tag needs mapping (as `zh` → `zh-CN` does).
+3. Add the option to the language picker in `web/src/pages/settings/GeneralPage.vue`.
+4. Add the "remote image blocked" labels for the language to `blockedLabels` in `internal/sanitize/html.go`, with a test case, and the tray menu text to `trayTexts` in `cmd/local-eml/tray.go`.
+5. Add the code to `LOCALES` in `web/e2e/line-breaks.spec.ts` and run `make layout-test`.
+6. If you can, translate `README.md` to `README_<code>.md` and link it from the language line at the top of each README.
 
 ## License
 

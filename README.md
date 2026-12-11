@@ -1,6 +1,6 @@
 # Local Eml
 
-[English](README.md) · [한국어](README_ko.md) · [日本語](README_ja.md) · **[Documentation](https://local-eml.runfridge.dev/docs/)** · **[Try the demo](https://local-eml.runfridge.dev/demo/)** · **[Web version (beta)](https://local-eml.runfridge.dev/app/)**
+[English](README.md) · [한국어](README_ko.md) · [日本語](README_ja.md) · [简体中文](README_zh.md) · **[Documentation](https://local-eml.runfridge.dev/docs/)** · **[Try the demo](https://local-eml.runfridge.dev/demo/)** · **[Web version (beta)](https://local-eml.runfridge.dev/app/)**
 
 [![CI](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml/badge.svg)](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fhwhang0917%2Flocal-eml%2Fbadges%2Fcoverage.json)](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml?query=branch%3Amain)
@@ -36,7 +36,7 @@ It is not an email client. You can't write, send or reply to mail, and it never 
 - **Back it up.** Automatic backup copies new mail into a folder on an external drive, a NAS or a synced cloud folder, daily or weekly, encrypted with a passphrase if you like ([age](https://age-encryption.org) format, so the backup opens even without Local Eml).
 - **Stay offline.** No account, no analytics, no telemetry. The app only goes online for IMAP, S3, the update check and remote images you choose to load, and [every connection is listed](https://local-eml.runfridge.dev/docs/network). Offline mode, or starting with `--offline`, blocks all of them.
 
-The app has light and dark themes (or follows your computer), and the app and the documentation are available in English, Korean and Japanese.
+The app has light and dark themes (or follows your computer), and the app and the documentation are available in English, Korean, Japanese and Simplified Chinese.
 
 ## Performance
 

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { findBadBreaks, type Problem } from './check'
 
-const LOCALES = ['en', 'ko', 'ja'] as const
+const LOCALES = ['en', 'ko', 'ja', 'zh-CN'] as const
 
 // From the smallest supported window (360px, the app window's minimum) up to
 // a laptop. Mid-word breaks only show at some widths, so this steps through

@@ -37,7 +37,7 @@ help:
 	@echo "  icons          Regenerate the Windows icon/version resources (cmd/local-eml/rsrc_*.syso)"
 	@echo "  run            Run the server on PORT=$(PORT) (default 7878)"
 	@echo "  test           Run unit tests"
-	@echo "  layout-test    Check UI text wraps cleanly in en/ko/ja from 360px up (Playwright; builds web + binary)"
+	@echo "  layout-test    Check UI text wraps cleanly in en/ko/ja/zh from 360px up (Playwright; builds web + binary)"
 	@echo "  cover          Run unit tests with coverage; open the report with go tool cover -html=coverage.out"
 	@echo "  check          fmt + vet + test"
 	@echo "  tidy           go mod tidy"
@@ -85,7 +85,7 @@ run:
 test:
 	CGO_ENABLED=1 go test ./... -race -count=1
 
-# Renders every page in en/ko/ja at window widths from 360px up and fails on
+# Renders every page in en/ko/ja/zh at window widths from 360px up and fails on
 # labels that break inside a word ("다운로" / "드"), wrapped buttons and
 # sideways scrolling. Needs Chromium: `cd web && npx playwright install chromium`.
 layout-test: web-build go-build

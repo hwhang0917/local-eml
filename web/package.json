@@ -11,6 +11,8 @@
     "test:layout": "vite build && playwright test"
   },
   "dependencies": {
+    "@fontsource-variable/noto-sans-jp": "^5.3.2",
+    "@fontsource-variable/noto-sans-sc": "^5.3.2",
     "@fontsource/roboto": "^5.2.10",
     "@internationalized/date": "^3.12.2",
     "@jvmr/pptx-to-html": "1.1.3",
