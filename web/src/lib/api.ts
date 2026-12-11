@@ -61,6 +61,9 @@ export interface EmailCopy {
 }
 
 /** What GET /api/emails/:sha adds to an Email. */
+/** The per-message state a person can change: star, read, flag, category. */
+export type EmailState = Pick<Email, 'sha256' | 'starred' | 'read' | 'flag' | 'category_id'>
+
 export interface EmailDetailInfo extends Email {
   /** Empty or null: Unsorted. */
   folders?: EmailFolder[] | null

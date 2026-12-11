@@ -5,10 +5,10 @@ import { useI18n } from 'vue-i18n'
 import { useDebounceFn, useEventListener, useStorage } from '@vueuse/core'
 import {
   Archive, ChevronRight, FileArchive, FileText, Folder, FolderOpen, HardDrive, Inbox, Layers, Mail,
-  ChevronDown, MailOpen, MessagesSquare, PanelLeftClose, Tag, Trash2, PanelLeftOpen, Paperclip, RotateCcw, Send, Star, UserRound, X,
+  ChevronDown, MailOpen, MessagesSquare, PanelLeftClose, Tag, Trash2, PanelLeftOpen, Paperclip, RotateCcw, Send, ShieldAlert, Star, UserRound, X,
 } from '@lucide/vue'
 import { TooltipContent, TooltipPortal, TooltipProvider, TooltipRoot, TooltipTrigger } from 'reka-ui'
-import { api, type BulkAction, type Email, type FolderTree, type MailSource } from '@/lib/api'
+import { api, quarantined, type BulkAction, type Email, type EmailState, type FolderTree, type MailSource } from '@/lib/api'
 import {
   folderClause, folderNodes, isAccount, parseFolderSel, visibleNodes,
   type FolderNode, type FolderSel,
@@ -424,6 +424,18 @@ watch(openSha, (sha) => {
   row.read = true
   void loadTree()
 })
+
+// A star, read, flag or category change in the pane: mirror it in the row at
+// once, as the normal list does. Read state and spam/phishing (which hides a
+// message from the library) also move the folder counts. A row just flagged
+// stays listed, marked, until the list next loads, so the open message and
+// the way back to un-flag it don't vanish under the pointer.
+function onChanged(state: EmailState) {
+  const row = items.value.find((e) => e.sha256 === state.sha256)
+  const countsMoved = !row || row.read !== state.read || quarantined(row.flag) !== quarantined(state.flag)
+  if (row) Object.assign(row, state)
+  if (countsMoved) void loadTree()
+}
 
 function onDeleted(sha: string) {
   const i = items.value.findIndex((e) => e.sha256 === sha)
@@ -986,6 +998,12 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
             </span>
             <span v-if="(e.thread_count ?? 1) > 1" class="shrink-0 rounded-full border px-1.5 text-xs tabular-nums text-muted-foreground">{{ e.thread_count }}</span>
             <Paperclip v-if="e.has_attachments" class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            <ShieldAlert
+              v-if="quarantined(e.flag)"
+              :class="['h-3.5 w-3.5 shrink-0', e.flag === 'phishing' ? 'text-destructive' : 'text-amber-500']"
+              :aria-label="t(`viewer.flag_${e.flag}`)"
+              data-testid="folder-row-flag"
+            />
             <Star v-if="e.starred" class="h-3.5 w-3.5 shrink-0 text-amber-500" fill="currentColor" />
             <CategoryDot v-if="e.category_id && categoryById.get(e.category_id)" :color="categoryById.get(e.category_id)!.color" />
           </span>
@@ -1001,7 +1019,7 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
 
     <!-- 3. Reading pane -->
     <section class="min-h-0 overflow-y-auto p-4 md:p-5" :aria-label="t('folders.reading_pane')" data-testid="reading-pane">
-      <EmailDetail v-if="openSha" class="mx-auto max-w-[64rem]" :sha="openSha" embedded @open="openEmail" @deleted="onDeleted" />
+      <EmailDetail v-if="openSha" class="mx-auto max-w-[64rem]" :sha="openSha" embedded @open="openEmail" @deleted="onDeleted" @changed="onChanged" />
       <div v-else class="flex h-full flex-col items-center justify-center gap-2 text-center text-sm text-muted-foreground">
         <Mail class="h-8 w-8 opacity-40" />
         <p>{{ t('folders.pick_email') }}</p>
