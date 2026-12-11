@@ -83,14 +83,6 @@ Next time, open **Saved** and click the name. The button shows the name while th
 
 ## Speed
 
-Browsing, searching and grouping stay quick even with more than 100,000 messages. The slowest case is a word that appears in nearly every message, which takes about a quarter of a second on a very large library.
+Browsing, searching and grouping stay quick even with more than 100,000 messages. On a modest 4-core machine with 100,000 messages, a search for a word that's in most of them shows its first page in about 0.17 seconds, a Chinese or Japanese word in about 0.1 seconds, and going back to a search or to its next page takes about a thousandth of a second. Browsing takes about 1 ms at any size.
 
-| Action | 10,000 messages | 100,000 messages |
-|---|---|---|
-| Browse / change page | under 1 ms | under 1 ms |
-| Search for a word | about 3–25 ms | about 20–250 ms |
-| 초성 search | about 6 ms | about 50 ms |
-| Search with filters such as `from:` and `has:attachment` | about 1 ms | about 10 ms |
-| Grouped by conversation | about 6 ms | about 60 ms |
-
-These were measured on a modest 4-core cloud VM with generated test mail, timing one page of 50 messages including the total count.
+See [Performance](./performance) for every measurement and how to run them yourself.

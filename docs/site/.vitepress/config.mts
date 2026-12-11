@@ -63,6 +63,7 @@ const groups = {
       { text: 'Settings', link: '/settings' },
       { text: 'Command line', link: '/cli' },
       { text: 'Troubleshooting', link: '/troubleshooting' },
+      { text: 'Performance', link: '/performance' },
     ] },
   ],
   ko: [
@@ -92,6 +93,7 @@ const groups = {
       { text: '설정', link: '/ko/settings' },
       { text: '명령어', link: '/ko/cli' },
       { text: '문제 해결', link: '/ko/troubleshooting' },
+      { text: '성능', link: '/ko/performance' },
     ] },
   ],
   ja: [
@@ -121,6 +123,7 @@ const groups = {
       { text: '設定', link: '/ja/settings' },
       { text: 'コマンドライン', link: '/ja/cli' },
       { text: 'トラブルシューティング', link: '/ja/troubleshooting' },
+      { text: 'パフォーマンス', link: '/ja/performance' },
     ] },
   ],
   zh: [
@@ -150,6 +153,7 @@ const groups = {
       { text: '设置', link: '/zh/settings' },
       { text: '命令行', link: '/zh/cli' },
       { text: '故障排除', link: '/zh/troubleshooting' },
+      { text: '性能', link: '/zh/performance' },
     ] },
   ],
 }

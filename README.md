@@ -40,31 +40,18 @@ The app has light and dark themes (or follows your computer), and the app and th
 
 ## Performance
 
-Tested with mock mailboxes full of real attachments (PDF, Word, Excel, PowerPoint, HWP, images and zips, including encrypted zips and Korean file names) on a modest 4-core cloud VM:
-
-| | 10,000 emails | 50,000 emails |
-|---|---|---|
-| Mail on disk | 4.2 GB | 24 GB |
-| Import time | about 1 minute | about 6 minutes |
-| Extra disk used by the index | 19 MB | 74 MB |
-| Memory while importing | about 230 MB | about 235 MB |
-| Memory when idle | about 33 MB | about 33 MB |
-| Search for a file name (`filename:`) | about 15–25 ms | about 55–120 ms |
-| Find a file inside a zip | about 17 ms | about 70 ms |
-| Open the Attachments page | about 0.15 s | about 0.15 s |
-
-Attachments stay inside the original `.eml` files, so the library takes up about as much space as your mail does, plus a small index.
-
-Browsing and searching the library, on the same VM. Each figure is the time to load one page of 50 emails, including the total count:
+Measured on a modest 4-core cloud VM with generated mail in English, Korean, Chinese and Japanese, with real attachments:
 
 | | 10,000 emails | 100,000 emails |
 |---|---|---|
-| Browse / change page | under 1 ms | under 1 ms |
-| Search for a word | about 3–25 ms | about 20–250 ms |
-| 초성 search | about 6 ms | about 50 ms |
-| Grouped by conversation | about 6 ms | about 60 ms |
+| Browse / change page | about 1 ms | about 1 ms |
+| Search for a word | about 5–30 ms | about 50–290 ms |
+| Chinese or Japanese word | about 7–20 ms | about 55–140 ms |
+| 초성, pinyin or Japanese reading | about 15–25 ms | about 160–270 ms |
+| Attachments page | about 5–30 ms | about 50–230 ms |
+| Memory while importing | about 225 MB | about 280 MB |
 
-A word search is quickest for a rare word and slowest for a word that appears in nearly every email. You can reproduce these numbers with `go test ./internal/store -run '^$' -bench ListEmails` (set `LOCAL_EML_BENCH_N=100000` for the larger library).
+Going back to a search or to its next page takes about 1 ms at any size. Importing 10,000 emails with full-size attachments (3.5 GB) takes about a minute, and the library takes up about as much space as your mail plus a small index. Every measurement is on the [Performance](https://local-eml.runfridge.dev/docs/performance) page; reproduce them with `make bench` (Docker).
 
 ## Install
 
