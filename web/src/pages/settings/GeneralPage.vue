@@ -158,7 +158,7 @@ const sample: Record<TextSize, string> = {
           role="radio"
           :aria-checked="textSize === s"
           :class="cn(
-            'flex w-20 flex-col items-center justify-end gap-1 rounded-md border px-3 py-2',
+            'flex min-w-20 flex-col items-center justify-end gap-1 rounded-md border px-3 py-2',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             textSize === s
               ? 'border-primary bg-primary/10 text-primary'
@@ -167,7 +167,7 @@ const sample: Record<TextSize, string> = {
           @click="textSize = s"
         >
           <span :class="cn('font-semibold leading-none', sample[s])" aria-hidden="true">Aa</span>
-          <span class="text-xs">{{ t(`appearance.size.${s}`) }}</span>
+          <span class="text-xs whitespace-nowrap">{{ t(`appearance.size.${s}`) }}</span>
         </button>
       </div>
       <p class="mt-4 rounded-md border bg-muted/50 p-4 text-sm">
