@@ -75,7 +75,8 @@ func TestJapanesePack(t *testing.T) {
 	s.StartJapanese(runCtx)
 	waitRead := func(want int) {
 		t.Helper()
-		deadline := time.Now().Add(10 * time.Second)
+		// Loading the dictionary takes over 10 s under -race on CI.
+		deadline := time.Now().Add(2 * time.Minute)
 		for {
 			st := japaneseState(t, s)
 			if st.Installed && !st.Indexing && st.Read == want {
