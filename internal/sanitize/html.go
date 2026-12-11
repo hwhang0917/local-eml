@@ -20,34 +20,55 @@ type Options struct {
 
 // Blocked remote images used to collapse to a 1x1 transparent GIF, which read
 // as a broken message rather than a deliberate privacy choice. The replacement
-// is a self-describing SVG: a crossed-out image glyph plus a short label, so
-// the reason is legible without opening the network panel. Inline SVG keeps it
-// a data: URI, which the viewer's CSP already permits under img-src.
-const blockedPlaceholderTemplate = `<svg xmlns="http://www.w3.org/2000/svg" width="260" height="90">` +
-	`<rect x="0.5" y="0.5" width="259" height="89" rx="6" fill="#f4f4f5" stroke="#d4d4d8" stroke-dasharray="4 3"/>` +
-	`<g transform="translate(18,29)" fill="none" stroke="#a1a1aa" stroke-width="1.8" stroke-linecap="round">` +
-	`<rect x="1" y="1" width="30" height="24" rx="3"/>` +
-	`<circle cx="10" cy="9" r="3"/><path d="M3 22l9-8 7 6 5-4 7 6"/><path d="M2 2l28 22"/></g>` +
-	`<text x="62" y="41" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="12" font-weight="600" fill="#3f3f46">%s</text>` +
-	`<text x="62" y="59" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="11" fill="#71717a">%s</text>` +
-	`</svg>`
+// is a self-describing SVG: a dashed, hatched box with a green shield and a
+// short label, so the reason is legible without opening the network panel.
+// Inline SVG keeps it a data: URI, which the viewer's CSP already permits
+// under img-src.
+//
+// The SVG is sized 100% with no viewBox, so it takes the <img>'s own box
+// without scaling: a 560x200 hero image and a 160x48 logo both show the label
+// at the same 14px. Centring an icon next to text of unknown width needs
+// layout, so the label sits in a foreignObject flex box. Container queries
+// drop the label, then the icon, when the box is too small to hold them
+// (tracking pixels stay invisible). The box is always light: the message
+// frame has a white background in both themes.
+const blockedPlaceholderTemplate = `<svg xmlns="http://www.w3.org/2000/svg" width="100%%" height="100%%">` +
+	`<defs><pattern id="h" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">` +
+	`<rect width="10" height="10" fill="#efeff1"/><line x1="0" y1="0" x2="0" y2="10" stroke="#fff" stroke-width="1.5"/></pattern></defs>` +
+	`<rect x="0.5" y="0.5" width="calc(100%% - 1px)" height="calc(100%% - 1px)" rx="10" fill="url(#h)" stroke="#d4d4d8" stroke-dasharray="4 3"/>` +
+	`<foreignObject x="0" y="0" width="100%%" height="100%%">` +
+	`<div xmlns="http://www.w3.org/1999/xhtml" style="container-type:size;box-sizing:border-box;width:100%%;height:100%%;display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 10px;overflow:hidden;text-align:center;color:#52525b;font:14px/1.3 system-ui,-apple-system,'Segoe UI','Noto Sans CJK KR','Noto Sans CJK JP',sans-serif">` +
+	`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none">` +
+	`<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>` +
+	`<span style="min-width:0;word-break:keep-all;overflow-wrap:anywhere">%s</span>` +
+	`<style>@container (max-width:110px) or (max-height:30px){span{display:none}}@container (max-height:22px){svg{display:none}}</style>` +
+	`</div></foreignObject></svg>`
 
-var blockedLabels = map[string][2]string{
-	"ko": {"외부 이미지 차단됨", "안전을 위해 차단했어요"},
-	"en": {"Remote image blocked", "Hidden to protect your privacy"},
-	"ja": {"外部画像をブロックしました", "プライバシー保護のため非表示"},
-	"zh": {"已屏蔽远程图片", "为保护隐私已隐藏"},
+// A blocked <img> with no size of its own would fall back to 300x150 (the
+// SVG has no intrinsic size), so it gets the placeholder's natural size.
+const (
+	blockedWidth  = "340"
+	blockedHeight = "84"
+)
+
+// Labels are XHTML inside the SVG. Korean and Japanese keep words whole
+// (keep-all); <wbr/> marks where the Japanese label may wrap in a narrow box.
+var blockedLabels = map[string]string{
+	"ko": "외부 이미지 차단됨",
+	"en": "Remote images blocked",
+	"ja": "外部画像を<wbr/>ブロック",
+	"zh": "已屏蔽远程图片",
 }
 
 // blockedPlaceholder takes the UI's locale ("ko", "zh-CN"); only the
 // language part picks the label.
 func blockedPlaceholder(lang string) string {
 	lang, _, _ = strings.Cut(lang, "-")
-	labels, ok := blockedLabels[lang]
+	label, ok := blockedLabels[lang]
 	if !ok {
-		labels = blockedLabels["en"]
+		label = blockedLabels["en"]
 	}
-	svg := fmt.Sprintf(blockedPlaceholderTemplate, labels[0], labels[1])
+	svg := fmt.Sprintf(blockedPlaceholderTemplate, label)
 	return "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(svg))
 }
 
@@ -95,6 +116,7 @@ func rewriteImages(htmlSrc string, opts Options) (string, error) {
 					html.Attribute{Key: "data-remote-blocked", Val: "1"},
 					html.Attribute{Key: "data-original-src", Val: original},
 				)
+				setDefaultSize(n)
 			}
 			break
 		}
@@ -104,6 +126,26 @@ func rewriteImages(htmlSrc string, opts Options) (string, error) {
 		return "", err
 	}
 	return buf.String(), nil
+}
+
+// setDefaultSize gives a blocked <img> the placeholder's size for whichever
+// of width and height the message left out.
+func setDefaultSize(n *html.Node) {
+	hasW, hasH := false, false
+	for _, a := range n.Attr {
+		switch strings.ToLower(a.Key) {
+		case "width":
+			hasW = true
+		case "height":
+			hasH = true
+		}
+	}
+	if !hasW {
+		n.Attr = append(n.Attr, html.Attribute{Key: "width", Val: blockedWidth})
+	}
+	if !hasH {
+		n.Attr = append(n.Attr, html.Attribute{Key: "height", Val: blockedHeight})
+	}
 }
 
 func walk(n *html.Node, fn func(*html.Node)) {

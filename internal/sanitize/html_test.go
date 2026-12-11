@@ -118,10 +118,10 @@ func TestBlockedPlaceholderIsLocalizedAndSelfDescribing(t *testing.T) {
 		want string
 	}{
 		{"ko", "외부 이미지 차단됨"},
-		{"en", "Remote image blocked"},
-		{"ja", "外部画像をブロックしました"},
+		{"en", "Remote images blocked"},
+		{"ja", "外部画像を<wbr/>ブロック"},
 		{"zh-CN", "已屏蔽远程图片"},
-		{"de", "Remote image blocked"}, // unknown locale falls back to English
+		{"de", "Remote images blocked"}, // unknown locale falls back to English
 	} {
 		out, err := Sanitize(src, Options{Lang: tc.lang})
 		if err != nil {
@@ -161,5 +161,37 @@ func TestBlocksImagesThatPointAtTheApp(t *testing.T) {
 	out, _ := Sanitize(`<img src="data:image/png;base64,AAAA">`, Options{})
 	if !strings.Contains(out, "data:image/png;base64,AAAA") {
 		t.Errorf("inline data image dropped: %s", out)
+	}
+}
+
+// The placeholder SVG has no size of its own, so a blocked image the message
+// gave no size gets the placeholder's; a size the message set is kept.
+func TestBlockedImageKeepsOrGetsASize(t *testing.T) {
+	for _, tc := range []struct {
+		src  string
+		want []string
+	}{
+		{`<img src="https://x.example/a.png">`, []string{`width="340"`, `height="84"`}},
+		{`<img src="https://x.example/a.png" width="560" height="200">`, []string{`width="560"`, `height="200"`}},
+		{`<img src="https://x.example/a.png" width="1" height="1">`, []string{`width="1"`, `height="1"`}},
+		{`<img src="https://x.example/a.png" width="600">`, []string{`width="600"`, `height="84"`}},
+	} {
+		out, err := Sanitize(tc.src, Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, w := range tc.want {
+			if !strings.Contains(out, w) {
+				t.Errorf("%s: want %s in %s", tc.src, w, out)
+			}
+		}
+		if strings.Count(out, "width=") != 1 || strings.Count(out, "height=") != 1 {
+			t.Errorf("%s: size attributes duplicated: %s", tc.src, out)
+		}
+	}
+	// An image that loads keeps whatever size it had, or none.
+	out, _ := Sanitize(`<img src="cid:logo">`, Options{CIDBaseURL: "/c/"})
+	if strings.Contains(out, "width=") {
+		t.Errorf("loaded image got a size: %s", out)
 	}
 }
