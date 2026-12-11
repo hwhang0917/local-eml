@@ -33,9 +33,12 @@ Open an issue and describe the problem you are trying to solve, not only the sol
    make check                      # gofmt + go vet + go test ./... -race
    cd web && npx vue-tsc --noEmit  # type-check the SPA
    make layout-test                # UI changes: text wraps cleanly in en/ko/ja/zh from 360px up
+   make bench                      # speed-sensitive changes: import, list and search at 10k/100k emails, in Docker
    ```
 
    `make layout-test` renders every page with Playwright and fails when a label breaks inside a word (Korean "다운로" / "드"), a button wraps, or the page scrolls sideways. Run `cd web && npx playwright install chromium` once first. User data that may wrap anywhere can opt out with a `data-wrap-ok` attribute; see `web/e2e/check.ts`.
+
+   `make bench` needs Docker and about 25 minutes; `make bench SIZES="10k 100k 1m"` adds a million-email run. See [`bench/README.md`](bench/README.md).
 
 4. Add or update a test for behaviour you change. Backend tests live next to the code they cover.
 5. Keep `web/src/locales/en.json` and `ko.json` in lockstep: every new key goes into both. If you cannot write the Korean, add the English text under the Korean key and say so in the PR; it gets translated before merge.
