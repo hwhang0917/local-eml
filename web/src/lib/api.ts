@@ -536,6 +536,8 @@ export type SessionMode = 'service' | 'temporary' | 'normal'
 export type KeyStorage = 'keychain' | 'file' | 'keychain_unavailable' | ''
 
 export interface SessionInfo {
+  /** What the binary was built from: full git SHA and RFC 3339 build time. Empty in a dev build. */
+  build?: { commit?: string; date?: string }
   mode: SessionMode
   temporary_launches: boolean
   /** In a temporary session: its mail is added to the library when it closes instead of deleted. */

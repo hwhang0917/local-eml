@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/hwhang0917/local-eml/internal/paths"
 	"github.com/hwhang0917/local-eml/internal/prefs"
@@ -46,7 +47,12 @@ func (s *Server) handleSession(w http.ResponseWriter, _ *http.Request) {
 	if s.Secret != nil {
 		keyStorage = s.Secret.Storage()
 	}
+	build := map[string]any{"commit": s.Commit}
+	if !s.BuiltAt.IsZero() {
+		build["date"] = s.BuiltAt.UTC().Format(time.RFC3339)
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
+		"build":              build,
 		"mode":               s.mode(),
 		"temporary_launches": p.TemporaryLaunches,
 		"session_kept":       s.sessionKept(),

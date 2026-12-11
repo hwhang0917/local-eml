@@ -2,7 +2,10 @@ BINARY      := local-eml
 PKG         := ./cmd/local-eml
 DIST_DIR    := dist
 VERSION     := $(shell cat VERSION 2>/dev/null | tr -d '[:space:]')
-LDFLAGS     := -s -w -X main.version=$(VERSION)
+COMMIT      := $(shell git rev-parse HEAD 2>/dev/null)
+BUILD_DATE  := $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
+# Settings → About and `local-eml version` show the commit and build date.
+LDFLAGS     := -s -w -X main.version=$(VERSION) -X main.commit=$(COMMIT) -X main.buildDate=$(BUILD_DATE)
 # wails: app mode opens in a window of its own (cmd/local-eml/window_wails.go).
 # production: Wails without its dev tooling. purego: Wails' CGO-free backend
 # on macOS and Linux, so the build stays pure Go. Without the tags the binary

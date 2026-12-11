@@ -8,6 +8,7 @@ import { APP_VERSION } from '@/version'
 import { REPO_URL, docsUrl } from '@/lib/app'
 import { API_ROOT, UNKERNEL } from '@/lib/base'
 import { api, type UpdateStatus } from '@/lib/api'
+import { formatDateAbsolute } from '@/lib/format'
 import { useSession } from '@/composables/useSession'
 import { expectRestart } from '@/composables/useHealth'
 import Card from '@/components/ui/Card.vue'
@@ -52,7 +53,23 @@ async function installUpdate() {
   }
 }
 
-const { isDemo, isWebApp, isOffline, ready } = useSession()
+const { session, isDemo, isWebApp, isOffline, ready } = useSession()
+
+// Shown next to the version, so a build of main between releases (the demo
+// and the web app redeploy on every merge) can be told apart.
+const build = computed(() => {
+  const b = session.value?.build
+  const commit = b?.commit ?? ''
+  const date = b?.date ? new Date(b.date) : null
+  const valid = date != null && !isNaN(date.getTime())
+  return {
+    commit,
+    short: commit.slice(0, 7),
+    url: commit ? `${REPO_URL}/commit/${commit}` : '',
+    date: valid ? date.toLocaleDateString(locale.value, { dateStyle: 'medium' }) : '',
+    dateLong: valid ? formatDateAbsolute(b!.date) : '',
+  }
+})
 // The demo has no network to check for updates over, and Offline mode means
 // not even this page asks GitHub.
 onMounted(async () => {
@@ -75,7 +92,18 @@ const latestLabel = computed(() => {
     <h2 class="text-lg font-semibold">{{ t('settings.section.about') }}</h2>
     <dl class="text-sm grid grid-cols-[7rem_minmax(0,1fr)] sm:grid-cols-[10rem_minmax(0,1fr)] gap-y-2 [&_dd]:break-words [&_code]:break-all">
       <dt class="text-muted-foreground">{{ t('settings.version') }}</dt>
-      <dd>v{{ APP_VERSION }}</dd>
+      <dd>
+        v{{ APP_VERSION }}<template v-if="build.short"> · <a
+          :href="build.url"
+          :title="build.commit"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-mono text-primary hover:underline"
+        >{{ build.short }}</a></template><template v-if="build.date"> · <time
+          :datetime="session?.build?.date"
+          :title="build.dateLong"
+        >{{ build.date }}</time></template>
+      </dd>
       <dt class="text-muted-foreground">{{ t('settings.server') }}</dt>
       <!-- In the web version the server runs inside this tab (unkernel), not
            at the site that served the page. -->
