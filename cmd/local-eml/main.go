@@ -251,7 +251,7 @@ func main() {
 	case "license":
 		os.Exit(runLicense(os.Args[2:]))
 	case "version", "-V", "--version":
-		fmt.Printf("local-eml v%s\n", version)
+		fmt.Println(versionLine())
 	case "-h", "--help":
 		usage()
 	default:
@@ -601,6 +601,7 @@ func run(p paths.Paths, prefsFile string, opts serveOptions) int {
 		PrefsFile:          prefsFile,
 		MCPFile:            p.MCPFile(),
 	}
+	srv.Commit, srv.BuiltAt = buildInfo()
 	srv.Demo, srv.DemoOwnFiles, srv.WebApp = demo.on, demo.ownFiles, demo.webApp
 	srv.MmapActive, srv.MmapFromEnv = mmapOn, mmapFromEnv
 	// Before the syncer starts, so a library saved as offline never connects.

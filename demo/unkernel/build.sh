@@ -9,6 +9,10 @@ ROOT=$(cd "$HERE/../.." && pwd)
 OUT="$HERE/out"
 UNKERNEL_VERSION=${UNKERNEL_VERSION:-0.3.0-261202-b033dc7}
 VERSION=$(tr -d '[:space:]' < "$ROOT/VERSION")
+# Settings → About shows the commit and build date. Pages restores an unchanged
+# demo from its cache, so a cached build keeps the commit it was built from.
+COMMIT=${GITHUB_SHA:-$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)}
+BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
 rm -rf "$OUT" && mkdir -p "$OUT/bin" "$OUT/site/demo" "$OUT/site/app/unkernel" "$OUT/seed"
 
@@ -18,7 +22,7 @@ git -C "$ROOT" checkout -- web/dist/.gitkeep 2>/dev/null || true
 
 echo "== binaries (arm64 for the guest, native for seeding)"
 (cd "$ROOT" && CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath \
-  -ldflags "-s -w -X main.version=$VERSION" -o "$OUT/bin/local-eml-arm64" ./cmd/local-eml)
+  -ldflags "-s -w -X main.version=$VERSION -X main.commit=$COMMIT -X main.buildDate=$BUILD_DATE" -o "$OUT/bin/local-eml-arm64" ./cmd/local-eml)
 (cd "$ROOT" && CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "$OUT/bin/local-eml-native" ./cmd/local-eml)
 
 echo "== unkernel $UNKERNEL_VERSION"

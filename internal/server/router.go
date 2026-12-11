@@ -24,6 +24,10 @@ type Server struct {
 	Canceller *importer.Canceller
 	Secret    *secret.Encryptor
 	Version   string
+	// Commit is the full git SHA the binary was built from, and BuiltAt when
+	// it was built. Either is empty in a dev build; Settings → About shows them.
+	Commit  string
+	BuiltAt time.Time
 	// Token is the session token every API request must present; see auth.go.
 	// Port is the port this server listens on, which names the cookie.
 	Token string
