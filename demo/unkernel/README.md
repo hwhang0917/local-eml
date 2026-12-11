@@ -27,7 +27,7 @@ else (unkernel is imported only after that check). URL options:
 
 - `?start=own`: start with an empty library on the Import page instead
 - `?force=1`: skip the phone check
-- `?seed=full`: the bigger mailbox (180 emails, large attachments, 17 MB) instead of the lite one (131 emails, 1.8 MB). Only when built with `FULL_SEED=1`
+- `?seed=full`: the bigger mailbox (204 emails, large attachments, 17 MB) instead of the lite one (155 emails, only the ones under 150 KB). Only when built with `FULL_SEED=1`
 - `?mem=384`: guest memory in MiB (default 768)
 
 If the page seems stuck after a rebuild, hard-reload it, or unregister the
