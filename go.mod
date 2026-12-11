@@ -15,6 +15,9 @@ require (
 	github.com/emersion/go-message v0.18.2
 	github.com/go-chi/chi/v5 v5.2.5
 	github.com/godbus/dbus/v5 v5.2.2
+	github.com/ikawaha/kagome-dict v1.1.8
+	github.com/ikawaha/kagome-dict/ipa v1.2.7
+	github.com/ikawaha/kagome/v2 v2.11.1
 	github.com/jezek/xgb v1.3.1
 	github.com/jhillyerd/enmime v1.3.0
 	github.com/kardianos/service v1.2.4

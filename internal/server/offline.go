@@ -83,6 +83,7 @@ func (s *Server) goOffline() {
 	})
 	s.stopIdle()
 	s.kickIdle()
+	s.stopJapaneseDownload()
 }
 
 // PUT /api/session/offline  {"enabled": bool}

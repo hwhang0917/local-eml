@@ -137,6 +137,8 @@ func (s *Server) announceImported(id, kind string) {
 	if added <= 0 {
 		return
 	}
+	// New mail gets its Japanese readings in the background.
+	s.kickJapanese()
 	s.mail.publish(mailEvent{Type: mailEventNewMail, Kind: kind, ImportID: id, Added: added})
 }
 

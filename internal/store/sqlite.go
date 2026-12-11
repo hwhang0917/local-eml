@@ -412,6 +412,11 @@ func (s *Store) migrate(ctx context.Context) error {
 	if err := s.ensureColumn(ctx, "emails", "reading_text", "TEXT"); err != nil {
 		return err
 	}
+	// reading_ja: Japanese readings of subject + sender (japanese_readings.go),
+	// written only while the Japanese pack is installed; NULL until then.
+	if err := s.ensureColumn(ctx, "emails", "reading_ja", "TEXT"); err != nil {
+		return err
+	}
 	// read: 0 until the message is opened. Only meaningful once read tracking
 	// is switched on; the partial index serves the "unread only" filter.
 	if err := s.ensureColumn(ctx, "emails", "read", "INTEGER NOT NULL DEFAULT 0"); err != nil {

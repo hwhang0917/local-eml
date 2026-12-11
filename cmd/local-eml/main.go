@@ -608,6 +608,7 @@ func run(p paths.Paths, prefsFile string, opts serveOptions) int {
 	server.LoadOffline(ctx, st)
 	srv.StartIMAPSyncer(ctx, resolveSyncInterval(ctx, st))
 	srv.StartBackupScheduler(ctx)
+	srv.StartJapanese(ctx)
 	go runBackfills(ctx, imp)
 	if !opts.temporary {
 		// Kept sessions whose merge at exit failed or never ran (a crash, a
