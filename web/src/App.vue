@@ -31,8 +31,10 @@ import { atLeastLg } from '@/composables/useWidth'
 const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
-// Folder view is a three-pane app layout; it takes the whole window width
-// instead of the 1800px reading column the other pages use.
+// Folder view is a three-pane app layout that fills the window height, so it
+// gets less vertical padding. Every page shares the same full-width frame and
+// side padding (header and main), so switching pages never moves the logo,
+// the menu or the page's left edge.
 const fullWidth = computed(() => route.name === 'library' && mailLayout.value === 'folders' && atLeastLg.value)
 const { online, checking, retry } = useHealth()
 const tour = useTour()
@@ -163,7 +165,7 @@ watchEffect(() => {
         </button>
       </div>
       <header class="bg-black text-white">
-        <div :class="['mx-auto px-4 h-11', fullWidth ? '' : 'max-w-[1800px] md:px-6', ' flex items-center text-xs whitespace-nowrap', largeText ? 'gap-2 lg:gap-6' : 'gap-3 md:gap-6']">
+        <div :class="['px-4 md:px-6 h-11 flex items-center text-xs whitespace-nowrap', largeText ? 'gap-2 lg:gap-6' : 'gap-3 md:gap-6']">
           <RouterLink to="/" :aria-label="APP_NAME" class="flex items-center gap-2 font-semibold tracking-tight text-white/90 hover:text-white">
             <img src="/icon-64.png" srcset="/favicon.png 1x, /icon-64.png 2x" alt="" class="h-6 w-6 rounded-sm" />
             <!-- Below md the name gives its room to the nav; the icon stays. At
@@ -241,7 +243,7 @@ watchEffect(() => {
     >
       {{ t(session.web_app ? 'app.webapp_badge' : 'app.demo_badge') }}
     </div>
-    <main :class="['flex-1 mx-auto w-full', fullWidth ? 'px-4 py-4' : 'max-w-[1800px] px-4 md:px-6 py-6 md:py-10']">
+    <main :class="['flex-1 w-full px-4 md:px-6', fullWidth ? 'py-4' : 'py-6 md:py-10']">
       <RouterView />
     </main>
     <footer
