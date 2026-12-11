@@ -298,6 +298,11 @@ func timeFirst(s *server, path, sha string) float64 {
 	for i := 0; i < 9 && (i < 3 || time.Now().Before(budget)); i++ {
 		s.req("PUT", "/api/emails/"+sha+"/read", nil, "")
 		s.req("DELETE", "/api/emails/"+sha+"/read", nil, "")
+		// The library asks for the hint right after the list, which has
+		// just cached the search itself; only the by:sound search is new.
+		if rest, ok := strings.CutPrefix(path, "/api/emails/sound-extra?"); ok {
+			s.get("/api/emails?limit=50&" + rest)
+		}
 		t := time.Now()
 		s.get(path)
 		ds = append(ds, float64(time.Since(t).Microseconds())/1000)
@@ -425,7 +430,7 @@ func main() {
 
 	// ---- queries ----
 	q := url.QueryEscape
-	lib := func(query string) string { return "/api/emails?limit=50&sound_extra=1&q=" + q(query) }
+	lib := func(query string) string { return "/api/emails?limit=50&q=" + q(query) }
 	cases := [][3]string{
 		{"Library", "Browse newest (no search)", "/api/emails?limit=50"},
 		{"Library", "Browse, grouped by conversation", "/api/emails?limit=50&group=thread"},
@@ -447,6 +452,7 @@ func main() {
 		{"Search", "Japanese reading by:sound (sapporo)", lib("sapporo by:sound")},
 		{"Search", "Latin word with sound hint (beijing)", lib("beijing")},
 		{"Search", "No match (nomatchxyz)", lib("nomatchxyz")},
+		{"Search", "Pronunciation hint after the list (invoice)", "/api/emails/sound-extra?q=invoice"},
 		{"Search", "Operators (from:kim has:attachment after:2022)", lib("from:kim has:attachment after:2022")},
 		{"Search", "Word + operators (invoice before:2021)", lib("invoice before:2021")},
 		{"Search", "filename:pdf", lib("filename:pdf")},
@@ -467,7 +473,7 @@ func main() {
 	for _, c := range cases {
 		med, p95, runs, body := timeCase(s, c[2])
 		qr := query{Group: c[0], Label: c[1], Path: c[2], MedianMS: med, P95MS: p95, Runs: runs}
-		if strings.HasPrefix(c[2], "/api/emails?") {
+		if strings.HasPrefix(c[2], "/api/emails?") || strings.HasPrefix(c[2], "/api/emails/sound-extra?") {
 			qr.FirstMS = timeFirst(s, c[2], m.BusiestSHA)
 		}
 		var j struct {

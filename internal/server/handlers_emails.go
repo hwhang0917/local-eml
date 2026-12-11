@@ -43,15 +43,43 @@ func (s *Server) handleListEmails(w http.ResponseWriter, r *http.Request) {
 		"offset": opts.Offset,
 		"items":  emails,
 	}
-	// sound_extra: how many more a by:sound search would find, for the
-	// library's "N more by pronunciation" line. Only the first page asks, so
-	// paging doesn't repeat the count.
+	// sound_extra: how many more a by:sound search would find. Only the first
+	// page asks, so paging doesn't repeat the count. The library uses
+	// /api/emails/sound-extra instead, so the list doesn't wait for it.
 	if opts.Offset == 0 && q.Get("sound_extra") == "1" {
 		if n, err := s.Store.ExtraBySound(r.Context(), opts, total); err == nil && n > 0 {
 			resp["sound_extra"] = n
 		}
 	}
 	writeJSON(w, http.StatusOK, resp)
+}
+
+// handleSoundExtra answers GET /api/emails/sound-extra: how many more
+// messages the search would find with by:sound, for the library's "N more by
+// pronunciation" line. It takes the list's own filters and sort. The library
+// asks after the list is on screen, so the results never wait for this
+// second search (about 0.3 s at 100k messages). The list request has just
+// cached the search's matches, so counting them again here is cheap.
+func (s *Server) handleSoundExtra(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	opts := listFilters(q)
+	opts.Sort = q.Get("sort")
+	opts.Order = q.Get("order")
+	opts.GroupThreads = q.Get("group") == "thread"
+	opts.Limit = 1
+	extra := 0
+	if store.HasSoundTerms(opts.Query) && !store.HasSoundOperator(opts.Query) {
+		_, total, err := s.Store.ListEmails(r.Context(), opts)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if extra, err = s.Store.ExtraBySound(r.Context(), opts, total); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]int{"extra": extra})
 }
 
 // listFilters reads the library's filters (search box, starred, unread,

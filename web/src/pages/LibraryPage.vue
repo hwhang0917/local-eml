@@ -152,10 +152,10 @@ async function load() {
   // A selection belongs to the page it was made on; a new query is a new page.
   selected.value.clear()
   try {
-    const r = await api.listEmails({ ...pageParams.value, sound_extra: !!q.value && offset.value === 0 })
+    const r = await api.listEmails(pageParams.value)
     items.value = r.items
     total.value = r.total
-    soundExtra.value = r.sound_extra ?? 0
+    loadSoundExtra()
   } catch (e) {
     toast.error(t('library.load_error'), { description: String(e) })
   } finally {
@@ -370,6 +370,20 @@ function setQuery(next: string) {
 // ordinary text, so the server only matches readings under by:sound and
 // otherwise reports how many more that would find, offered here in one click.
 const soundExtra = ref(0)
+// The "N more by pronunciation" count runs the search again, so it's asked for
+// after the list is on screen. A newer search drops an older answer.
+let soundExtraSeq = 0
+function loadSoundExtra() {
+  const seq = ++soundExtraSeq
+  soundExtra.value = 0
+  if (!q.value || offset.value !== 0) return
+  api
+    .soundExtra(listParams.value)
+    .then((r) => {
+      if (seq === soundExtraSeq) soundExtra.value = r.extra
+    })
+    .catch(() => {})
+}
 const bySound = computed(() => hasClause(q.value, 'by', 'sound'))
 function toggleBySound() {
   setQuery(toggleClause(q.value, 'by', 'sound'))

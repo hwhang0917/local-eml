@@ -39,6 +39,19 @@ func TestSoundExtra(t *testing.T) {
 		t.Errorf("by:sound: %s", body)
 	}
 
+	// The library's own request, made after the list is on screen.
+	for url, want := range map[string]string{
+		"/api/emails/sound-extra?q=cq":              `{"extra":2}`,
+		"/api/emails/sound-extra?q=cq&group=thread": `{"extra":2}`,
+		"/api/emails/sound-extra?q=cq+by:sound":     `{"extra":0}`,
+		"/api/emails/sound-extra?q=":                `{"extra":0}`,
+		"/api/emails/sound-extra?q=%E9%87%8D":       `{"extra":0}`,
+	} {
+		if body := strings.TrimSpace(get(url)); body != want {
+			t.Errorf("%s: got %s, want %s", url, body, want)
+		}
+	}
+
 	// The switch is gone: an old stored "off" changes nothing.
 	if err := s.Store.SetSetting(ctx, "search_sound", "off"); err != nil {
 		t.Fatal(err)

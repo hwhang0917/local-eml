@@ -751,6 +751,12 @@ export const api = {
     return fetch(`${API_ROOT}/api/emails?${listQuery(params)}`).then(jsonOrThrow<EmailList>)
   },
 
+  /** How many more a by:sound search would find. Asked after the list is
+   * shown, so the results don't wait for this second search. */
+  soundExtra(params: EmailListParams = {}) {
+    return fetch(`${API_ROOT}/api/emails/sound-extra?${listQuery(params)}`).then(jsonOrThrow<{ extra: number }>)
+  },
+
   setStarred(sha: string, starred: boolean) {
     return fetch(`${API_ROOT}/api/emails/${sha}/star`, { method: starred ? 'PUT' : 'DELETE' }).then(okOrThrow)
   },
