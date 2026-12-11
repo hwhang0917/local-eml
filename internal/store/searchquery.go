@@ -224,15 +224,21 @@ func (b *condBuilder) addText(negate bool, m textMatch) {
 }
 
 // addChosung matches initial consonants (ㄴㅅ finds 남산), which the FTS index
-// can't do.
-func (b *condBuilder) addChosung(c searchClause) {
+// can't do. A plain word (files set) also matches attachment and zip entry
+// names, as an ordinary word does.
+func (b *condBuilder) addChosung(c searchClause, files bool) {
 	ch := "%" + toChosung(c.value) + "%"
-	b.addText(c.negate, textMatch{
+	m := textMatch{
 		cond:         `chosung_text LIKE ?`,
 		args:         []any{ch},
 		maskedRowids: `SELECT rowid FROM emails_fts_masked WHERE chosung LIKE ?`,
 		maskedArgs:   []any{ch},
-	})
+	}
+	if files {
+		m.extra = fileSoundMatch("chosung")
+		m.extraArgs = []any{ch, ch}
+	}
+	b.addText(c.negate, m)
 }
 
 // addMe handles from:me, to:me, cc:me and with:me, which stand for the
@@ -252,7 +258,7 @@ func (b *condBuilder) addMe(c searchClause) {
 
 func (b *condBuilder) addPlainTerm(c searchClause) {
 	if hasJamo(c.value) {
-		b.addChosung(c)
+		b.addChosung(c, true)
 		return
 	}
 	m := withCJK(ftsMatch(ftsPhrase(c.value, c.phrase)), c.value, "",
@@ -266,7 +272,7 @@ func (b *condBuilder) addPlainTerm(c searchClause) {
 
 func (b *condBuilder) addFromOrSubject(c searchClause) {
 	if hasJamo(c.value) {
-		b.addChosung(c)
+		b.addChosung(c, false)
 		return
 	}
 	col := "from_addr"
@@ -302,6 +308,11 @@ func (b *condBuilder) addCc(c searchClause) {
 
 // addFilename counts files inside zip attachments too.
 func (b *condBuilder) addFilename(c searchClause) {
+	if hasJamo(c.value) {
+		ch := "%" + toChosung(c.value) + "%"
+		b.add(c.negate, "("+fileSoundMatch("chosung")+")", ch, ch)
+		return
+	}
 	b.add(c.negate, `(id IN (SELECT email_id FROM attachments WHERE filename LIKE ? ESCAPE '\')
 				OR id IN (SELECT email_id FROM zip_entries WHERE name LIKE ? ESCAPE '\'))`,
 		likeContains(c.value), likeContains(c.value))

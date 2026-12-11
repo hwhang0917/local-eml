@@ -207,7 +207,6 @@ func (s *Server) Router() http.Handler {
 		api.Get("/read-tracking", s.handleGetReadTracking)
 		api.Put("/read-tracking", s.handlePutReadTracking)
 		api.Get("/search-settings", s.handleGetSearchSettings)
-		api.Put("/search-settings", s.handlePutSearchSettings)
 		api.With(offlineGuard).Post("/search/japanese", s.handleInstallJapanese)
 		api.Delete("/search/japanese/download", s.handleCancelJapanese)
 		api.Delete("/search/japanese", s.handleRemoveJapanese)

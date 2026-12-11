@@ -474,6 +474,15 @@ func (s *Store) migrate(ctx context.Context) error {
 	if err := s.ensureColumn(ctx, "attachments", "kind", "TEXT"); err != nil {
 		return err
 	}
+	// File names searched by sound (file_readings.go): 초성, pinyin and,
+	// with the Japanese pack, Japanese readings. NULL until written.
+	for _, t := range []string{"attachments", "zip_entries"} {
+		for _, col := range []string{"chosung", "reading", "reading_ja"} {
+			if err := s.ensureColumn(ctx, t, col, "TEXT"); err != nil {
+				return err
+			}
+		}
+	}
 	if _, err := s.DB.ExecContext(ctx,
 		`CREATE INDEX IF NOT EXISTS idx_attachments_kind ON attachments(kind, size_bytes)`); err != nil {
 		return err

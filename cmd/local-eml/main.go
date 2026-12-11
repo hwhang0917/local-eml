@@ -806,6 +806,13 @@ func runBackfills(ctx context.Context, imp *importer.Importer) {
 	} else if n > 0 {
 		slog.Info("reading backfill done", "rows", n, "took", time.Since(rstart).Round(time.Millisecond))
 	}
+	// Attachment and zip entry names get 초성 and pinyin the same way.
+	fstart := time.Now()
+	if n, err := imp.Store.BackfillFileReadings(ctx); err != nil && !errors.Is(err, context.Canceled) {
+		slog.Warn("file name reading backfill", "err", err)
+	} else if n > 0 {
+		slog.Info("file name reading backfill done", "rows", n, "took", time.Since(fstart).Round(time.Millisecond))
+	}
 	start := time.Now()
 	c, err := imp.Repair(ctx)
 	switch {
