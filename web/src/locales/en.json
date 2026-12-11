@@ -221,6 +221,12 @@
       "from": "Sent by me",
       "to": "Sent to me",
       "not_from": "Not sent by me"
+    },
+    "sound": {
+      "more": "{count} more email found by pronunciation (pinyin) | {count} more emails found by pronunciation (pinyin)",
+      "including": "Including matches by pronunciation (pinyin).",
+      "show": "Show them",
+      "hide": "Hide them"
     }
   },
   "viewer": {
@@ -580,7 +586,8 @@
       "duplicates": "Duplicates",
       "agents": "AI agents",
       "general": "General",
-      "maintenance": "Maintenance"
+      "maintenance": "Maintenance",
+      "search": "Search"
     },
     "flagged_help": "Marked messages are hidden from the library and open as plain text only: no HTML, images, attachments or links. Unmark one to bring it back.",
     "flagged_empty": "No flagged messages.",
@@ -1043,7 +1050,8 @@
       "exclude": "Leave out mail with this word (works with filters too)",
       "category": "In a category: its colour (red), its name, or none",
       "folder": "In a folder (from the folder view), every inbox or sent folder, or none for Unsorted",
-      "until": "Sent on or before (includes that day)"
+      "until": "Sent on or before (includes that day)",
+      "by_sound": "Also match Latin words by pronunciation: bj or beijing finds 北京"
     },
     "dates": "Dates can be a year (2019), a month (2019-03) or a day (2019-03-05). after:2019 before:2020 means all of 2019."
   },
@@ -1372,5 +1380,15 @@
     "browse": "Browse…",
     "waiting": "Pick a folder in the window that opened. It may be behind this one.",
     "error": "Couldn't open the folder window"
+  },
+  "search_settings": {
+    "title": "Search",
+    "sound": "Offer matches by pronunciation",
+    "sound_help": "When a search in Latin letters could also mean Chinese, a line under the results says how many more emails it finds by pronunciation, and one click adds them. Typing by:sound does the same, whatever this says.",
+    "pinyin": "Chinese pinyin",
+    "pinyin_badge": "Built in",
+    "pinyin_help": "bj or beijing finds 北京, cq finds 重庆, yh finds 银行. Words are read as a whole, so characters with several readings come out right, and traditional characters work too. The subject and sender are covered, like 초성 search.",
+    "saved": "Saved",
+    "error": "Couldn't save the setting"
   }
 }

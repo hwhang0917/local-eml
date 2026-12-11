@@ -152,9 +152,10 @@ async function load() {
   // A selection belongs to the page it was made on; a new query is a new page.
   selected.value.clear()
   try {
-    const r = await api.listEmails(pageParams.value)
+    const r = await api.listEmails({ ...pageParams.value, sound_extra: !!q.value && offset.value === 0 })
     items.value = r.items
     total.value = r.total
+    soundExtra.value = r.sound_extra ?? 0
   } catch (e) {
     toast.error(t('library.load_error'), { description: String(e) })
   } finally {
@@ -363,6 +364,15 @@ function setQuery(next: string) {
   searchInput.value = next
   lastPushedQ = next
   pushQuery({ q: next || undefined, offset: undefined })
+}
+
+// Search by pronunciation (pinyin: bj finds 北京). Latin words could as well be
+// ordinary text, so the server only matches readings under by:sound and
+// otherwise reports how many more that would find, offered here in one click.
+const soundExtra = ref(0)
+const bySound = computed(() => hasClause(q.value, 'by', 'sound'))
+function toggleBySound() {
+  setQuery(toggleClause(q.value, 'by', 'sound'))
 }
 
 function toggleStarredFilter() {
@@ -821,6 +831,21 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
 
     </div>
 
+    <p
+      v-if="bySound || soundExtra > 0"
+      class="mb-2 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground"
+      data-testid="sound-line"
+    >
+      <span>{{ bySound ? t('library.sound.including') : t('library.sound.more', { count: soundExtra }, soundExtra) }}</span>
+      <button
+        type="button"
+        class="rounded-sm text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        data-testid="sound-toggle"
+        @click="toggleBySound"
+      >
+        {{ bySound ? t('library.sound.hide') : t('library.sound.show') }}
+      </button>
+    </p>
     <p class="sr-only" aria-live="polite">{{ liveAnnouncement }}</p>
     <Card class="overflow-hidden" :aria-busy="loading">
       <!-- A narrow window (or large text in one) halves the cell padding and

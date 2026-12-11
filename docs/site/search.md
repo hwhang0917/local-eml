@@ -10,6 +10,12 @@ The search box looks through the sender, recipients, subject, body and attachmen
 
 You can type just the first consonant of each Korean syllable. `ㅎㄱ` finds `한국`, and `ㅇㅁ` finds `이메일`. This works across your whole library.
 
+### Chinese by pinyin
+
+Chinese can be found by how it sounds, like 초성 for Korean: `bj` or `beijing` finds `北京`, `cq` finds `重庆`, and `yh` finds `银行`. Words are read as a whole, so characters with several readings come out right, and traditional characters work too. It covers the subject and sender.
+
+A few Latin letters could just as well be an ordinary word, so pinyin matches aren't mixed into your results on their own. When a search would find more by pronunciation, a line under the search box says how many, and **Show them** adds them. That writes `by:sound` into the search box, which you can also type yourself. The line can be turned off in Settings → Search.
+
 ![Search results](https://local-eml.runfridge.dev/img/en/search.webp)
 
 ### Search filters
@@ -35,6 +41,7 @@ Click the sliders button at the right of the search box for the full list. Click
 | `is:starred` | you starred |
 | `folder:inbox` / `folder:sent` | is in an Inbox or Sent folder of any account or file; `folder:none` is mail in no folder (Unsorted). Folder view uses it |
 | `is:unread` / `is:read` | you haven't opened / have opened (needs [read tracking](./settings)) |
+| `by:sound` | plain words also match by pronunciation (Chinese pinyin: `bj by:sound` finds 北京) |
 | `category:red` | is in that category. Use the colour or the name you gave it; `category:none` finds mail with no category |
 | `after:2019-03` | was sent on or after that date |
 | `before:2020` | was sent before that date |

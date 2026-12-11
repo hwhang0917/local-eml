@@ -797,6 +797,14 @@ func runBackfills(ctx context.Context, imp *importer.Importer) {
 			slog.Error("backfill panic", "panic", rec)
 		}
 	}()
+	// Pinyin readings come from the stored subject and sender, so they need
+	// no blob re-read and go first: by:sound works for old mail within seconds.
+	rstart := time.Now()
+	if n, err := imp.Store.BackfillReadings(ctx); err != nil && !errors.Is(err, context.Canceled) {
+		slog.Warn("reading backfill", "err", err)
+	} else if n > 0 {
+		slog.Info("reading backfill done", "rows", n, "took", time.Since(rstart).Round(time.Millisecond))
+	}
 	start := time.Now()
 	c, err := imp.Repair(ctx)
 	switch {

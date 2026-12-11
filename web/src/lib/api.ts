@@ -164,6 +164,8 @@ export interface EmailListParams {
   limit?: number
   offset?: number
   group?: 'thread'
+  /** Ask how many more a by:sound search would find (first page only). */
+  sound_extra?: boolean
 }
 
 export interface EmailList {
@@ -171,6 +173,13 @@ export interface EmailList {
   limit: number
   offset: number
   items: Email[]
+  /** With sound_extra: how many more by:sound would find, when any. */
+  sound_extra?: number
+}
+
+export interface SearchSettings {
+  /** Offer "N more by pronunciation" under search results. */
+  sound: boolean
 }
 
 /** Coarse attachment grouping for the attachment browser's type filter. */
@@ -700,6 +709,14 @@ export const api = {
 
   wipeData() {
     return fetch(API_ROOT + '/api/data/wipe', { method: 'POST' }).then(jsonOrThrow<{ emails: number }>)
+  },
+
+  getSearchSettings() {
+    return fetch(API_ROOT + '/api/search-settings').then(jsonOrThrow<SearchSettings>)
+  },
+
+  setSearchSettings(s: SearchSettings) {
+    return fetch(API_ROOT + '/api/search-settings', jsonBody('PUT', s)).then(jsonOrThrow<SearchSettings>)
   },
 
   listEmails(params: EmailListParams = {}) {

@@ -37,12 +37,23 @@ func (s *Server) handleListEmails(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
+	resp := map[string]any{
 		"total":  total,
 		"limit":  opts.Limit,
 		"offset": opts.Offset,
 		"items":  emails,
-	})
+	}
+	// sound_extra: how many more a by:sound search would find, for the
+	// library's "N more by pronunciation" line. Only the first page asks, so
+	// paging doesn't repeat the count.
+	if opts.Offset == 0 && q.Get("sound_extra") == "1" {
+		if on, err := s.soundOffered(r); err == nil && on {
+			if n, err := s.Store.ExtraBySound(r.Context(), opts, total); err == nil && n > 0 {
+				resp["sound_extra"] = n
+			}
+		}
+	}
+	writeJSON(w, http.StatusOK, resp)
 }
 
 // listFilters reads the library's filters (search box, starred, unread,
