@@ -53,7 +53,7 @@ for e in items:
         break
 
 lang = sys.argv[2] if len(sys.argv) > 2 else "en"
-names = {"en": ["Work", "Receipts", "Personal", "Travel"], "ko": ["업무", "영수증", "개인", "여행"], "ja": ["仕事", "領収書", "個人", "旅行"]}[lang]
+names = {"en": ["Work", "Receipts", "Personal", "Travel"], "ko": ["업무", "영수증", "개인", "여행"], "ja": ["仕事", "領収書", "個人", "旅行"], "zh": ["工作", "收据", "个人", "旅行"]}[lang]
 for i, n in enumerate(names, 1):
     call("PUT", f"/categories/{i}", {"name": n})
 print("ok", len(items))

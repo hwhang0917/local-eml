@@ -25,6 +25,12 @@ const howto = {
     { text: 'Outlookなしで.pstを開く', link: '/ja/how-to/pst-without-outlook' },
     { text: 'Gmailの容量を空ける', link: '/ja/how-to/free-up-gmail' },
   ],
+  zh: [
+    { text: '打开 .eml 文件', link: '/zh/how-to/open-eml-files' },
+    { text: '查看 Google 导出的 .mbox', link: '/zh/how-to/takeout-mbox' },
+    { text: '不用 Outlook 打开 .pst', link: '/zh/how-to/pst-without-outlook' },
+    { text: '释放 Gmail 存储空间', link: '/zh/how-to/free-up-gmail' },
+  ],
 }
 
 // The guide is grouped by what you're trying to do. Each locale lists the
@@ -117,6 +123,35 @@ const groups = {
       { text: 'トラブルシューティング', link: '/ja/troubleshooting' },
     ] },
   ],
+  zh: [
+    { text: '开始使用', items: [
+      { text: '安装', link: '/zh/install' },
+      { text: '网页版和演示', link: '/zh/web-version' },
+    ] },
+    { text: '操作指南', items: howto.zh },
+    { text: '使用 Local Eml', items: [
+      { text: '导入邮件', link: '/zh/import' },
+      { text: '接收新邮件', link: '/zh/sync' },
+      { text: '搜索', link: '/zh/search' },
+      { text: '阅读与整理', link: '/zh/library' },
+      { text: '附件', link: '/zh/attachments' },
+      { text: '联系人', link: '/zh/contacts' },
+      { text: '邮件库统计', link: '/zh/stats' },
+      { text: '垃圾邮件与钓鱼', link: '/zh/spam-phishing' },
+      { text: 'AI 智能体（MCP）', link: '/zh/ai-agents' },
+    ] },
+    { text: '保护你的邮件', items: [
+      { text: '导出与备份', link: '/zh/backup' },
+      { text: '隐私与数据', link: '/zh/privacy' },
+      { text: '网络连接', link: '/zh/network' },
+      { text: '从设计上只读', link: '/zh/read-only' },
+    ] },
+    { text: '参考', items: [
+      { text: '设置', link: '/zh/settings' },
+      { text: '命令行', link: '/zh/cli' },
+      { text: '故障排除', link: '/zh/troubleshooting' },
+    ] },
+  ],
 }
 
 // VitePress's default heading slug, plus a final NFC step. The default
@@ -156,7 +191,7 @@ export default defineConfig({
       themeConfig: {
         nav: [
           { text: 'Home', link: site, target: '_self' },
-          { text: 'Guide', link: '/', activeMatch: '^/(?!ko/|ja/).+' },
+          { text: 'Guide', link: '/', activeMatch: '^/(?!ko/|ja/|zh/).+' },
           { text: 'Try in browser', items: [{ text: 'Demo (resets when closed)', link: `${site}demo/` }, { text: 'Web version (beta, keeps your mail)', link: `${site}app/` }] },
           { text: 'Releases', link: `${repo}/releases` },
         ],
@@ -210,6 +245,30 @@ export default defineConfig({
         langMenuLabel: '言語',
       },
     },
+    // Simplified Chinese. The path is /zh/; a Traditional edition would sit
+    // beside it as /zh-tw/.
+    zh: {
+      label: '简体中文',
+      lang: 'zh-CN',
+      link: '/zh/',
+      description: '在自己的电脑上保存和阅读 .eml 文件的私密查看器。',
+      themeConfig: {
+        nav: [
+          { text: '首页', link: site, target: '_self' },
+          { text: '指南', link: '/zh/', activeMatch: '^/zh/.+' },
+          { text: '在浏览器中使用', items: [{ text: '演示（关闭后重置）', link: `${site}demo/` }, { text: '网页版（测试版，保留邮件）', link: `${site}app/` }] },
+          { text: '版本发布', link: `${repo}/releases` },
+        ],
+        sidebar: groups.zh,
+        editLink: { pattern: `${repo}/edit/main/docs/site/:path`, text: '在 GitHub 上编辑此页' },
+        outline: { label: '本页内容' },
+        docFooter: { prev: '上一页', next: '下一页' },
+        darkModeSwitchLabel: '主题',
+        sidebarMenuLabel: '菜单',
+        returnToTopLabel: '回到顶部',
+        langMenuLabel: '语言',
+      },
+    },
   },
 
   themeConfig: {
@@ -238,6 +297,17 @@ export default defineConfig({
                 resetButtonTitle: 'クリア',
                 displayDetails: '詳細を表示',
                 footer: { selectText: '選択', navigateText: '移動', closeText: '閉じる' },
+              },
+            },
+          },
+          zh: {
+            translations: {
+              button: { buttonText: '搜索', buttonAriaLabel: '搜索' },
+              modal: {
+                noResultsText: '没有找到结果',
+                resetButtonTitle: '清除',
+                displayDetails: '显示详情',
+                footer: { selectText: '选择', navigateText: '切换', closeText: '关闭' },
               },
             },
           },

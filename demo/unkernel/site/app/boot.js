@@ -41,7 +41,7 @@ const t0 = performance.now();
 const timings = {};
 const webapp = (window.__webapp = { timings, ready: false });
 
-// --- page text (en, ko, ja) ---
+// --- page text (en, ko, ja, zh-CN) ---
 const TEXT = {
   en: {
     title: "Local Eml web version", beta: "BETA",
@@ -124,6 +124,33 @@ const TEXT = {
     copy: "リンクをコピー", copied: "リンクをコピーしました",
     cached: "保存済みのコピー",
   },
+  "zh-CN": {
+    title: "Local Eml 网页版", beta: "测试版",
+    sub: "真正的应用，就运行在这个浏览器标签页中。你的邮件绝不会离开这台设备，下次在这台电脑的这个浏览器中打开此页面时，它们仍然在这里。",
+    warnTitle: "网页版中的数据可能会丢失",
+    warnLocal: "你的邮件只保留在这台电脑的这个浏览器中。在其他浏览器或其他电脑上打开此页面，会从空的邮件库开始：不会同步或上传任何内容。",
+    warnIntro: "邮件保存在浏览器内部，而不是你能掌控的文件里，浏览器可能不经询问就将其删除，例如当：",
+    warnClear: "你清除浏览数据、Cookie 或网站数据时",
+    warnPrivate: "你使用无痕窗口或隐私窗口时（窗口关闭后一切都会消失）",
+    warnDisk: "电脑的磁盘空间不足时",
+    warnSafari: "你使用 Safari 且 7 天没有打开此页面时",
+    warnBeta: "网页版仍是测试版，今后的更新可能无法读取旧版本保存的内容",
+    warnAdvice: "请不时导出一份副本（“导出”页面），不能丢失的邮件请使用下载版应用。",
+    moveGuide: "以后如何迁移到桌面应用",
+    importNote: "这里的导入比桌面应用慢，适合几百 MB 以内的邮件。",
+    stored: (mb) => `目前保存在此浏览器中：约 ${mb} MB。`,
+    go: "我已了解，打开应用",
+    kernel: "启动 Linux 电脑", download: "下载应用", disk: "打开已保存的邮件库",
+    server: "启动 Local Eml", ui: "打开应用",
+    unsupported: "此浏览器暂时无法运行网页版。需要较新版本的 Chrome 或 Edge（WebAssembly JSPI）。",
+    noStorage: "此浏览器不允许页面保存任何内容（无痕窗口就是这样），所以网页版无法在这里保留你的邮件。请改用不保存任何内容的演示：",
+    othertab: "Local Eml 已在此浏览器的另一个标签页中打开。同一时间只有一个标签页可以使用已保存的邮件库，请切换到那个标签页，或关闭它并重新加载此页面。",
+    download_app: "改为下载应用",
+    credit: "运行于", notices: "第三方声明",
+    mobile: "网页版只能在电脑（PC 或 Mac）上运行。请在电脑的 Chrome 或 Edge 中打开此页面。这台设备上没有下载任何内容。",
+    copy: "复制链接", copied: "链接已复制",
+    cached: "已保存的副本",
+  },
 };
 // The page shares its origin with the landing page, the demo and the app, so
 // it reads their saved choices too: the app's "locale", then the landing page's.
@@ -133,7 +160,8 @@ function storedLang(key) {
 function detectLang() {
   const picks = [params.get("lang"), storedLang("locale"), storedLang("intro-lang"),
     ...(navigator.languages || [navigator.language]).map((l) => l?.slice(0, 2))];
-  return picks.find((l) => l && TEXT[l]) || "en";
+  // Every Chinese tag (zh, zh-CN, zh-TW) gets Simplified, the app's "zh-CN".
+  return picks.map((l) => (/^zh\b/i.test(l || "") ? "zh-CN" : l)).find((l) => l && TEXT[l]) || "en";
 }
 function saveLang(l) {
   try { localStorage.setItem("locale", l); } catch {}
@@ -152,9 +180,10 @@ function applyLang(next) {
   for (const li of document.querySelectorAll("#steps li")) li.firstElementChild.textContent = T[li.dataset.step];
   for (const b of document.querySelectorAll(".lang button")) b.setAttribute("aria-pressed", String(b.dataset.lang === lang));
   document.getElementById("stored").textContent = storedMB ? T.stored(storedMB) : "";
-  // The docs keep translated pages under /ko/ and /ja/; English is the root.
+  // The docs keep translated pages under /ko/, /ja/ and /zh/; English is the root.
+  const docsLang = { ko: "ko/", ja: "ja/", "zh-CN": "zh/" }[lang] || "";
   const move = document.getElementById("move");
-  if (move) move.href = `https://local-eml.runfridge.dev/docs/${lang === "en" ? "" : lang + "/"}faq#web-to-desktop`;
+  if (move) move.href = `https://local-eml.runfridge.dev/docs/${docsLang}web-version#web-to-desktop`;
 }
 for (const b of document.querySelectorAll(".lang button")) {
   b.addEventListener("click", () => {
