@@ -61,7 +61,7 @@ function sendTest() {
           <h2 id="notify-help-title" class="font-semibold text-base">{{ t('import.notify_faq_title') }}</h2>
           <p class="text-muted-foreground">{{ t('import.notify_faq_intro') }}</p>
         </div>
-        <div class="inline-flex gap-1 p-1 rounded-lg bg-muted" role="tablist">
+        <div class="inline-flex max-w-full flex-wrap gap-1 p-1 rounded-lg bg-muted" role="tablist">
           <button
             v-for="o in (['windows', 'mac'] as const)"
             :key="o"

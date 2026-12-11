@@ -59,7 +59,7 @@ const sample: Record<TextSize, string> = {
     <h2 class="text-lg font-semibold">{{ t('general.language_title') }}</h2>
 
     <!-- One row per choice: label and help on the left, the picker on the right. -->
-    <div class="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
       <div>
         <h3 class="text-sm font-medium">{{ t('settings.language') }}</h3>
       </div>
@@ -67,7 +67,7 @@ const sample: Record<TextSize, string> = {
         :model-value="locale"
         @update:model-value="(v) => v && setLocale(v as Locale)"
       >
-        <SelectTrigger class="w-full sm:w-80" :aria-label="t('settings.language')">
+        <SelectTrigger class="w-full lg:w-80" :aria-label="t('settings.language')">
           <SelectValue>{{ currentLangLabel }}</SelectValue>
         </SelectTrigger>
         <SelectContent>
@@ -85,7 +85,7 @@ const sample: Record<TextSize, string> = {
         :model-value="dateFormat"
         @update:model-value="(v) => v && (dateFormat = v as DateFormat)"
       >
-        <SelectTrigger class="w-full sm:w-80 whitespace-nowrap" :aria-label="t('settings.date_format')">
+        <SelectTrigger class="w-full lg:w-80 whitespace-nowrap" :aria-label="t('settings.date_format')">
           <SelectValue>{{ currentDateFormatLabel }}</SelectValue>
         </SelectTrigger>
         <SelectContent>
@@ -103,7 +103,7 @@ const sample: Record<TextSize, string> = {
         :model-value="String(weekStartsOn)"
         @update:model-value="(v) => v != null && (weekStartsOn = Number(v) as WeekStart)"
       >
-        <SelectTrigger class="w-full sm:w-80" :aria-label="t('settings.week_start')">
+        <SelectTrigger class="w-full lg:w-80" :aria-label="t('settings.week_start')">
           <SelectValue>{{ currentWeekStartLabel }}</SelectValue>
         </SelectTrigger>
         <SelectContent>
@@ -158,7 +158,7 @@ const sample: Record<TextSize, string> = {
           role="radio"
           :aria-checked="textSize === s"
           :class="cn(
-            'flex w-20 flex-col items-center justify-end gap-1 rounded-md border px-3 py-2',
+            'flex min-w-20 flex-col items-center justify-end gap-1 rounded-md border px-3 py-2',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             textSize === s
               ? 'border-primary bg-primary/10 text-primary'
@@ -167,7 +167,7 @@ const sample: Record<TextSize, string> = {
           @click="textSize = s"
         >
           <span :class="cn('font-semibold leading-none', sample[s])" aria-hidden="true">Aa</span>
-          <span class="text-xs">{{ t(`appearance.size.${s}`) }}</span>
+          <span class="text-xs whitespace-nowrap">{{ t(`appearance.size.${s}`) }}</span>
         </button>
       </div>
       <p class="mt-4 rounded-md border bg-muted/50 p-4 text-sm">
@@ -178,7 +178,7 @@ const sample: Record<TextSize, string> = {
     <div>
       <h3 id="layout-label" class="text-sm font-medium mb-1">{{ t('appearance.layout') }}</h3>
       <p class="text-sm text-muted-foreground mb-3">{{ t('appearance.layout_help') }}</p>
-      <div role="radiogroup" aria-labelledby="layout-label" class="grid gap-3 sm:grid-cols-2 max-w-2xl">
+      <div role="radiogroup" aria-labelledby="layout-label" class="grid gap-3 lg:grid-cols-2 max-w-2xl">
         <button
           v-for="l in MAIL_LAYOUTS"
           :key="l"
@@ -215,7 +215,7 @@ const sample: Record<TextSize, string> = {
           </span>
           <span>
             <span :class="['block text-sm font-medium', mailLayout === l ? 'text-primary' : '']">{{ t(`appearance.layout_${l}`) }}</span>
-            <span class="block text-xs text-muted-foreground">{{ t(`appearance.layout_${l}_help`) }}</span>
+            <span class="block text-xs text-muted-foreground" data-wrap-ok>{{ t(`appearance.layout_${l}_help`) }}</span>
           </span>
         </button>
       </div>

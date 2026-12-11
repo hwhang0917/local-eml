@@ -133,12 +133,28 @@
      typefaces. Skip it and let one system Japanese font draw both. */
   html[lang="ja"] body {
     font-family: 'Roboto', "Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans CJK JP", "Noto Sans JP", system-ui, sans-serif;
+    /* Wrap Japanese at phrase boundaries (Chromium, so the Windows app window
+       too) instead of anywhere, so "ダウンロード" in a title or button stays
+       whole. Other engines ignore it and keep the default. */
+    word-break: auto-phrase;
+  }
+  /* Korean wraps between words, never inside one: without this a narrow
+     window splits a word across lines ("다운로" / "드"). Japanese keeps the
+     default, where a line may break between any two characters. A single
+     word wider than its box still breaks rather than running out of it.
+     e2e/line-breaks.spec.ts checks this across window widths. */
+  html[lang="ko"] body {
+    word-break: keep-all;
+    overflow-wrap: break-word;
   }
   h1, h2, h3, h4, h5, h6 {
     font-weight: 600;
     letter-spacing: -0.022em;
     line-height: 1.15;
   }
+  /* Column headers are a word or two; wrapping them ("Size" over two lines
+     in a squeezed column) only makes the header row ragged. */
+  th { white-space: nowrap; }
   h1 { font-size: 2.75rem; letter-spacing: -0.028em; }
   h2 { font-size: 2.125rem; }
   h3 { font-size: 1.625rem; }
@@ -177,4 +193,9 @@
    otherwise overflow. */
 .break-keep {
   overflow-wrap: anywhere;
+}
+/* In Japanese, keep-all would also forbid breaks between phrases; wrap at
+   phrase boundaries like the rest of the page (see html[lang="ja"] body). */
+html[lang="ja"] .break-keep {
+  word-break: auto-phrase;
 }

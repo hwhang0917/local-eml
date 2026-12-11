@@ -592,7 +592,7 @@ async function bulkSetCategory(value: string) {
   }
 }
 
-const rowBtn = 'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+const rowBtn = 'flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
 </script>
 
@@ -747,7 +747,7 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
         </div>
         <button v-if="hasRole('inbox')" type="button" :class="cn(rowBtn, sel === 'inbox' && rowOn)" @click="selectFolder('inbox')">
           <Inbox class="h-4 w-4 shrink-0" /><span class="truncate">{{ t('folders.all_inboxes') }}</span>
-          <span v-if="badge(roleCount('inbox'))" :class="['ml-auto text-xs tabular-nums', badge(roleCount('inbox'))!.strong ? 'font-semibold text-primary' : 'text-muted-foreground']">{{ badge(roleCount('inbox'))!.n }}</span>
+          <span v-if="badge(roleCount('inbox'))" :class="['ml-auto shrink-0 text-xs tabular-nums', badge(roleCount('inbox'))!.strong ? 'font-semibold text-primary' : 'text-muted-foreground']">{{ badge(roleCount('inbox'))!.n }}</span>
         </button>
         <button v-if="hasRole('sent')" type="button" :class="cn(rowBtn, sel === 'sent' && rowOn)" @click="selectFolder('sent')">
           <Send class="h-4 w-4 shrink-0" /><span class="truncate">{{ t('folders.all_sent') }}</span>
@@ -768,7 +768,7 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
             <span class="truncate" :title="v.src.name">{{ sourceName(v.src) }}</span>
             <span
               v-if="isFolded(`s${v.src.id}`) && badge(v.root)"
-              :class="['ml-auto pl-1 tabular-nums', badge(v.root)!.strong ? 'font-semibold text-primary' : '']"
+              :class="['ml-auto shrink-0 pl-1 tabular-nums', badge(v.root)!.strong ? 'font-semibold text-primary' : '']"
             >{{ badge(v.root)!.n }}</span>
           </button>
         </div>
@@ -795,7 +795,7 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
             <button type="button" :class="cn(rowBtn, sel === String(n.id) && rowOn)" :data-folder="n.path" @click="selectFolder(`${n.id}`)">
               <component :is="nodeIcon(n)" class="h-4 w-4 shrink-0" />
               <span class="truncate" :title="n.path">{{ n.name }}</span>
-              <span v-if="nodeBadge(n)" :class="['ml-auto text-xs tabular-nums', nodeBadge(n)!.strong ? 'font-semibold text-primary' : 'text-muted-foreground']">{{ nodeBadge(n)!.n }}</span>
+              <span v-if="nodeBadge(n)" :class="['ml-auto shrink-0 text-xs tabular-nums', nodeBadge(n)!.strong ? 'font-semibold text-primary' : 'text-muted-foreground']">{{ nodeBadge(n)!.n }}</span>
             </button>
           </div>
         </div>
@@ -829,7 +829,7 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
               <button type="button" :class="cn(rowBtn, sel === String(v.root.id) && rowOn)" @click="selectFolder(`${v.root.id}`)">
                 <component :is="kindIcon[v.src.kind]" class="h-4 w-4 shrink-0" />
                 <span class="truncate" :title="v.src.name">{{ sourceName(v.src) }}</span>
-                <span v-if="badge(v.root)" :class="['ml-auto text-xs tabular-nums', badge(v.root)!.strong ? 'font-semibold text-primary' : 'text-muted-foreground']">{{ badge(v.root)!.n }}</span>
+                <span v-if="badge(v.root)" :class="['ml-auto shrink-0 text-xs tabular-nums', badge(v.root)!.strong ? 'font-semibold text-primary' : 'text-muted-foreground']">{{ badge(v.root)!.n }}</span>
               </button>
             </div>
             <template v-if="!isFolded(`s${v.src.id}`)">
@@ -848,7 +848,7 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
                 <button type="button" :class="cn(rowBtn, sel === String(n.id) && rowOn)" :data-folder="n.path" @click="selectFolder(`${n.id}`)">
                   <component :is="nodeIcon(n)" class="h-4 w-4 shrink-0" />
                   <span class="truncate" :title="n.path">{{ n.name }}</span>
-                  <span v-if="nodeBadge(n)" :class="['ml-auto text-xs tabular-nums', nodeBadge(n)!.strong ? 'font-semibold text-primary' : 'text-muted-foreground']">{{ nodeBadge(n)!.n }}</span>
+                  <span v-if="nodeBadge(n)" :class="['ml-auto shrink-0 text-xs tabular-nums', nodeBadge(n)!.strong ? 'font-semibold text-primary' : 'text-muted-foreground']">{{ nodeBadge(n)!.n }}</span>
                 </button>
               </div>
             </template>
@@ -862,7 +862,7 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
             @click="selectFolder('none')"
           >
             <Archive class="h-4 w-4 shrink-0" /><span class="truncate">{{ t('folders.unsorted') }}</span>
-            <span v-if="unsortedBadge" :class="['ml-auto text-xs tabular-nums', unsortedBadge.strong ? 'font-semibold text-primary' : 'text-muted-foreground']">
+            <span v-if="unsortedBadge" :class="['ml-auto shrink-0 text-xs tabular-nums', unsortedBadge.strong ? 'font-semibold text-primary' : 'text-muted-foreground']">
               {{ unsortedBadge.n }}
             </span>
           </button>

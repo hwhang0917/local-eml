@@ -48,7 +48,7 @@ async function downloadZip() {
 <template>
   <div class="space-y-6">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <div class="inline-flex gap-1 p-1 rounded-lg bg-muted">
+      <div class="inline-flex max-w-full flex-wrap gap-1 p-1 rounded-lg bg-muted">
         <button :class="segmentClass(mode === 'zip')" :aria-pressed="mode === 'zip'" @click="mode = 'zip'">
           {{ t('export.mode_zip') }}
         </button>

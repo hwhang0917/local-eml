@@ -328,7 +328,9 @@ function back() {
       <Card class="p-5">
         <div class="flex flex-wrap items-start gap-4">
           <ContactAvatar :name="contact.name" :address="contact.address" size="lg" />
-          <div class="min-w-0 flex-1">
+          <!-- basis-64: the actions move to their own row before they squeeze
+               the name and address down to a few letters per line. -->
+          <div class="min-w-0 flex-1 basis-64">
             <h1 class="flex items-center gap-2 text-2xl font-semibold tracking-tight">
               <span class="truncate" data-testid="contact-name">{{ contact.name || contact.address }}</span>
               <span
@@ -357,7 +359,7 @@ function back() {
               </template>
             </p>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             <Button
               variant="outline"
               size="sm"
@@ -373,7 +375,7 @@ function back() {
               <template #trigger>
                 <button
                   type="button"
-                  class="inline-flex h-8 items-center gap-2 rounded-sm border border-hairline bg-pearl px-3 text-sm
+                  class="inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-sm border border-hairline bg-pearl px-3 text-sm
                     hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   data-testid="contact-category"
                 >
@@ -385,10 +387,11 @@ function back() {
             </CategoryMenu>
             <ExportMenu
               :label="t('contacts.export', { count: n(contact.count) }, contact.count)"
-              trigger-class="inline-flex h-8 items-center gap-2 rounded-sm border border-hairline bg-pearl px-3 text-sm
+              trigger-class="inline-flex h-8 max-w-full items-center gap-2 whitespace-nowrap rounded-sm border border-hairline bg-pearl px-3 text-sm
                 hover:bg-accent disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               :disabled="exporter.busy.value"
               testid="contact-export"
+              label-class="min-w-0 truncate"
               @pick="exportAll"
             />
             <Button
@@ -405,7 +408,7 @@ function back() {
             </Button>
             <RouterLink
               :to="libraryRoute"
-              class="inline-flex h-8 items-center gap-2 rounded-sm border border-hairline bg-pearl px-3 text-sm
+              class="inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-sm border border-hairline bg-pearl px-3 text-sm
                 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Library class="h-3.5 w-3.5" />

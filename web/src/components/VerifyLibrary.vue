@@ -59,7 +59,7 @@ async function run() {
 
 <template>
   <div class="space-y-2" data-testid="verify-library">
-    <div class="flex items-center gap-3">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
       <h3 class="text-sm font-medium">{{ t('integrity.title') }}</h3>
       <Button size="sm" variant="outline" :disabled="running" data-testid="verify-library-run" @click="run">
         <ShieldCheck class="h-3.5 w-3.5" :class="running ? 'animate-pulse' : ''" />

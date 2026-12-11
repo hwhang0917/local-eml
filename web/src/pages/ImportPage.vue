@@ -475,7 +475,7 @@ async function confirmImap() {
 <template>
   <div class="space-y-6">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <div class="inline-flex gap-1 p-1 rounded-lg bg-muted">
+      <div class="inline-flex max-w-full flex-wrap gap-1 p-1 rounded-lg bg-muted">
         <button :class="segmentClass(provider === 'local')" :aria-pressed="provider === 'local'" @click="provider = 'local'">
           {{ t('import.provider_local') }}
         </button>
@@ -515,7 +515,7 @@ async function confirmImap() {
       >
         <p class="text-lg mb-2">{{ t('import.drop') }}</p>
         <p class="text-sm text-muted-foreground mb-4">{{ t('import.dedup_note') }}</p>
-        <div class="flex justify-center gap-2">
+        <div class="flex flex-wrap justify-center gap-2">
           <Button variant="outline" @click="fileInput?.click()">{{ t('import.choose_files') }}</Button>
           <Button variant="outline" @click="dirInput?.click()">{{ t('import.choose_folder') }}</Button>
           <input ref="fileInput" type="file" multiple accept=".eml,.zip,.mbox,.pst" class="hidden" @change="onFilePicked" />
