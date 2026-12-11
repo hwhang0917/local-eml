@@ -16,3 +16,4 @@ _workspace/
 docs/superpowers/
 web/test-results/
 web/playwright-report/
+/bench-results/

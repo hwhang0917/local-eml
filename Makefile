@@ -24,7 +24,7 @@ PLATFORMS := \
 	darwin/arm64 \
 	windows/amd64
 
-.PHONY: help install build go-build web-build web-dev run test layout-test cover tidy fmt vet check clean cross sync-version icons
+.PHONY: help install build go-build web-build web-dev run test layout-test bench cover tidy fmt vet check clean cross sync-version icons
 
 help:
 	@echo "Targets:"
@@ -38,6 +38,7 @@ help:
 	@echo "  run            Run the server on PORT=$(PORT) (default 7878)"
 	@echo "  test           Run unit tests"
 	@echo "  layout-test    Check UI text wraps cleanly in en/ko/ja/zh from 360px up (Playwright; builds web + binary)"
+	@echo "  bench          Benchmark in Docker on generated mail: SIZES=\"10k 100k\" (add 1m, 2m...), results in BENCH_OUT=$(BENCH_OUT)"
 	@echo "  cover          Run unit tests with coverage; open the report with go tool cover -html=coverage.out"
 	@echo "  check          fmt + vet + test"
 	@echo "  tidy           go mod tidy"
@@ -90,6 +91,17 @@ test:
 # sideways scrolling. Needs Chromium: `cd web && npx playwright install chromium`.
 layout-test: web-build go-build
 	cd web && LOCAL_EML_BIN=$(CURDIR)/$(BINARY) npx playwright test
+
+# Generates mock mail inside a container, imports it through the HTTP API,
+# times pages and searches, and runs the store micro-benchmarks; see
+# bench/README.md. `make bench SIZES="10k 100k 1m"` adds a million-email run.
+SIZES     ?= 10k 100k
+BENCH_OUT ?= $(CURDIR)/bench-results
+BENCH_ENV ?=
+bench:
+	docker build -f bench/Dockerfile --build-arg COMMIT=$(COMMIT) -t local-eml-bench .
+	mkdir -p $(BENCH_OUT)
+	docker run --rm -v $(BENCH_OUT):/results $(foreach e,$(BENCH_ENV),-e $(e)) local-eml-bench $(SIZES)
 
 cover:
 	CGO_ENABLED=1 go test ./... -race -count=1 -covermode=atomic -coverprofile=coverage.out

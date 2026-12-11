@@ -6,6 +6,7 @@ import (
 	"math/rand"
 	"os"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -101,6 +102,30 @@ func benchCatalog(b *testing.B, n int) *Store {
 			b.Fatal(err)
 		}
 	}
+	// Chinese and Japanese mail, written without spaces like the real thing,
+	// so CJK search has to find words in the middle of a sentence and
+	// by:sound has readings to match. 1% of the catalog each.
+	cjk := []struct{ tag, subject, body string }{
+		{"zh", "关于北京季度预算的会议安排", "各位同事，请确认北京项目的季度预算和合同进度。"},
+		{"ja", "東京出張の見積書についてのご連絡", "お疲れ様です。東京の案件の見積書と日程をご確認ください。"},
+	}
+	for _, c := range cjk {
+		for i := 0; i < max(n/100, 10); i++ {
+			if _, err := st.InsertEmail(ctx, EmailRow{
+				Email: Email{
+					SHA256:   fmt.Sprintf("%056x%s%06d", i, c.tag, i),
+					Filename: fmt.Sprintf("%s%06d.eml", c.tag, i),
+					Subject:  c.subject,
+					FromAddr: c.tag + "@example.com",
+					ToAddrs:  []string{"me@example.com"},
+					SentAt:   time.Unix(1500000000+int64(r.Intn(300000000)), 0),
+				},
+				BodyText: c.body + " " + benchWords(r, 100),
+			}); err != nil {
+				b.Fatal(err)
+			}
+		}
+	}
 	return st
 }
 
@@ -125,14 +150,34 @@ func BenchmarkListEmails(b *testing.B) {
 		{"fts_common_word", ListOptions{Query: "invoice"}},
 		{"fts_korean", ListOptions{Query: "청구서"}},
 		{"chosung_like", ListOptions{Query: "ㅊㄱㅅ"}},
+		{"cjk_chinese_mid", ListOptions{Query: "预算"}},
+		{"cjk_japanese_mid", ListOptions{Query: "見積"}},
+		{"pinyin_bysound", ListOptions{Query: "beijing by:sound"}},
+		{"pinyin_initials_bysound", ListOptions{Query: "bj by:sound"}},
 		{"filename", ListOptions{Query: "filename:pdf"}},
 		{"operators", ListOptions{Query: "from:sender42 has:attachment after:2018"}},
 		{"words_and_operators", ListOptions{Query: "invoice subject:budget before:2020-06"}},
 		{"grouped", ListOptions{GroupThreads: true}},
 		{"grouped_fts_common", ListOptions{Query: "invoice", GroupThreads: true}},
 	}
+	// The search cache would turn every repeat of a word search into a
+	// memory read, so the cases measure the first search; the _cached ones
+	// measure paging through or coming back to it.
+	searchCacheOn = false
+	defer func() { searchCacheOn = true }()
+	cases = append(cases,
+		struct {
+			name string
+			opts ListOptions
+		}{"fts_common_word_cached", ListOptions{Query: "invoice"}},
+		struct {
+			name string
+			opts ListOptions
+		}{"grouped_fts_common_cached", ListOptions{Query: "invoice", GroupThreads: true}},
+	)
 	for _, c := range cases {
 		b.Run(c.name, func(b *testing.B) {
+			searchCacheOn = strings.HasSuffix(c.name, "_cached")
 			c.opts.Limit = 50
 			for i := 0; i < b.N; i++ {
 				if _, _, err := st.ListEmails(ctx, c.opts); err != nil {

@@ -1,0 +1,9 @@
+.git
+web/node_modules
+web/dist/assets
+dist
+local-eml
+local-eml.exe
+coverage.out
+docs/site/node_modules
+demo
