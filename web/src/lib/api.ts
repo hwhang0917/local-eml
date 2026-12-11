@@ -180,6 +180,28 @@ export interface EmailList {
 export interface SearchSettings {
   /** Offer "N more by pronunciation" under search results. */
   sound: boolean
+  /** The optional Japanese reading pack; sent by the server only. */
+  japanese?: JapanesePack
+}
+
+/** State of the downloadable Japanese reading dictionary. */
+export interface JapanesePack {
+  /** False where nothing can be downloaded (the in-browser demo). */
+  available: boolean
+  installed: boolean
+  version: string
+  /** Download size in bytes. */
+  size: number
+  downloading: boolean
+  /** Bytes received so far while downloading. */
+  received: number
+  /** Readings are being added to mail in the background. */
+  indexing: boolean
+  done: number
+  total: number
+  /** Messages that have a Japanese reading. */
+  read: number
+  error?: string
 }
 
 /** Coarse attachment grouping for the attachment browser's type filter. */
@@ -717,6 +739,18 @@ export const api = {
 
   setSearchSettings(s: SearchSettings) {
     return fetch(API_ROOT + '/api/search-settings', jsonBody('PUT', s)).then(jsonOrThrow<SearchSettings>)
+  },
+
+  installJapanesePack() {
+    return fetch(API_ROOT + '/api/search/japanese', { method: 'POST' }).then(jsonOrThrow<JapanesePack>)
+  },
+
+  cancelJapanesePack() {
+    return fetch(API_ROOT + '/api/search/japanese/download', { method: 'DELETE' }).then(jsonOrThrow<JapanesePack>)
+  },
+
+  removeJapanesePack() {
+    return fetch(API_ROOT + '/api/search/japanese', { method: 'DELETE' }).then(jsonOrThrow<JapanesePack>)
   },
 
   listEmails(params: EmailListParams = {}) {

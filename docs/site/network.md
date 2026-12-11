@@ -18,6 +18,7 @@ This is the complete list. Each one goes through a single gate in the code, and 
 | AWS sign-in | AWS SSO or the cloud instance's metadata address | Only for an S3 profile without an access key, if your AWS configuration tells the AWS SDK to sign in that way |
 | Update check | `api.github.com` | When you open **Settings → About** (at most every 10 minutes) or click **Check for updates** |
 | Update download | `github.com` release files | When you click **Update now** |
+| Japanese dictionary | `raw.githubusercontent.com` (the kagome-dict project) | When you click **Download** under Japanese readings in **Settings → Search**, once |
 | Remote images | The sites that host the pictures in a message | Only after you tick **Load remote images** on that message, or print it with the box ticked |
 
 Each of these also looks up the server's name in DNS first.
@@ -38,6 +39,7 @@ Some things look like network features but aren't:
 - IMAP and S3 imports and exports that are running stop.
 - Background sync pauses, and the open instant-delivery connections close.
 - The update check doesn't run, even when you open **Settings → About**.
+- A Japanese dictionary download that is running stops, and **Download** is greyed out.
 - Remote images stay blocked in the viewer and when printing, whatever the checkbox said.
 - The Import and Export pages grey out IMAP and S3, with a link back to the switch.
 

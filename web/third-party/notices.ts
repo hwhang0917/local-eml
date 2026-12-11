@@ -117,6 +117,15 @@ const dataFiles: [string, string][] = [
   ],
 ]
 
+// Data the app downloads only when asked (Settings → Search). Its notices
+// ship with the app all the same: [title, files under the repository root].
+const downloadedFiles: [string, string[]][] = [
+  [
+    'kagome-dict IPA dictionary 1.2.7 (MIT; includes mecab-ipadic-2.7.0-20070801, NAIST license), https://github.com/ikawaha/kagome-dict: Japanese readings, downloaded from Settings → Search',
+    ['internal/japanese/data/LICENSE-kagome-dict-ipa', 'internal/japanese/data/NOTICE-ipadic.txt'],
+  ],
+]
+
 export function thirdPartyNotices(): Plugin {
   return {
     name: 'third-party-notices',
@@ -136,10 +145,13 @@ export function thirdPartyNotices(): Plugin {
       const web = [...names].sort().map(packageNotices).join('')
       const go = read(join(root, 'go-notices.txt'))
       const data = dataFiles.map(([title, file]) => section(title, [read(join(webRoot, '..', file))])).join('')
+      const downloaded = downloadedFiles
+        .map(([title, files]) => section(title, files.map((f) => read(join(webRoot, '..', f)))))
+        .join('')
       this.emitFile({
         type: 'asset',
         fileName: 'THIRD_PARTY_NOTICES.txt',
-        source: `${header}\n\n${'#'.repeat(80)}\nPart 1: Web interface\n${'#'.repeat(80)}\n${web}\n\n${'#'.repeat(80)}\nPart 2: ${go}\n\n${'#'.repeat(80)}\nPart 3: Data files embedded in the local-eml binary\n${'#'.repeat(80)}\n${data}\n`,
+        source: `${header}\n\n${'#'.repeat(80)}\nPart 1: Web interface\n${'#'.repeat(80)}\n${web}\n\n${'#'.repeat(80)}\nPart 2: ${go}\n\n${'#'.repeat(80)}\nPart 3: Data files embedded in the local-eml binary\n${'#'.repeat(80)}\n${data}\n\n${'#'.repeat(80)}\nPart 4: Data files downloaded on request\n${'#'.repeat(80)}\n${downloaded}\n`,
       })
       this.emitFile({
         type: 'asset',

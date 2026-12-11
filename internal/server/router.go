@@ -91,6 +91,9 @@ type Server struct {
 	// Library verification; see handlers_integrity.go.
 	integrity integrityRun
 
+	// The optional Japanese reading pack; see handlers_japanese.go.
+	japanese japaneseRun
+
 	// MCPFile holds the AI-agent switch and token (see package mcpconf);
 	// empty disables agent access entirely.
 	MCPFile string
@@ -205,6 +208,9 @@ func (s *Server) Router() http.Handler {
 		api.Put("/read-tracking", s.handlePutReadTracking)
 		api.Get("/search-settings", s.handleGetSearchSettings)
 		api.Put("/search-settings", s.handlePutSearchSettings)
+		api.With(offlineGuard).Post("/search/japanese", s.handleInstallJapanese)
+		api.Delete("/search/japanese/download", s.handleCancelJapanese)
+		api.Delete("/search/japanese", s.handleRemoveJapanese)
 		api.Get("/saved-searches", s.handleGetSavedSearches)
 		api.Put("/saved-searches", s.handlePutSavedSearches)
 		api.Get("/mcp", s.handleGetMCP)

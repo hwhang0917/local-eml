@@ -67,6 +67,12 @@ func (p Paths) DBFile() string {
 	return filepath.Join(p.DB, "local-eml.db")
 }
 
+// Packs holds optional downloads, such as the Japanese reading dictionary
+// (see package japanese). It is created when the first one is fetched.
+func (p Paths) Packs() string {
+	return filepath.Join(p.Base, "packs")
+}
+
 // PrefsFile holds launch preferences that must survive a library wipe; see
 // package prefs.
 func (p Paths) PrefsFile() string {

@@ -223,8 +223,8 @@
       "not_from": "Not sent by me"
     },
     "sound": {
-      "more": "{count} more email found by pronunciation (pinyin) | {count} more emails found by pronunciation (pinyin)",
-      "including": "Including matches by pronunciation (pinyin).",
+      "more": "{count} more email found by pronunciation | {count} more emails found by pronunciation",
+      "including": "Including matches by pronunciation.",
       "show": "Show them",
       "hide": "Hide them"
     }
@@ -1051,7 +1051,7 @@
       "category": "In a category: its colour (red), its name, or none",
       "folder": "In a folder (from the folder view), every inbox or sent folder, or none for Unsorted",
       "until": "Sent on or before (includes that day)",
-      "by_sound": "Also match Latin words by pronunciation: bj or beijing finds 北京"
+      "by_sound": "Also match words by pronunciation: bj or beijing finds 北京, and with the Japanese pack tokyo or とうきょう finds 東京"
     },
     "dates": "Dates can be a year (2019), a month (2019-03) or a day (2019-03-05). after:2019 before:2020 means all of 2019."
   },
@@ -1384,10 +1384,31 @@
   "search_settings": {
     "title": "Search",
     "sound": "Offer matches by pronunciation",
-    "sound_help": "When a search in Latin letters could also mean Chinese, a line under the results says how many more emails it finds by pronunciation, and one click adds them. Typing by:sound does the same, whatever this says.",
+    "sound_help": "When a search in Latin letters or kana could also mean Chinese or Japanese, a line under the results says how many more emails it finds by pronunciation, and one click adds them. Typing by:sound does the same, whatever this says.",
     "pinyin": "Chinese pinyin",
     "pinyin_badge": "Built in",
     "pinyin_help": "bj or beijing finds 北京, cq finds 重庆, yh finds 银行. Words are read as a whole, so characters with several readings come out right, and traditional characters work too. The subject and sender are covered, like 초성 search.",
+    "ja": {
+      "title": "Japanese readings",
+      "badge": "Optional download",
+      "help": "tokyo or とうきょう finds 東京, oosaka finds 大阪. Reading kanji needs a dictionary, so it is a download for those who want it. The subject and sender are covered, like pinyin.",
+      "download": "Download",
+      "size": "{mb} MB download · about 90 MB of memory while adding readings",
+      "where": "Fetched from the kagome-dict project on GitHub, checked against its SHA-256 fingerprint, and kept in your data folder. No mail leaves this computer.",
+      "unavailable": "Not available in the browser version.",
+      "downloading": "Downloading… {got} of {size} MB",
+      "cancel": "Cancel",
+      "installed": "Installed · IPA dictionary · {mb} MB",
+      "indexing": "Adding readings to your mail… {done} of {total}",
+      "indexing_help": "Runs in the background and picks up where it left off if you close the app. New mail gets readings as it arrives.",
+      "read": "No emails have Japanese to read yet | 1 email has a Japanese reading | {n} emails have a Japanese reading",
+      "remove": "Remove",
+      "remove_help": "Deletes the dictionary and the readings. Your mail is untouched.",
+      "error": "Last attempt failed: {error}",
+      "download_failed": "Couldn't download the dictionary",
+      "remove_failed": "Couldn't remove the dictionary",
+      "names": "Given names can be read several ways and may be missed (陽菜 is ひな or はるな)."
+    },
     "saved": "Saved",
     "error": "Couldn't save the setting"
   }

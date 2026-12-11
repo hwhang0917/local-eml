@@ -5,15 +5,18 @@ import (
 	"strings"
 	"sync/atomic"
 
+	"github.com/hwhang0917/local-eml/internal/japanese"
 	"github.com/hwhang0917/local-eml/internal/pinyin"
 )
 
-// Search by pronunciation: pinyin for Chinese (bj or beijing finds 北京).
+// Search by pronunciation: pinyin for Chinese (bj or beijing finds 北京),
+// and Japanese readings once the Japanese pack is installed (tokyo or
+// とうきょう finds 東京; see japanese_readings.go).
 //
-// emails.reading_text holds the readings of the subject and sender (the
+// emails.reading_text holds the pinyin of the subject and sender (the
 // same text 초성 search covers), written at import and filled in for older
 // rows by BackfillReadings. NULL means not done yet, '' means nothing to read
-// (no Chinese characters).
+// (no Chinese characters). emails.reading_ja is the same for Japanese.
 //
 // Unlike 초성, a pinyin query is plain Latin letters, which could just as well
 // be an ordinary word: matching every "re" or "sh" against readings would
@@ -41,7 +44,7 @@ func (s *Store) HasReadings(ctx context.Context) (bool, error) {
 	}
 	var n int
 	err := s.DB.QueryRowContext(ctx,
-		`SELECT count(*) FROM (SELECT 1 FROM emails WHERE reading_text != '' LIMIT 1)`).Scan(&n)
+		`SELECT count(*) FROM (SELECT 1 FROM emails WHERE reading_text != '' OR reading_ja != '' LIMIT 1)`).Scan(&n)
 	if err != nil {
 		return false, err
 	}
@@ -131,10 +134,17 @@ func HasSoundOperator(raw string) bool {
 }
 
 // HasSoundTerms reports whether a query has a plain word that could be read
-// as pinyin, i.e. whether by:sound could change its results.
+// as pinyin or a Japanese reading, i.e. whether by:sound could change its
+// results.
 func HasSoundTerms(raw string) bool {
 	for _, c := range parseSearch(raw) {
-		if c.field == "" && !c.negate && pinyin.IsQuery(c.value) {
+		if c.field != "" || c.negate {
+			continue
+		}
+		if pinyin.IsQuery(c.value) {
+			return true
+		}
+		if _, ok := japanese.Query(c.value); ok {
 			return true
 		}
 	}
@@ -170,13 +180,21 @@ func (b *condBuilder) addBy(searchClause) {}
 
 // soundMatch widens a plain word's match to its readings under by:sound.
 func (b *condBuilder) soundMatch(m *textMatch, c searchClause) {
-	if !b.sound || b.masked || c.negate || !pinyin.IsQuery(c.value) {
+	if !b.sound || b.masked || c.negate {
 		return
 	}
-	cond := `reading_text LIKE ?`
-	if m.extra != "" {
-		cond = m.extra + " OR " + cond
+	add := func(cond, arg string) {
+		if m.extra != "" {
+			cond = m.extra + " OR " + cond
+		}
+		m.extra = cond
+		m.extraArgs = append(m.extraArgs, arg)
 	}
-	m.extra = cond
-	m.extraArgs = append(m.extraArgs, "%"+strings.ToLower(c.value)+"%")
+	if pinyin.IsQuery(c.value) {
+		add(`reading_text LIKE ?`, "%"+strings.ToLower(c.value)+"%")
+	}
+	// Both kinds may apply: "lian" is pinyin and romaji alike.
+	if q, ok := japanese.Query(c.value); ok {
+		add(`reading_ja LIKE ?`, "%"+q+"%")
+	}
 }

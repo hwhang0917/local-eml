@@ -16,6 +16,12 @@ Chinese can be found by how it sounds, like 초성 for Korean: `bj` or `beijing`
 
 A few Latin letters could just as well be an ordinary word, so pinyin matches aren't mixed into your results on their own. When a search would find more by pronunciation, a line under the search box says how many, and **Show them** adds them. That writes `by:sound` into the search box, which you can also type yourself. The line can be turned off in Settings → Search.
 
+### Japanese by reading
+
+Japanese can be found by its reading too, once you download the Japanese dictionary in **Settings → Search** (11.7 MB, nothing else to install): `tokyo`, `toukyou` or `とうきょう` finds `東京`, and `oosaka` finds `大阪`. Long vowels and spelling styles don't matter, so `shucchou`, `syuttyou` and `しゅっちょう` all find `出張`. Like pinyin, it covers the subject and sender, and the matches come through the same **Show them** line or `by:sound`.
+
+After the download, readings are added to the mail you already have in the background, with progress shown in Settings; new mail gets them as it arrives. The dictionary takes about 90 MB of memory only while it adds readings, and is unloaded afterwards. Given names can be read several ways, so a name like 陽菜 may be missed. **Remove** deletes the dictionary and the readings; your mail is untouched.
+
 ![Search results](https://local-eml.runfridge.dev/img/en/search.webp)
 
 ### Search filters
@@ -41,7 +47,7 @@ Click the sliders button at the right of the search box for the full list. Click
 | `is:starred` | you starred |
 | `folder:inbox` / `folder:sent` | is in an Inbox or Sent folder of any account or file; `folder:none` is mail in no folder (Unsorted). Folder view uses it |
 | `is:unread` / `is:read` | you haven't opened / have opened (needs [read tracking](./settings)) |
-| `by:sound` | plain words also match by pronunciation (Chinese pinyin: `bj by:sound` finds 北京) |
+| `by:sound` | plain words also match by pronunciation (Chinese pinyin: `bj by:sound` finds 北京; with the Japanese dictionary, `tokyo by:sound` finds 東京) |
 | `category:red` | is in that category. Use the colour or the name you gave it; `category:none` finds mail with no category |
 | `after:2019-03` | was sent on or after that date |
 | `before:2020` | was sent before that date |
