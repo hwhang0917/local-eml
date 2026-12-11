@@ -5,7 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useEventListener, useStorage } from '@vueuse/core'
 import { toast } from 'vue-sonner'
 import { ArrowLeftRight, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Download, ExternalLink, FileWarning, Mail, MailQuestionMark, MailWarning, MailOpen, Printer, ShieldAlert, ShieldCheck, Star, Trash2, TriangleAlert, WifiOff } from '@lucide/vue'
-import { api, ApiError, quarantined, type Email, type EmailDetailInfo, type EmailFlag, type PartInfo, type PartsManifest } from '@/lib/api'
+import { api, ApiError, quarantined, type Email, type EmailDetailInfo, type EmailFlag, type EmailState, type PartInfo, type PartsManifest } from '@/lib/api'
 import { NO_CATEGORY, useCategories } from '@/composables/useCategories'
 import { useEmailActions } from '@/composables/useEmailActions'
 import { useReadTracking } from '@/composables/useReadTracking'
@@ -47,6 +47,11 @@ const emit = defineEmits<{
   open: [sha: string, folderId?: number]
   /** Embedded only: the message was deleted. */
   deleted: [sha: string]
+  /**
+   * The person changed the message's star, read, flag or category here (or
+   * undid such a change), so a list beside the pane can update its row.
+   */
+  changed: [state: EmailState]
 }>()
 const { t, locale } = useI18n()
 const router = useRouter()
@@ -55,6 +60,20 @@ const { toggleStar, toggleRead, setCategory: assignCategory } = useEmailActions(
 const { enabled: readTracking } = useReadTracking()
 
 const email = ref<EmailDetailInfo | null>(null)
+
+// Report state changes on the loaded message. Loading another message is not
+// a change, so only a difference on the same sha is emitted. This catches
+// every path that writes these fields: the toolbar, mark-read on open, and
+// undo/redo (which sets the field on this same object).
+const emailState = computed<EmailState | null>(() => {
+  const e = email.value
+  return e ? { sha256: e.sha256, starred: e.starred, read: e.read, flag: e.flag, category_id: e.category_id } : null
+})
+watch(emailState, (now, before) => {
+  if (!now || !before || now.sha256 !== before.sha256) return
+  if (now.starred === before.starred && now.read === before.read && now.flag === before.flag && now.category_id === before.category_id) return
+  emit('changed', now)
+})
 const parts = ref<PartsManifest | null>(null)
 const thread = ref<Email[]>([])
 const tab = ref<'html' | 'text' | 'raw' | 'attachments'>('html')
