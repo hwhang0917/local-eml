@@ -47,10 +47,8 @@ func (s *Server) handleListEmails(w http.ResponseWriter, r *http.Request) {
 	// library's "N more by pronunciation" line. Only the first page asks, so
 	// paging doesn't repeat the count.
 	if opts.Offset == 0 && q.Get("sound_extra") == "1" {
-		if on, err := s.soundOffered(r); err == nil && on {
-			if n, err := s.Store.ExtraBySound(r.Context(), opts, total); err == nil && n > 0 {
-				resp["sound_extra"] = n
-			}
+		if n, err := s.Store.ExtraBySound(r.Context(), opts, total); err == nil && n > 0 {
+			resp["sound_extra"] = n
 		}
 	}
 	writeJSON(w, http.StatusOK, resp)

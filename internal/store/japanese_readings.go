@@ -15,11 +15,14 @@ import (
 // japaneseBatch is how many rows BackfillJapanese writes per transaction.
 const japaneseBatch = 500
 
-// JapanesePending is how many messages have no Japanese reading yet.
+// JapanesePending is how many messages, attachment names and zip entry names
+// have no Japanese reading yet.
 func (s *Store) JapanesePending(ctx context.Context) (int, error) {
 	var n int
 	err := s.DB.QueryRowContext(ctx,
-		`SELECT count(*) FROM emails WHERE reading_ja IS NULL`).Scan(&n)
+		`SELECT (SELECT count(*) FROM emails WHERE reading_ja IS NULL)
+		      + (SELECT count(*) FROM attachments WHERE reading_ja IS NULL)
+		      + (SELECT count(*) FROM zip_entries WHERE reading_ja IS NULL)`).Scan(&n)
 	return n, err
 }
 
@@ -32,10 +35,40 @@ func (s *Store) JapaneseRead(ctx context.Context) (int, error) {
 }
 
 // BackfillJapanese writes reading_ja for every message without one, reading
-// subject and sender through rd, and returns how many rows it wrote. progress
-// is called after each batch with the running total. It stops early when ctx
-// ends; the rest wait for the next run.
+// subject and sender through rd, then for every attachment and zip entry
+// name, and returns how many rows it wrote. progress is called after each
+// batch with the running total. It stops early when ctx ends; the rest wait
+// for the next run.
 func (s *Store) BackfillJapanese(ctx context.Context, rd *japanese.Reader, progress func(done int)) (int, error) {
+	done, err := s.backfillJapaneseEmails(ctx, rd, progress)
+	if err != nil {
+		return done, err
+	}
+	for t := range fileTables {
+		for {
+			n, some, err := s.backfillJapaneseFiles(ctx, rd, t)
+			done += n
+			if err != nil {
+				return done, err
+			}
+			if some {
+				s.readings.mark()
+			}
+			if n > 0 && progress != nil {
+				progress(done)
+			}
+			if n < fileBatch {
+				break
+			}
+			if ctx.Err() != nil {
+				return done, ctx.Err()
+			}
+		}
+	}
+	return done, nil
+}
+
+func (s *Store) backfillJapaneseEmails(ctx context.Context, rd *japanese.Reader, progress func(done int)) (int, error) {
 	done := 0
 	var last int64 // walk by id so each batch starts where the last stopped
 	for {
@@ -101,9 +134,11 @@ func (s *Store) BackfillJapanese(ctx context.Context, rd *japanese.Reader, progr
 
 // ClearJapanese forgets every Japanese reading, for when the pack is removed.
 func (s *Store) ClearJapanese(ctx context.Context) error {
-	if _, err := s.DB.ExecContext(ctx,
-		`UPDATE emails SET reading_ja = NULL WHERE reading_ja IS NOT NULL`); err != nil {
-		return err
+	for _, t := range []string{"emails", "attachments", "zip_entries"} {
+		if _, err := s.DB.ExecContext(ctx,
+			`UPDATE `+t+` SET reading_ja = NULL WHERE reading_ja IS NOT NULL`); err != nil {
+			return err
+		}
 	}
 	s.readings.reset()
 	return nil
