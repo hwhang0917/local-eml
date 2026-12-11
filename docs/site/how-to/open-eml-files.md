@@ -14,7 +14,7 @@ Attachments are listed under the message, and images, PDFs, audio, video, Hangul
 
 ## Search a folder of .eml files
 
-Type in the search box to look through the sender, subject and body of every imported message. Korean text and 초성검색 work too. See [Searching](../search).
+Type in the search box to look through the sender, subject and body of every imported message. Korean, Chinese and Japanese work too, including search by sound (`ㅎㄱ`, `bj`, `tokyo`). See [Searching](../search).
 
 ## Keep them, or leave nothing behind
 

@@ -24,7 +24,7 @@ features:
     link: /ko/import
     linkText: 자세히
   - title: 검색
-    details: 'from:, has:attachment 같은 필터, 검색 저장하기, 초성검색.'
+    details: 'from:, has:attachment 같은 필터, 검색 저장하기, 발음으로 찾기(초성, 중국어 병음, 일본어 읽기).'
     link: /ko/search
     linkText: 자세히
   - title: 읽기와 정리

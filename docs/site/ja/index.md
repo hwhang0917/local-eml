@@ -24,7 +24,7 @@ features:
     link: /ja/import
     linkText: 詳しく
   - title: 検索
-    details: 'from:やhas:attachmentなどのフィルター、保存した検索、初声検索。'
+    details: 'from:やhas:attachmentなどのフィルター、保存した検索、発音での検索（日本語の読み、ピンイン、初声）。'
     link: /ja/search
     linkText: 詳しく
   - title: 読む・整理する

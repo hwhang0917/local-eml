@@ -23,7 +23,7 @@ It is not an email client. You can't write, send or reply to mail, and it never 
 
 ## What you can do
 
-- **Search all your mail at once.** Sender, recipients, subject, body and attachment names, with filters like `from:alice`, `has:attachment` or `after:2019`. Korean, Japanese and Chinese work out of the box, and so does 초성검색 (typing `ㅎㄱ` finds 한국). Save the searches you use often.
+- **Search all your mail at once.** Sender, recipients, subject, body and attachment names, with filters like `from:alice`, `has:attachment` or `after:2019`. Korean, Japanese and Chinese work out of the box, and you can also search them by sound: 초성 for Korean (`ㅎㄱ` finds 한국), pinyin for Chinese (`bj` finds 北京), and readings for Japanese (`tokyo` finds 東京, with an optional dictionary download). Save the searches you use often.
 - **Browse by folder, if you like.** Folder view puts accounts and folders on the left, the folder's mail in the middle and the open email on the right, like a desktop mail app. Folders follow where the mail came from: the IMAP folders you import, or the folders inside a `.pst`, `.mbox` or `.zip`.
 - **Read safely.** HTML mail opens in a locked-down frame with remote images blocked, links show where they really go, and messages that look like phishing get a warning. Hangul (HWP, HWPX), Word, Excel and PowerPoint attachments open right in the app, source code and Markdown files are shown formatted, and you can see what's inside a zip without unpacking it. You can also download any message as its original `.eml` file.
 - **Find any attachment.** The Attachments page lists every file in every message, so you can find that PDF by name, type, sender or date without remembering which email it came in. File name searches look inside zip attachments too.

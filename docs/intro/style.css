@@ -244,17 +244,12 @@ html[lang="ko"] .tile p, html[lang="ko"] .tile h3 { word-break: keep-all; }
 .viz-import .chips { display: flex; flex-wrap: wrap; gap: 6px; max-width: 330px; justify-content: center; }
 .viz-import .app-icon { border-radius: 14px; box-shadow: var(--shadow); flex: none; }
 
-.viz-search { flex-direction: column; align-items: stretch; gap: 6px; }
-.searchbox {
-  display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px;
-  border: 1.5px solid var(--primary); color: var(--muted); font-size: 14px;
-}
-.searchbox span { color: var(--fg); }
-.caret { width: 1.5px; height: 15px; margin-left: -6px; background: var(--fg); animation: blink 1s steps(1) infinite; }
-@keyframes blink { 50% { opacity: 0; } }
+.viz-search { flex-direction: column; align-items: stretch; justify-content: center; gap: 10px; }
+.viz-search .sound { display: grid; grid-template-columns: 64px 14px 1fr; align-items: center; gap: 8px; }
+.viz-search .sound .chip { justify-content: center; }
+.viz-search .sound .hit { padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hit { padding: 2px 10px; font-size: 13.5px; }
 .hit mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2px; }
-.viz-search .filters { display: flex; gap: 6px; padding: 2px 8px 0; }
 
 .viz-private { flex-direction: column; gap: 14px; }
 .lock { display: flex; align-items: center; gap: 10px; color: var(--primary); }
@@ -337,7 +332,6 @@ html[lang="ko"] .tile p, html[lang="ko"] .tile h3 { word-break: keep-all; }
 .win.dark { background: #1d1d1f; border: 1px solid #3a3a3c; }
 .win.dark .side { background: #2a2a2c; } .win.dark .list { background: repeating-linear-gradient(to bottom, #3a3a3c 0 6px, transparent 6px 14px); } .win.dark .read { background: #2a2a2c; }
 
-@media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
 @media (max-width: 600px) {
   .viz-attach { gap: 8px; }
   .viz-attach .file:nth-child(n+6) { display: none; }

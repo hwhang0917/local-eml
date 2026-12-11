@@ -24,7 +24,7 @@ features:
     link: /import
     linkText: Read more
   - title: Search
-    details: 'Filters such as from: and has:attachment, saved searches, and 초성 search.'
+    details: 'Filters such as from: and has:attachment, saved searches, and search by sound: 초성, pinyin and Japanese readings.'
     link: /search
     linkText: Read more
   - title: Read and organize
