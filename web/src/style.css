@@ -130,13 +130,22 @@
     -moz-osx-font-smoothing: grayscale;
   }
   /* Pretendard has kana but no kanji, so Japanese would render in two
-     typefaces. Skip it and let one system Japanese font draw both. */
+     typefaces. Skip it: the bundled Noto Sans JP draws both, the same on
+     every computer. Its font-face rules load with the language (i18n.ts);
+     the system fonts after it only show until its slices arrive. */
   html[lang="ja"] body {
-    font-family: 'Roboto', "Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans CJK JP", "Noto Sans JP", system-ui, sans-serif;
+    font-family: 'Roboto', 'Noto Sans JP Variable', "Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans CJK JP", "Noto Sans JP", system-ui, sans-serif;
     /* Wrap Japanese at phrase boundaries (Chromium, so the Windows app window
        too) instead of anywhere, so "ダウンロード" in a title or button stays
        whole. Other engines ignore it and keep the default. */
     word-break: auto-phrase;
+  }
+  /* Chinese gets the bundled Noto Sans SC, for the same reason: Pretendard
+     has no hanzi, and without a Chinese font named first a non-Chinese
+     system may draw them with Japanese or Korean glyph shapes. A line may
+     break between any two characters, which is normal in Chinese. */
+  html[lang|="zh"] body {
+    font-family: 'Roboto', 'Noto Sans SC Variable', "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", system-ui, sans-serif;
   }
   /* Korean wraps between words, never inside one: without this a narrow
      window splits a word across lines ("다운로" / "드"). Japanese keeps the
@@ -198,4 +207,9 @@
    phrase boundaries like the rest of the page (see html[lang="ja"] body). */
 html[lang="ja"] .break-keep {
   word-break: auto-phrase;
+}
+/* Chinese has no spaces either, and no phrase breaking to lean on: a line
+   breaks between any two characters, as it does everywhere else in Chinese. */
+html[lang|="zh"] .break-keep {
+  word-break: normal;
 }

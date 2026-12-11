@@ -103,14 +103,19 @@ export function codePreview(filename: string | undefined, contentType: string | 
 
 /**
  * Decodes attachment bytes as UTF-8, falling back to the legacy encodings
- * Korean and Japanese mail still carries. Returns null for binary content:
+ * Korean, Japanese and Chinese mail still carries. Returns null for binary content:
  * a NUL byte early on means the extension lied.
  */
 export function decodeText(bytes: Uint8Array, locale = 'en'): string | null {
   if (bytes.subarray(0, 8192).includes(0)) return null
   // EUC-KR (CP949) accepts nearly any byte pair, so Shift_JIS only gets a
-  // chance first when the reader uses the app in Japanese.
-  const legacy = locale.startsWith('ja') ? ['shift_jis', 'euc-kr'] : ['euc-kr', 'shift_jis']
+  // chance first when the reader uses the app in Japanese. GB18030 (GBK)
+  // is just as accepting, so it is only tried for readers in Chinese.
+  const legacy = locale.startsWith('ja')
+    ? ['shift_jis', 'euc-kr']
+    : locale.startsWith('zh')
+      ? ['gb18030', 'euc-kr', 'shift_jis']
+      : ['euc-kr', 'shift_jis']
   for (const label of ['utf-8', ...legacy]) {
     try {
       return new TextDecoder(label, { fatal: true }).decode(bytes)

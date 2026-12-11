@@ -1,4 +1,4 @@
-// A small, fixed mailbox for the layout tests: English, Korean and Japanese
+// A small, fixed mailbox for the layout tests: English, Korean, Japanese and Chinese
 // senders and subjects, with attachments of the kinds the UI labels
 // differently (PDF, HWP, Office, image, text). Everything is generated here so
 // CI needs no fixture files and every run sees the same data.
@@ -9,6 +9,7 @@ const people = [
   ['이서연', 'seoyeon@example.co.kr'],
   ['田中 陽子', 'yoko.tanaka@example.jp'],
   ['佐藤 健', 'ken.sato@example.jp'],
+  ['王伟', 'wang.wei@example.cn'],
   ['Alex Kim', 'alex@example.com'],
   ['Billing Team', 'billing@shop.example.com'],
 ] as const
@@ -26,6 +27,8 @@ const subjects = [
   'Weekly sync notes',
   '請求書の送付について',
   '회의록 정리',
+  '关于下周项目评审会议的安排',
+  '请查收本月的对账单和发票',
 ]
 
 // 1x1 transparent PNG.

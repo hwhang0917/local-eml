@@ -36,9 +36,13 @@ var blockedLabels = map[string][2]string{
 	"ko": {"외부 이미지 차단됨", "안전을 위해 차단했어요"},
 	"en": {"Remote image blocked", "Hidden to protect your privacy"},
 	"ja": {"外部画像をブロックしました", "プライバシー保護のため非表示"},
+	"zh": {"已屏蔽远程图片", "为保护隐私已隐藏"},
 }
 
+// blockedPlaceholder takes the UI's locale ("ko", "zh-CN"); only the
+// language part picks the label.
 func blockedPlaceholder(lang string) string {
+	lang, _, _ = strings.Cut(lang, "-")
 	labels, ok := blockedLabels[lang]
 	if !ok {
 		labels = blockedLabels["en"]

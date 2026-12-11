@@ -14,8 +14,8 @@ type trayOptions struct {
 	exit func()
 }
 
-// trayText holds the tray menu in the UI's languages. Keep the three in step
-// with web/src/locales.
+// trayText holds the tray menu in the UI's languages. Keep them in step with
+// web/src/locales.
 type trayText struct{ tooltip, tooltipTemp, open, exit, confirmExit, cancel, confirmCloseAll, closeAll string }
 
 var trayTexts = map[string]trayText{
@@ -28,10 +28,16 @@ var trayTexts = map[string]trayText{
 	"ja": {"Local Eml", "Local Eml（一時セッション）", "Local Emlを開く", "終了",
 		"一時セッションです。終了すると、このセッションのメールはすべて削除されます。\n\n終了しますか？", "キャンセル",
 		"このウィンドウを閉じると、ほかのLocal Emlウィンドウも閉じ、Local Emlが終了します。", "すべて閉じる"},
+	// Simplified Chinese; every Chinese system gets it until there is a
+	// Traditional set to pick from (see trayTextFor).
+	"zh": {"Local Eml", "Local Eml（临时会话）", "打开 Local Eml", "退出",
+		"这是临时会话。退出会删除此会话中的所有邮件。\n\n仍要退出吗？", "取消",
+		"关闭此窗口也会关闭其他 Local Eml 窗口，并停止 Local Eml。", "全部关闭"},
 }
 
 // trayTextFor picks the menu language from a locale such as "ko-KR" or
-// "ja_JP.UTF-8", falling back to English.
+// "ja_JP.UTF-8", falling back to English. Chinese locales ("zh-CN", "zh_TW",
+// "zh-Hans-CN") all map to "zh".
 func trayTextFor(locale string) trayText {
 	lang := strings.ToLower(locale)
 	if i := strings.IndexAny(lang, "-_."); i >= 0 {

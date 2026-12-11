@@ -3,10 +3,10 @@ export const REPO_URL = 'https://github.com/hwhang0917/local-eml'
 export const DOCS_URL = 'https://local-eml.runfridge.dev/docs/'
 
 // The docs site keeps translated pages under /<locale>/; English is the root.
-const DOCS_LOCALES = ['ko', 'ja']
+const DOCS_LOCALES: Record<string, string> = { ko: 'ko', ja: 'ja', 'zh-CN': 'zh' }
 
 export function docsUrl(locale: string): string {
-  return DOCS_LOCALES.includes(locale) ? `${DOCS_URL}${locale}/` : DOCS_URL
+  return locale in DOCS_LOCALES ? `${DOCS_URL}${DOCS_LOCALES[locale]}/` : DOCS_URL
 }
 
 /** The docs section on moving the web version's library to the desktop app. */

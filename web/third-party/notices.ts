@@ -21,7 +21,12 @@ const webRoot = join(root, '..')
 const nodeModules = join(webRoot, 'node_modules')
 
 // Shipped through CSS @import (fonts), which never appears as a JS module.
-const cssPackages = ['@fontsource/roboto', 'pretendard']
+const cssPackages = [
+  '@fontsource/roboto',
+  'pretendard',
+  '@fontsource-variable/noto-sans-jp',
+  '@fontsource-variable/noto-sans-sc',
+]
 
 // Pre-built bundles that inline other packages: jszip's browser build
 // (dist/jszip.min.js) carries pako, lie, immediate and setimmediate.
