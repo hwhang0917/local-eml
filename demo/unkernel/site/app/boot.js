@@ -212,17 +212,14 @@ async function download(saved, name) {
 }
 
 const STOP = Symbol("stop");
-// Same rule as the demo: some phone browsers report a mouse-like pointer, so
-// the user agent counts too (iPadOS says "Macintosh" but has a touch screen).
+// Same rule as the demo and the app (web/src/lib/mobile.ts): by user agent,
+// not window size. iPadOS says "Macintosh" but has a touch screen.
 function isMobile() {
   if (params.get("force") === "1") return false;
-  const touchOnly = matchMedia("(hover: none) and (pointer: coarse)").matches;
-  const smallScreen = Math.min(screen.width, screen.height) < 640;
   const ua = navigator.userAgent || "";
-  const mobileUA = navigator.userAgentData?.mobile === true ||
+  return navigator.userAgentData?.mobile === true ||
     /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(ua) ||
     (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-  return touchOnly || smallScreen || mobileUA;
 }
 let createKernel, checkSupport, MemoryFs, dataDiskInfo, opfsAvailable, openDownloads, cachedFetch;
 document.getElementById("copy").addEventListener("click", async (ev) => {

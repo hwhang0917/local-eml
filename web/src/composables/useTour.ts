@@ -21,6 +21,13 @@ export const STEPS = [
   'shortcuts', 'help',
 ] as const
 
+// In a narrow window the page links fold into the header's menu button, so
+// their steps point at that button instead.
+function target(key: string) {
+  const sel = `[data-tour="${key}"]`
+  return document.querySelector(sel) || !document.querySelector('[data-tour="nav-menu"]') ? sel : '[data-tour="nav-menu"]'
+}
+
 export function useTour() {
   const { t } = useI18n()
 
@@ -46,7 +53,7 @@ export function useTour() {
       // centered popover.
       steps: STEPS.map(
         (key) => ({
-          ...(key === 'shortcuts' ? {} : { element: `[data-tour="${key}"]` }),
+          ...(key === 'shortcuts' ? {} : { element: target(key) }),
           popover: { title: t(`tour.${key}.title`), description: t(`tour.${key}.body`) },
         }),
       ),

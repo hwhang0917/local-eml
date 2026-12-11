@@ -21,7 +21,7 @@ import { api, type BulkAction, type Email, type EmailListParams, type PartInfo }
 import { attachmentName, dateFormat, formatBytes, formatDate, formatDateAbsolute, formatDateCompact, riskFor, senderName, shortSHA } from '@/lib/format'
 import { useDebounceFn, useEventListener, useStorage } from '@vueuse/core'
 import { PAGE_SIZES, useListQuery } from '@/composables/useListQuery'
-import { atLeastMd } from '@/composables/useWidth'
+import { atLeastMd, atLeastSm } from '@/composables/useWidth'
 import { useTour } from '@/composables/useTour'
 import { ANY_CATEGORY, NO_CATEGORY, parseCategoryValue, useCategories } from '@/composables/useCategories'
 import { useEmailActions } from '@/composables/useEmailActions'
@@ -84,6 +84,15 @@ function colRendered(c: HideableCol) {
   if (c === 'read' && !readTracking.value) return false
   return colShown(c) && (c !== 'size' || atLeastMd.value)
 }
+// Below sm (a window narrower than a phone held sideways) there is no room for
+// columns side by side, so each row stacks: sender, attachment clip and date
+// on a small line above the subject. Only the checkbox and the star keep
+// columns of their own; the user's column choices still decide what the
+// small line shows.
+const stacked = computed(() => !atLeastSm.value)
+function colCell(c: HideableCol) {
+  return colRendered(c) && (!stacked.value || c === 'starred')
+}
 // With read tracking off there is no read column to show or hide.
 const menuCols = computed(() => HIDEABLE_COLS.filter((c) => c !== 'read' || readTracking.value))
 function toggleCol(c: HideableCol) {
@@ -92,7 +101,7 @@ function toggleCol(c: HideableCol) {
 // Counted from the whitelist, not hiddenCols.length, so a stale storage entry
 // can't skew the colspan.
 // The leading 2 are the selection checkbox and the subject.
-const colCount = computed(() => 2 + HIDEABLE_COLS.filter(colRendered).length)
+const colCount = computed(() => 2 + HIDEABLE_COLS.filter(colCell).length)
 
 const q = computed(() => param('q'))
 // The buttons beside the search box are views of the query, not state of
@@ -735,7 +744,7 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
         testid="export-results"
         @pick="exportResults"
       />
-      <div class="ml-auto flex items-center gap-3 @max-[84rem]/bar:gap-2">
+      <div class="ml-auto flex flex-wrap items-center justify-end gap-3 @max-[84rem]/bar:gap-2">
         <div class="flex items-center gap-3 @max-[84rem]/bar:gap-2" data-tour="view">
           <button
             type="button"
@@ -839,14 +848,19 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
                 v-if="selected.size"
                 role="toolbar"
                 :aria-label="t('library.bulk_actions')"
-                class="absolute inset-y-0 left-10 right-0 flex items-center gap-2 whitespace-nowrap px-3
-                  normal-case font-normal text-sm"
+                :class="['absolute inset-y-0 left-10 right-0 flex items-center whitespace-nowrap normal-case font-normal text-sm',
+                  stacked ? 'gap-1 px-1.5' : 'gap-2 px-3']"
               >
-                <span class="font-medium tabular-nums text-foreground">{{ t('library.selected_count', { count: selected.size }) }}</span>
+                <!-- Stacked rows leave room for the number alone. -->
+                <span
+                  class="min-w-0 truncate font-medium tabular-nums text-foreground"
+                  :title="t('library.selected_count', { count: selected.size })"
+                ><template v-if="stacked"><span aria-hidden="true">{{ selected.size }}</span><span class="sr-only">{{ t('library.selected_count', { count: selected.size }) }}</span></template
+                ><template v-else>{{ t('library.selected_count', { count: selected.size }) }}</template></span>
                 <span v-if="selectionHasThreads" class="hidden lg:inline truncate text-xs text-muted-foreground">
                   {{ t('library.selected_threads_hint') }}
                 </span>
-                <div class="ml-auto flex items-center gap-2">
+                <div :class="['ml-auto flex items-center', stacked ? 'gap-1' : 'gap-2']">
                   <button
                     v-if="readTracking"
                     type="button"
@@ -881,12 +895,13 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
                       >
                         <Tag class="h-3.5 w-3.5" />
                         <span :class="atLeastMd ? '' : 'sr-only'">{{ t('library.bulk_category') }}</span>
-                        <ChevronDown class="h-3 w-3 opacity-60" />
+                        <ChevronDown v-if="!stacked" class="h-3 w-3 opacity-60" />
                       </button>
                     </template>
                   </CategoryMenu>
                   <ExportMenu
                     :label="t('export_selection.selected_button')"
+                    :label-class="stacked ? 'sr-only' : undefined"
                     :trigger-class="bulkBtn"
                     :disabled="bulkBusy || exporter.busy.value"
                     testid="export-selected"
@@ -897,10 +912,11 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
                     type="button"
                     :class="cn(bulkBtn, 'border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/95')"
                     :disabled="bulkBusy"
+                    :title="t('library.bulk_delete')"
                     @click="deleteConfirmOpen = true"
                   >
                     <Trash2 class="h-3.5 w-3.5" />
-                    {{ t('library.bulk_delete') }}
+                    <span :class="stacked ? 'sr-only' : ''">{{ t('library.bulk_delete') }}</span>
                   </button>
                   <button
                     type="button"
@@ -915,22 +931,24 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
                 </div>
               </div>
             </th>
-            <th v-if="colShown('starred')" scope="col" class="text-left px-3 py-2 w-10">
+            <th v-if="colCell('starred')" scope="col" class="text-left px-3 py-2 w-10">
               <span class="sr-only">{{ t('library.col.starred') }}</span>
             </th>
-            <th v-if="colRendered('read')" scope="col" class="text-left px-3 py-2 w-10">
+            <th v-if="colCell('read')" scope="col" class="text-left px-3 py-2 w-10">
               <span class="sr-only">{{ t('library.col.read') }}</span>
             </th>
-            <th v-if="colShown('attachments')" scope="col" class="text-left px-3 py-2 w-10">
+            <th v-if="colCell('attachments')" scope="col" class="text-left px-3 py-2 w-10">
               <span class="sr-only">{{ t('library.col.attachments') }}</span>
             </th>
-            <th v-if="colShown('category')" scope="col" class="text-left px-3 py-2 w-10">
+            <th v-if="colCell('category')" scope="col" class="text-left px-3 py-2 w-10">
               <span class="sr-only">{{ t('library.col.category') }}</span>
             </th>
-            <SortHeader v-if="colShown('date')" :label="t('library.col.date')" col="sent_at" :sort="sort" :order="order" @sort="setSort" />
-            <SortHeader v-if="colShown('from')" :label="t('library.col.from')" col="from_addr" :sort="sort" :order="order" @sort="setSort" />
-            <SortHeader :label="t('library.col.subject')" col="subject" :sort="sort" :order="order" @sort="setSort" />
-            <SortHeader v-if="colRendered('size')" :label="t('library.col.size')" col="size_bytes" :sort="sort" :order="order" @sort="setSort" align="right" />
+            <SortHeader v-if="colCell('date')" :label="t('library.col.date')" col="sent_at" :sort="sort" :order="order" @sort="setSort" />
+            <SortHeader v-if="colCell('from')" :label="t('library.col.from')" col="from_addr" :sort="sort" :order="order" @sort="setSort" />
+            <!-- Stacked rows sort by date from the header; the date sits on each row's small line. -->
+            <SortHeader v-if="stacked && colShown('date')" :label="t('library.col.date')" col="sent_at" :sort="sort" :order="order" @sort="setSort" />
+            <SortHeader v-else :label="t('library.col.subject')" col="subject" :sort="sort" :order="order" @sort="setSort" />
+            <SortHeader v-if="colCell('size')" :label="t('library.col.size')" col="size_bytes" :sort="sort" :order="order" @sort="setSort" align="right" />
           </tr>
         </thead>
         <tbody>
@@ -969,7 +987,7 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
                 @click.stop="onRowCheckboxClick(e.sha256, $event)"
               />
             </td>
-            <td v-if="colShown('starred')" class="px-3 py-2">
+            <td v-if="colCell('starred')" class="px-3 py-2">
               <button
                 type="button"
                 :title="e.starred ? t('library.unstar') : t('library.star')"
@@ -982,7 +1000,7 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
                 <Star class="h-4 w-4" :fill="e.starred ? 'currentColor' : 'none'" />
               </button>
             </td>
-            <td v-if="colRendered('read')" class="px-3 py-2">
+            <td v-if="colCell('read')" class="px-3 py-2">
               <button
                 type="button"
                 :title="e.read ? t('library.mark_unread') : t('library.mark_read')"
@@ -995,7 +1013,7 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
                 <component :is="e.read ? MailOpen : Mail" class="h-4 w-4" />
               </button>
             </td>
-            <td v-if="colShown('attachments')" class="px-3 py-2 text-muted-foreground">
+            <td v-if="colCell('attachments')" class="px-3 py-2 text-muted-foreground">
               <TooltipProvider v-if="e.has_attachments" :delay-duration="200">
                 <TooltipRoot @update:open="(o: boolean) => o && loadAttachments(e.sha256)">
                   <TooltipTrigger as-child>
@@ -1026,7 +1044,7 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
                 </TooltipRoot>
               </TooltipProvider>
             </td>
-            <td v-if="colShown('category')" class="px-3 py-2">
+            <td v-if="colCell('category')" class="px-3 py-2">
               <CategoryMenu
                 :model-value="e.category_id ? String(e.category_id) : NO_CATEGORY"
                 :options="assignOptions"
@@ -1049,16 +1067,35 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
                 </template>
               </CategoryMenu>
             </td>
-            <td v-if="colShown('date')" class="px-3 py-2 whitespace-nowrap text-muted-foreground">
+            <td v-if="colCell('date')" class="px-3 py-2 whitespace-nowrap text-muted-foreground">
               <time
                 :datetime="e.sent_at || undefined"
                 :title="dateFormat === 'relative' || !atLeastMd ? formatDateAbsolute(e.sent_at) : undefined"
               >{{ atLeastMd ? formatDate(e.sent_at) : formatDateCompact(e.sent_at) }}</time>
             </td>
-            <td v-if="colShown('from')" :class="['px-3 py-2 whitespace-nowrap', !atLeastMd && 'max-w-[8rem] truncate']" :title="e.from">
+            <td v-if="colCell('from')" :class="['px-3 py-2 whitespace-nowrap', !atLeastMd && 'max-w-[8rem] truncate']" :title="e.from">
               <ContactLink :header="e.from"><Highlight :text="senderName(e.from)" :query="fromHighlight" /></ContactLink>
             </td>
             <td class="px-3 py-2 truncate w-full max-w-0">
+              <div v-if="stacked" class="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <CategoryDot
+                  v-if="colShown('category') && e.category_id"
+                  :color="byId.get(e.category_id)?.color"
+                  :name="labelFor(byId.get(e.category_id))"
+                />
+                <span v-if="colShown('from')" class="min-w-0 truncate" :title="e.from">
+                  <ContactLink :header="e.from"><Highlight :text="senderName(e.from)" :query="fromHighlight" /></ContactLink>
+                </span>
+                <span class="ml-auto flex shrink-0 items-center gap-1.5">
+                  <span v-if="colShown('attachments') && e.has_attachments" role="img" :aria-label="t('library.has_attachments')">📎</span>
+                  <time
+                    v-if="colShown('date')"
+                    :datetime="e.sent_at || undefined"
+                    :title="formatDateAbsolute(e.sent_at)"
+                  >{{ formatDateCompact(e.sent_at) }}</time>
+                </span>
+              </div>
+              <div class="truncate">
               <button
                 v-if="(e.thread_count ?? 0) > 1"
                 type="button"
@@ -1095,9 +1132,10 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
               </RouterLink>
               <!-- Full-strength muted token: the /60 variant computed to 2.4:1
                    contrast and failed WCAG AA in Lighthouse. -->
-              <span class="ml-2 text-xs text-muted-foreground" :title="e.sha256">({{ shortSHA(e.sha256) }})</span>
+              <span v-if="!stacked" class="ml-2 text-xs text-muted-foreground" :title="e.sha256">({{ shortSHA(e.sha256) }})</span>
+              </div>
             </td>
-            <td v-if="colRendered('size')" class="px-3 py-2 text-right whitespace-nowrap text-muted-foreground">{{ formatBytes(e.size_bytes) }}</td>
+            <td v-if="colCell('size')" class="px-3 py-2 text-right whitespace-nowrap text-muted-foreground">{{ formatBytes(e.size_bytes) }}</td>
           </tr>
           <tr
             v-for="m in expandedThreads.get(e.sha256) ?? []"
@@ -1108,8 +1146,8 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
             @mousedown.middle.prevent
           >
             <td class="px-3 py-2"></td>
-            <td v-if="colShown('starred')" class="px-3 py-2"></td>
-            <td v-if="colRendered('read')" class="px-3 py-2">
+            <td v-if="colCell('starred')" class="px-3 py-2"></td>
+            <td v-if="colCell('read')" class="px-3 py-2">
               <button
                 type="button"
                 :title="m.read ? t('library.mark_unread') : t('library.mark_read')"
@@ -1122,20 +1160,33 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
                 <component :is="m.read ? MailOpen : Mail" class="h-4 w-4" />
               </button>
             </td>
-            <td v-if="colShown('attachments')" class="px-3 py-2 text-muted-foreground">
+            <td v-if="colCell('attachments')" class="px-3 py-2 text-muted-foreground">
               <span v-if="m.has_attachments" role="img" :aria-label="t('library.has_attachments')">📎</span>
             </td>
-            <td v-if="colShown('category')" class="px-3 py-2"></td>
-            <td v-if="colShown('date')" class="px-3 py-2 whitespace-nowrap text-muted-foreground">
+            <td v-if="colCell('category')" class="px-3 py-2"></td>
+            <td v-if="colCell('date')" class="px-3 py-2 whitespace-nowrap text-muted-foreground">
               <time
                 :datetime="m.sent_at || undefined"
                 :title="!atLeastMd ? formatDateAbsolute(m.sent_at) : undefined"
               >{{ atLeastMd ? formatDate(m.sent_at) : formatDateCompact(m.sent_at) }}</time>
             </td>
-            <td v-if="colShown('from')" :class="['px-3 py-2 whitespace-nowrap text-muted-foreground', !atLeastMd && 'max-w-[8rem] truncate']" :title="m.from">
+            <td v-if="colCell('from')" :class="['px-3 py-2 whitespace-nowrap text-muted-foreground', !atLeastMd && 'max-w-[8rem] truncate']" :title="m.from">
               <ContactLink :header="m.from">{{ senderName(m.from) }}</ContactLink>
             </td>
             <td class="px-3 py-2 truncate w-full max-w-0">
+              <div v-if="stacked" class="flex items-center gap-1.5 pl-5 text-xs text-muted-foreground">
+                <span v-if="colShown('from')" class="min-w-0 truncate" :title="m.from">
+                  <ContactLink :header="m.from">{{ senderName(m.from) }}</ContactLink>
+                </span>
+                <span class="ml-auto flex shrink-0 items-center gap-1.5">
+                  <span v-if="colShown('attachments') && m.has_attachments" role="img" :aria-label="t('library.has_attachments')">📎</span>
+                  <time
+                    v-if="colShown('date')"
+                    :datetime="m.sent_at || undefined"
+                    :title="formatDateAbsolute(m.sent_at)"
+                  >{{ formatDateCompact(m.sent_at) }}</time>
+                </span>
+              </div>
               <span class="inline-flex max-w-full items-center gap-1.5 pl-5">
                 <CornerDownRight class="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <RouterLink
@@ -1148,7 +1199,7 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
                 </RouterLink>
               </span>
             </td>
-            <td v-if="colRendered('size')" class="px-3 py-2 text-right whitespace-nowrap text-muted-foreground">{{ formatBytes(m.size_bytes) }}</td>
+            <td v-if="colCell('size')" class="px-3 py-2 text-right whitespace-nowrap text-muted-foreground">{{ formatBytes(m.size_bytes) }}</td>
           </tr>
           </template>
         </tbody>

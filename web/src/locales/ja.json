@@ -2,8 +2,9 @@
   "lang": "日本語",
   "app": {
     "docs": "ドキュメント（新しいタブで開きます）",
-    "narrow_title": "ウィンドウの幅を広げてください",
-    "narrow_body": "Local EmlはPC向けのメールビューアで、ライブラリを表示するにはもう少し広いウィンドウが必要です。ウィンドウを大きくするか、PCで開いてください。",
+    "mobile_title": "パソコンで開いてください",
+    "mobile_body": "Local EmlはPC向けのメールビューアで、スマートフォンやタブレットでは使えません。PCかMacのブラウザで開いてください。",
+    "menu": "メニュー",
     "server_offline": "local-emlサーバーに接続できません。サーバーは起動していますか？",
     "server_retry": "再試行",
     "server_checking": "確認中…",

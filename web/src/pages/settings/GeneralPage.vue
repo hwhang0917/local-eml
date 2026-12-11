@@ -55,11 +55,11 @@ const sample: Record<TextSize, string> = {
 
 <template>
   <div class="space-y-6">
-  <Card class="p-6 space-y-5" data-testid="settings-language">
+  <Card class="p-4 sm:p-6 space-y-5" data-testid="settings-language">
     <h2 class="text-lg font-semibold">{{ t('general.language_title') }}</h2>
 
     <!-- One row per choice: label and help on the left, the picker on the right. -->
-    <div class="grid gap-x-6 gap-y-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
       <div>
         <h3 class="text-sm font-medium">{{ t('settings.language') }}</h3>
       </div>
@@ -67,7 +67,7 @@ const sample: Record<TextSize, string> = {
         :model-value="locale"
         @update:model-value="(v) => v && setLocale(v as Locale)"
       >
-        <SelectTrigger class="w-80" :aria-label="t('settings.language')">
+        <SelectTrigger class="w-full sm:w-80" :aria-label="t('settings.language')">
           <SelectValue>{{ currentLangLabel }}</SelectValue>
         </SelectTrigger>
         <SelectContent>
@@ -85,7 +85,7 @@ const sample: Record<TextSize, string> = {
         :model-value="dateFormat"
         @update:model-value="(v) => v && (dateFormat = v as DateFormat)"
       >
-        <SelectTrigger class="w-80 whitespace-nowrap" :aria-label="t('settings.date_format')">
+        <SelectTrigger class="w-full sm:w-80 whitespace-nowrap" :aria-label="t('settings.date_format')">
           <SelectValue>{{ currentDateFormatLabel }}</SelectValue>
         </SelectTrigger>
         <SelectContent>
@@ -103,7 +103,7 @@ const sample: Record<TextSize, string> = {
         :model-value="String(weekStartsOn)"
         @update:model-value="(v) => v != null && (weekStartsOn = Number(v) as WeekStart)"
       >
-        <SelectTrigger class="w-80" :aria-label="t('settings.week_start')">
+        <SelectTrigger class="w-full sm:w-80" :aria-label="t('settings.week_start')">
           <SelectValue>{{ currentWeekStartLabel }}</SelectValue>
         </SelectTrigger>
         <SelectContent>
@@ -115,7 +115,7 @@ const sample: Record<TextSize, string> = {
     </div>
   </Card>
 
-  <Card class="p-6 space-y-6">
+  <Card class="p-4 sm:p-6 space-y-6">
     <h2 class="text-lg font-semibold">{{ t('settings.section.appearance') }}</h2>
 
     <div>

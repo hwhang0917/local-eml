@@ -3,8 +3,15 @@ import { computed, nextTick, onMounted, watch, watchEffect } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ref } from 'vue'
-import { BookOpen, CircleHelp, Lock, Monitor } from '@lucide/vue'
-import { ConfigProvider } from 'reka-ui'
+import { BookOpen, CircleHelp, Lock, Menu, Monitor } from '@lucide/vue'
+import {
+  ConfigProvider,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuPortal,
+  DropdownMenuRoot,
+  DropdownMenuTrigger,
+} from 'reka-ui'
 import { Toaster } from 'vue-sonner'
 import 'vue-sonner/style.css'
 import { APP_NAME, docsUrl, pageTitle, webToDesktopUrl } from '@/lib/app'
@@ -26,7 +33,8 @@ import { fieldClass } from '@/lib/utils'
 import { locked, unlock } from '@/lib/auth'
 import { textSize } from '@/lib/textSize'
 import { mailLayout } from '@/lib/mailLayout'
-import { atLeastLg } from '@/composables/useWidth'
+import { atLeastLg, atLeastMd, atLeastSm } from '@/composables/useWidth'
+import { isMobileDevice } from '@/lib/mobile'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -40,6 +48,11 @@ const { online, checking, retry } = useHealth()
 const tour = useTour()
 const { session } = useSession()
 const token = ref('')
+const mobileDevice = isMobileDevice()
+// The page links need about 600px at S text (more at L/XL, as the widths in
+// useWidth scale with it); a narrower window folds them into a menu.
+const navFits = computed(() => (largeText.value ? atLeastMd.value : atLeastSm.value))
+const activeNav = computed(() => nav.value.find((r) => (r.to === '/' ? route.path === '/' || route.name === 'viewer' : route.path.startsWith(r.to))))
 const largeText = computed(() => textSize.value === 'lg' || textSize.value === 'xl')
 
 // Listens for new mail the server announces; notifies only when turned on.
@@ -132,19 +145,14 @@ watchEffect(() => {
     <TokenCommand />
   </div>
   <template v-else>
-  <!-- Desktop only. The server is loopback-only so no phone ever reaches it;
-       the narrow case is a tiled desktop window: a vertical 1080p monitor, or
-       a window snapped to half a scaled laptop screen, which can be as narrow
-       as 640px. Below sm the nav and the library table break rather than
-       reflow, and only a phone is that narrow. A plain notice beats that.
-       Screen only: a printer lays the page out at paper width, which is under
-       md, and the notice was all that came out of the printer (#13). -->
-  <div class="sm:hidden print:hidden min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
+  <!-- Desktop only, decided by device (lib/mobile.ts), not by window width:
+       a desktop window of any width gets the app. -->
+  <div v-if="mobileDevice" class="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
     <Monitor class="h-10 w-10 text-muted-foreground" aria-hidden="true" />
-    <h1 class="text-lg font-semibold">{{ t('app.narrow_title') }}</h1>
-    <p class="max-w-sm text-sm text-muted-foreground">{{ t('app.narrow_body') }}</p>
+    <h1 class="text-lg font-semibold">{{ t('app.mobile_title') }}</h1>
+    <p class="max-w-sm text-sm text-muted-foreground">{{ t('app.mobile_body') }}</p>
   </div>
-  <div class="hidden sm:flex print:flex min-h-screen flex-col">
+  <div v-else class="flex min-h-screen flex-col">
     <!-- bg-canvas-parchment: the banners below use translucent tints, so without an
          opaque base the page scrolled under this bar showed through them. -->
     <div class="sticky top-0 z-50 bg-canvas-parchment shadow-sm">
@@ -172,7 +180,41 @@ watchEffect(() => {
                  L/XL text the nav needs that room up to lg. -->
             <span :class="largeText ? 'hidden lg:inline' : 'hidden md:inline'">{{ APP_NAME }}</span>
           </RouterLink>
-          <nav class="flex items-center gap-1">
+          <!-- A narrow window: the pages go in a menu, and the button names the
+               page you're on. -->
+          <DropdownMenuRoot v-if="!navFits">
+            <DropdownMenuTrigger
+              data-tour="nav-menu"
+              :aria-label="t('app.menu')"
+              :title="t('app.menu')"
+              class="inline-flex min-w-0 items-center gap-1.5 h-7 px-2 rounded-sm text-white/90 hover:text-white hover:bg-white/10
+                focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            >
+              <Menu class="h-4 w-4 shrink-0" />
+              <span class="truncate">{{ activeNav?.label }}</span>
+            </DropdownMenuTrigger>
+            <DropdownMenuPortal>
+              <DropdownMenuContent
+                :side-offset="6"
+                align="start"
+                class="z-[60] min-w-48 rounded-lg border border-hairline bg-background p-1 shadow-lg"
+              >
+                <nav>
+                  <DropdownMenuItem v-for="r in nav" :key="r.to" as-child>
+                    <RouterLink
+                      :to="r.to"
+                      :aria-current="activeNav?.to === r.to ? 'page' : undefined"
+                      :class="['flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none data-[highlighted]:bg-accent',
+                        activeNav?.to === r.to ? 'font-semibold text-foreground' : 'text-muted-foreground']"
+                    >
+                      {{ r.label }}
+                    </RouterLink>
+                  </DropdownMenuItem>
+                </nav>
+              </DropdownMenuContent>
+            </DropdownMenuPortal>
+          </DropdownMenuRoot>
+          <nav v-else class="flex items-center gap-1">
             <RouterLink
               v-for="r in nav"
               :key="r.to"

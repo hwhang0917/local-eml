@@ -2,8 +2,9 @@
   "lang": "English",
   "app": {
     "docs": "Documentation (opens in a new tab)",
-    "narrow_title": "Widen the window to continue",
-    "narrow_body": "Local Eml is a desktop mail viewer and needs a wider window to lay out the library. Make the window larger or open it on a PC.",
+    "mobile_title": "Open Local Eml on a computer",
+    "mobile_body": "Local Eml is a desktop mail viewer and doesn't work on phones or tablets. Open it in a browser on your PC or Mac.",
+    "menu": "Menu",
     "server_offline": "Can't reach the local-eml server. Is it running?",
     "server_retry": "Retry",
     "server_checking": "Checking…",

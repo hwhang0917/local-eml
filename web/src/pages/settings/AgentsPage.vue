@@ -162,7 +162,7 @@ async function copyPrompt(key: string) {
 <template>
   <DesktopOnly>
   <div class="space-y-6">
-    <Card class="p-6 space-y-4">
+    <Card class="p-4 sm:p-6 space-y-4">
       <div class="flex items-start justify-between gap-4">
         <div class="space-y-1">
           <h2 class="text-lg font-semibold">{{ t('agents.title') }}</h2>
@@ -212,7 +212,7 @@ async function copyPrompt(key: string) {
     </Card>
 
     <template v-if="info?.enabled">
-      <Card class="p-6 space-y-4">
+      <Card class="p-4 sm:p-6 space-y-4">
         <h2 class="text-lg font-semibold">{{ t('agents.setup_title') }}</h2>
 
         <div role="tablist" class="inline-flex flex-wrap rounded-sm border border-hairline p-0.5 text-sm">
@@ -291,7 +291,7 @@ async function copyPrompt(key: string) {
         </div>
       </Card>
 
-      <Card class="p-6 space-y-3">
+      <Card class="p-4 sm:p-6 space-y-3">
         <div class="space-y-1">
           <h2 class="text-lg font-semibold">{{ t('agents.prompts_title') }}</h2>
           <p class="text-sm text-muted-foreground break-keep">{{ t('agents.prompts_help') }}</p>
@@ -326,7 +326,7 @@ async function copyPrompt(key: string) {
         </ul>
       </Card>
 
-      <Card class="p-6 space-y-3">
+      <Card class="p-4 sm:p-6 space-y-3">
         <h2 class="text-lg font-semibold">{{ t('agents.token_title') }}</h2>
         <p class="text-sm text-muted-foreground break-keep">{{ t('agents.token_help') }}</p>
         <div class="flex flex-wrap items-center gap-2">
@@ -344,7 +344,7 @@ async function copyPrompt(key: string) {
         </div>
       </Card>
 
-      <Card class="p-6 space-y-3">
+      <Card class="p-4 sm:p-6 space-y-3">
         <h2 class="text-lg font-semibold">{{ t('agents.tools_title') }}</h2>
         <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
           <template v-for="name in info.tools" :key="name">

@@ -161,21 +161,18 @@ async function download(saved, name) {
   return { bytes: new Uint8Array(raw), wire: cached ? 0 : len, cached };
 }
 
-// Phones and tablets: the app itself needs a computer-sized window (640 px
-// and up) and a mouse, and the demo needs about 30 MB and 500 MB of memory,
-// so stop here before downloading anything. ?force=1 skips the check.
-// Some phone browsers report a mouse-like pointer, so the user agent counts
-// too (iPadOS says "Macintosh" but has a touch screen).
+// Phones and tablets: Local Eml is a desktop app, and the demo needs about
+// 30 MB and 500 MB of memory, so stop here before downloading anything.
+// ?force=1 skips the check. Decided by the user agent, like the app itself
+// (web/src/lib/mobile.ts), so a small desktop window still gets the demo.
+// iPadOS says "Macintosh" but has a touch screen.
 const STOP = Symbol("stop");
 function isMobile() {
   if (params.get("force") === "1") return false;
-  const touchOnly = matchMedia("(hover: none) and (pointer: coarse)").matches;
-  const smallScreen = Math.min(screen.width, screen.height) < 640;
   const ua = navigator.userAgent || "";
-  const mobileUA = navigator.userAgentData?.mobile === true ||
+  return navigator.userAgentData?.mobile === true ||
     /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(ua) ||
     (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-  return touchOnly || smallScreen || mobileUA;
 }
 document.getElementById("copy").addEventListener("click", async (ev) => {
   const u = new URL(location.href);

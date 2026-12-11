@@ -241,7 +241,7 @@ const cpuLabel = computed(() => {
       </div>
 
       <!-- Volume over time -->
-      <Card class="p-6">
+      <Card class="p-4 sm:p-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 class="text-base font-semibold">{{ t('stats.volume') }}</h2>
           <div class="inline-flex rounded-md border border-hairline p-0.5 text-xs" role="group">
@@ -262,16 +262,16 @@ const cpuLabel = computed(() => {
         </p>
       </Card>
 
-      <div class="grid gap-6 lg:grid-cols-5 lg:items-start">
+      <div class="grid gap-6 [&>*]:min-w-0 lg:grid-cols-5 lg:items-start">
         <!-- When mail arrives -->
-        <Card class="p-6 lg:col-span-3">
+        <Card class="p-4 sm:p-6 lg:col-span-3">
           <h2 class="text-base font-semibold">{{ t('stats.heatmap') }}</h2>
           <p class="mt-1 text-xs text-muted-foreground">{{ t('stats.heatmap_hint') }}</p>
           <ActivityHeatmap class="mt-4" :heatmap="stats.heatmap" />
         </Card>
 
         <!-- Top senders / domains -->
-        <Card class="p-6 lg:col-span-2">
+        <Card class="p-4 sm:p-6 lg:col-span-2">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <h2 class="text-base font-semibold">{{ t(senderMode === 'sender' ? 'stats.top_senders' : 'stats.top_domains') }}</h2>
             <div class="inline-flex rounded-md border border-hairline p-0.5 text-xs" role="group">
@@ -291,7 +291,7 @@ const cpuLabel = computed(() => {
       </div>
 
       <!-- Inbox health -->
-      <Card class="p-6">
+      <Card class="p-4 sm:p-6">
         <h2 class="text-base font-semibold">{{ t('stats.health') }}</h2>
         <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <component
@@ -314,9 +314,9 @@ const cpuLabel = computed(() => {
         </div>
       </Card>
 
-      <div class="grid gap-6 lg:grid-cols-2">
+      <div class="grid gap-6 [&>*]:min-w-0 lg:grid-cols-2">
         <!-- Storage -->
-        <Card v-if="storage" class="p-6">
+        <Card v-if="storage" class="p-4 sm:p-6">
           <h2 class="text-base font-semibold">{{ t('stats.storage') }}</h2>
           <p class="mt-1 text-xs text-muted-foreground">{{ t('stats.storage_hint', { size: formatBytes(stats.total_bytes) }) }}</p>
           <StackedBar class="mt-4" :segments="storage.segments" />
@@ -341,7 +341,7 @@ const cpuLabel = computed(() => {
         </Card>
 
         <!-- Largest emails -->
-        <Card class="p-6">
+        <Card class="p-4 sm:p-6">
           <h2 class="text-base font-semibold">{{ t('stats.largest') }}</h2>
           <ol class="mt-3 space-y-1">
             <li v-for="e in stats.largest" :key="e.sha256">
@@ -362,7 +362,7 @@ const cpuLabel = computed(() => {
         </Card>
       </div>
 
-      <Card v-if="categoryRows.length" class="p-6">
+      <Card v-if="categoryRows.length" class="p-4 sm:p-6">
         <h2 class="text-base font-semibold">{{ t('stats.per_category') }}</h2>
         <ul class="mt-4 grid gap-x-8 gap-y-2 sm:grid-cols-2">
           <li
@@ -383,7 +383,7 @@ const cpuLabel = computed(() => {
     </template>
 
     <!-- The app itself: shown even on an empty library. -->
-    <Card v-if="app" class="p-6">
+    <Card v-if="app" class="p-4 sm:p-6">
       <div class="flex flex-wrap items-baseline justify-between gap-2">
         <h2 class="text-base font-semibold">{{ t('stats.app.title') }}</h2>
         <span class="text-xs text-muted-foreground">{{ t('stats.app.live') }}</span>

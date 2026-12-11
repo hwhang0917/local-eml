@@ -60,7 +60,7 @@ function confirmGuess() {
 
 <template>
   <div class="space-y-6">
-    <Card class="p-6 space-y-4">
+    <Card class="p-4 sm:p-6 space-y-4">
       <h2 class="text-lg font-semibold">{{ t('my_addresses.title') }}</h2>
       <p class="text-sm text-muted-foreground">{{ t('my_addresses.help') }}</p>
 
@@ -124,7 +124,7 @@ function confirmGuess() {
       </ul>
     </Card>
 
-    <Card class="p-6 space-y-2">
+    <Card class="p-4 sm:p-6 space-y-2">
       <h3 class="font-semibold">{{ t('my_addresses.uses_title') }}</h3>
       <ul class="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
         <li>{{ t('my_addresses.use_contacts') }}</li>

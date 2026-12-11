@@ -11,7 +11,7 @@ const { isDemo } = useSession()
 </script>
 
 <template>
-  <Card class="p-6 space-y-4">
+  <Card class="p-4 sm:p-6 space-y-4">
     <h2 class="text-lg font-semibold">{{ t('settings.section.attributions') }}</h2>
     <p class="text-sm text-muted-foreground">{{ t('settings.attributions_intro') }}</p>
     <div class="text-sm">

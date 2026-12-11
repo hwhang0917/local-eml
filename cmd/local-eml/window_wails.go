@@ -35,7 +35,7 @@ func (w *appWindow) pageWindow(page string, width, height int) *application.Webv
 		Title:     "Local Eml",
 		Width:     width,
 		Height:    height,
-		MinWidth:  640,
+		MinWidth:  360,
 		MinHeight: 480,
 		URL:       page,
 		JS:        hostScript,

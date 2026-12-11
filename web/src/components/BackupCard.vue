@@ -69,7 +69,7 @@ async function runNow() {
 </script>
 
 <template>
-  <Card class="p-6 space-y-4" data-testid="backup-card">
+  <Card class="p-4 sm:p-6 space-y-4" data-testid="backup-card">
     <div class="flex items-start gap-3">
       <HardDrive class="mt-1 h-5 w-5 shrink-0 text-muted-foreground" />
       <div>
