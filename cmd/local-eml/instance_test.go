@@ -255,3 +255,69 @@ func TestFocusOrOpen(t *testing.T) {
 		}
 	})
 }
+
+// The Settings switch for temporary launches gives way to a server already
+// running on the library (the service): the user asked for the library, and
+// the service's Settings page can't turn the switch off. --ephemeral and
+// LOCAL_EML_EPHEMERAL still always get a temporary session.
+func TestLaunchTemporary(t *testing.T) {
+	t.Setenv("HOME", t.TempDir()) // launchLog writes under the library
+	on := func() bool { return true }
+	off := func() bool { return false }
+	running := func() int { return 7878 }
+	none := func() int { return 0 }
+	noProbe := func() int { t.Helper(); t.Fatal("library server probed needlessly"); return 0 }
+	cases := []struct {
+		name          string
+		asked         bool
+		pref          func() bool
+		libraryServer func() int
+		want          bool
+	}{
+		{"plain launch", false, off, noProbe, false},
+		{"switch on, nothing running", false, on, none, true},
+		{"switch on, service running", false, on, running, false},
+		{"--ephemeral, service running", true, on, noProbe, true},
+		{"--ephemeral, switch off", true, off, noProbe, true},
+	}
+	for _, c := range cases {
+		if got := launchTemporary(c.asked, c.pref, c.libraryServer); got != c.want {
+			t.Errorf("%s: launchTemporary = %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+// libraryServer finds the server that holds the library's lock on whatever
+// port it wrote down, and only when that port answers as local-eml.
+func TestLibraryServer(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	p, err := paths.Resolve()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(p.Base, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"status":"ok","app":"local-eml","version":"test"}`))
+	}))
+	defer ts.Close()
+	port := ts.Listener.Addr().(*net.TCPAddr).Port
+
+	if got := libraryServer(); got != 0 {
+		t.Fatalf("no server yet: libraryServer = %d, want 0", got)
+	}
+	release, err := claimInstance(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	writeInstance(p, port)
+	if got := libraryServer(); got != port {
+		t.Fatalf("libraryServer = %d, want %d", got, port)
+	}
+	ts.Close()
+	if got := libraryServer(); got != 0 {
+		t.Fatalf("server gone: libraryServer = %d, want 0", got)
+	}
+}

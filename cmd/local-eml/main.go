@@ -348,7 +348,7 @@ func runApp(args []string) int {
 	_ = fs.Parse(args)
 	applyOfflineFlag(*offline)
 
-	temporary := *ephemeral || ephemeralFromEnv() || temporaryLaunchesPref()
+	temporary := launchTemporary(*ephemeral || ephemeralFromEnv(), temporaryLaunchesPref, libraryServer)
 	// A temporary session must never attach to a running server: that would
 	// be the service, working on the real library. It takes a random port so
 	// that no later launch mistakes it for the library's server.
@@ -368,6 +368,28 @@ func runApp(args []string) int {
 	// The same port every time keeps the browser's per-site storage (theme,
 	// layout, sign-in) and lets the next launch find this server.
 	return serve(serveOptions{appMode: true, port: defaultPort, portFallback: true, window: win})
+}
+
+// launchTemporary decides whether an app launch runs in a temporary session.
+// Asked for in so many words (--ephemeral, LOCAL_EML_EPHEMERAL), it always
+// does. Asked for by the Settings switch, it does only while the library has
+// no server of its own: with the service (or any other server on the
+// library) running, the library is open already, and a throwaway session on
+// a random port beside it is not what a double-click means. The service's
+// Settings page can't turn the switch off either, so without this the user
+// would have no way back to the library from the app.
+func launchTemporary(asked bool, pref func() bool, libraryServer func() int) bool {
+	if asked {
+		return true
+	}
+	if !pref() {
+		return false
+	}
+	if port := libraryServer(); port != 0 {
+		launchLog("temporary launches are on, but the library's server is running on port %d; opening it", port)
+		return false
+	}
+	return true
 }
 
 // existingServerURL signs the browser in to the server already running on
