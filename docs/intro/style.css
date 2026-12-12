@@ -319,10 +319,14 @@ html[lang="ko"] .tile p, html[lang="ko"] .tile h3 { word-break: keep-all; }
 .viz-export .dest { display: grid; gap: 6px; justify-items: start; }
 
 .viz-agent { flex-direction: column; align-items: stretch; gap: 8px; }
-.bubble { max-width: 86%; padding: 7px 12px; border-radius: 14px; font-size: 13px; line-height: 1.4; }
+.bubble { max-width: 92%; padding: 7px 12px; border-radius: 14px; font-size: 13px; line-height: 1.4; }
 .bubble.me { align-self: flex-end; background: var(--primary); color: var(--primary-fg); border-bottom-right-radius: 4px; }
 .bubble.bot { align-self: flex-start; background: var(--pearl); border: 1px solid var(--hairline); border-bottom-left-radius: 4px; }
-.bubble code { background: transparent; padding: 0; letter-spacing: 0.1em; }
+.receipt { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; margin-top: 4px; padding: 5px 9px; border-radius: 8px; background: var(--bg); border: 1px solid var(--hairline); font-size: 12px; }
+.receipt > * { white-space: nowrap; }
+.receipt b { font-weight: 600; }
+html[lang="ko"] .bubble { word-break: keep-all; }
+html[lang="ja"] .bubble { word-break: auto-phrase; }
 
 .viz-layout { gap: 18px; }
 .win {
