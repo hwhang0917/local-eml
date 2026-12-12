@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, watch, watchEffect } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ref } from 'vue'
-import { BookOpen, CircleHelp, Lock, Menu, Monitor } from '@lucide/vue'
+import { BookOpen, CircleHelp, Lock, Menu, Monitor, Sparkles } from '@lucide/vue'
 import {
   ConfigProvider,
   DropdownMenuContent,
@@ -18,6 +18,7 @@ import { APP_NAME, docsUrl, pageTitle, webToDesktopUrl } from '@/lib/app'
 import { DESKTOP_APP_URL, UNKERNEL } from '@/lib/base'
 
 import { useHealth } from '@/composables/useHealth'
+import { useUpdate } from '@/composables/useUpdate'
 import { stopTour, useTour } from '@/composables/useTour'
 import { isAppClosing } from '@/composables/useMailEvents'
 import { closePrompt, confirmClose, inAppWindow, startHost } from '@/lib/host'
@@ -54,6 +55,12 @@ const mobileDevice = isMobileDevice()
 const navFits = computed(() => (largeText.value ? atLeastMd.value : atLeastSm.value))
 const activeNav = computed(() => nav.value.find((r) => (r.to === '/' ? route.path === '/' || route.name === 'viewer' : route.path.startsWith(r.to))))
 const largeText = computed(() => textSize.value === 'lg' || textSize.value === 'xl')
+
+// New-version banner: hidden on Settings → About, which shows the same
+// thing with the install button and progress.
+const { status: updateStatus, bannerVisible, snooze: snoozeUpdate, skip: skipUpdate, start: startUpdate } = useUpdate()
+onMounted(() => void startUpdate())
+const showUpdateBanner = computed(() => bannerVisible.value && route.name !== 'settings-about')
 
 // Listens for new mail the server announces; notifies only when turned on.
 onMounted(startNewMailWatcher)
@@ -259,6 +266,29 @@ watchEffect(() => {
       >
         {{ t(session.session_kept ? 'app.temporary_banner_kept' : 'app.temporary_banner') }}
         <RouterLink :to="{ name: 'settings-privacy' }" class="ml-1 underline">{{ t('nav.settings') }}</RouterLink>
+      </div>
+      <div
+        v-if="showUpdateBanner"
+        role="status"
+        data-testid="update-banner"
+        class="bg-primary/10 text-foreground px-4 md:px-6 py-1.5 text-sm flex flex-wrap items-center justify-center gap-x-3 gap-y-1"
+      >
+        <span class="inline-flex items-center gap-1.5 min-w-0">
+          <Sparkles class="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+          <span class="break-keep">{{ t('app.update_banner', { v: updateStatus?.latest }) }}</span>
+        </span>
+        <span class="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+          <RouterLink
+            :to="{ name: 'settings-about', hash: '#update' }"
+            class="font-medium text-primary underline underline-offset-2"
+          >{{ t(updateStatus?.can_install ? 'app.update_banner_install' : 'app.update_banner_details') }}</RouterLink>
+          <button type="button" class="text-muted-foreground hover:text-foreground hover:underline" @click="snoozeUpdate">
+            {{ t('app.update_banner_later') }}
+          </button>
+          <button type="button" class="text-muted-foreground hover:text-foreground hover:underline" @click="skipUpdate">
+            {{ t('app.update_banner_skip') }}
+          </button>
+        </span>
       </div>
       <div
         v-if="session?.demo"

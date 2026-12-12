@@ -120,7 +120,7 @@ func TestDownloadVerifiesChecksum(t *testing.T) {
 	}
 
 	dir := t.TempDir()
-	tmp, err := Download(ctx, srv.URL+"/bin", want, int64(len(payload)), dir)
+	tmp, err := Download(ctx, srv.URL+"/bin", want, int64(len(payload)), dir, nil)
 	if err != nil {
 		t.Fatalf("matching checksum rejected: %v", err)
 	}
@@ -128,14 +128,39 @@ func TestDownloadVerifiesChecksum(t *testing.T) {
 		t.Fatalf("verified file missing: %v", err)
 	}
 
-	if _, err := Download(ctx, srv.URL+"/bin", strings.Repeat("0", 64), int64(len(payload)), dir); err == nil || !strings.Contains(err.Error(), "checksum mismatch") {
+	if _, err := Download(ctx, srv.URL+"/bin", strings.Repeat("0", 64), int64(len(payload)), dir, nil); err == nil || !strings.Contains(err.Error(), "checksum mismatch") {
 		t.Fatalf("tampered download must be rejected, got err=%v", err)
 	}
-	if _, err := Download(ctx, srv.URL+"/bin", want, int64(len(payload))-1, dir); err == nil || !strings.Contains(err.Error(), "exceeds expected size") {
+	if _, err := Download(ctx, srv.URL+"/bin", want, int64(len(payload))-1, dir, nil); err == nil || !strings.Contains(err.Error(), "exceeds expected size") {
 		t.Fatalf("oversized download must be rejected, got err=%v", err)
 	}
 	left, _ := filepath.Glob(filepath.Join(dir, ".update-*"))
 	if len(left) != 1 {
 		t.Fatalf("rejected download must be deleted; temp files left: %v", left)
+	}
+}
+
+func TestDownloadReportsProgress(t *testing.T) {
+	payload := []byte(strings.Repeat("local-eml ", 10000))
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write(payload)
+	}))
+	defer srv.Close()
+	sum := sha256.Sum256(payload)
+	var last int64
+	calls := 0
+	tmp, err := Download(context.Background(), srv.URL, fmt.Sprintf("%x", sum), int64(len(payload)), t.TempDir(), func(got int64) {
+		if got < last {
+			t.Errorf("progress went backwards: %d after %d", got, last)
+		}
+		last = got
+		calls++
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.Remove(tmp)
+	if calls == 0 || last != int64(len(payload)) {
+		t.Fatalf("progress: %d calls, last %d, want %d", calls, last, len(payload))
 	}
 }

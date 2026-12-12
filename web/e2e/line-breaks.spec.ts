@@ -25,6 +25,31 @@ type Target = {
   storage?: Record<string, string>
   // Only these widths (e.g. a menu that only exists in narrow windows).
   widths?: number[]
+  // Runs before the page loads (e.g. to fake API answers).
+  setup?: (page: Page) => Promise<void>
+  // The page keeps polling, so the network never goes idle; prepare waits.
+  polls?: boolean
+}
+
+// Fakes a new release, and optionally an install in progress, so the
+// new-version banner and the About page's progress bar render without GitHub.
+function fakeUpdate(progress?: Record<string, unknown>) {
+  return async (page: Page) => {
+    const json = (body: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
+    await page.route('**/api/update/check*', (r) =>
+      r.fulfill(json({
+        current: '0.20.0',
+        latest: 'v0.21.0',
+        has_update: true,
+        release_url: 'https://github.com/hwhang0917/local-eml/releases/tag/v0.21.0',
+        can_install: true,
+      })),
+    )
+    await page.route('**/api/update/notice', (r) => r.fulfill(json({ auto_check: true })))
+    await page.route('**/api/update/progress', (r) =>
+      r.fulfill(json(progress ?? { phase: 'idle', received: 0, size: 0 })),
+    )
+  }
 }
 
 const TARGETS: Target[] = [
@@ -77,6 +102,30 @@ const TARGETS: Target[] = [
     'agents',
     'about',
   ].map((s) => ({ name: `settings ${s}`, path: `/settings/${s}` })),
+  {
+    name: 'update banner',
+    path: '/',
+    setup: fakeUpdate(),
+    prepare: async (page) => {
+      await page.getByTestId('update-banner').waitFor()
+    },
+  },
+  ...['downloading', 'verifying', 'restarting', 'failed'].map((phase) => ({
+    name: `settings about update ${phase}`,
+    path: '/settings/about',
+    polls: true,
+    setup: fakeUpdate({
+      phase,
+      from: '0.20.0',
+      to: 'v0.21.0',
+      received: 12_582_912,
+      size: 31_457_280,
+      error: phase === 'failed' ? 'download: unexpected EOF' : undefined,
+    }),
+    prepare: async (page: Page) => {
+      await page.getByTestId('update-progress').waitFor()
+    },
+  })),
 ]
 
 test.describe.configure({ mode: 'parallel' })
@@ -107,9 +156,10 @@ for (const { size, widths: sizeWidths } of TEXT_SIZES) {
           { locale, 'tour-seen': 'true', 'settings-text-size': size, ...target.storage },
         )
         const page = await context.newPage()
+        if (target.setup) await target.setup(page)
         const path = typeof target.path === 'function' ? target.path() : target.path
         await page.goto(path)
-        await page.waitForLoadState('networkidle')
+        await page.waitForLoadState(target.polls ? 'load' : 'networkidle')
         if (target.prepare) await target.prepare(page)
 
         const found = new Map<string, { p: Problem; widths: number[] }>()
