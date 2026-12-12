@@ -225,6 +225,9 @@ func (s *Server) Router() http.Handler {
 
 		api.Get("/update/check", s.handleUpdateCheck)
 		api.With(offlineGuard).Post("/update/install", s.handleUpdateInstall)
+		api.Get("/update/progress", s.handleUpdateProgress)
+		api.Get("/update/notice", s.handleGetUpdateNotice)
+		api.Put("/update/notice", s.handlePutUpdateNotice)
 	})
 
 	r.Handle("/*", spaHandler())

@@ -404,6 +404,27 @@ export interface UpdateStatus {
   offline?: boolean
 }
 
+/** Where an in-app update install has got to (GET /api/update/progress). */
+export interface UpdateProgress {
+  phase: 'idle' | 'preparing' | 'downloading' | 'verifying' | 'installing' | 'restarting' | 'failed'
+  from?: string
+  to?: string
+  /** Bytes of the new binary received so far, out of size. */
+  received: number
+  size: number
+  error?: string
+}
+
+/** How the new-version banner behaves; kept on the server. */
+export interface UpdateNotice {
+  /** Check GitHub for a new release when the app opens. */
+  auto_check: boolean
+  /** A release tag the banner stays quiet about. */
+  skipped?: string
+  /** "Later" hides the banner until then (RFC 3339). */
+  snoozed_until?: string
+}
+
 /** One message on /api/events. */
 export interface MailEvent {
   type: 'ready' | 'new-mail' | 'closing'
@@ -1098,9 +1119,21 @@ export const api = {
     return fetch(`${API_ROOT}/api/update/check${force ? '?force=1' : ''}`).then(jsonOrThrow<UpdateStatus>)
   },
 
+  /** Starts the install and answers at once; poll updateProgress after. */
   installUpdate() {
-    return fetch(API_ROOT + '/api/update/install', { method: 'POST' })
-      .then(jsonOrThrow<{ status: string; from: string; to: string; restarting: boolean }>)
+    return fetch(API_ROOT + '/api/update/install', { method: 'POST' }).then(jsonOrThrow<UpdateProgress>)
+  },
+
+  updateProgress() {
+    return fetch(API_ROOT + '/api/update/progress', { cache: 'no-store' }).then(jsonOrThrow<UpdateProgress>)
+  },
+
+  getUpdateNotice() {
+    return fetch(API_ROOT + '/api/update/notice').then(jsonOrThrow<UpdateNotice>)
+  },
+
+  putUpdateNotice(n: UpdateNotice) {
+    return fetch(API_ROOT + '/api/update/notice', jsonBody('PUT', n)).then(jsonOrThrow<UpdateNotice>)
   },
 
   async cancelJob(id: string): Promise<void> {

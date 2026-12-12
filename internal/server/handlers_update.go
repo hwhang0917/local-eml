@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"log/slog"
 	"net/http"
 	"os"
@@ -90,50 +91,147 @@ func (s *Server) handleUpdateCheck(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, status)
 }
 
+// Install phases, in order. A run ends in phaseRestarting (the server is
+// about to exit) or phaseFailed.
+const (
+	phaseIdle        = "idle"
+	phasePreparing   = "preparing"
+	phaseDownloading = "downloading"
+	phaseVerifying   = "verifying"
+	phaseInstalling  = "installing"
+	phaseRestarting  = "restarting"
+	phaseFailed      = "failed"
+)
+
+// updateProgress is what GET /api/update/progress reports while an update
+// installs, so the About page can draw a progress bar instead of a button that
+// says "Installing…" for minutes.
+type updateProgress struct {
+	Phase    string `json:"phase"`
+	From     string `json:"from,omitempty"`
+	To       string `json:"to,omitempty"`
+	Received int64  `json:"received"`
+	Size     int64  `json:"size"`
+	Error    string `json:"error,omitempty"`
+}
+
+type updateRun struct {
+	mu sync.Mutex
+	p  updateProgress
+}
+
+func (u *updateRun) get() updateProgress {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	p := u.p
+	if p.Phase == "" {
+		p.Phase = phaseIdle
+	}
+	return p
+}
+
+func (u *updateRun) set(f func(p *updateProgress)) {
+	u.mu.Lock()
+	f(&u.p)
+	u.mu.Unlock()
+}
+
+// running says an install is under way (or done and about to restart).
+func (p updateProgress) running() bool {
+	switch p.Phase {
+	case phasePreparing, phaseDownloading, phaseVerifying, phaseInstalling, phaseRestarting:
+		return true
+	}
+	return false
+}
+
+// installer is the one update run per process.
+var installer = &updateRun{}
+
+func (s *Server) handleUpdateProgress(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, installer.get())
+}
+
+// POST /api/update/install starts downloading and installing the latest
+// release. It answers at once; the page polls GET /api/update/progress. A
+// second call while one runs just reports the running one.
 func (s *Server) handleUpdateInstall(w http.ResponseWriter, r *http.Request) {
 	if !s.canSelfInstall() {
 		http.Error(w, s.installNote(), http.StatusBadRequest)
 		return
 	}
+	installer.mu.Lock()
+	if installer.p.running() {
+		p := installer.p
+		installer.mu.Unlock()
+		writeJSON(w, http.StatusAccepted, p)
+		return
+	}
+	installer.p = updateProgress{Phase: phasePreparing, From: s.Version}
+	installer.mu.Unlock()
 
-	rel, err := updateChecker.get(r.Context(), true)
+	go s.installUpdate(context.Background())
+	writeJSON(w, http.StatusAccepted, installer.get())
+}
+
+// installUpdate downloads, verifies and swaps in the latest release, then
+// restarts the server. Progress and errors go to installer.
+func (s *Server) installUpdate(ctx context.Context) {
+	fail := func(msg string) {
+		slog.Warn("update install failed", slog.String("err", msg))
+		installer.set(func(p *updateProgress) { p.Phase, p.Error = phaseFailed, msg })
+	}
+
+	rel, err := updateChecker.get(ctx, true)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadGateway)
+		fail(err.Error())
 		return
 	}
 	if !updater.IsNewer(s.Version, rel.Tag) {
-		http.Error(w, "already on the latest version", http.StatusConflict)
+		fail("already on the latest version")
 		return
 	}
 	binAsset, sumsAsset, err := rel.FindAsset()
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadGateway)
+		fail(err.Error())
 		return
 	}
-	sums, err := updater.FetchChecksums(r.Context(), sumsAsset.DownloadURL)
+	installer.set(func(p *updateProgress) { p.To, p.Size = rel.Tag, binAsset.Size })
+	sums, err := updater.FetchChecksums(ctx, sumsAsset.DownloadURL)
 	if err != nil {
-		http.Error(w, "fetch checksums: "+err.Error(), http.StatusBadGateway)
+		fail("fetch checksums: " + err.Error())
 		return
 	}
 	expectedSHA, ok := sums[binAsset.Name]
 	if !ok {
-		http.Error(w, "no checksum for "+binAsset.Name, http.StatusBadGateway)
+		fail("no checksum for " + binAsset.Name)
 		return
 	}
 
 	currentPath, err := updater.CurrentBinary()
 	if err != nil {
-		http.Error(w, "resolve current binary: "+err.Error(), http.StatusInternalServerError)
+		fail("resolve current binary: " + err.Error())
 		return
 	}
-	tmp, err := updater.Download(r.Context(), binAsset.DownloadURL, expectedSHA, binAsset.Size, filepath.Dir(currentPath))
+	installer.set(func(p *updateProgress) { p.Phase = phaseDownloading })
+	tmp, err := updater.Download(ctx, binAsset.DownloadURL, expectedSHA, binAsset.Size, filepath.Dir(currentPath),
+		func(got int64) {
+			installer.set(func(p *updateProgress) {
+				p.Received = got
+				// The hash check runs once the last byte is in.
+				if got >= p.Size {
+					p.Phase = phaseVerifying
+				}
+			})
+		})
 	if err != nil {
-		http.Error(w, "download: "+err.Error(), http.StatusBadGateway)
+		fail("download: " + err.Error())
 		return
 	}
+	installer.set(func(p *updateProgress) { p.Phase = phaseInstalling })
 	if err := updater.Swap(currentPath, tmp); err != nil {
 		os.Remove(tmp)
-		http.Error(w, "swap binary: "+err.Error(), http.StatusInternalServerError)
+		fail("swap binary: " + err.Error())
 		return
 	}
 	if err := updater.Reseal(currentPath); err != nil {
@@ -146,22 +244,14 @@ func (s *Server) handleUpdateInstall(w http.ResponseWriter, r *http.Request) {
 		slog.String("to", rel.Tag),
 		slog.String("binary", currentPath),
 	)
-
-	// Reply before triggering restart so the client sees the success and
-	// starts polling /healthz instead of treating EOF as a generic failure.
-	writeJSON(w, http.StatusAccepted, map[string]any{
-		"status":     "installed",
-		"from":       s.Version,
-		"to":         rel.Tag,
-		"restarting": true,
-	})
-
-	go restartAfterUpdate()
+	installer.set(func(p *updateProgress) { p.Phase = phaseRestarting })
+	restartAfterUpdate()
 }
 
 const (
-	// restartReplyGrace lets the 202 above reach the client before we exit.
-	restartReplyGrace = 250 * time.Millisecond
+	// restartReplyGrace gives the page's progress poll (every 500ms) time to
+	// see the "restarting" phase before we exit.
+	restartReplyGrace = 1500 * time.Millisecond
 	// restartSignalWait is how long to wait for the service manager's SIGTERM
 	// before exiting on our own.
 	restartSignalWait = 5 * time.Second
@@ -223,3 +313,63 @@ func managedBy() updater.Manager {
 func (s *Server) canSelfInstall() bool { return s.installBlocker() == "" }
 
 func (s *Server) installNote() string { return s.installBlocker() }
+
+// UpdateNoticeSettingKey holds how the new-version banner behaves: whether
+// the app checks for a new release on its own, which release the user chose
+// to skip, and until when "Later" hides it. Kept on the server, so the app
+// window and a browser tab agree.
+const UpdateNoticeSettingKey = "update_notice"
+
+type updateNotice struct {
+	// AutoCheck lets the app ask GitHub for the latest release when it opens.
+	// On unless the user turns it off.
+	AutoCheck bool `json:"auto_check"`
+	// Skipped is a release tag the banner stays quiet about.
+	Skipped string `json:"skipped,omitempty"`
+	// SnoozedUntil hides the banner until then (RFC 3339).
+	SnoozedUntil string `json:"snoozed_until,omitempty"`
+}
+
+func (s *Server) loadUpdateNotice(ctx context.Context) (updateNotice, error) {
+	n := updateNotice{AutoCheck: true}
+	raw, err := s.Store.GetSetting(ctx, UpdateNoticeSettingKey)
+	if err != nil || raw == "" {
+		return n, err
+	}
+	if err := json.Unmarshal([]byte(raw), &n); err != nil {
+		return updateNotice{AutoCheck: true}, nil
+	}
+	return n, nil
+}
+
+func (s *Server) handleGetUpdateNotice(w http.ResponseWriter, r *http.Request) {
+	n, err := s.loadUpdateNotice(r.Context())
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	writeJSON(w, http.StatusOK, n)
+}
+
+func (s *Server) handlePutUpdateNotice(w http.ResponseWriter, r *http.Request) {
+	var n updateNotice
+	if !decodeJSON(w, r, &n) {
+		return
+	}
+	if len(n.Skipped) > 64 {
+		http.Error(w, "skipped: too long", http.StatusBadRequest)
+		return
+	}
+	if n.SnoozedUntil != "" {
+		if _, err := time.Parse(time.RFC3339, n.SnoozedUntil); err != nil {
+			http.Error(w, "snoozed_until: want RFC 3339", http.StatusBadRequest)
+			return
+		}
+	}
+	b, _ := json.Marshal(n)
+	if err := s.Store.SetSetting(r.Context(), UpdateNoticeSettingKey, string(b)); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	writeJSON(w, http.StatusOK, n)
+}

@@ -17,7 +17,7 @@ The menu has three groups, with **About** at the bottom: **Preferences** (how th
 | **Backup & restore** | Set up [automatic backups](./backup#automatic-backup) to a folder and [encrypt them](./backup#encrypted-backups), and restore a backup folder (encrypted or not) or bring back stars, categories, settings and profiles from an exported `.zip`. |
 | **Privacy** | [Offline mode](./network#offline-mode), temporary sessions, Delete all data, and where the key for saved IMAP passwords is kept. |
 | **AI agents** | Let an AI agent such as Claude search and read your archive over MCP, with setup steps for each agent and sample prompts. Off by default. See [AI agents](./ai-agents). |
-| **About** | See the version and check for updates. Background service installs can update from here. Links to this documentation, GitHub and the issue tracker, and the licenses of the open-source libraries Local Eml uses. |
+| **About** | See the version and check for updates. Background service installs can update from here, with a progress bar. When a new version is out, a banner at the top of the app says so: **Later** hides it for 3 days, **Skip this version** hides it until the next one. Links to this documentation, GitHub and the issue tracker, and the licenses of the open-source libraries Local Eml uses. |
 
 ## Window size {#desktop-only}
 

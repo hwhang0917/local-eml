@@ -16,7 +16,7 @@ This is the complete list. Each one goes through a single gate in the code, and 
 | Background sync | The same mail server | Only for profiles with sync turned on: on every check interval, plus one open connection per profile for [instant delivery](./sync#instant-delivery) |
 | S3 import and export | Your bucket's endpoint: AWS, or the MinIO, R2 or B2 address you entered | When you start an S3 import or export |
 | AWS sign-in | AWS SSO or the cloud instance's metadata address | Only for an S3 profile without an access key, if your AWS configuration tells the AWS SDK to sign in that way |
-| Update check | `api.github.com` | When you open **Settings → About** (at most every 10 minutes) or click **Check for updates** |
+| Update check | `api.github.com` | When the app opens and every 6 hours while it stays open (turn off with **Tell me when a new version is out** in **Settings → About**), when you open **Settings → About**, or when you click **Check for updates**. GitHub is asked at most every 10 minutes |
 | Update download | `github.com` release files | When you click **Update now** |
 | Japanese dictionary | `raw.githubusercontent.com` (the kagome-dict project) | When you click **Download** under Japanese readings in **Settings → Search**, once |
 | Remote images | The sites that host the pictures in a message | Only after you tick **Load remote images** on that message, or print it with the box ticked |

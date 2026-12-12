@@ -231,8 +231,9 @@ func FetchChecksums(ctx context.Context, url string) (map[string]string, error) 
 // expectedSHA (lowercase hex), and returns the path of the verified temp file.
 // The size cap stops an oversized response from filling the disk before the
 // hash check can reject it. The caller owns deletion on failure (Swap handles
-// it on success).
-func Download(ctx context.Context, url, expectedSHA string, expectedSize int64, targetDir string) (string, error) {
+// it on success). onProgress, when not nil, is called with the bytes received
+// so far as the download goes.
+func Download(ctx context.Context, url, expectedSHA string, expectedSize int64, targetDir string, onProgress func(received int64)) (string, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return "", err
@@ -253,7 +254,11 @@ func Download(ctx context.Context, url, expectedSHA string, expectedSize int64, 
 	}
 	tmp := f.Name()
 	h := sha256.New()
-	n, err := io.Copy(io.MultiWriter(f, h), io.LimitReader(res.Body, expectedSize+1))
+	var w io.Writer = io.MultiWriter(f, h)
+	if onProgress != nil {
+		w = &progressWriter{w: w, report: onProgress}
+	}
+	n, err := io.Copy(w, io.LimitReader(res.Body, expectedSize+1))
 	if err == nil && n > expectedSize {
 		err = fmt.Errorf("download exceeds expected size of %d bytes", expectedSize)
 	}
@@ -272,6 +277,20 @@ func Download(ctx context.Context, url, expectedSHA string, expectedSize int64, 
 		return "", fmt.Errorf("checksum mismatch: got %s, want %s", got, expectedSHA)
 	}
 	return tmp, nil
+}
+
+// progressWriter reports the running byte count after each write.
+type progressWriter struct {
+	w      io.Writer
+	n      int64
+	report func(int64)
+}
+
+func (p *progressWriter) Write(b []byte) (int, error) {
+	n, err := p.w.Write(b)
+	p.n += int64(n)
+	p.report(p.n)
+	return n, err
 }
 
 // Swap replaces currentPath with newPath using the platform's best strategy.
