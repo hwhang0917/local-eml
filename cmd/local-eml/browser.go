@@ -60,11 +60,24 @@ func showExisting(port int) {
 // none answers. The port this library's server wrote down comes first, since
 // it may be any port; then the range serve falls back through, which also
 // finds a server on another library, such as a service inside WSL.
+// libraryServer returns the port of the server running on this library (the
+// one that holds its lock and wrote its port down) when it answers as
+// local-eml, else 0. Unlike findExisting it ignores servers on other
+// libraries, such as a service inside WSL.
+func libraryServer() int {
+	p, err := paths.Resolve()
+	if err != nil {
+		return 0
+	}
+	if port := recordedPort(p); port != 0 && probeExisting(port) {
+		return port
+	}
+	return 0
+}
+
 func findExisting() int {
-	if p, err := paths.Resolve(); err == nil {
-		if port := recordedPort(p); port != 0 && probeExisting(port) {
-			return port
-		}
+	if port := libraryServer(); port != 0 {
+		return port
 	}
 	for port := defaultPort; port < defaultPort+portAttempts; port++ {
 		if probeExisting(port) {
