@@ -24,7 +24,7 @@ features:
     link: /zh/import
     linkText: 了解更多
   - title: 搜索
-    details: 'from:、has:attachment 等筛选条件，已保存的搜索，以及拼音搜索。'
+    details: 'from:、has:attachment 等筛选条件，已保存的搜索，以及按读音搜索（拼音、日文读音、韩文初声）。'
     link: /zh/search
     linkText: 了解更多
   - title: 阅读与整理
