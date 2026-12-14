@@ -22,14 +22,14 @@ Local Eml runs on desktop computers only (Windows, macOS, Linux). If this is a p
 
 ## 2. Ask the user which way to install. Do not skip this.
 
-Don't pick for the user, even if one choice looks obvious. Show them the options that work on this computer, in their language, with a one-line description each, and wait for their answer. Mark the one you would suggest, and say why.
+Don't pick for the user, even if one choice looks obvious. Show them the options that work on this computer, in their language, with a one-line description each, and wait for their answer. Suggest option 1 unless the user says they don't want anything running in the background, and say why.
 
-1. **Download and double-click (portable).** Nothing is installed and no service is set up. Local Eml opens in its own window and quits when the window is closed. Easiest on Windows and macOS. Updates: the user downloads the new file.
-2. **Background service with the install script.** Downloads the latest release, checks its SHA-256 checksum, puts `local-eml` on the PATH, and sets it to start with the computer. It stays running at <http://localhost:7878> and keeps fetching new IMAP mail. Updates: **Settings → About → Check for updates** in the app. No administrator rights needed.
-3. **Package manager.** Homebrew (macOS, Linux), Scoop or winget (Windows), AUR (Arch, Manjaro), or the .deb / .rpm package (Debian, Ubuntu, Fedora, RHEL, openSUSE). The package manager handles updates. Only offer the ones that fit this OS.
+1. **Background service with the install script (recommended).** Downloads the latest release, checks its SHA-256 checksum, puts `local-eml` on the PATH, and sets it to start with the computer. It stays running at <http://localhost:7878> and keeps fetching new IMAP mail. Updates: **Settings → About → Check for updates** in the app. No administrator rights needed. It updates itself and skips the Windows and macOS warning screens that a downloaded file gets.
+2. **Package manager.** Homebrew (macOS, Linux), Scoop or winget (Windows), AUR (Arch, Manjaro), or the .deb / .rpm package (Debian, Ubuntu, Fedora, RHEL, openSUSE). The package manager handles updates. Only offer the ones that fit this OS.
+3. **Download and double-click (portable).** Nothing is installed and no service is set up. Local Eml opens in its own window and quits when the window is closed. Good for trying it out, or for someone who never wants it running in the background. Updates: the user downloads the new file.
 4. **No install at all.** The demo (<https://local-eml.runfridge.dev/demo/>) and the web version (<https://local-eml.runfridge.dev/app/>) run in Chrome or Edge. They can't use IMAP, S3, backups or AI agents. If the user picks this, give them the links and stop.
 
-If the user picks option 3, ask a second question: **should Local Eml also run as a background service** (start with the computer, always at <http://localhost:7878>, keep fetching IMAP mail), or only when they open it? Say that they can change this later with `local-eml install` and `local-eml uninstall`.
+If the user picks option 2, ask a second question: **should Local Eml also run as a background service** (start with the computer, always at <http://localhost:7878>, keep fetching IMAP mail), or only when they open it? Suggest yes. Say that they can change this later with `local-eml install` and `local-eml uninstall`.
 
 If the user wants a port other than 7878, ask for it now.
 
@@ -39,24 +39,7 @@ Before running anything that uses `sudo` or changes system settings, say what it
 
 In the commands below, replace `amd64` with `arm64` on ARM computers.
 
-### Option 1: Download and double-click
-
-Download the file into the user's Downloads folder (or a folder they name):
-
-- Windows: <https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-amd64.exe>
-- macOS, Apple silicon: <https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-darwin-arm64.app.zip>
-- macOS, Intel: <https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-darwin-amd64.app.zip> (unzip it to get **Local Eml.app**)
-- Linux: <https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-linux-amd64> (then `chmod +x` it)
-
-Then tell the user where the file is and what to expect the first time they open it:
-
-- Windows may say **"Windows protected your PC"**. Click **More info**, then **Run anyway**.
-- macOS says it can't verify the developer. Open **System Settings → Privacy & Security**, click **Open Anyway** next to the message about Local Eml, and open the app again. (On macOS 14 or earlier, right-click the app and choose **Open**.)
-- The window needs the system's web view: WebView2 on Windows (part of Windows 11), nothing extra on macOS, and GTK 4 with WebKitGTK 6.0 on Linux (`libgtk-4-1` and `libwebkitgtk-6.0-4` on Debian 12 / Ubuntu 24.04 or newer). Without it, Local Eml opens in a Chrome or Edge window instead.
-
-Let the user open it themselves. It opens a window, so don't start it from a terminal session that will be closed.
-
-### Option 2: Background service with the install script
+### Option 1: Background service with the install script
 
 Linux and macOS:
 
@@ -74,7 +57,7 @@ For another port, set it first: `LOCAL_EML_PORT=9000 curl … | sh` on Linux and
 
 On Linux and macOS the script installs to `~/.local/bin`. If it prints a note that this folder isn't on the PATH, tell the user and offer to add it to their shell's rc file.
 
-### Option 3: Package manager
+### Option 2: Package manager
 
 | System | Command |
 |---|---|
@@ -95,6 +78,23 @@ local-eml install --yes
 ```
 
 `--yes` skips the confirmation question, so only use it after the user has said yes in step 2.
+
+### Option 3: Download and double-click
+
+Download the file into the user's Downloads folder (or a folder they name):
+
+- Windows: <https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-amd64.exe>
+- macOS, Apple silicon: <https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-darwin-arm64.app.zip>
+- macOS, Intel: <https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-darwin-amd64.app.zip> (unzip it to get **Local Eml.app**)
+- Linux: <https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-linux-amd64> (then `chmod +x` it)
+
+Then tell the user where the file is and what to expect the first time they open it:
+
+- Windows may say **"Windows protected your PC"**. Click **More info**, then **Run anyway**.
+- macOS says it can't verify the developer. Open **System Settings → Privacy & Security**, click **Open Anyway** next to the message about Local Eml, and open the app again. (On macOS 14 or earlier, right-click the app and choose **Open**.)
+- The window needs the system's web view: WebView2 on Windows (part of Windows 11), nothing extra on macOS, and GTK 4 with WebKitGTK 6.0 on Linux (`libgtk-4-1` and `libwebkitgtk-6.0-4` on Debian 12 / Ubuntu 24.04 or newer). Without it, Local Eml opens in a Chrome or Edge window instead.
+
+Let the user open it themselves. It opens a window, so don't start it from a terminal session that will be closed.
 
 ## 4. Check that it works
 
