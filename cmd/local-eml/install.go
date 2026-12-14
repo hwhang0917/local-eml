@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
@@ -48,7 +49,7 @@ WantedBy=default.target
 `
 
 // serveArgs is what the service manager runs. The port is baked into the
-// registration; changing it later means uninstall + install.
+// registration; `install --port N` replaces it with a new one.
 func serveArgs(port int) []string {
 	if port == defaultPort {
 		return []string{"serve"}
@@ -106,6 +107,15 @@ func describePlatform() string {
 }
 
 func describePath() string {
+	if runtime.GOOS == "windows" {
+		return `HKCU\Software\Microsoft\Windows\CurrentVersion\Run: "Local Eml"`
+	}
+	return serviceFile()
+}
+
+// serviceFile is the systemd unit or launchd agent `install` writes, or ""
+// where there is no such file (Windows uses the Run key instead).
+func serviceFile() string {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return ""
@@ -115,14 +125,58 @@ func describePath() string {
 		return filepath.Join(home, ".config", "systemd", "user", server.ServiceName+".service")
 	case "darwin":
 		return filepath.Join(home, "Library", "LaunchAgents", server.ServiceName+".plist")
-	case "windows":
-		return `HKCU\Software\Microsoft\Windows\CurrentVersion\Run: "Local Eml"`
 	default:
 		return ""
 	}
 }
 
-func parseInstallFlags(args []string) (yes bool, port int) {
+// existingRegistration returns what an earlier `install` registered: the
+// service file's text, or the Windows Run key command. ok is false when
+// nothing is registered.
+func existingRegistration() (text string, ok bool) {
+	if runtime.GOOS == "windows" {
+		return registeredCommand()
+	}
+	f := serviceFile()
+	if f == "" {
+		return "", false
+	}
+	b, err := os.ReadFile(f)
+	if err != nil {
+		return "", false
+	}
+	return string(b), true
+}
+
+// portFromRegistration finds the port an earlier `install` baked into the
+// service: the number after --port in a systemd ExecStart line, a launchd
+// ProgramArguments list or a Windows Run key command. A registration without
+// --port uses the default port.
+func portFromRegistration(text string) int {
+	// launchd lists each argument in its own <string> element.
+	tags := regexp.MustCompile(`<[^>]*>`)
+	fields := strings.Fields(tags.ReplaceAllString(text, " "))
+	for i, f := range fields {
+		f = strings.Trim(f, `"'`)
+		var v string
+		switch {
+		case f == "--port" && i+1 < len(fields):
+			v = strings.Trim(fields[i+1], `"'`)
+		case strings.HasPrefix(f, "--port="):
+			v = strings.TrimPrefix(f, "--port=")
+		default:
+			continue
+		}
+		if n, err := strconv.Atoi(v); err == nil && n >= 1 && n <= 65535 {
+			return n
+		}
+	}
+	return defaultPort
+}
+
+// parseInstallFlags reads install's and uninstall's flags. portSet tells a
+// --port given on the command line from the default.
+func parseInstallFlags(args []string) (yes bool, port int, portSet bool) {
 	fs := flag.NewFlagSet("install-flags", flag.ExitOnError)
 	yFlag := fs.Bool("y", false, "skip the confirmation prompt")
 	yesFlag := fs.Bool("yes", false, "skip the confirmation prompt")
@@ -132,7 +186,12 @@ func parseInstallFlags(args []string) (yes bool, port int) {
 		fmt.Fprintf(os.Stderr, "invalid --port %d: must be 1-65535\n", *portFlag)
 		os.Exit(2)
 	}
-	return *yFlag || *yesFlag, *portFlag
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "port" {
+			portSet = true
+		}
+	})
+	return *yFlag || *yesFlag, *portFlag, portSet
 }
 
 func confirm(prompt string) bool {
@@ -154,7 +213,14 @@ func confirm(prompt string) bool {
 }
 
 func runInstall(args []string) int {
-	yes, port := parseInstallFlags(args)
+	yes, port, portSet := parseInstallFlags(args)
+	// Installing again replaces the earlier registration, for example after
+	// a package-manager update or a second run of the install script. It
+	// keeps the earlier port unless --port says otherwise.
+	previous, replacing := existingRegistration()
+	if replacing && !portSet {
+		port = portFromRegistration(previous)
+	}
 	s, err := newService(port)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "service config:", err)
@@ -168,6 +234,9 @@ func runInstall(args []string) int {
 	fmt.Println("  Binary path: ", exe)
 	fmt.Println("  Service file:", describePath())
 	fmt.Println("  Command:      local-eml", strings.Join(serveArgs(port), " "))
+	if replacing {
+		fmt.Println("  Replaces:     the background service installed earlier")
+	}
 	if runtime.GOOS == "windows" {
 		fmt.Println("  Auto-start:   yes, when you sign in")
 	} else {
@@ -194,9 +263,18 @@ func runInstall(args []string) int {
 		return 0
 	}
 
+	if replacing {
+		if err := s.Stop(); err != nil {
+			// best-effort; it may not be running
+			fmt.Fprintln(os.Stderr, "stop (continuing):", err)
+		}
+		if err := s.Uninstall(); err != nil {
+			fmt.Fprintln(os.Stderr, "remove the earlier service:", err)
+			return 1
+		}
+	}
 	if err := s.Install(); err != nil {
 		fmt.Fprintln(os.Stderr, "install failed:", err)
-		fmt.Fprintln(os.Stderr, "(if the service already exists, run `local-eml uninstall` first)")
 		return 1
 	}
 	if err := s.Start(); err != nil {
@@ -209,7 +287,7 @@ func runInstall(args []string) int {
 }
 
 func runUninstall(args []string) int {
-	yes, _ := parseInstallFlags(args)
+	yes, _, _ := parseInstallFlags(args)
 	// Only the service name matters for uninstall; the port is irrelevant.
 	s, err := newService(defaultPort)
 	if err != nil {

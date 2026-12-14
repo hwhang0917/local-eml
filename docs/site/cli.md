@@ -21,7 +21,7 @@ Running the program with no command is the same as `app`. That's what happens wh
 
 If you run `serve` without `--port` and another program is already using 7878, it moves to the next free port, trying up to 7897, and the log says which one it picked. The background service works the same way unless you installed it with a different port. If you do pass `--port`, that port is used as given, and the server stops with an error if it's taken. See [Port 7878 is already in use](./troubleshooting#port-7878-is-already-in-use).
 
-`install` and `uninstall` ask you to confirm first. Add `--yes` to skip the question in scripts.
+`install` and `uninstall` ask you to confirm first. Add `--yes` to skip the question in scripts. Running `install` again replaces the service installed earlier and keeps its port, unless you pass `--port`. Do that after updating with a package manager, or to change the port.
 
 ## Session token
 
