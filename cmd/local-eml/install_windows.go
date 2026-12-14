@@ -112,6 +112,21 @@ func startFailure(what string) error {
 	return errors.New(msg)
 }
 
+// registeredCommand is the command the Run key starts at sign-in, if
+// `install` registered one.
+func registeredCommand() (string, bool) {
+	key, err := registry.OpenKey(registry.CURRENT_USER, runKeyPath, registry.QUERY_VALUE)
+	if err != nil {
+		return "", false
+	}
+	defer key.Close()
+	v, _, err := key.GetStringValue(runKeyValue)
+	if err != nil {
+		return "", false
+	}
+	return v, true
+}
+
 func platformUninstall() error {
 	key, err := registry.OpenKey(registry.CURRENT_USER, runKeyPath, registry.SET_VALUE)
 	if err == nil {
