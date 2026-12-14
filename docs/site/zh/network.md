@@ -26,11 +26,11 @@ Local Eml 只在 `127.0.0.1` 上监听，所以你网络中的其他设备无法
 有些东西看起来像联网功能，其实不是：
 
 - **自动备份**写入你选择的文件夹。如果该文件夹在网络驱动器上，把文件复制过去的是你的操作系统，而不是 Local Eml。
-- **[AI 智能体](./ai-agents)**连接的是你自己电脑上的 Local Eml。Local Eml 不会为它们建立任何连接，但智能体会把它读到的内容发送给自己的 AI 服务商。
+- <strong>[AI 智能体](./ai-agents)</strong>连接的是你自己电脑上的 Local Eml。Local Eml 不会为它们建立任何连接，但智能体会把它读到的内容发送给自己的 AI 服务商。
 - **邮件中的链接**在你点击时会在网页浏览器中打开。那是浏览器的连接。
 - **应用窗口**是系统的 Web 视图（Windows 上是 Edge WebView2，macOS 和 Linux 上是 WebKit），在没有 Web 视图的系统上则是浏览器窗口。Local Eml 只让它指向 `127.0.0.1`。Web 视图或浏览器可能会检查它们自己的更新。
 - **包管理器**（winget、Scoop、Homebrew、AUR、apt、dnf）在应用之外自行更新 Local Eml。
-- **[网页版](https://local-eml.runfridge.dev/app/)**从 `local-eml.runfridge.dev` 下载一次。此后它在你的浏览器标签页内运行，你的邮件绝不会发往该网站。
+- <strong>[网页版](https://local-eml.runfridge.dev/app/)</strong>从 `local-eml.runfridge.dev` 下载一次。此后它在你的浏览器标签页内运行，你的邮件绝不会发往该网站。
 
 ## 离线模式 {#offline-mode}
 

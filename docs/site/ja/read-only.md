@@ -17,7 +17,7 @@ Local Emlが自分のデータフォルダの外に書き込むのは2か所だ�
 
 ## IMAPの保証を確かめるテスト
 
-ドキュメントに書いた保証は、コードとずれていくことがあります。この保証は、変更があるたびにテスト[`imap_readonly_test.go`](https://github.com/hwhang0917/local-eml/blob/main/internal/importer/imap_readonly_test.go)で確かめています。このテストは[CI](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml)の中で、**Read-only guard (IMAP never writes)**という独立したステップとして動きます。
+ドキュメントに書いた保証は、コードとずれていくことがあります。この保証は、変更があるたびにテスト[`imap_readonly_test.go`](https://github.com/hwhang0917/local-eml/blob/main/internal/importer/imap_readonly_test.go)で確かめています。このテストは[CI](https://github.com/hwhang0917/local-eml/actions/workflows/ci.yml)の中で、<strong>Read-only guard (IMAP never writes)</strong>という独立したステップとして動きます。
 
 テストはTLSでモックのIMAPサーバーを立ち上げ、Local Emlの実際のIMAPコードをそこに対して動かします。フォルダのスキャン、2つのフォルダの全件インポート、新着メールが届いた後の差分同期、リアルタイムのプッシュの監視まで、すべてです。見張るのは2つの層です。
 

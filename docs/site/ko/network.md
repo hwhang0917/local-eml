@@ -26,11 +26,11 @@ Local Eml은 `127.0.0.1`에서만 접속을 받기 때문에 같은 네트워크
 네트워크 기능처럼 보이지만 아닌 것도 있습니다.
 
 - **자동 백업**은 내가 고른 폴더에 씁니다. 그 폴더가 네트워크 드라이브라면 파일을 옮기는 것은 Local Eml이 아니라 운영체제입니다.
-- **[AI 에이전트](./ai-agents)**는 내 컴퓨터의 Local Eml에 접속합니다. Local Eml이 따로 연결하는 곳은 없지만, 에이전트는 읽은 내용을 자기 AI 제공업체로 보냅니다.
+- <strong>[AI 에이전트](./ai-agents)</strong>는 내 컴퓨터의 Local Eml에 접속합니다. Local Eml이 따로 연결하는 곳은 없지만, 에이전트는 읽은 내용을 자기 AI 제공업체로 보냅니다.
 - **메일 속 링크**는 누르면 웹 브라우저에서 열립니다. 그 연결은 브라우저가 만듭니다.
 - **앱 창**은 시스템의 웹뷰(Windows는 Edge WebView2, macOS와 Linux는 WebKit)이고, 웹뷰가 없는 시스템에서는 브라우저 창입니다. Local Eml은 이 창을 `127.0.0.1`로만 엽니다. 웹뷰나 브라우저는 자기 업데이트를 확인할 수 있습니다.
 - **패키지 관리자**(winget, Scoop, Homebrew, AUR, apt, dnf)는 앱 밖에서 직접 Local Eml을 업데이트합니다.
-- **[웹 버전](https://local-eml.runfridge.dev/app/)**은 `local-eml.runfridge.dev`에서 한 번 내려받습니다. 그 뒤로는 브라우저 탭 안에서만 돌아가고, 메일이 그 사이트로 가는 일은 없습니다.
+- <strong>[웹 버전](https://local-eml.runfridge.dev/app/)</strong>은 `local-eml.runfridge.dev`에서 한 번 내려받습니다. 그 뒤로는 브라우저 탭 안에서만 돌아가고, 메일이 그 사이트로 가는 일은 없습니다.
 
 ## 오프라인 모드
 
