@@ -16,9 +16,43 @@ Find out, without changing anything:
 - The operating system: Windows, macOS or Linux. On Linux, the distribution (for example from `/etc/os-release`).
 - The CPU: `amd64` (x86_64) or `arm64` (aarch64, Apple silicon).
 - Which package managers are already installed: `brew`, `scoop`, `winget`, `yay` (or another AUR helper), `apt`, `dnf`, `zypper`.
-- Whether Local Eml is already installed: `local-eml version`. If it is, tell the user the version and ask whether they want to update or reinstall instead (see "Updating" in the install guide).
+- Whether Local Eml is already installed or running. If it is, go to "If Local Eml is already installed" below before step 2.
 
 Local Eml runs on desktop computers only (Windows, macOS, Linux). If this is a phone, a tablet or a server the user can't open a browser on, stop and tell them.
+
+## If Local Eml is already installed
+
+Look for every sign of an existing copy, without changing anything:
+
+- On the PATH: `command -v local-eml` (Linux, macOS) or `Get-Command local-eml` (PowerShell), then `local-eml version`.
+- A background service: `~/.config/systemd/user/local-eml.service` on Linux (`systemctl --user status local-eml`), `~/Library/LaunchAgents/local-eml.plist` on macOS, or the `Local Eml` value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` on Windows.
+- A running copy: `curl -s http://127.0.0.1:7878/healthz` answers with `"app":"local-eml"` and its version. It may be on a later port, up to 7897.
+- A downloaded copy in Downloads or Applications (for example **Local Eml.app**), which isn't on the PATH.
+
+Work out how it was installed from where the program is:
+
+| Path of `local-eml` | Installed with | Update with |
+|---|---|---|
+| `~/.local/bin/local-eml` or `%LOCALAPPDATA%\local-eml\local-eml.exe` | Install script | **Settings → About → Check for updates** in the app, or run the install script again (see below) |
+| `…/Cellar/local-eml/…` or `…/opt/local-eml/bin/local-eml` | Homebrew | `brew upgrade local-eml` |
+| `…\scoop\apps\local-eml\…` | Scoop | Quit Local Eml, then `scoop update local-eml` |
+| `…\WinGet\Packages\…` or `…\WinGet\Links\…` | winget | `winget upgrade hwhang0917.LocalEml` |
+| `/usr/bin/local-eml` | AUR, .deb or .rpm (check with `pacman -Qo`, `dpkg -S` or `rpm -qf`) | `yay -S local-eml-bin`, or the .deb / .rpm commands in option 2 again |
+| Anywhere else | Downloaded by hand | Download the new file and use it instead of the old one |
+
+Tell the user what you found: the version, how it was installed, and whether the background service is set up. Then ask what they want, and suggest the first choice:
+
+1. **Update it** the way it was installed (table above). Nothing else changes.
+2. **Turn the background service on or off** for the copy they have: `local-eml install --yes` or `local-eml uninstall --yes`.
+3. **Switch to another install method.** Remove the old one first: `local-eml uninstall --yes` if it has the service, then remove the package (`brew uninstall local-eml`, `scoop uninstall local-eml`, `winget uninstall hwhang0917.LocalEml`, `sudo pacman -R local-eml-bin`, `sudo apt remove local-eml` or `sudo dnf remove local-eml`). For the install script, `local-eml uninstall --yes` is enough before installing another way. Then continue with step 2.
+4. **Leave it as it is.**
+
+Rules for an existing install:
+
+- Don't install a second copy next to the first. Two copies on the PATH, or two services, get confused about which one runs and which one updates.
+- The mail and settings live in the `.local-eml` folder in the user's home folder, and every install method uses the same one. Updating, reinstalling or switching methods keeps the user's mail. Never delete that folder, and never pass `--purge` to the uninstall scripts, unless the user asks for it in so many words.
+- `local-eml install` stops with an error on Linux and macOS when the service already exists. Run `local-eml uninstall --yes` first, then `local-eml install --yes`. Do this too after updating a package-manager copy that has the service, so the service runs the new version.
+- Running the install script again replaces the program with the latest release and sets the service up again. On Linux and macOS, run `local-eml uninstall --yes` before it, for the reason above. On Windows the script does that by itself.
 
 ## 2. Ask the user which way to install. Do not skip this.
 
