@@ -258,6 +258,14 @@
     <section id="install" class="section">
       <h2 data-i18n="install.title">Download and double-click</h2>
       <p class="sub" data-i18n="install.sub">No installer, no account. Download the file for your OS and open it; Local Eml appears in its own window. Close the window when you're done and nothing keeps running.</p>
+      <div class="agent">
+        <p class="agent-lead" data-i18n="install.agent.lead"><strong>Quickest: ask your AI agent.</strong> Paste this into Claude Code, Codex or another agent that can run commands. It asks whether you want the download, a package manager or the background service before it changes anything.</p>
+        <div class="cmd">
+          <div class="cmd-head"><span data-i18n="install.agent.head">Prompt for your agent</span><button type="button" class="copy" data-copy-from="#agent-prompt" data-i18n="install.copy">Copy</button></div>
+          <pre><code id="agent-prompt" data-i18n="install.agent.prompt">Read https://local-eml.runfridge.dev/SKILL.md and install Local Eml on this machine.</code></pre>
+        </div>
+        <p class="agent-or" data-i18n="install.agent.or">Or do it yourself:</p>
+      </div>
       <div class="tabs" role="tablist" id="install-tabs">
         <button type="button" role="tab" data-pane="dl" aria-selected="true" data-i18n="install.tab.dl">Download</button>
         <button type="button" role="tab" data-pane="pkg" data-i18n="install.tab.pkg">Package manager</button>

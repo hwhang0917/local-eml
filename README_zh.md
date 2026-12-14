@@ -55,6 +55,14 @@ Local Eml 把你的旧邮件保存在自己的电脑上，让你可以离线搜�
 
 ## 安装
 
+**让 AI 智能体帮你安装。** 把下面这句话粘贴给 Claude Code、Codex 等能运行命令的 AI 智能体。它在改动任何东西之前，会先问你想用哪种方式安装（双击运行、后台服务或包管理器）：
+
+```text
+阅读 https://local-eml.runfridge.dev/SKILL.md ，然后在这台电脑上安装 Local Eml。
+```
+
+如果你想自己安装，请按下面的方法操作：
+
 **下载后双击。** 获取适合你系统的文件并打开。Local Eml 会在自己的窗口中打开，关闭窗口时退出。没有安装程序，也不需要账号。
 
 - Windows：[`local-eml-windows-amd64.exe`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-amd64.exe)

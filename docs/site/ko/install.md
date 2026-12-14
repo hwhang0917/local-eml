@@ -7,6 +7,16 @@ Local Eml을 실행하는 방법은 두 가지입니다.
 
 잘 모르겠다면 첫 번째 방법으로 시작하세요. 나중에 바꿔도 메일은 그대로 남습니다.
 
+## AI 에이전트에게 맡기기 {#ask-your-agent}
+
+Claude Code, Codex처럼 컴퓨터에서 명령을 실행할 수 있는 AI 에이전트를 쓴다면 아래 문장을 붙여 넣으세요.
+
+```text
+https://local-eml.runfridge.dev/SKILL.md 를 읽고 이 컴퓨터에 Local Eml을 설치해 줘.
+```
+
+에이전트는 [에이전트용 설치 안내](https://local-eml.runfridge.dev/SKILL.md)를 읽고 컴퓨터 환경을 확인합니다. 무엇이든 바꾸기 전에 아래 방법 중 무엇을 쓸지, 즉 내려받아 더블클릭, 백그라운드 서비스, 패키지 관리자 중에서 먼저 물어봅니다. 이 페이지에 있는 명령만 사용합니다.
+
 ## 내려받아 더블클릭하기 {#download-and-double-click}
 
 **Windows:** [`local-eml-windows-amd64.exe`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-amd64.exe)를 받아 더블클릭하세요. (ARM 노트북은 [`-arm64`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-arm64.exe)) 처음 열 때 **"Windows의 PC 보호"** 창이 뜰 수 있습니다. 아직 많이 쓰이지 않은 새 프로그램이면 어떤 것이든 뜨는 창입니다. **추가 정보**를 누르고 **실행**을 누르세요.

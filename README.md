@@ -55,6 +55,14 @@ Going back to a search or to its next page takes about 1 ms at any size. Importi
 
 ## Install
 
+**Ask your AI agent to install it.** Paste this into Claude Code, Codex or another AI agent that can run commands. It asks which way you want (double-click, background service or a package manager) before it changes anything:
+
+```text
+Read https://local-eml.runfridge.dev/SKILL.md and install Local Eml on this machine.
+```
+
+Or, if you'd rather do it yourself:
+
 **Download and double-click.** Get the file for your system and open it. Local Eml opens in its own window and quits when you close it. There's no installer and no account.
 
 - Windows: [`local-eml-windows-amd64.exe`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-amd64.exe)

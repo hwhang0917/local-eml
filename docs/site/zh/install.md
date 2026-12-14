@@ -7,6 +7,16 @@
 
 如果拿不准，就从第一种开始。以后可以随时切换，你的邮件会留在原处。
 
+## 让 AI 智能体安装 {#ask-your-agent}
+
+如果你在用能在电脑上运行命令的 AI 智能体，例如 Claude Code 或 Codex，把下面这句话粘贴给它：
+
+```text
+阅读 https://local-eml.runfridge.dev/SKILL.md ，然后在这台电脑上安装 Local Eml。
+```
+
+智能体会阅读[写给智能体的安装说明](https://local-eml.runfridge.dev/SKILL.md)，并查看你的电脑环境。在改动任何东西之前，它会先问你想用下面哪种方式：下载后双击、后台服务，还是包管理器。它只使用本页上的命令。
+
 ## 下载后双击 {#download-and-double-click}
 
 **Windows：** 下载 [`local-eml-windows-amd64.exe`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-amd64.exe) 并双击。（ARM 笔记本请使用 [`-arm64`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-arm64.exe)。）第一次运行时，Windows 可能会提示 **“Windows 已保护你的电脑”**，对于使用人数还不多的新程序，它都会这样提示。点击**更多信息**，然后点击**仍要运行**。
