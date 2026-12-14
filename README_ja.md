@@ -55,6 +55,14 @@ Local Emlは古いメールを自分のコンピューターに保管し、オ�
 
 ## インストール
 
+**AIエージェントに任せる。** Claude CodeやCodexなど、コマンドを実行できるAIエージェントに次の文を貼り付けてください。何かを変更する前に、どの方法（ダブルクリック、バックグラウンドサービス、パッケージマネージャー）でインストールするかを先に尋ねます。
+
+```text
+https://local-eml.runfridge.dev/SKILL.md を読んで、このコンピューターにLocal Emlをインストールして。
+```
+
+自分でインストールする場合は、次の方法を使います。
+
 **ダウンロードしてダブルクリック。** お使いのシステム用のファイルを入手して開きます。Local Emlは専用のウィンドウで開き、ウィンドウを閉じると終了します。インストーラーもアカウントも不要です。
 
 - Windows：[`local-eml-windows-amd64.exe`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-amd64.exe)

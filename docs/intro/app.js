@@ -46,6 +46,10 @@
       'install.svc.sub':
         'One line installs it as a background service that starts on boot and keeps fetching new IMAP mail. It downloads the latest release and verifies it first.',
       'install.copy': 'Copy',
+      'install.agent.lead': "<strong>Quickest: ask your AI agent.</strong> Paste this into Claude Code, Codex or another agent that can run commands. It asks whether you want the download, a package manager or the background service before it changes anything.",
+      'install.agent.head': "Prompt for your agent",
+      'install.agent.prompt': "Read https://local-eml.runfridge.dev/SKILL.md and install Local Eml on this machine.",
+      'install.agent.or': "Or do it yourself:",
       'install.copied': 'Copied',
       'install.pkg.sub': 'It keeps Local Eml updated for you. Afterwards, run <code>local-eml install</code> once to start it in the background.',
       'install.pkg.deb': `Download from the <a href="${REPO}/releases/latest">release page</a>`,
@@ -147,6 +151,10 @@
         '따라하기: <a href="docs/ko/how-to/open-eml-files">.eml 파일 열기</a> · <a href="docs/ko/how-to/takeout-mbox">Google 테이크아웃 .mbox 가져오기</a> · <a href="docs/ko/how-to/pst-without-outlook">Outlook 없이 .pst 열기</a> · <a href="docs/ko/how-to/free-up-gmail">Gmail 용량 확보하기</a>',
       'install.svc.sub': '한 줄이면 부팅 시 자동으로 시작되고 새 IMAP 메일을 계속 받아오는 백그라운드 서비스로 설치됩니다. 최신 릴리스를 내려받아 무결성을 먼저 확인합니다.',
       'install.copy': '복사',
+      'install.agent.lead': "<strong>가장 빠른 방법: AI 에이전트에게 맡기기.</strong> Claude Code, Codex처럼 명령을 실행할 수 있는 에이전트에 아래 문장을 붙여 넣으세요. 무엇이든 바꾸기 전에 내려받기, 패키지 관리자, 백그라운드 서비스 중 어떤 방법을 원하는지 먼저 물어봅니다.",
+      'install.agent.head': "에이전트에게 보낼 문장",
+      'install.agent.prompt': "https://local-eml.runfridge.dev/SKILL.md 를 읽고 이 컴퓨터에 Local Eml을 설치해 줘.",
+      'install.agent.or': "직접 설치하려면:",
       'install.copied': '복사됨',
       'install.pkg.sub': '업데이트는 패키지 관리자가 알아서 해 줍니다. 설치한 뒤 <code>local-eml install</code>을 한 번 실행하면 백그라운드에서 돌아갑니다.',
       'install.pkg.deb': `<a href="${REPO}/releases/latest">릴리스 페이지</a>에서 내려받기`,
@@ -249,6 +257,10 @@
       'install.svc.sub':
         '1行のコマンドで、起動時に自動で立ち上がり、新着のIMAPメールを受信し続けるバックグラウンドサービスとしてインストールできます。最新リリースをダウンロードし、先に検証を行います。',
       'install.copy': 'コピー',
+      'install.agent.lead': "<strong>いちばん手軽なのはAIエージェントに任せる方法です。</strong>Claude CodeやCodexなど、コマンドを実行できるエージェントに次の文を貼り付けてください。何かを変更する前に、ダウンロード、パッケージマネージャー、バックグラウンドサービスのどれを使うかを先に尋ねます。",
+      'install.agent.head': "エージェントに送る文",
+      'install.agent.prompt': "https://local-eml.runfridge.dev/SKILL.md を読んで、このコンピューターにLocal Emlをインストールして。",
+      'install.agent.or': "自分でインストールする場合：",
       'install.copied': 'コピーしました',
       'install.pkg.sub': 'アップデートはパッケージマネージャーが行います。インストール後に<code>local-eml install</code>を一度実行すると、バックグラウンドで動きます。',
       'install.pkg.deb': `<a href="${REPO}/releases/latest">リリースページ</a>からダウンロード`,
@@ -353,6 +365,10 @@
       'install.svc.sub':
         '一行命令即可把它安装为后台服务，开机自动启动，并持续收取新的 IMAP 邮件。它会下载最新版本并先进行校验。',
       'install.copy': '复制',
+      'install.agent.lead': "<strong>最快的方法：让 AI 智能体来安装。</strong>把下面这句话粘贴给 Claude Code、Codex 等能运行命令的智能体。在改动任何东西之前，它会先问你想用下载、包管理器还是后台服务。",
+      'install.agent.head': "发给智能体的话",
+      'install.agent.prompt': "阅读 https://local-eml.runfridge.dev/SKILL.md ，然后在这台电脑上安装 Local Eml。",
+      'install.agent.or': "或者自己安装：",
       'install.copied': '已复制',
       'install.pkg.sub': '包管理器会替你保持 Local Eml 为最新版本。安装后运行一次 <code>local-eml install</code>，即可让它在后台运行。',
       'install.pkg.deb': `从<a href="${REPO}/releases/latest">发布页面</a>下载`,
@@ -540,7 +556,7 @@
   $$('.copy').forEach((b) =>
     b.addEventListener('click', async () => {
       try {
-        await navigator.clipboard.writeText(b.dataset.copy)
+        await navigator.clipboard.writeText(b.dataset.copy ?? $(b.dataset.copyFrom).textContent)
         b.textContent = I18N[lang]['install.copied']
         setTimeout(() => (b.textContent = I18N[lang]['install.copy']), 1500)
       } catch {}

@@ -7,6 +7,16 @@ Local Emlの実行方法は2つあります。
 
 迷ったら1つ目の方法から始めてください。あとで切り替えても、メールはそのまま残ります。
 
+## AIエージェントに任せる {#ask-your-agent}
+
+Claude CodeやCodexなど、コンピューターでコマンドを実行できるAIエージェントを使っているなら、次の文を貼り付けてください。
+
+```text
+https://local-eml.runfridge.dev/SKILL.md を読んで、このコンピューターにLocal Emlをインストールして。
+```
+
+エージェントは[エージェント向けのインストール手順](https://local-eml.runfridge.dev/SKILL.md)を読み、コンピューターの環境を確認します。何かを変更する前に、ダウンロードしてダブルクリック、バックグラウンドサービス、パッケージマネージャーのうちどれを使うかを先に尋ねます。使うのはこのページにあるコマンドだけです。
+
 ## ダウンロードしてダブルクリック {#download-and-double-click}
 
 **Windows：** [`local-eml-windows-amd64.exe`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-amd64.exe)をダウンロードしてダブルクリックします（ARMのノートPCでは[`-arm64`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-arm64.exe)）。初めて開くとき、「**Windows によって PC が保護されました**」と表示されることがあります。まだ利用者の少ない新しいプログラムすべてに表示されるものです。**詳細情報**をクリックし、**実行**をクリックしてください。

@@ -7,6 +7,16 @@ There are two ways to run Local Eml:
 
 If you're not sure, start with the first one. You can switch later, and your mail stays where it is.
 
+## Ask your AI agent {#ask-your-agent}
+
+If you use an AI agent that can run commands on your computer, such as Claude Code or Codex, paste this into it:
+
+```text
+Read https://local-eml.runfridge.dev/SKILL.md and install Local Eml on this machine.
+```
+
+The agent reads [install instructions written for agents](https://local-eml.runfridge.dev/SKILL.md) and looks at your computer. Before it changes anything, it asks which of the ways below you want: download and double-click, the background service, or your package manager. It uses only the commands on this page.
+
 ## Download and double-click {#download-and-double-click}
 
 **Windows:** download [`local-eml-windows-amd64.exe`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-amd64.exe) and double-click it. (Use [`-arm64`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-arm64.exe) on ARM laptops.) The first time, Windows may say **"Windows protected your PC"**, as it does for any new program it hasn't seen many people use. Click **More info**, then **Run anyway**.
