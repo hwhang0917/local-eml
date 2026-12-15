@@ -58,7 +58,6 @@ const groups = {
       { text: 'Privacy & your data', link: '/privacy' },
       { text: 'Network connections', link: '/network' },
       { text: 'Read-only by design', link: '/read-only' },
-      { text: 'Code signing policy', link: '/code-signing' },
     ] },
     { text: 'Reference', items: [
       { text: 'Settings', link: '/settings' },
@@ -89,7 +88,6 @@ const groups = {
       { text: '개인정보와 데이터', link: '/ko/privacy' },
       { text: '네트워크 연결', link: '/ko/network' },
       { text: '설계부터 읽기 전용', link: '/ko/read-only' },
-      { text: '코드 서명 정책', link: '/ko/code-signing' },
     ] },
     { text: '참고', items: [
       { text: '설정', link: '/ko/settings' },
@@ -120,7 +118,6 @@ const groups = {
       { text: 'プライバシーとデータ', link: '/ja/privacy' },
       { text: 'ネットワーク接続', link: '/ja/network' },
       { text: '設計から読み取り専用', link: '/ja/read-only' },
-      { text: 'コード署名ポリシー', link: '/ja/code-signing' },
     ] },
     { text: 'リファレンス', items: [
       { text: '設定', link: '/ja/settings' },
@@ -151,7 +148,6 @@ const groups = {
       { text: '隐私与数据', link: '/zh/privacy' },
       { text: '网络连接', link: '/zh/network' },
       { text: '从设计上只读', link: '/zh/read-only' },
-      { text: '代码签名政策', link: '/zh/code-signing' },
     ] },
     { text: '参考', items: [
       { text: '设置', link: '/zh/settings' },

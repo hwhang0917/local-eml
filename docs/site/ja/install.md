@@ -19,7 +19,7 @@ https://local-eml.runfridge.dev/SKILL.md を読んで、このコンピュータ
 
 ## ダウンロードしてダブルクリック {#download-and-double-click}
 
-**Windows：** [`local-eml-windows-amd64.exe`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-amd64.exe)をダウンロードしてダブルクリックします（ARMのノートPCでは[`-arm64`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-arm64.exe)）。初めて開くとき、「**Windows によって PC が保護されました**」と表示されることがあります。まだ利用者の少ない新しいプログラムすべてに表示されるものです。**詳細情報**をクリックし、**実行**をクリックしてください。Windows 向けリリースへの署名については[コード署名ポリシー](./code-signing)をご覧ください。
+**Windows：** [`local-eml-windows-amd64.exe`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-amd64.exe)をダウンロードしてダブルクリックします（ARMのノートPCでは[`-arm64`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-arm64.exe)）。初めて開くとき、「**Windows によって PC が保護されました**」と表示されることがあります。まだ利用者の少ない新しいプログラムすべてに表示されるものです。**詳細情報**をクリックし、**実行**をクリックしてください。
 
 **macOS：** Appleシリコンでは[`local-eml-darwin-arm64.app.zip`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-darwin-arm64.app.zip)、Intelでは[`local-eml-darwin-amd64.app.zip`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-darwin-amd64.app.zip)をダウンロードします。展開して**Local Eml**をダブルクリックします。Appleの公証を受けていないため、開発元を確認できないというメッセージが表示されます。**システム設定 → プライバシーとセキュリティ**でLocal Emlについてのメッセージの**このまま開く**をクリックし、もう一度アプリを開いてください（macOS 14以前ではアプリを右クリックして**開く**）。
 
