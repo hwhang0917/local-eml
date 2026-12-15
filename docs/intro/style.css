@@ -266,6 +266,9 @@ html[lang="ko"] .tile p, html[lang="ko"] .tile h3 { word-break: keep-all; }
 .nope s { color: var(--muted); padding: 2px 9px; border-radius: 999px; border: 1px dashed var(--hairline); text-decoration-color: #ff453a; text-decoration-thickness: 1.5px; }
 
 .viz-safe .mail { width: 85%; display: grid; gap: 8px; }
+.viz-safe .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.viz-safe .head .ln { flex: none; }
+.viz-safe .date { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .blocked {
   display: flex; align-items: center; justify-content: center; gap: 6px; height: 56px; border-radius: 8px;
   color: var(--muted); font-size: 12.5px;
