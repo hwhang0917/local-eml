@@ -19,6 +19,6 @@
 ## 哪些情况不支持 {#what-doesn-t-work}
 
 - **`.ost` 文件。** 这是 Outlook 对在线邮箱的临时副本，不是归档，Local Eml 无法读取。请改为从 Outlook 导出 `.pst`。
-- **通过 IMAP 连接 Outlook.com 账号。** Microsoft 已不再允许应用用密码登录 Outlook.com 邮箱，因此 Local Eml 的 IMAP 导入无法连接。请改为从 Outlook 桌面应用导出 `.pst`。
+- **Outlook.com 账号。** 这种情况不需要 `.pst`：IMAP 导入可以[使用 Microsoft 账户登录](../import#microsoft)，直接下载邮箱。
 
 如果某个 `.pst` 无法导入，请附上导入时的错误信息[提交 issue](https://github.com/hwhang0917/local-eml/issues)。不要附上文件本身，因为里面有你的邮件。

@@ -32,7 +32,7 @@ func TestStoredIMAPPasswordOnlyForProfileServer(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	cfg, _, err := s.resolveIMAPConfig(ctx, prof.ID, importer.IMAPConfig{})
+	cfg, _, err := s.resolveIMAPConfig(ctx, prof.ID, importer.IMAPConfig{}, imapAuthBody{})
 	if err != nil || cfg.Password != "hunter2" {
 		t.Fatalf("profile alone must use the stored password: cfg=%+v err=%v", cfg, err)
 	}
@@ -42,7 +42,7 @@ func TestStoredIMAPPasswordOnlyForProfileServer(t *testing.T) {
 		"port": {Port: 143},
 		"user": {Username: "someone-else"},
 	} {
-		cfg, _, err := s.resolveIMAPConfig(ctx, prof.ID, override)
+		cfg, _, err := s.resolveIMAPConfig(ctx, prof.ID, override, imapAuthBody{})
 		if err == nil || cfg.Password != "" {
 			t.Errorf("%s override must not receive the stored password: cfg=%+v err=%v", name, cfg, err)
 		}

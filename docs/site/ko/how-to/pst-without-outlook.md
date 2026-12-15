@@ -19,6 +19,6 @@
 ## 안 되는 것
 
 - **`.ost` 파일.** Outlook이 사용 중인 메일함을 임시로 복사해 둔 파일이라 보관용이 아니며 Local Eml에서 열 수 없습니다. Outlook에서 `.pst`로 내보내세요.
-- **Outlook.com 계정의 IMAP 연결.** Microsoft가 Outlook.com 메일함에 비밀번호로 로그인하는 것을 막았기 때문에 Local Eml의 IMAP 가져오기로는 연결되지 않습니다. Outlook 데스크톱 앱에서 `.pst`로 내보내세요.
+- **Outlook.com 계정.** 이 경우에는 `.pst`가 필요 없습니다. IMAP 가져오기에서 [Microsoft 계정으로 로그인](../import#microsoft)해 메일함을 바로 받아올 수 있습니다.
 
 `.pst`를 가져오다 실패하면 가져오기 화면에 나온 오류 메시지를 적어 [이슈](https://github.com/hwhang0917/local-eml/issues)를 올려 주세요. 파일 자체는 내 메일이 들어 있으니 첨부하지 마세요.

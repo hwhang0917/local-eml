@@ -29,13 +29,23 @@ Local Eml skips a message only when the file is exactly the same. The same email
 
 IMAP is the standard way mail apps read a mailbox on a server. Enter the server address (host), port, username and password. Most providers use port 993, which is encrypted (TLS). Port 143 also works and switches to encryption with STARTTLS.
 
+### Outlook.com, Hotmail and Microsoft 365 {#microsoft}
+
+Microsoft doesn't accept a password from mail apps anymore, so a Microsoft mailbox signs in a different way. Under **Sign in with**, pick **Microsoft account**. The server is filled in for you (`outlook.office365.com`). Click **Sign in with Microsoft**, choose your account on Microsoft's page and allow Local Eml to read your mail. The form updates by itself, and your address goes in the username box.
+
+Think of it as a valet key: Microsoft gives Local Eml a key that only reads mail over IMAP, and you never hand over your password. You can take the key back at any time under **Privacy → Apps and services** at [account.microsoft.com](https://account.microsoft.com/privacy/app-access) (for a work or school account, at [myapps.microsoft.com](https://myapps.microsoft.com)).
+
+If the computer running Local Eml has no browser, for example the background service on a server, click **Use a code instead**. Local Eml shows a short code; open `microsoft.com/devicelogin` on your phone or any computer, type the code and sign in there.
+
+A work or school account may show "Need admin approval". That means your organization only lets apps its IT team approved read mail. Ask them to approve Local Eml, or export a `.pst` from Outlook instead.
+
 **Folders.** Leave the folder box empty to import `INBOX` only, or type folder names separated by commas (`INBOX, Sent, Work`). To pick from a list instead, press **Scan**: Local Eml asks the server for its folders and shows them as checkboxes, with **Check all** at the top. Folders the server marks as Trash, Spam or Gmail's All Mail carry a tag, so you can leave them out. Each mailbox becomes a folder under the account in folder view.
 
 Typed names are checked against the server before anything is downloaded. Case doesn't matter when only one folder fits (`sent` finds `Sent`), and a name that isn't on the server stops the import with the list of folders that are.
 
 Local Eml only reads. It downloads copies and never moves, marks or deletes anything on the server.
 
-You can save the connection details as a **profile** so you don't have to type them again. Saved profiles show up as cards at the top of the IMAP tab, and clicking one fills in the form. The password isn't saved; you type it each time. The only exception is if you turn on background sync for that profile with the switch on its card. See [Receiving new mail](./sync).
+You can save the connection details as a **profile** so you don't have to type them again. Saved profiles show up as cards at the top of the IMAP tab, and clicking one fills in the form. The password isn't saved; you type it each time. The only exception is if you turn on background sync for that profile with the switch on its card. A Microsoft sign-in follows the same rule: without background sync you sign in again for each import. See [Receiving new mail](./sync).
 
 ## S3 bucket
 

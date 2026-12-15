@@ -127,6 +127,12 @@ func (s *Store) restoreMetadata(ctx context.Context, snapshotPath string, onlySH
 			optionalCols += col + " = b." + col + ","
 		}
 	}
+	imapCols := ""
+	if ok, err := backupHas("imap_profiles", "auth"); err != nil {
+		return sum, err
+	} else if ok {
+		imapCols = ", auth"
+	}
 	s3Cols := ""
 	for _, col := range []string{"endpoint", "path_style"} {
 		ok, err := backupHas("s3_profiles", col)
@@ -200,8 +206,8 @@ func (s *Store) restoreMetadata(ctx context.Context, snapshotPath string, onlySH
 			 SELECT key, value FROM backup.settings` + settingsFilter},
 		{&sum.ImapProfiles, "imap_profiles",
 			`INSERT OR IGNORE INTO imap_profiles
-			   (name, host, port, username, folder, created_at, updated_at)
-			 SELECT name, host, port, username, folder, created_at, updated_at
+			   (name, host, port, username, folder, created_at, updated_at` + imapCols + `)
+			 SELECT name, host, port, username, folder, created_at, updated_at` + imapCols + `
 			 FROM backup.imap_profiles`},
 		{&sum.S3Profiles, "s3_profiles",
 			`INSERT OR IGNORE INTO s3_profiles

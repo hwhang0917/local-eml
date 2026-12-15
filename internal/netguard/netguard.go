@@ -1,7 +1,7 @@
 // Package netguard is the one gate every outbound connection goes through.
 //
 // Local Eml only reaches the internet for a short list of things the user
-// asked for: IMAP, S3 and the update check. Each of those builds its dialer
+// asked for: IMAP (and Microsoft sign-in for it), S3 and the update check. Each of those builds its dialer
 // or HTTP client here, so Offline mode can refuse them all in one place, and
 // a test (outbound_test.go in this package) fails when code anywhere else
 // opens a connection of its own.

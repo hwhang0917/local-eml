@@ -70,6 +70,10 @@ type Server struct {
 	idle       idleWatchers
 	idleKick   chan struct{}
 	idleRunner func(ctx context.Context, cfg importer.IMAPConfig, onChange func(), onState func(importer.IdleState)) error
+	// Microsoft sign-ins in progress and each profile's current access
+	// token; see msauth.go.
+	msLogins msLoginSet
+	msTokens msTokenCache
 	// listFolders replaces importer.ListIMAPFolders in tests.
 	listFolders func(cfg importer.IMAPConfig) ([]store.IMAPFolder, error)
 
@@ -161,6 +165,10 @@ func (s *Server) Router() http.Handler {
 		api.Delete("/imap/profiles/{id}", s.handleDeleteIMAPProfile)
 		api.With(offlineGuard).Post("/imap/profiles/{id}/sync", s.handleSyncIMAPProfile)
 		api.With(offlineGuard).Post("/imap/folders", s.handleListIMAPFolders)
+		api.Get("/imap/microsoft", s.handleMicrosoftInfo)
+		api.With(offlineGuard).Post("/imap/microsoft/login", s.handleMicrosoftLogin)
+		api.Get("/imap/microsoft/login/{id}", s.handleMicrosoftLoginStatus)
+		api.Delete("/imap/microsoft/login/{id}", s.handleMicrosoftLoginCancel)
 		api.Get("/imap/sync-interval", s.handleGetSyncInterval)
 		api.Put("/imap/sync-interval", s.handlePutSyncInterval)
 

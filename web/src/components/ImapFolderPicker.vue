@@ -20,6 +20,8 @@ const props = defineProps<{
   scanning: boolean
   /** Shown under the field, e.g. how background sync treats the folders. */
   note?: string
+  /** Why Scan is greyed out; defaults to the server/username/password text. */
+  scanNeeds?: string
 }>()
 const text = defineModel<string>('text', { required: true })
 const selected = defineModel<string[]>('selected', { required: true })
@@ -79,7 +81,7 @@ function specialLabel(f: IMAPFolder): string {
           variant="outline"
           class="shrink-0"
           :disabled="!canScan || scanning"
-          :title="canScan ? undefined : t('import.imap_folders_scan_needs')"
+          :title="canScan ? undefined : (scanNeeds ?? t('import.imap_folders_scan_needs'))"
           data-testid="imap-folder-scan"
           @click="emit('scan')"
         >

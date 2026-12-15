@@ -4,7 +4,7 @@ Local Eml can check a saved IMAP profile for new mail on its own. This is off un
 
 ## Turning it on
 
-On the **Import** page, choose **IMAP**. Each saved profile appears as a card with a switch. Turn the switch on, then click the card and run one import with your password. After that, Local Eml signs in by itself and downloads only the messages that arrived since it last checked.
+On the **Import** page, choose **IMAP**. Each saved profile appears as a card with a switch. Turn the switch on, then click the card and run one import with your password (or, for a [Microsoft account](./import#microsoft), after signing in with Microsoft). After that, Local Eml signs in by itself and downloads only the messages that arrived since it last checked.
 
 The dot on each card shows where things stand. Green means the profile is syncing in the background. Amber means sync is on but still waiting for that first import with your password.
 

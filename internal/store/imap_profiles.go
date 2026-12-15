@@ -15,6 +15,9 @@ type IMAPProfile struct {
 	Host     string `json:"host"`
 	Port     *int   `json:"port,omitempty"`
 	Username string `json:"username"`
+	// Auth is how the profile signs in: AuthPassword, or AuthMicrosoft
+	// (OAuth, with the refresh token stored where a password would be).
+	Auth string `json:"auth"`
 	// Folders are the mailboxes imported, in the order picked. Empty means
 	// INBOX only, which is what every profile saved before folder picking
 	// meant.
@@ -51,10 +54,16 @@ type FolderCursor struct {
 	LastUID     uint32 `json:"last_uid"`
 }
 
+// Sign-in methods of an IMAP profile.
+const (
+	AuthPassword  = "password"
+	AuthMicrosoft = "microsoft"
+)
+
 var ErrIMAPProfileNotFound = errors.New("imap profile not found")
 
 // imapProfileCols is the projection scanIMAPProfile expects, in order.
-const imapProfileCols = `id, name, host, port, username, folder, folders,
+const imapProfileCols = `id, name, host, port, username, auth, folder, folders,
 	sync_enabled, folder_cursors, last_synced_at, known_folders, folders_scanned_at,
 	encrypted_password IS NOT NULL AND length(encrypted_password) > 0,
 	created_at, updated_at`
@@ -104,6 +113,15 @@ func (s *Store) GetIMAPProfilePassword(ctx context.Context, id int64) ([]byte, e
 		return nil, ErrIMAPProfileNotFound
 	}
 	return blob, err
+}
+
+// ClearIMAPProfilePassword drops the stored secret, for a refresh token
+// Microsoft no longer accepts: the card then asks for a new sign-in.
+func (s *Store) ClearIMAPProfilePassword(ctx context.Context, id int64) error {
+	_, err := s.DB.ExecContext(ctx,
+		`UPDATE imap_profiles SET encrypted_password = NULL, updated_at = ? WHERE id = ?`,
+		time.Now().Unix(), id)
+	return err
 }
 
 func (s *Store) SetIMAPProfilePassword(ctx context.Context, id int64, blob []byte) error {
@@ -175,6 +193,9 @@ func (s *Store) SetIMAPKnownFolders(ctx context.Context, id int64, folders []IMA
 	return requireRow(res, ErrIMAPProfileNotFound)
 }
 
+// UpsertIMAPProfile saves a profile by name. An empty Auth keeps the saved
+// profile's sign-in method (older clients don't send one), and means
+// password for a new profile.
 func (s *Store) UpsertIMAPProfile(ctx context.Context, p IMAPProfile) (IMAPProfile, error) {
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
@@ -202,11 +223,14 @@ func (s *Store) UpsertIMAPProfile(ctx context.Context, p IMAPProfile) (IMAPProfi
 	).Scan(&existingID, &existingCreated)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
+		if p.Auth == "" {
+			p.Auth = AuthPassword
+		}
 		res, err := tx.ExecContext(ctx, `
 			INSERT INTO imap_profiles
-			  (name, host, port, username, folder, folders, sync_enabled, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			p.Name, p.Host, portVal, p.Username, folderVal, foldersVal, p.SyncEnabled, now, now)
+			  (name, host, port, username, auth, folder, folders, sync_enabled, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			p.Name, p.Host, portVal, p.Username, p.Auth, folderVal, foldersVal, p.SyncEnabled, now, now)
 		if err != nil {
 			return IMAPProfile{}, err
 		}
@@ -218,13 +242,29 @@ func (s *Store) UpsertIMAPProfile(ctx context.Context, p IMAPProfile) (IMAPProfi
 		p.CreatedAt = now
 		p.UpdatedAt = now
 	case err == nil:
+		// A stored secret belongs to one way of signing in: a refresh token
+		// is no password, and the reverse. Switching drops it.
+		var oldAuth string
+		if err := tx.QueryRowContext(ctx,
+			`SELECT auth FROM imap_profiles WHERE id = ?`, existingID).Scan(&oldAuth); err != nil {
+			return IMAPProfile{}, err
+		}
+		if p.Auth == "" {
+			p.Auth = oldAuth
+		}
 		if _, err := tx.ExecContext(ctx, `
 			UPDATE imap_profiles
-			SET host = ?, port = ?, username = ?, folder = ?, folders = ?,
+			SET host = ?, port = ?, username = ?, auth = ?, folder = ?, folders = ?,
 			    sync_enabled = ?, updated_at = ?
 			WHERE id = ?`,
-			p.Host, portVal, p.Username, folderVal, foldersVal, p.SyncEnabled, now, existingID); err != nil {
+			p.Host, portVal, p.Username, p.Auth, folderVal, foldersVal, p.SyncEnabled, now, existingID); err != nil {
 			return IMAPProfile{}, err
+		}
+		if oldAuth != p.Auth {
+			if _, err := tx.ExecContext(ctx,
+				`UPDATE imap_profiles SET encrypted_password = NULL WHERE id = ?`, existingID); err != nil {
+				return IMAPProfile{}, err
+			}
 		}
 		// Disabling sync revokes the stored password + sync cursor. The README
 		// promises this behavior; failing to drop the secret here would leave
@@ -261,7 +301,7 @@ func scanIMAPProfile(rs rowScanner) (IMAPProfile, error) {
 	var port sql.Null[int]
 	var folder, folders, cursors, known sql.Null[string]
 	var lastSyncedAt, scannedAt sql.Null[int64]
-	if err := rs.Scan(&p.ID, &p.Name, &p.Host, &port, &p.Username, &folder, &folders,
+	if err := rs.Scan(&p.ID, &p.Name, &p.Host, &port, &p.Username, &p.Auth, &folder, &folders,
 		&p.SyncEnabled, &cursors, &lastSyncedAt, &known, &scannedAt, &p.HasPassword,
 		&p.CreatedAt, &p.UpdatedAt); err != nil {
 		return IMAPProfile{}, err
@@ -305,6 +345,8 @@ func (s *Store) migrateIMAPFolders(ctx context.Context) error {
 		{"folder_cursors", "TEXT"},
 		{"known_folders", "TEXT"},
 		{"folders_scanned_at", "INTEGER"},
+		// auth: how the profile signs in (password or microsoft).
+		{"auth", "TEXT NOT NULL DEFAULT 'password'"},
 	} {
 		if err := s.ensureColumn(ctx, "imap_profiles", col.name, col.ddl); err != nil {
 			return err
