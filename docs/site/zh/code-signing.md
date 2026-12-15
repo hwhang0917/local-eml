@@ -3,7 +3,7 @@
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 （免费代码签名由 [SignPath.io](https://about.signpath.io/) 提供，证书由 [SignPath Foundation](https://signpath.org/) 提供。）
 
-Local Eml 已申请加入 SignPath Foundation 计划，为 Windows 程序 `local-eml-windows-amd64.exe` 和 `local-eml-windows-arm64.exe` 签名。v0.20.0 及更早的版本没有签名。
+Local Eml 已申请加入 SignPath Foundation 计划，为 Windows 程序 `local-eml-windows-amd64.exe` 和 `local-eml-windows-arm64.exe` 签名。开始签名之前发布的版本没有签名。
 
 ## 如何为版本签名
 

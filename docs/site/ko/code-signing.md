@@ -3,7 +3,7 @@
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 ([SignPath.io](https://about.signpath.io/)가 무료 코드 서명을, [SignPath Foundation](https://signpath.org/)이 인증서를 제공합니다.)
 
-Local Eml은 Windows 프로그램 `local-eml-windows-amd64.exe`와 `local-eml-windows-arm64.exe`에 서명하기 위해 SignPath Foundation 프로그램에 신청했습니다. v0.20.0까지의 릴리스는 서명되지 않았습니다.
+Local Eml은 Windows 프로그램 `local-eml-windows-amd64.exe`와 `local-eml-windows-arm64.exe`에 서명하기 위해 SignPath Foundation 프로그램에 신청했습니다. 서명을 시작하기 전에 나온 릴리스는 서명되어 있지 않습니다.
 
 ## 릴리스에 서명하는 방법
 

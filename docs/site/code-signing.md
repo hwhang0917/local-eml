@@ -2,7 +2,7 @@
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-Local Eml has applied to the SignPath Foundation program to sign its Windows programs, `local-eml-windows-amd64.exe` and `local-eml-windows-arm64.exe`. Releases up to v0.20.0 are not signed.
+Local Eml has applied to the SignPath Foundation program to sign its Windows programs, `local-eml-windows-amd64.exe` and `local-eml-windows-arm64.exe`. Releases made before signing starts are not signed.
 
 ## How releases are signed
 
