@@ -19,7 +19,7 @@
 
 ## 下载后双击 {#download-and-double-click}
 
-**Windows：** 下载 [`local-eml-windows-amd64.exe`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-amd64.exe) 并双击。（ARM 笔记本请使用 [`-arm64`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-arm64.exe)。）第一次运行时，Windows 可能会提示 **“Windows 已保护你的电脑”**，对于使用人数还不多的新程序，它都会这样提示。点击**更多信息**，然后点击**仍要运行**。Windows 版本如何签名，请参阅[代码签名政策](./code-signing)。
+**Windows：** 下载 [`local-eml-windows-amd64.exe`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-amd64.exe) 并双击。（ARM 笔记本请使用 [`-arm64`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-arm64.exe)。）第一次运行时，Windows 可能会提示 **“Windows 已保护你的电脑”**，对于使用人数还不多的新程序，它都会这样提示。点击**更多信息**，然后点击**仍要运行**。
 
 **macOS：** Apple 芯片请下载 [`local-eml-darwin-arm64.app.zip`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-darwin-arm64.app.zip)，Intel 请下载 [`local-eml-darwin-amd64.app.zip`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-darwin-amd64.app.zip)。解压后双击 **Local Eml**。这个应用没有经过 Apple 公证，所以 macOS 会提示无法验证开发者。打开**系统设置 → 隐私与安全性**，点击 Local Eml 相关提示旁边的**仍要打开**，然后再次打开应用。（在 macOS 14 或更早版本上，右键点击应用并选择**打开**。）
 
