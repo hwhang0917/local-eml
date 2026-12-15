@@ -3,7 +3,7 @@
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 （無料のコード署名は[SignPath.io](https://about.signpath.io/)、証明書は[SignPath Foundation](https://signpath.org/)が提供しています。）
 
-Local Eml は、Windows 向けプログラム `local-eml-windows-amd64.exe` と `local-eml-windows-arm64.exe` に署名するため、SignPath Foundation のプログラムに申請しています。v0.20.0 までのリリースには署名がありません。
+Local Eml は、Windows 向けプログラム `local-eml-windows-amd64.exe` と `local-eml-windows-arm64.exe` に署名するため、SignPath Foundation のプログラムに申請しています。署名を始める前のリリースには署名がありません。
 
 ## リリースへの署名の流れ
 
