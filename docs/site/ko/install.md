@@ -19,7 +19,7 @@ https://local-eml.runfridge.dev/SKILL.md 를 읽고 이 컴퓨터에 Local Eml�
 
 ## 내려받아 더블클릭하기 {#download-and-double-click}
 
-**Windows:** [`local-eml-windows-amd64.exe`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-amd64.exe)를 받아 더블클릭하세요. (ARM 노트북은 [`-arm64`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-arm64.exe)) 처음 열 때 **"Windows의 PC 보호"** 창이 뜰 수 있습니다. 아직 많이 쓰이지 않은 새 프로그램이면 어떤 것이든 뜨는 창입니다. **추가 정보**를 누르고 **실행**을 누르세요.
+**Windows:** [`local-eml-windows-amd64.exe`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-amd64.exe)를 받아 더블클릭하세요. (ARM 노트북은 [`-arm64`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-arm64.exe)) 처음 열 때 **"Windows의 PC 보호"** 창이 뜰 수 있습니다. 아직 많이 쓰이지 않은 새 프로그램이면 어떤 것이든 뜨는 창입니다. **추가 정보**를 누르고 **실행**을 누르세요. Windows 릴리스에 서명하는 방법은 [코드 서명 정책](./code-signing)을 보세요.
 
 **macOS:** Apple 실리콘은 [`local-eml-darwin-arm64.app.zip`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-darwin-arm64.app.zip), Intel은 [`local-eml-darwin-amd64.app.zip`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-darwin-amd64.app.zip)을 받으세요. 압축을 풀고 **Local Eml**을 더블클릭합니다. Apple의 공증을 받지 않은 앱이라 개발자를 확인할 수 없다는 메시지가 뜹니다. **시스템 설정 → 개인정보 보호 및 보안**에서 Local Eml 관련 메시지의 **그래도 열기**를 누르고 앱을 다시 여세요. (macOS 14 이하는 앱을 오른쪽 클릭하고 **열기**)
 
