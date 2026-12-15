@@ -371,8 +371,36 @@ export interface IMAPImportConfig {
   port?: number
   username: string
   password: string
+  /** How to sign in: a password (the default) or a Microsoft account. */
+  auth?: IMAPAuth
+  /** A finished Microsoft sign-in to use instead of a password. */
+  ms_login?: string
   /** Mailboxes to import; empty or absent means INBOX. */
   folders?: string[]
+}
+
+export type IMAPAuth = 'password' | 'microsoft'
+
+/** GET /api/imap/microsoft: whether this build can sign in to Microsoft. */
+export interface MicrosoftInfo {
+  configured: boolean
+  host: string
+  port: number
+}
+
+/** A Microsoft sign-in in progress (POST /api/imap/microsoft/login). */
+export interface MicrosoftLogin {
+  id: string
+  mode: 'browser' | 'device'
+  status: 'pending' | 'done' | 'error'
+  error?: string
+  /** The account's address, once signed in. */
+  email?: string
+  /** Browser mode: the Microsoft page to open. */
+  auth_url?: string
+  /** Device mode: the code to type, and where. */
+  user_code?: string
+  verification_uri?: string
 }
 
 /** One folder an IMAP server lists. */
@@ -448,6 +476,8 @@ export interface IMAPProfile {
   host: string
   port?: number
   username: string
+  /** How the profile signs in. */
+  auth: IMAPAuth
   /** Mailboxes imported; empty means INBOX. */
   folders: string[]
   sync_enabled: boolean
@@ -996,7 +1026,13 @@ export const api = {
     return fetch(API_ROOT + '/api/imap/profiles').then(jsonOrThrow<IMAPProfile[]>)
   },
 
-  saveIMAPProfile(p: Pick<IMAPProfile, 'name' | 'host' | 'port' | 'username' | 'folders'> & { sync_enabled?: boolean }) {
+  saveIMAPProfile(
+    p: Pick<IMAPProfile, 'name' | 'host' | 'port' | 'username' | 'folders'> & {
+      sync_enabled?: boolean
+      auth?: IMAPAuth
+      ms_login?: string
+    },
+  ) {
     return fetch(API_ROOT + '/api/imap/profiles', jsonBody('POST', p)).then(jsonOrThrow<IMAPProfile>)
   },
 
@@ -1014,6 +1050,24 @@ export const api = {
 
   setIMAPSyncInterval(seconds: number) {
     return fetch(API_ROOT + '/api/imap/sync-interval', jsonBody('PUT', { seconds })).then(okOrThrow)
+  },
+
+  microsoftInfo() {
+    return fetch(API_ROOT + '/api/imap/microsoft').then(jsonOrThrow<MicrosoftInfo>)
+  },
+
+  startMicrosoftLogin(mode: 'browser' | 'device', loginHint?: string) {
+    return fetch(API_ROOT + '/api/imap/microsoft/login', jsonBody('POST', { mode, login_hint: loginHint })).then(
+      jsonOrThrow<MicrosoftLogin>,
+    )
+  },
+
+  microsoftLogin(id: string) {
+    return fetch(`${API_ROOT}/api/imap/microsoft/login/${encodeURIComponent(id)}`).then(jsonOrThrow<MicrosoftLogin>)
+  },
+
+  cancelMicrosoftLogin(id: string) {
+    return fetch(`${API_ROOT}/api/imap/microsoft/login/${encodeURIComponent(id)}`, { method: 'DELETE' }).then(okOrThrow)
   },
 
   syncIMAPProfile(id: number) {

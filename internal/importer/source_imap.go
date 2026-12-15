@@ -36,6 +36,11 @@ type IMAPConfig struct {
 	Port     int
 	Username string
 	Password string
+	// OAuthToken, when set, signs in with SASL XOAUTH2 instead of the
+	// password: it returns a current access token (Microsoft accounts).
+	// It is called on every connection, so a long-lived watcher picks up a
+	// refreshed token when it reconnects.
+	OAuthToken func(ctx context.Context) (string, error)
 	// Folders are the mailboxes to import, as the user named them. Each is
 	// matched against the server's folder list first; empty means INBOX.
 	Folders []string
@@ -380,6 +385,20 @@ func dialIMAP(cfg IMAPConfig, opts *imapclient.Options) (*imapclient.Client, *sl
 	}
 	opts.Dialer = netguard.Dialer(imapDialTimeout)
 
+	// A token is fetched (and refreshed if needed) before connecting, so a
+	// sign-in that has expired doesn't open a connection for nothing.
+	var token string
+	if cfg.OAuthToken != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), imapDialTimeout)
+		t, err := cfg.OAuthToken(ctx)
+		cancel()
+		if err != nil {
+			log.Error("imap oauth token failed", slog.String("err", err.Error()))
+			return nil, log, fmt.Errorf("imap login: %w", err)
+		}
+		token = t
+	}
+
 	var (
 		c   *imapclient.Client
 		err error
@@ -396,6 +415,15 @@ func dialIMAP(cfg IMAPConfig, opts *imapclient.Options) (*imapclient.Client, *sl
 		return nil, log, fmt.Errorf("imap dial: %w", err)
 	}
 
+	if cfg.OAuthToken != nil {
+		if err := c.Authenticate(xoauth2Client{user: cfg.Username, token: token}); err != nil {
+			log.Error("imap oauth login failed", slog.String("err", err.Error()))
+			_ = c.Close()
+			return nil, log, fmt.Errorf("imap login: %w", err)
+		}
+		log.Info("imap logged in", slog.String("auth", "xoauth2"))
+		return c, log, nil
+	}
 	if err := c.Login(cfg.Username, cfg.Password).Wait(); err != nil {
 		log.Error("imap login failed", slog.String("err", err.Error()))
 		_ = c.Close()

@@ -29,6 +29,16 @@
 
 IMAP 是邮件应用读取服务器上邮箱的标准方式。请输入服务器地址（主机）、端口、用户名和密码。大多数服务商使用 993 端口，它是加密的（TLS）。143 端口也可以使用，并会通过 STARTTLS 切换到加密连接。
 
+### Outlook.com、Hotmail 和 Microsoft 365 {#microsoft}
+
+Microsoft 已不再接受邮件应用用密码登录，所以 Microsoft 邮箱要换一种方式登录。在**登录方式**中选择 **Microsoft 账户**，服务器（`outlook.office365.com`）会自动填好。点击**使用 Microsoft 登录**，在 Microsoft 的页面上选择账户，并允许 Local Eml 读取你的邮件。表单会自动更新，用户名里会填入你的地址。
+
+这就像把代客泊车钥匙交给别人：Microsoft 给 Local Eml 一把只能通过 IMAP 读邮件的钥匙，你的密码从不交出。你可以随时在 [account.microsoft.com](https://account.microsoft.com/privacy/app-access) 的**隐私 → 应用和服务**中收回这把钥匙（工作或学校账户在 [myapps.microsoft.com](https://myapps.microsoft.com)）。
+
+如果运行 Local Eml 的电脑上没有浏览器（例如服务器上的后台服务），请点击**改用验证码登录**。Local Eml 会显示一个短验证码，在手机或任意电脑上打开 `microsoft.com/devicelogin`，输入验证码并登录即可。
+
+工作或学校账户可能会显示“需要管理员批准”。这表示你的组织只允许 IT 部门批准过的应用读取邮件。请让 IT 部门批准 Local Eml，或者改为从 Outlook 导出 `.pst`。
+
 **文件夹。** 文件夹输入框留空则只导入 `INBOX`，也可以输入用逗号分隔的文件夹名称（`INBOX, Sent, Work`）。如果想从列表中选择，请点击**扫描**：Local Eml 会向服务器询问它的文件夹，并以复选框的形式显示出来，顶部有**全选**。服务器标记为已删除、垃圾邮件或 Gmail“所有邮件”的文件夹带有标签，方便你把它们排除在外。在文件夹视图中，每个邮箱都会成为该账户下的一个文件夹。
 
 手动输入的名称会在下载任何内容之前与服务器核对。只有一个文件夹匹配时不区分大小写（`sent` 能找到 `Sent`），而服务器上不存在的名称会让导入停止，并列出服务器上实际存在的文件夹。

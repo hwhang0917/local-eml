@@ -136,7 +136,13 @@ func (s *Server) idleTargets(ctx context.Context) map[int64]idleTarget {
 }
 
 func idleKey(cfg importer.IMAPConfig) string {
-	h := sha256.Sum256([]byte(cfg.Password))
+	secret := cfg.Password
+	if cfg.OAuthToken != nil {
+		// The token itself rotates; the watcher asks for a current one each
+		// time it connects, so it doesn't need restarting when it changes.
+		secret = "xoauth2"
+	}
+	h := sha256.Sum256([]byte(secret))
 	return fmt.Sprintf("%s|%d|%s|%s", cfg.Host, cfg.Port, cfg.Username, hex.EncodeToString(h[:8]))
 }
 

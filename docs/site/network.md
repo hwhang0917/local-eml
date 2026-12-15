@@ -14,6 +14,7 @@ This is the complete list. Each one goes through a single gate in the code, and 
 |---|---|---|
 | IMAP import | The mail server in your IMAP profile, on port 993 (TLS) or 143 (STARTTLS) | When you start an IMAP import, or scan for folders on the Import page |
 | Background sync | The same mail server | Only for profiles with sync turned on: on every check interval, plus one open connection per profile for [instant delivery](./sync#instant-delivery) |
+| Microsoft sign-in | `login.microsoftonline.com` | Only for a [Microsoft account](./import#microsoft) profile: when you sign in, and about once an hour during background sync to renew the access key |
 | S3 import and export | Your bucket's endpoint: AWS, or the MinIO, R2 or B2 address you entered | When you start an S3 import or export |
 | AWS sign-in | AWS SSO or the cloud instance's metadata address | Only for an S3 profile without an access key, if your AWS configuration tells the AWS SDK to sign in that way |
 | Update check | `api.github.com` | When the app opens and every 6 hours while it stays open (turn off with **Tell me when a new version is out** in **Settings → About**), when you open **Settings → About**, or when you click **Check for updates**. GitHub is asked at most every 10 minutes |

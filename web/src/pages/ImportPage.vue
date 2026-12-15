@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { cn, desktopOnlyClass, fieldClass, segmentClass } from '@/lib/utils'
 import { formatBytes } from '@/lib/format'
@@ -10,7 +10,7 @@ import NotifyHelp from '@/components/NotifyHelp.vue'
 import { onMailSignal } from '@/composables/useMailEvents'
 import { toast } from 'vue-sonner'
 import { api } from '@/lib/api'
-import type { IMAPFolder, IMAPImportConfig, IMAPProfile } from '@/lib/api'
+import type { IMAPAuth, IMAPFolder, IMAPImportConfig, IMAPProfile, MicrosoftInfo, MicrosoftLogin } from '@/lib/api'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
@@ -22,6 +22,7 @@ import DesktopOnlyNote from '@/components/DesktopOnlyNote.vue'
 import ImapProfileCard from '@/components/ImapProfileCard.vue'
 import ImapFolderPicker from '@/components/ImapFolderPicker.vue'
 import NewProfileCard from '@/components/NewProfileCard.vue'
+import MicrosoftSignIn from '@/components/MicrosoftSignIn.vue'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 
 const IMAP_DEFAULT_PORT = 993
@@ -101,6 +102,65 @@ function emptyImap(): IMAPImportConfig {
   return { host: '', port: IMAP_DEFAULT_PORT, username: '', password: '' }
 }
 
+// --- Microsoft sign-in ---
+// A Microsoft mailbox (Outlook.com, Hotmail, Microsoft 365) signs in on
+// Microsoft's page instead of with a password, and is always read from
+// Microsoft's own server.
+const imapAuth = ref<IMAPAuth>('password')
+const msLogin = ref<MicrosoftLogin | null>(null)
+const msInfo = ref<MicrosoftInfo>({ configured: false, host: 'outlook.office365.com', port: 993 })
+const isMicrosoft = computed(() => imapAuth.value === 'microsoft')
+const msSignedIn = computed(() => msLogin.value?.status === 'done')
+// The selected Microsoft profile keeps a sign-in for background sync.
+const msStored = computed(() => {
+  const p = activeImapProfile.value
+  return !!p && p.auth === 'microsoft' && p.sync_enabled && p.has_password
+})
+// What the form can sign in with right now.
+const imapHasCredential = computed(() =>
+  isMicrosoft.value
+    ? msSignedIn.value || msStored.value
+    : imapForm.value.password.length > 0 || !!activeImapProfile.value?.has_password,
+)
+
+async function loadMicrosoftInfo() {
+  try {
+    msInfo.value = await api.microsoftInfo()
+  } catch {
+    // Older server: the switch stays, sign-in reports it isn't set up.
+  }
+}
+
+function setImapAuth(a: IMAPAuth) {
+  imapAuth.value = a
+  if (a === 'microsoft') {
+    imapForm.value.host = msInfo.value.host
+    imapForm.value.port = msInfo.value.port
+  } else if (imapForm.value.host === msInfo.value.host && !activeImapProfile.value) {
+    imapForm.value.host = ''
+  }
+}
+
+// The account picked on Microsoft's page fills in an empty username.
+watch(
+  () => msLogin.value?.email,
+  (email) => {
+    if (email && !imapForm.value.username.trim()) imapForm.value.username = email
+  },
+)
+
+// The sign-in fields of a request: a password, or the Microsoft sign-in.
+function imapCredentials() {
+  if (!isMicrosoft.value) return { auth: 'password' as const, password: imapForm.value.password }
+  return {
+    auth: 'microsoft' as const,
+    password: '',
+    host: msInfo.value.host,
+    port: msInfo.value.port,
+    ms_login: msSignedIn.value ? msLogin.value!.id : undefined,
+  }
+}
+
 // --- IMAP folders ---
 // Typed names (comma-separated) until Scan fetches the server's list; then
 // checkboxes. Either way the server checks every name before importing.
@@ -145,7 +205,7 @@ const canScanImap = computed(
   () =>
     imapForm.value.host.trim().length > 0 &&
     imapForm.value.username.trim().length > 0 &&
-    (imapForm.value.password.length > 0 || !!activeImapProfile.value?.has_password),
+    imapHasCredential.value,
 )
 
 async function scanImapFolders() {
@@ -157,7 +217,7 @@ async function scanImapFolders() {
       host: imapForm.value.host.trim(),
       port: imapForm.value.port || undefined,
       username: imapForm.value.username.trim(),
-      password: imapForm.value.password,
+      ...imapCredentials(),
     })
     const wanted = [...imapFolders.value, ...imapMissing.value]
     showFolderList(folders, wanted.length ? wanted : [IMAP_DEFAULT_FOLDER])
@@ -179,7 +239,7 @@ const imapValid = computed(
   () =>
     imapForm.value.host.trim().length > 0 &&
     imapForm.value.username.trim().length > 0 &&
-    imapForm.value.password.length > 0 &&
+    (isMicrosoft.value ? imapHasCredential.value : imapForm.value.password.length > 0) &&
     !(imapFolderList.value && imapChecked.value.length === 0),
 )
 
@@ -288,6 +348,7 @@ async function setSyncInterval(v: string | undefined) {
 
 onMounted(() => {
   loadImapProfiles()
+  void loadMicrosoftInfo()
   loadSyncInterval()
 })
 
@@ -323,6 +384,8 @@ function applyImapProfile(p: IMAPProfile | null) {
   imapFolderList.value = null
   imapChecked.value = []
   imapMissing.value = []
+  msLogin.value = null
+  imapAuth.value = p?.auth ?? 'password'
   if (!p) {
     imapForm.value = emptyImap()
     return
@@ -367,6 +430,7 @@ async function setImapSync(p: IMAPProfile, enabled: boolean) {
       port: p.port,
       username: p.username,
       folders: p.folders,
+      auth: p.auth,
       sync_enabled: enabled,
     })
     await loadImapProfiles()
@@ -410,6 +474,9 @@ async function persistImapProfile(name: string): Promise<boolean> {
       port: imapForm.value.port || undefined,
       username: imapForm.value.username.trim(),
       folders: imapFolders.value,
+      auth: imapAuth.value,
+      // With sync on, a fresh Microsoft sign-in is kept for background sync.
+      ms_login: isMicrosoft.value && msSignedIn.value ? msLogin.value!.id : undefined,
       // The card's switch owns this flag; a form save keeps whatever it is.
       sync_enabled: existing?.sync_enabled ?? false,
     })
@@ -463,9 +530,9 @@ async function confirmImap() {
     profile_id: selectedImapProfileId.value ?? undefined,
     host: imapForm.value.host.trim(),
     username: imapForm.value.username.trim(),
-    password: imapForm.value.password,
     port: imapForm.value.port || undefined,
     folders: imapFolders.value,
+    ...imapCredentials(),
   }
   imapConfirming.value = false
   await startImapImport(cfg)
@@ -585,6 +652,10 @@ async function confirmImap() {
             <dt class="w-28 text-muted-foreground shrink-0">{{ t('import.imap_username') }}</dt>
             <dd class="font-mono">{{ imapForm.username }}</dd>
           </div>
+          <div v-if="isMicrosoft" class="flex gap-3">
+            <dt class="w-28 text-muted-foreground shrink-0">{{ t('import.imap_auth') }}</dt>
+            <dd>{{ t('import.imap_auth_microsoft') }}</dd>
+          </div>
           <div class="flex gap-3">
             <dt class="w-28 text-muted-foreground shrink-0">{{ t('import.imap_folders') }}</dt>
             <dd class="font-mono break-all">{{ imapFolders.length ? imapFolders.join(', ') : IMAP_DEFAULT_FOLDER }}</dd>
@@ -689,23 +760,69 @@ async function confirmImap() {
           </label>
         </div>
 
+        <div class="space-y-1.5">
+          <span class="block text-sm">{{ t('import.imap_auth') }}</span>
+          <div class="inline-flex max-w-full flex-wrap gap-1 p-1 rounded-lg bg-muted" role="group" :aria-label="t('import.imap_auth')">
+            <button
+              type="button"
+              :class="segmentClass(!isMicrosoft)"
+              :aria-pressed="!isMicrosoft"
+              data-testid="imap-auth-password"
+              @click="setImapAuth('password')"
+            >
+              {{ t('import.imap_auth_password') }}
+            </button>
+            <button
+              type="button"
+              :class="segmentClass(isMicrosoft)"
+              :aria-pressed="isMicrosoft"
+              data-testid="imap-auth-microsoft"
+              @click="setImapAuth('microsoft')"
+            >
+              {{ t('import.imap_auth_microsoft') }}
+            </button>
+          </div>
+          <p class="text-xs text-muted-foreground">
+            {{ isMicrosoft ? t('import.imap_auth_microsoft_hint') : t('import.imap_auth_password_hint') }}
+          </p>
+        </div>
+
         <div class="grid gap-4 sm:grid-cols-2">
-          <label class="space-y-1">
-            <span class="text-sm">{{ t('import.imap_host') }} *</span>
-            <input v-model="imapForm.host" :class="fieldClass" placeholder="imap.example.com" autocomplete="off" />
-          </label>
-          <label class="space-y-1">
-            <span class="text-sm">{{ t('import.imap_port') }}</span>
-            <input v-model.number="imapForm.port" type="number" :class="fieldClass" :placeholder="String(IMAP_DEFAULT_PORT)" autocomplete="off" />
-          </label>
+          <template v-if="!isMicrosoft">
+            <label class="space-y-1">
+              <span class="text-sm">{{ t('import.imap_host') }} *</span>
+              <input v-model="imapForm.host" :class="fieldClass" placeholder="imap.example.com" autocomplete="off" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-sm">{{ t('import.imap_port') }}</span>
+              <input v-model.number="imapForm.port" type="number" :class="fieldClass" :placeholder="String(IMAP_DEFAULT_PORT)" autocomplete="off" />
+            </label>
+          </template>
           <label class="space-y-1">
             <span class="text-sm">{{ t('import.imap_username') }} *</span>
-            <input v-model="imapForm.username" :class="fieldClass" autocomplete="off" />
+            <input
+              v-model="imapForm.username"
+              :class="fieldClass"
+              :placeholder="isMicrosoft ? 'name@outlook.com' : undefined"
+              autocomplete="off"
+            />
           </label>
-          <label class="space-y-1">
+          <label v-if="!isMicrosoft" class="space-y-1">
             <span class="text-sm">{{ t('import.imap_password') }} *</span>
             <input v-model="imapForm.password" type="password" :class="fieldClass" autocomplete="off" />
           </label>
+          <div v-else class="space-y-1">
+            <span class="block text-sm">{{ t('import.imap_host') }}</span>
+            <p class="py-2 text-sm font-mono text-muted-foreground">{{ msInfo.host }}:{{ msInfo.port }}</p>
+          </div>
+          <MicrosoftSignIn
+            v-if="isMicrosoft"
+            v-model="msLogin"
+            class="sm:col-span-2"
+            :configured="msInfo.configured"
+            :stored="msStored"
+            :login-hint="imapForm.username"
+          />
           <ImapFolderPicker
             v-model:text="imapFolderText"
             v-model:selected="imapChecked"
@@ -714,6 +831,7 @@ async function confirmImap() {
             :can-scan="canScanImap"
             :scanning="imapScanning"
             :note="imapSyncNote"
+            :scan-needs="isMicrosoft ? t('import.ms_scan_needs') : undefined"
             @scan="scanImapFolders"
             @use-text="useFolderText"
           />

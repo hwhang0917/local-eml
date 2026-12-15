@@ -19,6 +19,6 @@ The folders inside the `.pst` aren't kept. All messages appear in one list, and 
 ## What doesn't work
 
 - **`.ost` files.** These are Outlook's temporary copy of a live mailbox, not an archive, and Local Eml can't read them. Export a `.pst` from Outlook instead.
-- **Outlook.com accounts over IMAP.** Microsoft no longer lets apps sign in to Outlook.com mailboxes with a password, so Local Eml's IMAP import can't connect. Export a `.pst` from the Outlook desktop app instead.
+- **Outlook.com accounts.** You don't need a `.pst` for these: the IMAP import can [sign in with your Microsoft account](../import#microsoft) and download the mailbox directly.
 
 If a `.pst` won't import, [open an issue](https://github.com/hwhang0917/local-eml/issues) with the error message from the import. Don't attach the file itself, since it contains your mail.

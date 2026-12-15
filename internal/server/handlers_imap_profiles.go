@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/hwhang0917/local-eml/internal/importer"
+	"github.com/hwhang0917/local-eml/internal/msauth"
 	"github.com/hwhang0917/local-eml/internal/store"
 )
 
@@ -20,6 +21,9 @@ type imapProfileBody struct {
 	// Folder is the single-folder field of older clients.
 	Folder      *string `json:"folder,omitempty"`
 	SyncEnabled bool    `json:"sync_enabled,omitempty"`
+	// Auth is "password" or "microsoft"; empty keeps the saved profile's.
+	// MSLogin, with sync on, stores that sign-in for background sync.
+	imapAuthBody
 }
 
 // cleanFolders trims the folder names a request sent, drops blanks and
@@ -76,6 +80,28 @@ func (s *Server) handleSaveIMAPProfile(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(body.Name)
 	host := strings.TrimSpace(body.Host)
 	username := strings.TrimSpace(body.Username)
+	var login *msLogin
+	switch body.Auth {
+	case "", store.AuthPassword:
+	case store.AuthMicrosoft:
+		// A Microsoft mailbox is only ever read from Microsoft's server.
+		port := msauth.IMAPPort
+		host, body.Port = msauth.IMAPHost, &port
+		if body.MSLogin != "" {
+			l, err := s.finishedMSLogin(body.MSLogin)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+			login = l
+			if username == "" {
+				username = l.view().Email
+			}
+		}
+	default:
+		http.Error(w, "invalid auth", http.StatusBadRequest)
+		return
+	}
 	if !validName(name) {
 		http.Error(w, "invalid name", http.StatusBadRequest)
 		return
@@ -93,13 +119,21 @@ func (s *Server) handleSaveIMAPProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	saved, err := s.Store.UpsertIMAPProfile(r.Context(), store.IMAPProfile{
-		Name: name, Host: host, Port: body.Port, Username: username,
+		Name: name, Host: host, Port: body.Port, Username: username, Auth: body.Auth,
 		Folders:     cleanFolders(body.Folders, deref(body.Folder)),
 		SyncEnabled: body.SyncEnabled,
 	})
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
+	}
+	if login != nil && saved.SyncEnabled && saved.Auth == store.AuthMicrosoft {
+		s.rememberMSToken(r.Context(), saved.ID, login)
+	} else {
+		s.msTokens.forget(saved.ID)
+	}
+	if fresh, err := s.Store.GetIMAPProfile(r.Context(), saved.ID); err == nil {
+		saved = *fresh
 	}
 	s.kickIdle()
 	writeJSON(w, http.StatusOK, saved)
@@ -135,6 +169,10 @@ func (s *Server) handleSyncIMAPProfile(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "sync is disabled for this profile", http.StatusBadRequest)
 		return
 	}
+	if !profile.HasPassword && isMicrosoft(profile) {
+		http.Error(w, "not signed in: sign in with Microsoft and run an import once", http.StatusBadRequest)
+		return
+	}
 	if !profile.HasPassword {
 		http.Error(w, "no stored password — run a manual import once to seed it", http.StatusBadRequest)
 		return
@@ -162,6 +200,7 @@ func (s *Server) handleListIMAPFolders(w http.ResponseWriter, r *http.Request) {
 		Port      int    `json:"port"`
 		Username  string `json:"username"`
 		Password  string `json:"password"`
+		imapAuthBody
 	}
 	if !decodeJSON(w, r, &body) {
 		return
@@ -171,7 +210,7 @@ func (s *Server) handleListIMAPFolders(w http.ResponseWriter, r *http.Request) {
 		Port:     body.Port,
 		Username: strings.TrimSpace(body.Username),
 		Password: body.Password,
-	})
+	}, body.imapAuthBody)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return

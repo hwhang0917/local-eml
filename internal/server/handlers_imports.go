@@ -16,6 +16,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/hwhang0917/local-eml/internal/importer"
+	"github.com/hwhang0917/local-eml/internal/msauth"
 	"github.com/hwhang0917/local-eml/internal/store"
 )
 
@@ -362,12 +363,13 @@ func (s *Server) handleImportS3(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleImportImap(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		ProfileID int64    `json:"profile_id,omitempty"`
-		Host      string   `json:"host"`
-		Port      int      `json:"port"`
-		Username  string   `json:"username"`
-		Password  string   `json:"password"`
-		Folders   []string `json:"folders,omitempty"`
+		ProfileID int64  `json:"profile_id,omitempty"`
+		Host      string `json:"host"`
+		Port      int    `json:"port"`
+		Username  string `json:"username"`
+		Password  string `json:"password"`
+		imapAuthBody
+		Folders []string `json:"folders,omitempty"`
 		// Folder is the single-folder field of older clients.
 		Folder string `json:"folder,omitempty"`
 	}
@@ -380,7 +382,7 @@ func (s *Server) handleImportImap(w http.ResponseWriter, r *http.Request) {
 		Username: strings.TrimSpace(body.Username),
 		Password: body.Password,
 		Folders:  cleanFolders(body.Folders, body.Folder),
-	})
+	}, body.imapAuthBody)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
@@ -394,7 +396,17 @@ func (s *Server) handleImportImap(w http.ResponseWriter, r *http.Request) {
 	}
 
 	syncing := profile != nil && profile.SyncEnabled
-	if syncing && body.Password != "" {
+	switch {
+	case !syncing:
+	case cfg.OAuthToken != nil:
+		// A Microsoft sign-in is kept for a Microsoft profile of the same
+		// account only.
+		if isMicrosoft(profile) && body.MSLogin != "" && sameIMAPServer(cfg, profile) {
+			if l, err := s.finishedMSLogin(body.MSLogin); err == nil {
+				s.rememberMSToken(r.Context(), profile.ID, l)
+			}
+		}
+	case !isMicrosoft(profile) && body.Password != "":
 		s.rememberIMAPPassword(r.Context(), profile.ID, body.Password)
 	}
 
@@ -404,6 +416,7 @@ func (s *Server) handleImportImap(w http.ResponseWriter, r *http.Request) {
 		slog.String("host", cfg.Host),
 		slog.Int("port", cfg.Port),
 		slog.String("username", cfg.Username),
+		slog.Bool("oauth", cfg.OAuthToken != nil),
 		slog.Any("folders", cfg.Mailboxes()),
 		slog.Bool("incremental", cfg.Incremental),
 	)
@@ -441,7 +454,7 @@ func (s *Server) rememberIMAPPassword(ctx context.Context, profileID int64, pass
 // profile, falls back to its stored password when sync is enabled, and turns
 // on incremental fetching once a cursor exists. It returns a validation error
 // if the final config doesn't have everything needed to log in.
-func (s *Server) resolveIMAPConfig(ctx context.Context, profileID int64, cfg importer.IMAPConfig) (importer.IMAPConfig, *store.IMAPProfile, error) {
+func (s *Server) resolveIMAPConfig(ctx context.Context, profileID int64, cfg importer.IMAPConfig, auth imapAuthBody) (importer.IMAPConfig, *store.IMAPProfile, error) {
 	var profile *store.IMAPProfile
 	if profileID > 0 {
 		p, err := s.Store.GetIMAPProfile(ctx, profileID)
@@ -449,12 +462,22 @@ func (s *Server) resolveIMAPConfig(ctx context.Context, profileID int64, cfg imp
 			return cfg, nil, fmt.Errorf("load profile: %w", err)
 		}
 		profile = p
+	}
+	method := auth.Auth
+	if method == "" && profile != nil {
+		method = profile.Auth
+	}
+	if method == store.AuthMicrosoft {
+		return s.resolveMicrosoftConfig(ctx, profile, cfg, auth.MSLogin)
+	}
+	if profile != nil {
+		p := profile
 		cfg = profileDefaults(cfg, p)
 		// The stored password only ever goes to the server it was saved for.
 		// A request that names another host, port or user must bring its own,
 		// or anyone who can reach the API could point the profile at a server
 		// they control and collect the secret.
-		if cfg.Password == "" && p.SyncEnabled && p.HasPassword && sameIMAPServer(cfg, p) {
+		if cfg.Password == "" && !isMicrosoft(p) && p.SyncEnabled && p.HasPassword && sameIMAPServer(cfg, p) {
 			cfg.Password = s.storedIMAPPassword(ctx, p.ID)
 		}
 		// A first sync fetches everything once; the cursor only exists after.
@@ -466,6 +489,47 @@ func (s *Server) resolveIMAPConfig(ctx context.Context, profileID int64, cfg imp
 		return cfg, profile, fmt.Errorf("host, username and password are required")
 	}
 	return cfg, profile, nil
+}
+
+// imapAuthBody is how a request signs in when it isn't with a password:
+// Auth "microsoft" and the id of a finished Microsoft sign-in.
+type imapAuthBody struct {
+	Auth    string `json:"auth,omitempty"`
+	MSLogin string `json:"ms_login,omitempty"`
+}
+
+// resolveMicrosoftConfig builds the settings for a Microsoft mailbox. The
+// server is always Microsoft's: an access token is never sent anywhere
+// else. The token comes from the sign-in the request names, else from the
+// profile's stored sign-in under the same rule as a stored password.
+func (s *Server) resolveMicrosoftConfig(ctx context.Context, p *store.IMAPProfile, cfg importer.IMAPConfig, loginID string) (importer.IMAPConfig, *store.IMAPProfile, error) {
+	if p != nil {
+		cfg = profileDefaults(cfg, p)
+	}
+	cfg.Host, cfg.Port, cfg.Password = msauth.IMAPHost, msauth.IMAPPort, ""
+	if loginID != "" {
+		l, err := s.finishedMSLogin(loginID)
+		if err != nil {
+			return cfg, p, err
+		}
+		if cfg.Username == "" {
+			cfg.Username = l.view().Email
+		}
+		cfg.OAuthToken = l.accessToken
+	} else if isMicrosoft(p) && p.SyncEnabled && p.HasPassword && sameIMAPServer(cfg, p) {
+		id := p.ID
+		cfg.OAuthToken = func(ctx context.Context) (string, error) { return s.profileAccessToken(ctx, id) }
+	}
+	if cfg.OAuthToken == nil {
+		return cfg, p, errNeedsMicrosoftSignIn
+	}
+	if cfg.Username == "" {
+		return cfg, p, fmt.Errorf("username is required")
+	}
+	if p != nil && p.SyncEnabled {
+		cfg = withSyncCursor(cfg, p)
+	}
+	return cfg, p, nil
 }
 
 // sameIMAPServer reports whether cfg logs in to the profile's own server.
