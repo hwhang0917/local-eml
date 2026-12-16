@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"github.com/emersion/go-mbox"
 )
@@ -28,22 +29,10 @@ func (s *mboxSource) Scan(_ context.Context) ([]Item, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open mbox: %w", err)
 	}
-	n := 0
-	mr := mbox.NewReader(f)
-	for {
-		m, err := mr.NextMessage()
-		if err == io.EOF {
-			break
-		}
-		if err != nil {
-			f.Close()
-			return nil, fmt.Errorf("scan mbox: %w", err)
-		}
-		if _, err := io.Copy(io.Discard, m); err != nil {
-			f.Close()
-			return nil, fmt.Errorf("scan mbox: %w", err)
-		}
-		n++
+	n, err := countMbox(f)
+	if err != nil {
+		f.Close()
+		return nil, err
 	}
 	f.Close()
 
@@ -76,4 +65,29 @@ func (s *mboxSource) Close() error {
 		return s.f.Close()
 	}
 	return nil
+}
+
+// countMbox reads an mbox stream to the end and returns how many messages
+// it holds.
+func countMbox(r io.Reader) (int, error) {
+	n := 0
+	mr := mbox.NewReader(r)
+	for {
+		m, err := mr.NextMessage()
+		if err == io.EOF {
+			return n, nil
+		}
+		if err != nil {
+			return n, fmt.Errorf("scan mbox: %w", err)
+		}
+		if _, err := io.Copy(io.Discard, m); err != nil {
+			return n, fmt.Errorf("scan mbox: %w", err)
+		}
+		n++
+	}
+}
+
+// IsMbox reports whether name carries the .mbox extension, case-insensitively.
+func IsMbox(name string) bool {
+	return strings.HasSuffix(strings.ToLower(name), ".mbox")
 }
