@@ -10,7 +10,7 @@ import {
 import { TooltipContent, TooltipPortal, TooltipProvider, TooltipRoot, TooltipTrigger } from 'reka-ui'
 import { api, quarantined, type BulkAction, type Email, type EmailState, type FolderTree, type MailSource } from '@/lib/api'
 import {
-  folderClause, folderNodes, isAccount, parseFolderSel, visibleNodes,
+  displayPath, folderClause, folderNodes, isAccount, parseFolderSel, visibleNodes,
   type FolderNode, type FolderSel,
 } from '@/lib/folders'
 import { formatDateCompact, senderFullName } from '@/lib/format'
@@ -23,6 +23,8 @@ import { useSelectionExport, type ExportFormat } from '@/composables/useSelectio
 import { useSession } from '@/composables/useSession'
 import ExportMenu from '@/components/ExportMenu.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import PromptDialog from '@/components/ui/PromptDialog.vue'
+import FolderMenu from '@/components/FolderMenu.vue'
 import { toast } from 'vue-sonner'
 import { clauseValue, hasClause, meFilter, replaceClauses, setMeFilter, toggleClause, type MeFilter, type SearchClause } from '@/lib/searchQuery'
 import Button from '@/components/ui/Button.vue'
@@ -105,6 +107,7 @@ const roleCount = (role: 'inbox' | 'sent') => {
 }
 
 function sourceName(src: MailSource) {
+  if (src.label) return src.label
   return src.kind === 'upload' ? t('folders.uploads') : src.name
 }
 
@@ -161,7 +164,7 @@ const railItems = computed<RailItem[]>(() => {
     for (const n of v.rows) {
       out.push({
         key: `f${n.id}`, sel: String(n.id) as FolderSel, icon: nodeIcon(n),
-        label: `${name} › ${n.path.replaceAll('/', ' › ')}`, count: nodeBadge(n),
+        label: `${name} › ${displayPath(v.src, n.path)}`, count: nodeBadge(n),
       })
     }
   }
@@ -242,7 +245,7 @@ const title = computed(() => {
   if (s === 'none') return t('folders.unsorted')
   for (const src of tree.value?.sources ?? []) {
     const f = src.folders.find((x) => String(x.id) === s)
-    if (f) return f.path ? `${sourceName(src)} › ${f.path.replaceAll('/', ' › ')}` : sourceName(src)
+    if (f) return f.path ? `${sourceName(src)} › ${displayPath(src, f.path)}` : sourceName(src)
   }
   return ''
 })
@@ -592,6 +595,155 @@ async function bulkSetCategory(value: string) {
   }
 }
 
+// --- the ⋯ menu on a folder, account or file (and on the list header) ---
+// Its actions take everything the list shows for that folder, however many
+// messages, not just the loaded rows; read, unread and category go on the
+// undo history like any bulk action. Rename and delete only change the
+// library's bookkeeping: the imported file and the mail server stay as they
+// are.
+interface MenuTarget {
+  /** The folder id; a source's top folder stands for the whole source. */
+  id: number
+  name: string
+  /** The name the source gives it, which an empty rename goes back to. */
+  original: string
+  /** Everything a delete removes: the folder and its subfolders. */
+  total: number
+  src: MailSource
+}
+const menuKey = ref<string | null>(null)
+const menuBusy = ref(false)
+function menuOpen(key: string) {
+  return menuKey.value === key
+}
+function setMenuOpen(key: string, open: boolean) {
+  if (open) menuKey.value = key
+  else if (menuKey.value === key) menuKey.value = null
+}
+function sourceTarget(v: SourceView): MenuTarget {
+  const original = v.src.kind === 'upload' ? t('folders.uploads') : v.src.name
+  return { id: v.root.id, name: sourceName(v.src), original, total: v.root.total, src: v.src }
+}
+function nodeTarget(v: SourceView, n: FolderNode): MenuTarget {
+  return { id: n.id, name: n.name, original: n.original, total: n.total, src: v.src }
+}
+/** The menu for the folder the list shows, if it is one folder. */
+const headerTarget = computed<MenuTarget | null>(() => {
+  const s = sel.value
+  if (!/^\d+$/.test(s)) return null
+  for (const src of tree.value?.sources ?? []) {
+    if (!src.folders.some((f) => String(f.id) === s)) continue
+    const v = viewOf(src)
+    if (String(v.root.id) === s) return sourceTarget(v)
+    const n = folderNodes(src).children.find((x) => String(x.id) === s)
+    return n ? nodeTarget(v, n) : null
+  }
+  return null
+})
+function menuHandlers(m: MenuTarget) {
+  return {
+    read: () => folderRead(m, 'read'),
+    unread: () => folderRead(m, 'unread'),
+    category: (v: string) => folderCategory(m, v),
+    export: (f: ExportFormat) => folderExport(m, f),
+    rename: () => askRename(m),
+    delete: () => askDelete(m),
+  }
+}
+function deleteBlocked(m: MenuTarget) {
+  return isAccount(m.src) ? t('folders.menu.delete_account') : ''
+}
+
+async function afterFolderChange() {
+  await Promise.all([loadList(), loadTree()])
+  if (openSha.value && !items.value.some((e) => e.sha256 === openSha.value)) openEmail('')
+}
+async function folderRead(m: MenuTarget, action: 'read' | 'unread') {
+  if (menuBusy.value) return
+  menuBusy.value = true
+  try {
+    const r = await api.bulkFolder(m.id, action)
+    const label = t(`folders.menu.${action}_done`, { count: r.affected, name: m.name }, r.affected)
+    const entry = recordBulkRead(action, r, label)
+    toast.success(label, entry ? { action: undoAction(entry) } : undefined)
+    await afterFolderChange()
+  } catch (err) {
+    toast.error(t('library.bulk_error'), { description: String(err) })
+  } finally {
+    menuBusy.value = false
+  }
+}
+async function folderCategory(m: MenuTarget, value: string) {
+  if (menuBusy.value) return
+  const id = parseCategoryValue(value)
+  menuBusy.value = true
+  try {
+    const r = await api.bulkFolder(m.id, 'category', id)
+    const label = id === null
+      ? t('library.bulk_category_cleared', { count: r.affected }, r.affected)
+      : t('library.bulk_category_done', { count: r.affected, name: labelFor(categoryById.value.get(id)) }, r.affected)
+    const entry = recordBulkCategory(id, r, label)
+    toast.success(label, entry ? { action: undoAction(entry) } : undefined)
+    await afterFolderChange()
+  } catch (err) {
+    toast.error(t('library.bulk_error'), { description: String(err) })
+  } finally {
+    menuBusy.value = false
+  }
+}
+function folderExport(m: MenuTarget, format: ExportFormat) {
+  // Own mail, as the list shows it when the folder is picked.
+  void exporter.run(format, { kind: 'search', q: `folder:${m.id}`, total: m.total })
+}
+
+const renameTarget = ref<MenuTarget | null>(null)
+const renameOpen = ref(false)
+function askRename(m: MenuTarget) {
+  renameTarget.value = m
+  renameOpen.value = true
+}
+async function doRename(value: string) {
+  const m = renameTarget.value
+  if (!m) return
+  menuBusy.value = true
+  try {
+    // Typing the original name back clears the label.
+    await api.renameFolder(m.id, value === m.original ? '' : value)
+    renameOpen.value = false
+    await loadTree()
+  } catch (err) {
+    toast.error(t('folders.menu.rename_failed'), { description: String(err) })
+  } finally {
+    menuBusy.value = false
+  }
+}
+
+const deleteTarget = ref<MenuTarget | null>(null)
+const folderDeleteOpen = ref(false)
+function askDelete(m: MenuTarget) {
+  deleteTarget.value = m
+  folderDeleteOpen.value = true
+}
+async function doDelete() {
+  const m = deleteTarget.value
+  if (!m || menuBusy.value) return
+  menuBusy.value = true
+  try {
+    const r = await api.deleteFolder(m.id)
+    toast.success(t('folders.menu.delete_done', { count: r.deleted, name: m.name }, r.deleted),
+      r.kept ? { description: t('folders.menu.delete_kept', { count: r.kept }, r.kept) } : undefined)
+    await loadTree()
+    // A list still showing a folder that is gone would stay empty: go back to
+    // all mail. Otherwise refresh it, since some of its mail may be gone.
+    if (/^\d+$/.test(sel.value) && headerTarget.value === null) selectFolder('all')
+    else await afterFolderChange()
+  } catch (err) {
+    toast.error(t('folders.menu.delete_failed'), { description: String(err) })
+  } finally {
+    menuBusy.value = false
+  }
+}
+
 const rowBtn = 'flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
 </script>
@@ -756,10 +908,10 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
 
       <!-- One foldable section per account -->
       <section v-for="v in accounts" :key="v.src.id" class="mb-1" data-testid="folder-account">
-        <div class="flex items-center">
+        <div class="group/row relative flex items-center" @contextmenu.prevent="setMenuOpen(`m${v.root.id}`, true)">
           <button
             type="button"
-            class="flex min-w-0 flex-1 items-center gap-1 rounded-md px-1 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+            class="flex min-w-0 flex-1 items-center gap-1 rounded-md py-1.5 pl-1 pr-8 text-xs font-medium text-muted-foreground hover:text-foreground"
             :aria-expanded="!isFolded(`s${v.src.id}`)"
             @click="toggleFold(`s${v.src.id}`)"
           >
@@ -771,6 +923,14 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
               :class="['ml-auto shrink-0 pl-1 tabular-nums', badge(v.root)!.strong ? 'font-semibold text-primary' : '']"
             >{{ badge(v.root)!.n }}</span>
           </button>
+          <span class="absolute right-1 top-1/2 -translate-y-1/2">
+            <FolderMenu
+              :name="sourceTarget(v).name" :read-tracking="readTracking" :categories="assignOptions" :can-delete="canDelete"
+              :delete-blocked="deleteBlocked(sourceTarget(v))" :disabled="menuBusy"
+              :open="menuOpen(`m${sourceTarget(v).id}`)" @update:open="(o: boolean) => setMenuOpen(`m${sourceTarget(v).id}`, o)"
+              v-on="menuHandlers(sourceTarget(v))"
+            />
+          </span>
         </div>
         <div v-show="!isFolded(`s${v.src.id}`)" class="space-y-0.5">
           <!-- Mail at the account's own top (an S3 prefix's root) -->
@@ -780,7 +940,10 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
           >
             <Folder class="h-4 w-4 shrink-0" /><span class="truncate">{{ t('folders.everything_in', { name: sourceName(v.src) }) }}</span>
           </button>
-          <div v-for="n in v.rows" :key="n.id" class="flex items-center" :style="{ paddingLeft: `${n.depth * 0.9}rem` }">
+          <div
+            v-for="n in v.rows" :key="n.id" class="group/row relative flex items-center" :style="{ paddingLeft: `${n.depth * 0.9}rem` }"
+            @contextmenu.prevent="setMenuOpen(`m${n.id}`, true)"
+          >
             <button
               v-if="n.hasChildren"
               type="button"
@@ -795,8 +958,16 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
             <button type="button" :class="cn(rowBtn, sel === String(n.id) && rowOn)" :data-folder="n.path" @click="selectFolder(`${n.id}`)">
               <component :is="nodeIcon(n)" class="h-4 w-4 shrink-0" />
               <span class="truncate" :title="n.path">{{ n.name }}</span>
-              <span v-if="nodeBadge(n)" :class="['ml-auto shrink-0 text-xs tabular-nums', nodeBadge(n)!.strong ? 'font-semibold text-primary' : 'text-muted-foreground']">{{ nodeBadge(n)!.n }}</span>
+              <span v-if="nodeBadge(n)" :class="['ml-auto shrink-0 text-xs tabular-nums group-hover/row:opacity-0 group-focus-within/row:opacity-0 pointer-coarse:opacity-0', menuOpen(`m${n.id}`) && 'opacity-0', nodeBadge(n)!.strong ? 'font-semibold text-primary' : 'text-muted-foreground']">{{ nodeBadge(n)!.n }}</span>
             </button>
+            <span class="absolute right-1 top-1/2 -translate-y-1/2">
+              <FolderMenu
+                :name="nodeTarget(v, n).name" :read-tracking="readTracking" :categories="assignOptions" :can-delete="canDelete"
+                :delete-blocked="deleteBlocked(nodeTarget(v, n))" :disabled="menuBusy"
+                :open="menuOpen(`m${nodeTarget(v, n).id}`)" @update:open="(o: boolean) => setMenuOpen(`m${nodeTarget(v, n).id}`, o)"
+                v-on="menuHandlers(nodeTarget(v, n))"
+              />
+            </span>
           </div>
         </div>
       </section>
@@ -814,7 +985,7 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
         </button>
         <div v-show="!isFolded('g-files')" class="space-y-0.5">
           <template v-for="v in files" :key="v.src.id">
-            <div class="flex items-center">
+            <div class="group/row relative flex items-center" @contextmenu.prevent="setMenuOpen(`m${v.root.id}`, true)">
               <button
                 v-if="v.rows.length"
                 type="button"
@@ -829,11 +1000,22 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
               <button type="button" :class="cn(rowBtn, sel === String(v.root.id) && rowOn)" @click="selectFolder(`${v.root.id}`)">
                 <component :is="kindIcon[v.src.kind]" class="h-4 w-4 shrink-0" />
                 <span class="truncate" :title="v.src.name">{{ sourceName(v.src) }}</span>
-                <span v-if="badge(v.root)" :class="['ml-auto shrink-0 text-xs tabular-nums', badge(v.root)!.strong ? 'font-semibold text-primary' : 'text-muted-foreground']">{{ badge(v.root)!.n }}</span>
+                <span v-if="badge(v.root)" :class="['ml-auto shrink-0 text-xs tabular-nums group-hover/row:opacity-0 group-focus-within/row:opacity-0 pointer-coarse:opacity-0', menuOpen(`m${v.root.id}`) && 'opacity-0', badge(v.root)!.strong ? 'font-semibold text-primary' : 'text-muted-foreground']">{{ badge(v.root)!.n }}</span>
               </button>
+              <span class="absolute right-1 top-1/2 -translate-y-1/2">
+                <FolderMenu
+                  :name="sourceTarget(v).name" :read-tracking="readTracking" :categories="assignOptions" :can-delete="canDelete"
+                  :delete-blocked="deleteBlocked(sourceTarget(v))" :disabled="menuBusy"
+                  :open="menuOpen(`m${sourceTarget(v).id}`)" @update:open="(o: boolean) => setMenuOpen(`m${sourceTarget(v).id}`, o)"
+                  v-on="menuHandlers(sourceTarget(v))"
+                />
+              </span>
             </div>
             <template v-if="!isFolded(`s${v.src.id}`)">
-              <div v-for="n in v.rows" :key="n.id" class="flex items-center" :style="{ paddingLeft: `${(n.depth + 1) * 0.9}rem` }">
+              <div
+                v-for="n in v.rows" :key="n.id" class="group/row relative flex items-center" :style="{ paddingLeft: `${(n.depth + 1) * 0.9}rem` }"
+                @contextmenu.prevent="setMenuOpen(`m${n.id}`, true)"
+              >
                 <button
                   v-if="n.hasChildren"
                   type="button"
@@ -848,8 +1030,16 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
                 <button type="button" :class="cn(rowBtn, sel === String(n.id) && rowOn)" :data-folder="n.path" @click="selectFolder(`${n.id}`)">
                   <component :is="nodeIcon(n)" class="h-4 w-4 shrink-0" />
                   <span class="truncate" :title="n.path">{{ n.name }}</span>
-                  <span v-if="nodeBadge(n)" :class="['ml-auto shrink-0 text-xs tabular-nums', nodeBadge(n)!.strong ? 'font-semibold text-primary' : 'text-muted-foreground']">{{ nodeBadge(n)!.n }}</span>
+                  <span v-if="nodeBadge(n)" :class="['ml-auto shrink-0 text-xs tabular-nums group-hover/row:opacity-0 group-focus-within/row:opacity-0 pointer-coarse:opacity-0', menuOpen(`m${n.id}`) && 'opacity-0', nodeBadge(n)!.strong ? 'font-semibold text-primary' : 'text-muted-foreground']">{{ nodeBadge(n)!.n }}</span>
                 </button>
+                <span class="absolute right-1 top-1/2 -translate-y-1/2">
+                  <FolderMenu
+                    :name="nodeTarget(v, n).name" :read-tracking="readTracking" :categories="assignOptions" :can-delete="canDelete"
+                    :delete-blocked="deleteBlocked(nodeTarget(v, n))" :disabled="menuBusy"
+                    :open="menuOpen(`m${nodeTarget(v, n).id}`)" @update:open="(o: boolean) => setMenuOpen(`m${nodeTarget(v, n).id}`, o)"
+                    v-on="menuHandlers(nodeTarget(v, n))"
+                  />
+                </span>
               </div>
             </template>
           </template>
@@ -951,9 +1141,19 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
             <X class="h-4 w-4" />
           </button>
         </div>
-        <div v-else class="min-w-0">
-          <h2 class="truncate text-base font-semibold" :title="title">{{ title }}</h2>
-          <p class="text-xs text-muted-foreground">{{ t('folders.count', { n: total }, total) }}</p>
+        <div v-else class="flex min-w-0 flex-1 items-center gap-2">
+          <div class="min-w-0">
+            <h2 class="truncate text-base font-semibold" :title="title">{{ title }}</h2>
+            <p class="text-xs text-muted-foreground">{{ t('folders.count', { n: total }, total) }}</p>
+          </div>
+          <span v-if="headerTarget" class="ml-auto shrink-0">
+          <FolderMenu
+            :name="headerTarget.name" :read-tracking="readTracking" :categories="assignOptions" :can-delete="canDelete"
+            :delete-blocked="deleteBlocked(headerTarget)" :disabled="menuBusy" always-visible testid="folder-header-menu"
+            :open="menuOpen('header')" @update:open="(o: boolean) => setMenuOpen('header', o)"
+            v-on="menuHandlers(headerTarget)"
+          />
+          </span>
         </div>
       </header>
       <div ref="listEl" class="min-h-0 flex-1 overflow-y-auto" data-testid="folder-list">
@@ -1036,6 +1236,28 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
     :cancel-label="t('library.bulk_delete_cancel')"
     destructive
     @confirm="runBulk('delete')"
+  />
+  <PromptDialog
+    v-model:open="renameOpen"
+    :title="t('folders.menu.rename_title')"
+    :description="renameTarget && renameTarget.original !== renameTarget.name
+      ? t('folders.menu.rename_body_renamed', { original: renameTarget.original })
+      : t('folders.menu.rename_body')"
+    :label="t('folders.menu.rename_label')"
+    :initial-value="renameTarget?.name"
+    :confirm-label="t('folders.menu.rename_confirm')"
+    :cancel-label="t('library.bulk_delete_cancel')"
+    :busy="menuBusy"
+    @submit="doRename"
+  />
+  <ConfirmDialog
+    v-model:open="folderDeleteOpen"
+    :title="t('folders.menu.delete_title', { name: deleteTarget?.name ?? '' })"
+    :description="t('folders.menu.delete_body', { count: deleteTarget?.total ?? 0 }, deleteTarget?.total ?? 0)"
+    :confirm-label="t('folders.menu.delete_confirm', { count: deleteTarget?.total ?? 0 }, deleteTarget?.total ?? 0)"
+    :cancel-label="t('library.bulk_delete_cancel')"
+    destructive
+    @confirm="doDelete"
   />
   </div>
 </template>

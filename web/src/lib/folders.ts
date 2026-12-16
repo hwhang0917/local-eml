@@ -34,8 +34,10 @@ export function folderClause(sel: FolderSel): string {
 export interface FolderNode {
   id: number
   path: string
-  /** The folder's own name, the last part of its path. */
+  /** The folder's shown name: its label, else the last part of its path. */
   name: string
+  /** The name the source gave it, the last part of its path. */
+  original: string
   /** Levels below the source's top (0 for "Inbox", 1 for "Inbox/Projects"). */
   depth: number
   role?: 'inbox' | 'sent'
@@ -69,7 +71,8 @@ export function folderNodes(src: MailSource): { root: FolderNode, children: Fold
     return {
       id: f.id,
       path: f.path,
-      name: segs.at(-1) ?? '',
+      name: f.label || (segs.at(-1) ?? ''),
+      original: segs.at(-1) ?? '',
       depth: Math.max(segs.length - 1, 0),
       role: f.role,
       total,
@@ -79,7 +82,7 @@ export function folderNodes(src: MailSource): { root: FolderNode, children: Fold
     }
   })
   const root = nodes.find((n) => n.path === '') ?? {
-    id: byPath.get('')?.id ?? 0, path: '', name: '', depth: 0, total: 0, unread: 0,
+    id: byPath.get('')?.id ?? 0, path: '', name: '', original: '', depth: 0, total: 0, unread: 0,
     own: { total: 0, unread: 0 }, hasChildren: nodes.length > 0,
   }
   return { root, children: nodes.filter((n) => n.path !== '') }
@@ -124,4 +127,15 @@ export function visibleNodes(nodes: FolderNode[], folded: Set<number>): FolderNo
 export function folderLabel(f: EmailFolder, uploadsName: string): string {
   const src = f.source_kind === 'upload' ? uploadsName : f.source_name
   return f.path ? `${src} › ${f.path.replaceAll('/', ' › ')}` : src
+}
+
+/**
+ * A folder's path with every renamed folder on it shown by its new name,
+ * joined with " › ": "Takeout › 메일 › Starred".
+ */
+export function displayPath(src: MailSource, path: string): string {
+  if (!path) return ''
+  const labels = new Map(src.folders.filter((f) => f.label).map((f) => [f.path, f.label!]))
+  const segs = path.split('/')
+  return segs.map((seg, i) => labels.get(segs.slice(0, i + 1).join('/')) ?? seg).join(' › ')
 }

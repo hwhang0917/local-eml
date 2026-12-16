@@ -1087,7 +1087,7 @@
       "phrase": "按此顺序出现的这些词",
       "exclude": "排除含有此词的邮件（也适用于筛选条件）",
       "category": "属于某个分类：颜色（red）、名称，或 none",
-      "folder": "位于某个文件夹（来自文件夹视图），所有收件箱或已发送文件夹，或用 none 表示未整理",
+      "folder": "按名称指定文件夹（folder:星标、folder:\"Sent Items\"），所有收件箱或已发送文件夹，或用 none 表示未整理",
       "until": "在该日期当天或之前发送（包含当天）",
       "by_sound": "同时按读音匹配：bj 或 beijing 可找到 北京；安装日语读音包后，tokyo 或 とうきょう 可找到 東京"
     },
@@ -1348,7 +1348,31 @@
     "open_full": "在完整页面中打开",
     "folder": "文件夹",
     "other_copy": "同一封邮件的另一份副本：",
-    "unread": "未读"
+    "unread": "未读",
+    "menu": {
+      "button": "{name} 的操作",
+      "mark_read": "全部标为已读",
+      "mark_unread": "全部标为未读",
+      "categorize": "全部分类",
+      "export": "导出",
+      "rename": "重命名…",
+      "delete": "从邮件库移除…",
+      "delete_account": "同步账户的邮件会在下次同步时回来。请在设置中删除该账户。",
+      "read_done": "{name} 中的邮件已全部是已读 | 已将 {name} 中的 {count} 封邮件标为已读 | 已将 {name} 中的 {count} 封邮件标为已读",
+      "unread_done": "{name} 中的邮件已全部是未读 | 已将 {name} 中的 {count} 封邮件标为未读 | 已将 {name} 中的 {count} 封邮件标为未读",
+      "rename_title": "重命名",
+      "rename_label": "名称",
+      "rename_confirm": "重命名",
+      "rename_failed": "无法重命名",
+      "rename_body": "只改变在 Local Eml 中显示的名称。导入的文件和邮件服务器上的名称保持不变。",
+      "rename_body_renamed": "只改变在 Local Eml 中显示的名称。原名称是 {original}，输入原名称即可恢复。",
+      "delete_title": "要从邮件库中移除“{name}”吗？",
+      "delete_body": "此文件夹没有邮件，它和子文件夹将从列表中消失。 | 此文件夹（含子文件夹）中的 {count} 封邮件将从 Local Eml 删除。同时位于其他文件夹的邮件会保留在那里。原始文件不受影响，重新导入即可全部恢复。此操作无法撤销。 | 此文件夹（含子文件夹）中的 {count} 封邮件将从 Local Eml 删除。同时位于其他文件夹的邮件会保留在那里。原始文件不受影响，重新导入即可全部恢复。此操作无法撤销。",
+      "delete_confirm": "移除 | 移除 {count} 封邮件 | 移除 {count} 封邮件",
+      "delete_done": "已移除 {name} | 已移除 {name} 和 {count} 封邮件 | 已移除 {name} 和 {count} 封邮件",
+      "delete_kept": "| {count} 封邮件同时位于其他文件夹，已保留。 | {count} 封邮件同时位于其他文件夹，已保留。",
+      "delete_failed": "无法移除"
+    }
   },
   "advanced": {
     "mmap_title": "数据库读取",

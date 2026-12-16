@@ -191,6 +191,8 @@ func (s *Server) Router() http.Handler {
 		api.Get("/stats/app", s.handleAppStats)
 
 		api.Get("/folders", s.handleFolderTree)
+		api.Put("/folders/{id}/label", s.handleRenameFolder)
+		api.Delete("/folders/{id}", s.handleDeleteFolder)
 		api.Get("/categories", s.handleListCategories)
 		api.Post("/categories", s.handleCreateCategory)
 		api.Put("/categories/{id}", s.handleRenameCategory)

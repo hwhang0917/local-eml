@@ -1087,7 +1087,7 @@
       "phrase": "These words in this order",
       "exclude": "Leave out mail with this word (works with filters too)",
       "category": "In a category: its colour (red), its name, or none",
-      "folder": "In a folder (from the folder view), every inbox or sent folder, or none for Unsorted",
+      "folder": "In a folder by name (folder:별표, folder:\"Sent Items\"), every inbox or sent folder, or none for Unsorted",
       "until": "Sent on or before (includes that day)",
       "by_sound": "Also match words by pronunciation: bj or beijing finds 北京, and with the Japanese pack tokyo or とうきょう finds 東京"
     },
@@ -1348,7 +1348,31 @@
     "open_full": "Open full page",
     "folder": "Folder",
     "other_copy": "Same email, other copy:",
-    "unread": "Unread"
+    "unread": "Unread",
+    "menu": {
+      "button": "Actions for {name}",
+      "mark_read": "Mark all as read",
+      "mark_unread": "Mark all as unread",
+      "categorize": "Categorize all",
+      "export": "Export",
+      "rename": "Rename…",
+      "delete": "Remove from library…",
+      "delete_account": "A synced account's mail comes back on the next sync. Remove the account in Settings instead.",
+      "read_done": "Everything in {name} was already read | Marked {count} email in {name} as read | Marked {count} emails in {name} as read",
+      "unread_done": "Everything in {name} was already unread | Marked {count} email in {name} as unread | Marked {count} emails in {name} as unread",
+      "rename_title": "Rename",
+      "rename_label": "Name",
+      "rename_confirm": "Rename",
+      "rename_failed": "Couldn't rename it",
+      "rename_body": "Only changes the name shown in Local Eml. The imported file and the mail server keep their names.",
+      "rename_body_renamed": "Only changes the name shown in Local Eml. The original name is {original}: type it back to undo the rename.",
+      "delete_title": "Remove “{name}” from the library?",
+      "delete_body": "It has no emails; it and its subfolders leave the folder list. | Its {count} email, subfolders included, will be deleted from Local Eml. An email that is also in another folder stays there. The original file isn't touched, so importing it again brings everything back. This can't be undone. | Its {count} emails, subfolders included, will be deleted from Local Eml. Emails that are also in another folder stay there. The original file isn't touched, so importing it again brings everything back. This can't be undone.",
+      "delete_confirm": "Remove | Remove {count} email | Remove {count} emails",
+      "delete_done": "Removed {name} | Removed {name} and {count} email | Removed {name} and {count} emails",
+      "delete_kept": "| {count} email stays because it's also in another folder. | {count} emails stay because they're also in another folder.",
+      "delete_failed": "Couldn't remove it"
+    }
   },
   "advanced": {
     "mmap_title": "Database reading",

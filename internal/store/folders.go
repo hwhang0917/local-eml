@@ -33,18 +33,22 @@ const (
 
 // MailSource is one account or imported file in the folder tree.
 type MailSource struct {
-	ID      int64         `json:"id"`
-	Kind    string        `json:"kind"`
-	Name    string        `json:"name"`
+	ID   int64  `json:"id"`
+	Kind string `json:"kind"`
+	Name string `json:"name"`
+	// Label is the name the person gave it in the folder view ("" for none).
+	Label   string        `json:"label,omitempty"`
 	Folders []FolderCount `json:"folders"`
 }
 
 // FolderCount is one folder with the messages filed directly in it (not in
 // its subfolders). Path "" is the source itself.
 type FolderCount struct {
-	ID     int64  `json:"id"`
-	Path   string `json:"path"`
-	Role   string `json:"role,omitempty"`
+	ID   int64  `json:"id"`
+	Path string `json:"path"`
+	Role string `json:"role,omitempty"`
+	// Label replaces the last part of Path in the folder view ("" for none).
+	Label  string `json:"label,omitempty"`
 	Total  int    `json:"total"`
 	Unread int    `json:"unread"`
 }
@@ -162,20 +166,36 @@ type EmailFolder struct {
 	Path       string `json:"path"`
 }
 
-// EmailFolders returns every folder the message is in.
+// EmailFolders returns every folder the message is in, with the names the
+// person gave them in the folder view.
 func (s *Store) EmailFolders(ctx context.Context, sha string) ([]EmailFolder, error) {
-	return queryAll(ctx, s.DB, func(rs rowScanner) (EmailFolder, error) {
+	out, err := queryAll(ctx, s.DB, func(rs rowScanner) (EmailFolder, error) {
 		var f EmailFolder
 		err := rs.Scan(&f.FolderID, &f.SourceID, &f.SourceKind, &f.SourceName, &f.Path)
 		return f, err
 	}, `
-		SELECT f.id, m.id, m.kind, m.name, f.path
+		SELECT f.id, m.id, m.kind, CASE WHEN m.label <> '' THEN m.label ELSE m.name END, f.path
 		FROM emails e
 		JOIN email_folders ef ON ef.email_id = e.id
 		JOIN folders f ON f.id = ef.folder_id
 		JOIN mail_sources m ON m.id = f.source_id
 		WHERE e.sha256 = ?
 		ORDER BY m.id, f.path`, sha)
+	if err != nil || len(out) == 0 {
+		return out, err
+	}
+	ids := make([]int64, 0, len(out))
+	for _, f := range out {
+		ids = append(ids, f.SourceID)
+	}
+	labels, err := s.folderLabels(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	for i := range out {
+		out[i].Path = labelPath(out[i].Path, labels[out[i].SourceID])
+	}
+	return out, nil
 }
 
 // FolderTree lists every source with its folders and their direct counts.
@@ -184,9 +204,9 @@ func (s *Store) FolderTree(ctx context.Context) (FolderTree, error) {
 	var tree FolderTree
 	srcs, err := queryAll(ctx, s.DB, func(rs rowScanner) (MailSource, error) {
 		var m MailSource
-		err := rs.Scan(&m.ID, &m.Kind, &m.Name)
+		err := rs.Scan(&m.ID, &m.Kind, &m.Name, &m.Label)
 		return m, err
-	}, `SELECT id, kind, name FROM mail_sources ORDER BY id`)
+	}, `SELECT id, kind, name, label FROM mail_sources ORDER BY id`)
 	if err != nil {
 		return tree, err
 	}
@@ -201,10 +221,10 @@ func (s *Store) FolderTree(ctx context.Context) (FolderTree, error) {
 	}
 	rows, err := queryAll(ctx, s.DB, func(rs rowScanner) (row, error) {
 		var r row
-		err := rs.Scan(&r.src, &r.f.ID, &r.f.Path, &r.f.Role, &r.f.Total, &r.f.Unread)
+		err := rs.Scan(&r.src, &r.f.ID, &r.f.Path, &r.f.Role, &r.f.Label, &r.f.Total, &r.f.Unread)
 		return r, err
 	}, `
-		SELECT f.source_id, f.id, f.path, f.role,
+		SELECT f.source_id, f.id, f.path, f.role, f.label,
 		       COUNT(e.id), COALESCE(SUM(e.read = 0), 0)
 		FROM folders f
 		LEFT JOIN email_folders ef ON ef.folder_id = f.id
