@@ -41,6 +41,7 @@ import CategoryDot from '@/components/ui/CategoryDot.vue'
 import CategoryMenu, { type CategoryOption } from '@/components/ui/CategoryMenu.vue'
 import DateRangePicker from '@/components/ui/DateRangePicker.vue'
 import Highlight from '@/components/ui/Highlight.vue'
+import LazyMount from '@/components/ui/LazyMount.vue'
 import SearchHelp from '@/components/SearchHelp.vue'
 import ContactLink from '@/components/ContactLink.vue'
 import SavedSearchMenu from '@/components/SavedSearchMenu.vue'
@@ -251,8 +252,6 @@ onMounted(async () => {
     // follows changes q, and the watch on q loads the page.
     await loadCategories().catch(() => {})
     migrateLegacyParams()
-  } else {
-    load()
   }
   tour.startIfFirstVisit()
 })
@@ -653,6 +652,12 @@ async function loadAttachments(sha: string) {
 }
 
 const pageInfo = computed(() => pageLabel(items.value.length, total.value))
+
+// Ask for the list during setup rather than on mount, so the request runs
+// while the page's first (empty) render happens instead of after it. Last in
+// the script because load() reaches state declared above. Old-style URLs wait
+// for onMounted, which rewrites them into q and lets the watch load.
+if (!LEGACY_PARAMS.some((k) => param(k) !== '')) void load()
 </script>
 
 <template>
@@ -864,6 +869,8 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
     <Card class="overflow-hidden" :aria-busy="loading">
       <!-- A narrow window (or large text in one) halves the cell padding and
            the icon columns, so the subject keeps some room. -->
+      <!-- One provider for the attachment tooltips on every row. -->
+      <TooltipProvider :delay-duration="200">
       <table :class="['w-full text-sm', !atLeastMd && '[&_td]:px-1.5 [&_th]:px-1.5 [&_th.w-10]:w-8']">
         <caption class="sr-only">{{ t('library.table_caption') }}</caption>
         <thead class="bg-muted/40 text-xs uppercase text-muted-foreground">
@@ -1053,7 +1060,10 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
               </button>
             </td>
             <td v-if="colCell('attachments')" class="px-3 py-2 text-muted-foreground">
-              <TooltipProvider v-if="e.has_attachments" :delay-duration="200">
+              <LazyMount v-if="e.has_attachments">
+                <template #idle>
+                  <span role="img" :aria-label="t('library.has_attachments')" class="cursor-default">📎</span>
+                </template>
                 <TooltipRoot @update:open="(o: boolean) => o && loadAttachments(e.sha256)">
                   <TooltipTrigger as-child>
                     <span role="img" :aria-label="t('library.has_attachments')" class="cursor-default">📎</span>
@@ -1081,10 +1091,11 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
                     </TooltipContent>
                   </TooltipPortal>
                 </TooltipRoot>
-              </TooltipProvider>
+              </LazyMount>
             </td>
             <td v-if="colCell('category')" class="px-3 py-2">
               <CategoryMenu
+                lazy
                 :model-value="e.category_id ? String(e.category_id) : NO_CATEGORY"
                 :options="assignOptions"
                 @select="(v) => setCategory(e, v)"
@@ -1243,6 +1254,7 @@ const pageInfo = computed(() => pageLabel(items.value.length, total.value))
           </template>
         </tbody>
       </table>
+      </TooltipProvider>
     </Card>
 
     <div v-if="items.length" class="mt-4 flex justify-end">

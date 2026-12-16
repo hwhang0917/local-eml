@@ -1,18 +1,12 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent } from 'vue'
-import { mailLayout } from '@/lib/mailLayout'
-import { atLeastLg } from '@/composables/useWidth'
+import { defineAsyncComponent } from 'vue'
+import { loadClassicLibrary, loadFolderLibrary, showFolders } from '@/pages/libraryLayouts'
 
-// The Library route shows the layout chosen in Settings > General. Three
-// columns need room, so a narrow window keeps the classic list (and its
-// separate email page) until it is wide again.
-const LibraryPage = defineAsyncComponent(() => import('@/pages/LibraryPage.vue'))
-const FolderLibrary = defineAsyncComponent(() => import('@/components/FolderLibrary.vue'))
-
-const folders = computed(() => mailLayout.value === 'folders' && atLeastLg.value)
+const LibraryPage = defineAsyncComponent(loadClassicLibrary)
+const FolderLibrary = defineAsyncComponent(loadFolderLibrary)
 </script>
 
 <template>
-  <FolderLibrary v-if="folders" />
+  <FolderLibrary v-if="showFolders" />
   <LibraryPage v-else />
 </template>

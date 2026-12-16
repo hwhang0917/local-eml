@@ -24,6 +24,29 @@ export function riskFor(email: Email): RiskReason[] {
   return riskWarnings.value && !email.flag ? email.risk ?? [] : []
 }
 
+// Building an Intl formatter is far slower than using one, and toLocaleString
+// builds a new one on every call. A list page formats a date per row, so keep
+// one formatter per locale and option set.
+const dateFormatters = new Map<string, Intl.DateTimeFormat>()
+function dateFormatter(locale: string, opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = locale + JSON.stringify(opts)
+  let f = dateFormatters.get(key)
+  if (!f) {
+    f = new Intl.DateTimeFormat(locale, opts)
+    dateFormatters.set(key, f)
+  }
+  return f
+}
+const relativeFormatters = new Map<string, Intl.RelativeTimeFormat>()
+function relativeFormatter(locale: string): Intl.RelativeTimeFormat {
+  let f = relativeFormatters.get(locale)
+  if (!f) {
+    f = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+    relativeFormatters.set(locale, f)
+  }
+  return f
+}
+
 export function formatDate(iso: string | undefined): string {
   if (!iso) return ''
   const d = new Date(iso)
@@ -39,8 +62,10 @@ export function formatDateCompact(iso: string | undefined): string {
   const d = new Date(iso)
   if (isNaN(d.getTime()) || d.getFullYear() < 2) return ''
   if (dateFormat.value === 'relative') return formatRelative(d, i18n.global.locale.value)
-  return d.toLocaleDateString(i18n.global.locale.value, { year: 'numeric', month: 'short', day: 'numeric' })
+  return dateFormatter(i18n.global.locale.value, COMPACT).format(d)
 }
+
+const COMPACT: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: 'numeric' }
 
 const ABSOLUTE_LONG: Intl.DateTimeFormatOptions = {
   year: 'numeric',
@@ -57,26 +82,28 @@ export function formatDateAbsolute(iso: string | undefined): string {
   if (!iso) return ''
   const d = new Date(iso)
   if (isNaN(d.getTime()) || d.getFullYear() < 2) return ''
-  return d.toLocaleString(i18n.global.locale.value, ABSOLUTE_LONG)
+  return dateFormatter(i18n.global.locale.value, ABSOLUTE_LONG).format(d)
 }
 
 /** Unix seconds (the IMAP profile's last_synced_at) in the long absolute form. */
 export function formatEpoch(ts: number): string {
-  return new Date(ts * 1000).toLocaleString(i18n.global.locale.value, ABSOLUTE_LONG)
+  return dateFormatter(i18n.global.locale.value, ABSOLUTE_LONG).format(new Date(ts * 1000))
+}
+
+const ABSOLUTE_SHORT: Intl.DateTimeFormatOptions = {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
 }
 
 function absoluteShort(d: Date): string {
-  return d.toLocaleString(i18n.global.locale.value, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  return dateFormatter(i18n.global.locale.value, ABSOLUTE_SHORT).format(d)
 }
 
 function formatRelative(d: Date, locale: string): string {
-  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+  const rtf = relativeFormatter(locale)
   const diffSec = Math.round((d.getTime() - Date.now()) / 1000)
   const abs = Math.abs(diffSec)
   if (abs < 60) return rtf.format(diffSec, 'second')
