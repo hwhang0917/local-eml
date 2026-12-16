@@ -13,7 +13,7 @@
 把下列任意内容拖到页面上，或点击选择：
 
 - `.eml` 文件，可以一次一个，也可以是整个文件夹
-- 包含 `.eml` 文件的 `.zip` 文件
+- 包含 `.eml` 或 `.mbox` 文件的 `.zip` 文件，例如 Google Takeout 导出
 - `.mbox` 文件，例如 Google 导出（Takeout）、Thunderbird 和 Apple 邮件导出的那种
 - Outlook `.pst` 文件
 

@@ -13,7 +13,7 @@
 아래 파일을 화면에 끌어다 놓거나, 클릭해서 고르세요.
 
 - `.eml` 파일 (한 개씩 또는 폴더째로)
-- `.eml` 파일이 들어 있는 `.zip` 파일
+- `.eml`이나 `.mbox` 파일이 들어 있는 `.zip` 파일 (Google 테이크아웃 내보내기 포함)
 - Google 테이크아웃, Thunderbird, Apple Mail에서 내보낸 `.mbox` 파일
 - Outlook `.pst` 파일
 

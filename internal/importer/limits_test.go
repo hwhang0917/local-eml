@@ -42,7 +42,7 @@ func TestZipEntryDeclaredOversizedIsRefused(t *testing.T) {
 	// The header claims the size: a bomb claims small and inflates big, an
 	// honest oversized entry claims big. The claim is checked before inflating
 	// and the spool's own cap catches the rest.
-	it := zipItem(&zip.File{FileHeader: zip.FileHeader{Name: "dir/big.eml", UncompressedSize64: MaxMessageBytes + 1}})
+	it := zipItem(&zip.File{FileHeader: zip.FileHeader{Name: "dir/big.eml", UncompressedSize64: MaxMessageBytes + 1}}, "dir/big.eml")
 	if it.Name != "big.eml" {
 		t.Fatalf("name = %q", it.Name)
 	}

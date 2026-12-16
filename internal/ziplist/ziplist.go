@@ -97,6 +97,17 @@ func List(data []byte) (*Listing, error) {
 	return out, nil
 }
 
+// Names returns every entry's name as UTF-8, in archive order, decoding
+// legacy code-page names the same way List does.
+func Names(files []*zip.File) []string {
+	dec := legacyDecoder(files)
+	out := make([]string, len(files))
+	for i, f := range files {
+		out[i] = entryName(f, dec)
+	}
+	return out
+}
+
 // entryName is the entry's name as UTF-8. Archives made on Korean or
 // Japanese Windows (Explorer, older ALZip/Bandizip) store names in the
 // system code page without the UTF-8 flag; 7-Zip and WinRAR add an

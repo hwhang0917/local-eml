@@ -7,12 +7,12 @@ Google 导出（Takeout）会把你的 Gmail 导出为一个或多个 `.mbox` �
 1. 前往 [takeout.google.com](https://takeout.google.com)。
 2. 点击**取消全选**，然后勾选**邮件**。如果只需要部分标签，点击**包含所有邮件数据**并选择它们。
 3. 选择接收导出内容的方式和文件大小，然后点击**创建导出**。准备好后 Google 会给你发邮件。邮箱较大时，这可能需要几小时甚至几天。
-4. 下载归档并解压。里面的 `Mail` 文件夹中有一个或多个 `.mbox` 文件，通常以你的标签命名，例如 `All mail Including Spam and Trash.mbox`。
+4. 下载归档。其中 `Takeout` 文件夹下的 `Mail` 文件夹（名称随账号语言而定）中有一个或多个 `.mbox` 文件，通常以你的标签命名，例如 `All mail Including Spam and Trash.mbox`。
 
 ## 2. 导入 Local Eml {#_2-import-into-local-eml}
 
 1. 打开 Local Eml，前往**导入**。
-2. 把 `.mbox` 文件拖到页面上。请务必先解压归档，因为 Local Eml 无法读取仍在 Takeout 压缩包里的 `.mbox`。
+2. 直接把 Takeout 的 `.zip` 拖到页面上，或者解压后拖入 `.mbox` 文件。从 zip 导入时，每个 `.mbox` 会成为一个以标签命名的文件夹。如果 Takeout 把导出分成了多个 zip（`-001`、`-002`……），请逐个导入。
 3. 等待导入完成。即使 Takeout 给你的文件有重叠，每封邮件也只会导入一次。你可以随时取消。
 
 大型导出需要一段时间才能导入完，但完成之后，即使邮件超过 10 万封，浏览和搜索也很快。

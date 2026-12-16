@@ -13,7 +13,7 @@ Each import shows up as a card with its progress and a log. If something fails, 
 Drag any of these onto the page, or click to choose them:
 
 - `.eml` files, one at a time or a whole folder
-- `.zip` files that contain `.eml` files
+- `.zip` files that contain `.eml` or `.mbox` files, such as a Google Takeout export
 - `.mbox` files, like the ones Google Takeout, Thunderbird and Apple Mail export
 - Outlook `.pst` files
 
