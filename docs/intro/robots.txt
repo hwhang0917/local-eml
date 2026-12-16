@@ -1,0 +1,7 @@
+# Everything here may be crawled. The in-browser demo (/demo/) and web
+# version (/app/) are boot screens and carry a noindex tag instead of a
+# Disallow, so search engines can see that tag.
+User-agent: *
+Allow: /
+
+Sitemap: https://local-eml.runfridge.dev/sitemap.xml
