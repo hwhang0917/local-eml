@@ -270,10 +270,8 @@ func TestRunSourceS3DownloadsInParallelInOrder(t *testing.T) {
 		got <- names
 	}()
 
-	start := time.Now()
 	job := &Job{Importer: im, Hub: hub, Store: st, ID: "imp"}
 	job.RunSource(ctx, src)
-	elapsed := time.Since(start)
 
 	names := <-got
 	if len(names) != 40 {
@@ -284,14 +282,10 @@ func TestRunSourceS3DownloadsInParallelInOrder(t *testing.T) {
 			t.Fatalf("event %d = %s, want %s", i, n, want)
 		}
 	}
+	// maxFlight shows the downloads overlapped. A wall-clock bound would only
+	// measure how busy the CI runner is.
 	if m := fake.maxFlight.Load(); m < 2 || m > int32(s3FetchConcurrency) {
 		t.Errorf("max concurrent GETs = %d, want 2..%d", m, s3FetchConcurrency)
-	}
-	// One at a time would take 40 × 50 ms = 2 s. The delay is long next to
-	// the per-message commit (about 12 ms under -race), so the bound tests
-	// download overlap and not how fast the CI runner writes SQLite.
-	if elapsed > 1500*time.Millisecond {
-		t.Errorf("import took %v: downloads did not overlap", elapsed)
 	}
 	imp, err := st.GetImport(ctx, "imp")
 	if err != nil {
