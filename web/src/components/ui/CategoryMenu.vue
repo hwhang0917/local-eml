@@ -8,10 +8,17 @@ import {
   DropdownMenuTrigger,
 } from 'reka-ui'
 import CategoryDot from '@/components/ui/CategoryDot.vue'
+import LazyMount from '@/components/ui/LazyMount.vue'
 
 export type CategoryOption = { value: string; label: string; color?: string }
 
-defineProps<{ modelValue: string; options: CategoryOption[] }>()
+defineProps<{
+  modelValue: string
+  options: CategoryOption[]
+  /** Show only the trigger until the pointer or focus reaches it. A list puts
+   *  one menu on every row, and building them all slows the first paint. */
+  lazy?: boolean
+}>()
 const emit = defineEmits<{ select: [string] }>()
 </script>
 
@@ -25,6 +32,8 @@ const emit = defineEmits<{ select: [string] }>()
   clicks land outside the clickable <tr> and cannot bubble into row navigation.
 -->
 <template>
+  <LazyMount :eager="!lazy">
+  <template #idle><slot name="trigger" /></template>
   <DropdownMenuRoot>
     <!-- The slot owns the accessible name: triggers with visible text use it
          directly, icon-only triggers set their own aria-label. A label here
@@ -56,4 +65,5 @@ const emit = defineEmits<{ select: [string] }>()
       </DropdownMenuContent>
     </DropdownMenuPortal>
   </DropdownMenuRoot>
+  </LazyMount>
 </template>
