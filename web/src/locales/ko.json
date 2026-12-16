@@ -1087,7 +1087,7 @@
       "phrase": "이 단어들이 이 순서대로",
       "exclude": "이 단어가 있는 메일 제외 (필터에도 사용 가능)",
       "category": "분류: 색 이름(red), 분류 이름, 또는 none",
-      "folder": "폴더(폴더 보기의 폴더), 모든 받은편지함·보낸편지함, 또는 미분류(none)",
+      "folder": "이름으로 폴더 찾기(folder:별표, folder:\"Sent Items\"), 모든 받은편지함·보낸편지함, 또는 미분류(none)",
       "until": "그날까지 보낸 메일 (그날 포함)",
       "by_sound": "발음으로도 찾기: bj나 beijing으로 北京을, 일본어 사전이 있으면 tokyo나 とうきょう로 東京을 찾습니다"
     },
@@ -1348,7 +1348,31 @@
     "open_full": "전체 페이지로 열기",
     "folder": "폴더",
     "other_copy": "같은 메일, 다른 사본:",
-    "unread": "읽지 않음"
+    "unread": "읽지 않음",
+    "menu": {
+      "button": "{name} 메뉴",
+      "mark_read": "모두 읽음으로 표시",
+      "mark_unread": "모두 안 읽음으로 표시",
+      "categorize": "모두 분류",
+      "export": "내보내기",
+      "rename": "이름 바꾸기…",
+      "delete": "라이브러리에서 제거…",
+      "delete_account": "동기화하는 계정의 메일은 다음 동기화 때 다시 들어옵니다. 설정에서 계정을 지우세요.",
+      "read_done": "{name}의 메일은 이미 모두 읽은 상태입니다 | {name}의 메일 {count}건을 읽음으로 표시했습니다 | {name}의 메일 {count}건을 읽음으로 표시했습니다",
+      "unread_done": "{name}의 메일은 이미 모두 안 읽은 상태입니다 | {name}의 메일 {count}건을 안 읽음으로 표시했습니다 | {name}의 메일 {count}건을 안 읽음으로 표시했습니다",
+      "rename_title": "이름 바꾸기",
+      "rename_label": "이름",
+      "rename_confirm": "바꾸기",
+      "rename_failed": "이름을 바꾸지 못했습니다",
+      "rename_body": "Local Eml에 보이는 이름만 바뀝니다. 가져온 파일과 메일 서버의 이름은 그대로입니다.",
+      "rename_body_renamed": "Local Eml에 보이는 이름만 바뀝니다. 원래 이름은 {original}이며, 그대로 입력하면 원래대로 돌아갑니다.",
+      "delete_title": "“{name}”을(를) 라이브러리에서 제거할까요?",
+      "delete_body": "메일이 없는 폴더입니다. 하위 폴더와 함께 목록에서 사라집니다. | 하위 폴더를 포함한 메일 {count}건이 Local Eml에서 삭제됩니다. 다른 폴더에도 있는 메일은 그 폴더에 남습니다. 원본 파일은 건드리지 않으므로 다시 가져오면 모두 돌아옵니다. 되돌릴 수 없습니다. | 하위 폴더를 포함한 메일 {count}건이 Local Eml에서 삭제됩니다. 다른 폴더에도 있는 메일은 그 폴더에 남습니다. 원본 파일은 건드리지 않으므로 다시 가져오면 모두 돌아옵니다. 되돌릴 수 없습니다.",
+      "delete_confirm": "제거 | 메일 {count}건 제거 | 메일 {count}건 제거",
+      "delete_done": "{name}을(를) 제거했습니다 | {name}과(와) 메일 {count}건을 제거했습니다 | {name}과(와) 메일 {count}건을 제거했습니다",
+      "delete_kept": "| 다른 폴더에도 있는 메일 {count}건은 남겨 두었습니다. | 다른 폴더에도 있는 메일 {count}건은 남겨 두었습니다.",
+      "delete_failed": "제거하지 못했습니다"
+    }
   },
   "advanced": {
     "mmap_title": "데이터베이스 읽기",

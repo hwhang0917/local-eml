@@ -30,6 +30,7 @@ Click the sliders button at the right of the search box for the full list. Click
 | `has:attachment` | has any attachment |
 | `is:starred` | you starred |
 | `folder:inbox` / `folder:sent` | is in an Inbox or Sent folder of any account or file; `folder:none` is mail in no folder (Unsorted). Folder view uses it |
+| `folder:<name>` | is in a folder of that name in any account or file, such as `folder:Receipts` or `folder:"Sent Items"`. A renamed folder answers to its new name; a whole path (`folder:Takeout/Mail/Starred`) or a file's name works too |
 | `is:unread` / `is:read` | you haven't opened / have opened (needs [read tracking](./settings)) |
 | `by:sound` | plain words also match by pronunciation (Chinese pinyin: `bj by:sound` finds 北京; with the Japanese dictionary, `tokyo by:sound` finds 東京) |
 | `category:red` | is in that category. Use the colour or the name you gave it; `category:none` finds mail with no category |

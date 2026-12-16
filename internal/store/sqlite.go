@@ -383,6 +383,14 @@ func (s *Store) migrate(ctx context.Context) error {
 	if err := s.ensureColumn(ctx, "emails", "starred", "INTEGER NOT NULL DEFAULT 0"); err != nil {
 		return err
 	}
+	// label: the name the person gave a source or folder in the folder view
+	// (folder_edit.go); '' keeps the name the source gives it.
+	if err := s.ensureColumn(ctx, "mail_sources", "label", "TEXT NOT NULL DEFAULT ''"); err != nil {
+		return err
+	}
+	if err := s.ensureColumn(ctx, "folders", "label", "TEXT NOT NULL DEFAULT ''"); err != nil {
+		return err
+	}
 	// endpoint/path_style: S3-compatible services (MinIO, R2, B2...). NULL
 	// endpoint keeps a profile on AWS, which is what every older profile is.
 	if err := s.ensureColumn(ctx, "s3_profiles", "endpoint", "TEXT"); err != nil {

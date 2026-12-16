@@ -28,6 +28,11 @@ type bulkPayload struct {
 	// Threads widens each sha to its whole conversation, for rows the
 	// library shows grouped.
 	Threads bool `json:"threads"`
+	// FolderID, instead of SHA256s, acts on every message the folder view
+	// lists for that folder (its own mail; the whole account or file for a
+	// top folder), however many. Not for delete: that is DELETE
+	// /api/folders/{id}, which also handles mail filed in two places.
+	FolderID int64 `json:"folder_id"`
 	// CategoryID is read only for the "category" action; null clears.
 	CategoryID *int64 `json:"category_id"`
 }
@@ -55,7 +60,27 @@ func (s *Server) handleBulkEmails(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `action must be "read", "unread", "delete" or "category"`, http.StatusBadRequest)
 		return
 	}
-	if len(p.SHA256s) == 0 || len(p.SHA256s) > maxBulkSHAs {
+	ctx := r.Context()
+	if p.FolderID != 0 {
+		if len(p.SHA256s) > 0 || p.Action == bulkDelete {
+			http.Error(w, "folder_id goes without sha256s, and not with delete", http.StatusBadRequest)
+			return
+		}
+		shas, err := s.Store.FolderSHAs(ctx, p.FolderID)
+		if errors.Is(err, store.ErrFolderNotFound) {
+			http.Error(w, err.Error(), http.StatusNotFound)
+			return
+		}
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		p.SHA256s, p.Threads = shas, false
+		if len(shas) == 0 {
+			writeJSON(w, http.StatusOK, bulkResult{})
+			return
+		}
+	} else if len(p.SHA256s) == 0 || len(p.SHA256s) > maxBulkSHAs {
 		http.Error(w, "sha256s must list 1 to 2000 messages", http.StatusBadRequest)
 		return
 	}
@@ -66,7 +91,6 @@ func (s *Server) handleBulkEmails(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	ctx := r.Context()
 	shas := p.SHA256s
 	if p.Threads {
 		var err error

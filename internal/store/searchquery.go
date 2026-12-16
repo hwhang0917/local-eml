@@ -31,10 +31,11 @@ import (
 //	larger:  smaller:                       size, e.g. 500K, 2M, 1G
 //	by:sound                                plain words also match by
 //	                                        pronunciation (pinyin: bj finds 北京)
-//	folder:12  folder:inbox  folder:sent  folder:none
+//	folder:12  folder:inbox  folder:sent  folder:none  folder:별표
 //	                                        a folder (by id; an account's or
 //	                                        file's top folder takes all of it),
-//	                                        every inbox or sent folder, or Unsorted
+//	                                        every inbox or sent folder, Unsorted,
+//	                                        or every folder with that name
 //
 // Anything that doesn't parse as an operator (an unknown key, a bad date, an
 // empty value while the person is still typing) is searched as plain text or
@@ -380,7 +381,11 @@ func (b *condBuilder) addFolder(c searchClause) {
 		return
 	}
 	id, err := strconv.ParseInt(v, 10, 64)
-	if err != nil || id <= 0 {
+	if err != nil {
+		b.addFolderName(c)
+		return
+	}
+	if id <= 0 {
 		b.add(c.negate, `(0)`)
 		return
 	}
@@ -388,6 +393,27 @@ func (b *condBuilder) addFolder(c searchClause) {
 		JOIN folders f ON f.id = ef.folder_id
 		JOIN folders p ON p.source_id = f.source_id
 		WHERE p.id = ? AND (p.path = '' OR f.id = p.id)))`, id)
+}
+
+// addFolderName finds folders by name: folder:별표 or folder:"Sent Items".
+// A folder matches by the name it was given in the folder view, its own
+// name (the last part of its path) or its whole path (folder:Takeout/메일/별표);
+// an account or file matches by its shown name and takes all of its mail.
+// Every folder of that name counts, in any account or file. Case is ignored
+// for ASCII letters.
+func (b *condBuilder) addFolderName(c searchClause) {
+	v := strings.ToLower(strings.Trim(strings.TrimSpace(c.value), "/"))
+	if v == "" {
+		b.add(c.negate, `(0)`)
+		return
+	}
+	b.add(c.negate, `(id IN (SELECT ef.email_id FROM email_folders ef
+		JOIN folders f ON f.id = ef.folder_id
+		JOIN mail_sources m ON m.id = f.source_id
+		WHERE (f.path <> '' AND (lower(f.label) = ? OR lower(f.path) = ?
+		       OR lower(f.path) LIKE ? ESCAPE '\'))
+		   OR lower(m.label) = ? OR (m.label = '' AND lower(m.name) = ?)))`,
+		v, v, "%/"+escapeLike(v), v, v)
 }
 
 // addPeriod handles the date operators. after: and on: start at the period's

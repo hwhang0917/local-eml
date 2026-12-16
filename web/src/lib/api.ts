@@ -77,6 +77,8 @@ export interface FolderCount {
   /** "/"-separated; "" is the source itself. */
   path: string
   role?: 'inbox' | 'sent'
+  /** The name given in the folder view; replaces the last part of path. */
+  label?: string
   /** Messages filed directly here, not in subfolders. */
   total: number
   unread: number
@@ -86,6 +88,8 @@ export interface MailSource {
   id: number
   kind: MailSourceKind
   name: string
+  /** The name given in the folder view; shown instead of name. */
+  label?: string
   folders: FolderCount[]
 }
 
@@ -918,6 +922,23 @@ export const api = {
   bulkSetCategory(sha256s: string[], categoryId: number | null, threads = false) {
     return fetch(API_ROOT + '/api/emails/bulk', jsonBody('POST', { action: 'category', sha256s, threads, category_id: categoryId }))
       .then(jsonOrThrow<BulkResult>)
+  },
+
+  /** A bulk read/unread/category on every message the folder lists. */
+  bulkFolder(folderId: number, action: 'read' | 'unread' | 'category', categoryId: number | null = null) {
+    return fetch(API_ROOT + '/api/emails/bulk', jsonBody('POST', { action, folder_id: folderId, category_id: categoryId }))
+      .then(jsonOrThrow<BulkResult>)
+  },
+
+  /** Renames a folder (or a whole account or file) in the folder view; "" resets. */
+  renameFolder(folderId: number, label: string) {
+    return fetch(`${API_ROOT}/api/folders/${folderId}/label`, jsonBody('PUT', { label })).then(okOrThrow)
+  },
+
+  /** Removes an imported folder and the mail only it holds from the library. */
+  deleteFolder(folderId: number) {
+    return fetch(`${API_ROOT}/api/folders/${folderId}`, { method: 'DELETE' })
+      .then(jsonOrThrow<{ deleted: number, kept: number, folders: number }>)
   },
 
   listDuplicates(limit: number, offset: number) {

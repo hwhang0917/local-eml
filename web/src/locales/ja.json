@@ -1087,7 +1087,7 @@
       "phrase": "これらの語句がこの順序で",
       "exclude": "この語句を含むメールを除外（フィルターにも使えます）",
       "category": "カテゴリ：色（red）、名前、またはnone",
-      "folder": "フォルダー(フォルダー表示のもの)、すべての受信トレイ・送信済み、または none で未分類",
+      "folder": "名前でフォルダーを指定(folder:スター付き、folder:\"Sent Items\")、すべての受信トレイ・送信済み、または none で未分類",
       "until": "この日までに送信（当日を含む）",
       "by_sound": "発音でも探す: bj や beijing で 北京 が、日本語辞書があれば tokyo や とうきょう で 東京 が見つかります"
     },
@@ -1348,7 +1348,31 @@
     "open_full": "ページ全体で開く",
     "folder": "フォルダー",
     "other_copy": "同じメールの別のコピー:",
-    "unread": "未読"
+    "unread": "未読",
+    "menu": {
+      "button": "{name} のメニュー",
+      "mark_read": "すべて既読にする",
+      "mark_unread": "すべて未読にする",
+      "categorize": "すべてを分類",
+      "export": "エクスポート",
+      "rename": "名前を変更…",
+      "delete": "ライブラリから削除…",
+      "delete_account": "同期しているアカウントのメールは次の同期で戻ってきます。アカウントは設定から削除してください。",
+      "read_done": "{name} のメールはすでにすべて既読です | {name} のメール {count} 件を既読にしました | {name} のメール {count} 件を既読にしました",
+      "unread_done": "{name} のメールはすでにすべて未読です | {name} のメール {count} 件を未読にしました | {name} のメール {count} 件を未読にしました",
+      "rename_title": "名前を変更",
+      "rename_label": "名前",
+      "rename_confirm": "変更",
+      "rename_failed": "名前を変更できませんでした",
+      "rename_body": "Local Eml での表示名だけが変わります。取り込んだファイルやメールサーバー上の名前はそのままです。",
+      "rename_body_renamed": "Local Eml での表示名だけが変わります。元の名前は {original} です。同じ名前を入力すると元に戻ります。",
+      "delete_title": "「{name}」をライブラリから削除しますか?",
+      "delete_body": "メールのないフォルダーです。サブフォルダーごと一覧から消えます。 | サブフォルダーを含むメール {count} 件を Local Eml から削除します。ほかのフォルダーにもあるメールはそちらに残ります。元のファイルには触れないので、取り込み直せばすべて戻ります。元に戻せません。 | サブフォルダーを含むメール {count} 件を Local Eml から削除します。ほかのフォルダーにもあるメールはそちらに残ります。元のファイルには触れないので、取り込み直せばすべて戻ります。元に戻せません。",
+      "delete_confirm": "削除 | {count} 件を削除 | {count} 件を削除",
+      "delete_done": "{name} を削除しました | {name} とメール {count} 件を削除しました | {name} とメール {count} 件を削除しました",
+      "delete_kept": "| ほかのフォルダーにもあるメール {count} 件は残しました。 | ほかのフォルダーにもあるメール {count} 件は残しました。",
+      "delete_failed": "削除できませんでした"
+    }
   },
   "advanced": {
     "mmap_title": "データベースの読み込み",
