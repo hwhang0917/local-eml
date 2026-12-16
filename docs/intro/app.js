@@ -110,6 +110,8 @@
       'foot.releases': 'Releases',
       os: { windows: 'for Windows', mac: 'for macOS', linux: 'for Linux' },
       title: 'Local Eml — free, open-source EML viewer for Windows, macOS and Linux',
+      ogTitle: 'Local Eml — free, open-source EML viewer',
+      desc: 'Open .eml, .mbox and .pst files offline with a free, open-source EML viewer. Search your old mail, keep it as plain files on your own disk. No account, no cloud, nothing leaves your machine.',
     },
     ko: {
       'nav.install': '다운로드',
@@ -214,6 +216,8 @@
       'foot.releases': '릴리스',
       os: { windows: 'Windows용', mac: 'macOS용', linux: 'Linux용' },
       title: 'Local Eml — 무료 오픈소스 EML 뷰어 (Windows·macOS·Linux)',
+      ogTitle: 'Local Eml — 무료 오픈소스 EML 뷰어',
+      desc: '흩어진 .eml, .mbox, .pst 메일을 내 컴퓨터 한 곳에 모아, 인터넷 없이 검색하고 열어볼 수 있는 무료 오픈소스 메일 보관함입니다. Windows, macOS, Linux에서 쓸 수 있습니다.',
     },
     ja: {
       'nav.install': 'ダウンロード',
@@ -321,6 +325,8 @@
       'foot.releases': 'リリース',
       os: { windows: 'Windows版', mac: 'macOS版', linux: 'Linux版' },
       title: 'Local Eml — 無料・オープンソースのEMLビューア（Windows・macOS・Linux）',
+      ogTitle: 'Local Eml — 無料・オープンソースのEMLビューア',
+      desc: '散らばった.eml、.mbox、.pstのメールを自分のPCの一か所にまとめ、インターネットなしで検索して開ける無料・オープンソースのメール保管庫です。Windows・macOS・Linuxで使えます。',
     },
     // Simplified Chinese; the same code as the app's locale.
     'zh-CN': {
@@ -432,10 +438,29 @@
       'foot.releases': '版本发布',
       os: { windows: 'Windows 版', mac: 'macOS 版', linux: 'Linux 版' },
       title: 'Local Eml — 免费、开源的 EML 查看器（Windows、macOS、Linux）',
+      ogTitle: 'Local Eml — 免费、开源的 EML 查看器',
+      desc: '把分散的 .eml、.mbox、.pst 邮件集中到自己电脑上的一个地方，无需联网即可搜索和打开。免费、开源的邮件存档工具，支持 Windows、macOS 和 Linux。',
     },
   }
 
   const LANGS = Object.keys(I18N)
+  // Each language also has its own pre-rendered copy of this page (made by
+  // scripts/build-intro.mjs at deploy time) so search engines can index it.
+  // Those copies set data-lang and data-root="../" on <html>.
+  const LANG_PATH = { en: '', ko: 'ko/', ja: 'ja/', 'zh-CN': 'zh/' }
+  const DOCS_PATH = { en: 'docs/', ko: 'docs/ko/', ja: 'docs/ja/', 'zh-CN': 'docs/zh/' }
+  const PAGE_LANG = document.documentElement.dataset.lang
+  const ROOT = document.documentElement.dataset.root || ''
+  // Relative links in translated text point from the site root; on a
+  // language copy they need the root prefix.
+  const RELATIVE = /^(?![a-z][a-z0-9+.-]*:|[#/?]|\.\.\/)/i
+  function fixLinks(scope) {
+    if (!ROOT) return
+    $$('a[href]', scope).forEach((a) => {
+      const h = a.getAttribute('href')
+      if (RELATIVE.test(h)) a.setAttribute('href', ROOT + h)
+    })
+  }
   // Locales without their own screenshots borrow another locale's.
   const SHOT_LANG = {}
 
@@ -464,6 +489,7 @@
 
   function detectLang() {
     // Every Chinese tag (zh, zh-CN, zh-TW, zh-Hans) gets Simplified for now.
+    if (LANGS.includes(PAGE_LANG)) return PAGE_LANG
     const norm = (l) => (/^zh\b/i.test(l || '') ? 'zh-CN' : l)
     const q = norm(new URLSearchParams(location.search).get('lang'))
     if (LANGS.includes(q)) return q
@@ -479,17 +505,22 @@
   let shot = 'viewer' // the hero already shows the library
 
   function shotSrc(name, dark) {
-    return `img/${SHOT_LANG[lang] || lang}${dark ? '-dark' : ''}/${name}.webp`
+    return `${ROOT}img/${SHOT_LANG[lang] || lang}${dark ? '-dark' : ''}/${name}.webp`
   }
 
   function render() {
     const t = I18N[lang]
     document.documentElement.lang = lang
     document.title = t.title
+    $('meta[name=description]')?.setAttribute('content', t.desc)
     $$('[data-i18n]').forEach((el) => {
       const v = t[el.dataset.i18n]
-      if (v !== undefined) el.innerHTML = v
+      if (v !== undefined) {
+        el.innerHTML = v
+        fixLinks(el)
+      }
     })
+    $('#nav-docs').href = ROOT + DOCS_PATH[lang]
     $('#lang-select').value = lang
     $('#lang-select').setAttribute('aria-label', t['nav.lang'])
     const tt = $('#theme-toggle')
@@ -497,7 +528,7 @@
     tt.title = tt.getAttribute('aria-label')
     // The demo and web-version pages pick up the language from their links.
     for (const page of ['demo/', 'app/']) {
-      $$(`a[href^="${page}"]`).forEach((el) => (el.href = lang === 'en' ? page : `${page}?lang=${lang}`))
+      $$(`a[href^="${ROOT}${page}"]`).forEach((el) => (el.href = ROOT + (lang === 'en' ? page : `${page}?lang=${lang}`)))
     }
     $('#hero-img').src = shotSrc('library', isDark())
     $('#hero-img').alt = t['screens.cap.library'].replace(/<[^>]+>/g, '')
@@ -528,8 +559,8 @@
     try {
       localStorage.setItem('intro-lang', lang)
     } catch {}
-    history.replaceState(null, '', lang === 'en' ? location.pathname : `?lang=${lang}`)
-    render()
+    // Go to that language's own page, so the address can be shared.
+    location.href = (ROOT + LANG_PATH[lang] || './') + location.hash
   })
   $('#theme-toggle').addEventListener('click', () => {
     const dark = !isDark()

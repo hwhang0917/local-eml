@@ -1,10 +1,75 @@
-import { defineConfig } from 'vitepress'
+import fs from 'node:fs'
+import path from 'node:path'
+import { defineConfig, type HeadConfig } from 'vitepress'
 
 const repo = 'https://github.com/hwhang0917/local-eml'
 // The landing page (docs/intro) is served at the site root; the docs live
 // under /docs/ beside it. Screenshots are referenced from the landing page
 // so they exist once.
 const site = 'https://local-eml.runfridge.dev/'
+
+const docsUrl = `${site}docs/`
+
+// Locale folder -> hreflang, og:locale, and the landing page's language code
+// (which names its social card image, docs/intro/img/og/<code>.jpg).
+const seoLocales = {
+  '': { hreflang: 'en', og: 'en_US', card: 'en' },
+  'ko/': { hreflang: 'ko', og: 'ko_KR', card: 'ko' },
+  'ja/': { hreflang: 'ja', og: 'ja_JP', card: 'ja' },
+  'zh/': { hreflang: 'zh-CN', og: 'zh_CN', card: 'zh-CN' },
+}
+
+function splitLocale(relativePath: string) {
+  const m = relativePath.match(/^(ko|ja|zh)\//)
+  const prefix = m ? m[0] : ''
+  return { prefix, rest: relativePath.slice(prefix.length) }
+}
+
+// 'ko/how-to/x.md' -> 'ko/how-to/x', 'ko/index.md' -> 'ko/' (clean URLs).
+const pageUrl = (rel: string) => rel.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
+
+// Pages without a description in their front matter get their opening
+// text (paragraphs and list items before anything else), cut to about one
+// search-result snippet. CJK characters are wider, so those get fewer.
+function firstParagraph(file: string, max: number): string | undefined {
+  let src: string
+  try {
+    src = fs.readFileSync(file, 'utf8')
+  } catch {
+    return undefined
+  }
+  src = src.replace(/^---\n[\s\S]*?\n---\n/, '')
+  const blocks = src
+    .split(/\n\s*\n/)
+    .map((b) => b.trim())
+    .filter((b) => b && !/^(#|\||>|!\[|<|```|:::)/.test(b))
+  let para = ''
+  for (const b of blocks) {
+    para += ' ' + b.replace(/^\s*([-*+]|\d+\.) /gm, '')
+    // One paragraph is enough unless it is only a lead-in to a list.
+    if (!/[:：]$/.test(b) && para.length > 40) break
+  }
+  if (!para.trim()) return undefined
+  const text = para
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/<(https?:[^>]+)>/g, '$1')
+    .replace(/<[^>]+>/g, '')
+    .replace(/(\*\*|__|\*|`)/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return clip(text, max)
+}
+
+function clip(text: string, max: number) {
+  if (text.length <= max) return text
+  const cut = text.slice(0, max)
+  // Prefer ending at a sentence, then at a space (CJK text may have none).
+  const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('。'))
+  if (end > max * 0.5) return cut.slice(0, end + 1)
+  const sp = cut.lastIndexOf(' ')
+  return (sp > max * 0.6 ? cut.slice(0, sp) : cut).replace(/[,，、:：;]$/, '') + '…'
+}
 
 const howto = {
   en: [
@@ -187,11 +252,57 @@ export default defineConfig({
   head: [['link', { rel: 'icon', href: '/docs/icon.png' }]],
   markdown: { anchor: { slugify } },
 
+  // /docs/sitemap.xml, with hreflang links between the four languages. The
+  // Pages workflow merges it into the site-wide /sitemap.xml.
+  sitemap: { hostname: docsUrl },
+
+  transformPageData(pageData, { siteConfig }) {
+    const fm = pageData.frontmatter
+    if (fm.layout === 'home' && fm.hero?.text && !fm.title) pageData.title = fm.hero.text
+    if (!pageData.description) {
+      pageData.description =
+        (fm.layout === 'home' && fm.hero?.tagline) ||
+        firstParagraph(path.join(siteConfig.srcDir, pageData.relativePath), splitLocale(pageData.relativePath).prefix ? 110 : 160) ||
+        ''
+    }
+  },
+
+  // Canonical URL, hreflang links and social cards for every page.
+  transformHead({ pageData, siteData, title, description }) {
+    if (pageData.isNotFound || pageData.relativePath === '404.md') return
+    const { prefix, rest } = splitLocale(pageData.relativePath)
+    const here = seoLocales[prefix as keyof typeof seoLocales]
+    const url = docsUrl + pageUrl(pageData.relativePath)
+    const image = `${site}img/og/${here.card}.jpg`
+    const desc = description || siteData.description
+    const head: HeadConfig[] = [['link', { rel: 'canonical', href: url }]]
+    for (const [p, o] of Object.entries(seoLocales)) {
+      head.push(['link', { rel: 'alternate', hreflang: o.hreflang, href: docsUrl + pageUrl(p + rest) }])
+    }
+    head.push(['link', { rel: 'alternate', hreflang: 'x-default', href: docsUrl + pageUrl(rest) }])
+    head.push(
+      ['meta', { property: 'og:type', content: 'article' }],
+      ['meta', { property: 'og:site_name', content: 'Local Eml' }],
+      ['meta', { property: 'og:url', content: url }],
+      ['meta', { property: 'og:title', content: title }],
+      ['meta', { property: 'og:description', content: desc }],
+      ['meta', { property: 'og:locale', content: here.og }],
+      ['meta', { property: 'og:image', content: image }],
+      ['meta', { property: 'og:image:width', content: '1200' }],
+      ['meta', { property: 'og:image:height', content: '630' }],
+      ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+      ['meta', { name: 'twitter:title', content: title }],
+      ['meta', { name: 'twitter:description', content: desc }],
+      ['meta', { name: 'twitter:image', content: image }],
+    )
+    return head
+  },
+
   locales: {
     root: {
       label: 'English',
       lang: 'en',
-      description: 'A private, local viewer and archive for .eml files.',
+      description: 'Guide to Local Eml, a free, open-source viewer and archive for .eml, .mbox and .pst mail that runs offline on Windows, macOS and Linux.',
       themeConfig: {
         nav: [
           { text: 'Home', link: site, target: '_self' },
@@ -209,10 +320,10 @@ export default defineConfig({
       label: '한국어',
       lang: 'ko',
       link: '/ko/',
-      description: '내 PC에서 .eml 파일을 보관하고 읽는 개인용 뷰어.',
+      description: 'Local Eml 사용 설명서. 흩어진 .eml, .mbox, .pst 메일을 내 컴퓨터 한 곳에 모아, 인터넷 없이 검색하고 열어볼 수 있는 무료 오픈소스 메일 보관함입니다.',
       themeConfig: {
         nav: [
-          { text: '홈', link: site, target: '_self' },
+          { text: '홈', link: `${site}ko/`, target: '_self' },
           { text: '가이드', link: '/ko/', activeMatch: '^/ko/.+' },
           { text: '브라우저에서 쓰기', items: [{ text: '데모 (닫으면 초기화)', link: `${site}demo/` }, { text: '웹 버전 (베타, 메일 보관)', link: `${site}app/` }] },
           { text: '릴리스', link: `${repo}/releases` },
@@ -231,10 +342,10 @@ export default defineConfig({
       label: '日本語',
       lang: 'ja',
       link: '/ja/',
-      description: '自分のPCで.emlファイルを保管して読むための、プライベートなビューア。',
+      description: 'Local Emlの使い方ガイド。散らばった.eml、.mbox、.pstのメールを自分のPCの一か所にまとめ、インターネットなしで検索して開ける無料・オープンソースのメール保管庫です。',
       themeConfig: {
         nav: [
-          { text: 'ホーム', link: site, target: '_self' },
+          { text: 'ホーム', link: `${site}ja/`, target: '_self' },
           { text: 'ガイド', link: '/ja/', activeMatch: '^/ja/.+' },
           { text: 'ブラウザで使う', items: [{ text: 'デモ（閉じるとリセット）', link: `${site}demo/` }, { text: 'Web版（ベータ、メールを保存）', link: `${site}app/` }] },
           { text: 'リリース', link: `${repo}/releases` },
@@ -255,10 +366,10 @@ export default defineConfig({
       label: '简体中文',
       lang: 'zh-CN',
       link: '/zh/',
-      description: '在自己的电脑上保存和阅读 .eml 文件的私密查看器。',
+      description: 'Local Eml 使用指南。把分散的 .eml、.mbox、.pst 邮件集中到自己电脑上的一个地方，无需联网即可搜索和打开的免费开源邮件存档工具。',
       themeConfig: {
         nav: [
-          { text: '首页', link: site, target: '_self' },
+          { text: '首页', link: `${site}zh/`, target: '_self' },
           { text: '指南', link: '/zh/', activeMatch: '^/zh/.+' },
           { text: '在浏览器中使用', items: [{ text: '演示（关闭后重置）', link: `${site}demo/` }, { text: '网页版（测试版，保留邮件）', link: `${site}app/` }] },
           { text: '版本发布', link: `${repo}/releases` },
