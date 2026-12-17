@@ -56,14 +56,6 @@ Local Eml은 오래된 메일을 내 컴퓨터에 보관해 두고 인터넷 없
 
 ## 설치
 
-**AI 에이전트에게 맡기기.** Claude Code, Codex처럼 명령을 실행할 수 있는 AI 에이전트에 아래 문장을 붙여 넣으세요. 무엇이든 바꾸기 전에 어떤 방법(더블클릭, 백그라운드 서비스, 패키지 관리자)으로 설치할지 먼저 물어봅니다.
-
-```text
-https://local-eml.runfridge.dev/SKILL.md 를 읽고 이 컴퓨터에 Local Eml을 설치해 줘.
-```
-
-직접 설치하고 싶다면 아래 방법을 따르세요.
-
 **내려받아 더블클릭하기.** 운영체제에 맞는 파일을 받아 여세요. 전용 창이 열리고, 창을 닫으면 프로그램도 꺼집니다. 따로 설치하거나 가입할 필요가 없습니다.
 
 - Windows: [`local-eml-windows-amd64.exe`](https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-windows-amd64.exe)
@@ -95,6 +87,12 @@ irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/install.
 | Windows (winget) | `winget install hwhang0917.LocalEml` |
 | Arch Linux | `yay -S local-eml-bin` |
 | Debian, Ubuntu, Fedora | [릴리스 페이지](https://github.com/hwhang0917/local-eml/releases/latest)의 `.deb`, `.rpm` |
+
+**AI 에이전트에게 맡겨도 됩니다.** Claude Code, Codex처럼 명령을 실행할 수 있는 AI 에이전트에 아래 문장을 붙여 넣으세요. 무엇이든 바꾸기 전에 어떤 방법(더블클릭, 백그라운드 서비스, 패키지 관리자)으로 설치할지 먼저 물어봅니다.
+
+```text
+https://local-eml.runfridge.dev/SKILL.md 를 읽고 이 컴퓨터에 Local Eml을 설치해 줘.
+```
 
 포트 변경, 업데이트, 파일 확인, 삭제 방법은 [설치 안내](https://local-eml.runfridge.dev/docs/ko/install)에 있습니다.
 
