@@ -3,7 +3,7 @@ import { ref, watch, onBeforeUpdate, onMounted, onUnmounted, computed } from 'vu
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
-import { Check, ChevronDown, ChevronRight, Columns3, Tag, CornerDownRight, Mail, MailOpen, MessagesSquare, RotateCcw, Star, Trash2, TriangleAlert, UserRound, X } from '@lucide/vue'
+import { Check, ChevronDown, ChevronRight, Columns3, Tag, CornerDownRight, Mail, MailOpen, MessagesSquare, Paperclip, RotateCcw, Star, Trash2, TriangleAlert, UserRound, X } from '@lucide/vue'
 import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
@@ -32,7 +32,7 @@ import { onUndoApplied, recordBulkCategory, recordBulkRead, undoAction } from '@
 import { useSession } from '@/composables/useSession'
 import { hasModifier, isTypingTarget } from '@/lib/keys'
 import { clauseValue, hasClause, highlightTerms, meFilter, replaceClauses, setMeFilter, toggleClause, type MeFilter, type SearchClause } from '@/lib/searchQuery'
-import { cn } from '@/lib/utils'
+import { buttonClass, cn } from '@/lib/utils'
 import Input from '@/components/ui/Input.vue'
 import Button from '@/components/ui/Button.vue'
 import Card from '@/components/ui/Card.vue'
@@ -67,6 +67,8 @@ const { t } = useI18n()
 const items = ref<Email[]>([])
 const total = ref(0)
 const loading = ref(false)
+// Why the last list request failed; shown in place of the rows when there are none.
+const loadError = ref('')
 
 // Subject is not hideable: it's the row's identity and its link to the viewer.
 const HIDEABLE_COLS = ['starred', 'read', 'attachments', 'category', 'date', 'from', 'size'] as const
@@ -156,9 +158,14 @@ async function load() {
     const r = await api.listEmails(pageParams.value)
     items.value = r.items
     total.value = r.total
+    loadError.value = ''
     loadSoundExtra()
+    // The tour points at rows and their controls, so it waits for mail.
+    if (r.total > 0) tour.startIfFirstVisit()
   } catch (e) {
-    toast.error(t('library.load_error'), { description: String(e) })
+    loadError.value = String(e)
+    // With no rows the table itself says so; a toast would only repeat it.
+    if (items.value.length) toast.error(t('library.load_error'), { description: String(e) })
   } finally {
     loading.value = false
   }
@@ -253,7 +260,6 @@ onMounted(async () => {
     await loadCategories().catch(() => {})
     migrateLegacyParams()
   }
-  tour.startIfFirstVisit()
 })
 useEventListener(window, 'keydown', onKeydown)
 
@@ -639,7 +645,7 @@ async function setCategory(e: Email, value: string) {
 }
 
 // Attachment names aren't in the list response (the DB only stores a boolean),
-// so the 📎 tooltip fetches the parts manifest on first hover and caches it.
+// so the paperclip's tooltip fetches the parts manifest on first hover and caches it.
 const attachParts = ref(new Map<string, PartInfo[]>())
 async function loadAttachments(sha: string) {
   if (attachParts.value.has(sha)) return
@@ -701,7 +707,7 @@ if (!LEGACY_PARAMS.some((k) => param(k) !== '')) void load()
           @click="toggleStarredFilter"
         >
           <Star class="h-4 w-4" :fill="starredOnly ? 'currentColor' : 'none'" />
-          <span class="sr-only">{{ t('library.starred') }}</span>
+          <span class="@max-[104rem]/bar:sr-only">{{ t('library.starred') }}</span>
         </Button>
         <Button
           v-if="readTracking"
@@ -713,7 +719,7 @@ if (!LEGACY_PARAMS.some((k) => param(k) !== '')) void load()
           @click="toggleUnreadFilter"
         >
           <Mail class="h-4 w-4" />
-          <span class="sr-only">{{ t('library.unread') }}</span>
+          <span class="@max-[104rem]/bar:sr-only">{{ t('library.unread') }}</span>
         </Button>
         <CategoryMenu :model-value="meMode" :options="meOptions" @select="setMe">
           <template #trigger>
@@ -727,12 +733,12 @@ if (!LEGACY_PARAMS.some((k) => param(k) !== '')) void load()
             >
               <UserRound class="h-4 w-4" />
               <span v-if="meMode">{{ t(`library.me.${meMode}`) }}</span>
-              <span v-else class="sr-only">{{ t('library.me.button') }}</span>
+              <span v-else class="@max-[104rem]/bar:sr-only">{{ t('library.me.button') }}</span>
             </button>
           </template>
         </CategoryMenu>
       </div>
-      <DateRangePicker :from="from" :to="to" @change="setDateRange" />
+      <DateRangePicker :from="from" :to="to" label-class="@max-[104rem]/bar:sr-only" @change="setDateRange" />
       <CategoryMenu
         :model-value="category || ANY_CATEGORY"
         :options="filterOptions"
@@ -749,7 +755,7 @@ if (!LEGACY_PARAMS.some((k) => param(k) !== '')) void load()
           >
             <CategoryDot v-if="category" :color="filterColor" :name="filterLabel" />
             <Tag v-else class="h-4 w-4" />
-            <span :class="category ? '' : 'sr-only'">{{ filterLabel }}</span>
+            <span :class="category ? '' : '@max-[104rem]/bar:sr-only'">{{ filterLabel }}</span>
           </button>
         </template>
       </CategoryMenu>
@@ -761,9 +767,9 @@ if (!LEGACY_PARAMS.some((k) => param(k) !== '')) void load()
         @click="resetFilters"
       >
         <RotateCcw class="h-4 w-4" />
-        <span class="sr-only">{{ t('library.reset') }}</span>
+        <span class="@max-[104rem]/bar:sr-only">{{ t('library.reset') }}</span>
       </Button>
-      <SavedSearchMenu :query="q" label-class="sr-only" @apply="setQuery" />
+      <SavedSearchMenu :query="q" label-class="@max-[104rem]/bar:sr-only" @apply="setQuery" />
       <ExportMenu
         v-if="q && total > 0"
         label-class="sr-only"
@@ -956,7 +962,7 @@ if (!LEGACY_PARAMS.some((k) => param(k) !== '')) void load()
                   <button
                     v-if="canDelete"
                     type="button"
-                    :class="cn(bulkBtn, 'border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/95')"
+                    :class="cn(bulkBtn, 'border-transparent bg-destructive-solid text-destructive-foreground hover:bg-destructive-solid/95')"
                     :disabled="bulkBusy"
                     :title="t('library.bulk_delete')"
                     @click="deleteConfirmOpen = true"
@@ -1001,13 +1007,24 @@ if (!LEGACY_PARAMS.some((k) => param(k) !== '')) void load()
           <tr v-if="loading && items.length === 0">
             <td :colspan="colCount" class="px-3 py-6 text-center text-muted-foreground">{{ t('library.loading') }}</td>
           </tr>
+          <tr v-else-if="items.length === 0 && loadError">
+            <td :colspan="colCount" class="px-3 py-6 text-center" role="alert">
+              <p class="text-destructive">{{ t('library.load_error') }}</p>
+              <p class="mt-1 text-xs text-muted-foreground font-mono break-all">{{ loadError }}</p>
+              <Button variant="outline" size="sm" class="mt-3" @click="load">{{ t('viewer.load_error_retry') }}</Button>
+            </td>
+          </tr>
           <tr v-else-if="items.length === 0">
             <td :colspan="colCount" class="px-3 py-6 text-center text-muted-foreground">
               <template v-if="starredOnly">{{ t('library.no_starred') }}</template>
               <template v-else-if="unreadOnly">{{ t('library.no_unread') }}</template>
+              <template v-else-if="q">
+                <p>{{ t('library.no_matches') }}</p>
+                <Button variant="outline" size="sm" class="mt-3" @click="resetFilters">{{ t('library.reset') }}</Button>
+              </template>
               <template v-else>
-                {{ t('library.no_emails') }}
-                <RouterLink :to="{ name: 'import' }" class="underline">{{ t('library.import_some') }}</RouterLink>
+                <p>{{ t('library.no_emails') }}</p>
+                <RouterLink :to="{ name: 'import' }" :class="cn(buttonClass('default', 'sm'), 'mt-3')">{{ t('nav.import') }}</RouterLink>
               </template>
             </td>
           </tr>
@@ -1038,7 +1055,7 @@ if (!LEGACY_PARAMS.some((k) => param(k) !== '')) void load()
                 type="button"
                 :title="e.starred ? t('library.unstar') : t('library.star')"
                 :aria-label="e.starred ? t('library.unstar') : t('library.star')"
-                :class="['inline-flex items-center justify-center h-6 w-6 rounded-sm hover:bg-accent',
+                :class="['inline-flex items-center justify-center h-6 w-6 rounded-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   e.starred ? 'text-amber-500' : 'text-muted-foreground hover:text-foreground']"
                 @click.stop="toggleStar(e)"
                 @auxclick.stop
@@ -1051,7 +1068,7 @@ if (!LEGACY_PARAMS.some((k) => param(k) !== '')) void load()
                 type="button"
                 :title="e.read ? t('library.mark_unread') : t('library.mark_read')"
                 :aria-label="e.read ? t('library.mark_unread') : t('library.mark_read')"
-                :class="['inline-flex items-center justify-center h-6 w-6 rounded-sm hover:bg-accent',
+                :class="['inline-flex items-center justify-center h-6 w-6 rounded-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   e.read ? 'text-muted-foreground hover:text-foreground' : 'text-primary']"
                 @click.stop="toggleRead(e)"
                 @auxclick.stop
@@ -1062,11 +1079,11 @@ if (!LEGACY_PARAMS.some((k) => param(k) !== '')) void load()
             <td v-if="colCell('attachments')" class="px-3 py-2 text-muted-foreground">
               <LazyMount v-if="e.has_attachments">
                 <template #idle>
-                  <span role="img" :aria-label="t('library.has_attachments')" class="cursor-default">📎</span>
+                  <span role="img" :aria-label="t('library.has_attachments')" class="cursor-default"><Paperclip class="inline h-4 w-4" aria-hidden="true" /></span>
                 </template>
                 <TooltipRoot @update:open="(o: boolean) => o && loadAttachments(e.sha256)">
                   <TooltipTrigger as-child>
-                    <span role="img" :aria-label="t('library.has_attachments')" class="cursor-default">📎</span>
+                    <span role="img" :aria-label="t('library.has_attachments')" class="cursor-default"><Paperclip class="inline h-4 w-4" aria-hidden="true" /></span>
                   </TooltipTrigger>
                   <TooltipPortal>
                     <TooltipContent
@@ -1104,7 +1121,7 @@ if (!LEGACY_PARAMS.some((k) => param(k) !== '')) void load()
                   <button
                     type="button"
                     :aria-label="t('library.set_category')"
-                    class="inline-flex h-6 w-6 items-center justify-center rounded-sm hover:bg-accent"
+                    class="inline-flex h-6 w-6 items-center justify-center rounded-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     @click.stop
                     @auxclick.stop
                   >
@@ -1137,7 +1154,7 @@ if (!LEGACY_PARAMS.some((k) => param(k) !== '')) void load()
                   <ContactLink :header="e.from"><Highlight :text="senderName(e.from)" :query="fromHighlight" /></ContactLink>
                 </span>
                 <span class="ml-auto flex shrink-0 items-center gap-1.5">
-                  <span v-if="colShown('attachments') && e.has_attachments" role="img" :aria-label="t('library.has_attachments')">📎</span>
+                  <span v-if="colShown('attachments') && e.has_attachments" role="img" :aria-label="t('library.has_attachments')"><Paperclip class="inline h-4 w-4" aria-hidden="true" /></span>
                   <time
                     v-if="colShown('date')"
                     :datetime="e.sent_at || undefined"
@@ -1202,7 +1219,7 @@ if (!LEGACY_PARAMS.some((k) => param(k) !== '')) void load()
                 type="button"
                 :title="m.read ? t('library.mark_unread') : t('library.mark_read')"
                 :aria-label="m.read ? t('library.mark_unread') : t('library.mark_read')"
-                :class="['inline-flex items-center justify-center h-6 w-6 rounded-sm hover:bg-accent',
+                :class="['inline-flex items-center justify-center h-6 w-6 rounded-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   m.read ? 'text-muted-foreground hover:text-foreground' : 'text-primary']"
                 @click.stop="actions.toggleRead(m)"
                 @auxclick.stop
@@ -1211,7 +1228,7 @@ if (!LEGACY_PARAMS.some((k) => param(k) !== '')) void load()
               </button>
             </td>
             <td v-if="colCell('attachments')" class="px-3 py-2 text-muted-foreground">
-              <span v-if="m.has_attachments" role="img" :aria-label="t('library.has_attachments')">📎</span>
+              <span v-if="m.has_attachments" role="img" :aria-label="t('library.has_attachments')"><Paperclip class="inline h-4 w-4" aria-hidden="true" /></span>
             </td>
             <td v-if="colCell('category')" class="px-3 py-2"></td>
             <td v-if="colCell('date')" class="px-3 py-2 whitespace-nowrap text-muted-foreground">
@@ -1229,7 +1246,7 @@ if (!LEGACY_PARAMS.some((k) => param(k) !== '')) void load()
                   <ContactLink :header="m.from">{{ senderName(m.from) }}</ContactLink>
                 </span>
                 <span class="ml-auto flex shrink-0 items-center gap-1.5">
-                  <span v-if="colShown('attachments') && m.has_attachments" role="img" :aria-label="t('library.has_attachments')">📎</span>
+                  <span v-if="colShown('attachments') && m.has_attachments" role="img" :aria-label="t('library.has_attachments')"><Paperclip class="inline h-4 w-4" aria-hidden="true" /></span>
                   <time
                     v-if="colShown('date')"
                     :datetime="m.sent_at || undefined"

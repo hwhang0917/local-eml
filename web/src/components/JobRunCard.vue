@@ -72,7 +72,7 @@ const kindLabel = computed(() =>
       :aria-valuenow="run.total ? run.processed : undefined"
     >
       <div
-        class="h-full bg-primary transition-all"
+        class="h-full bg-primary transition-[width]"
         :class="{ 'animate-pulse': !run.done && run.total === 0 }"
         :style="{
           width: run.total

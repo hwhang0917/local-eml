@@ -1124,7 +1124,7 @@ const rowOn = 'forced-selected bg-primary/10 text-primary font-medium hover:bg-p
           <button
             v-if="canDelete"
             type="button"
-            :class="cn(bulkBtn, 'border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/95')"
+            :class="cn(bulkBtn, 'border-transparent bg-destructive-solid text-destructive-foreground hover:bg-destructive-solid/95')"
             :disabled="bulkBusy"
             :title="t('library.bulk_delete')"
             :aria-label="t('library.bulk_delete')"

@@ -31,8 +31,12 @@
   --primary-on-dark: #2997ff;
   --accent: #f5f5f7;
   --accent-foreground: #1d1d1f;
-  --destructive: #ff3b30;
+  /* 4.9:1 under white text and as text on white; #ff3b30 was 3.5:1. */
+  --destructive: #e30000;
   --destructive-foreground: #ffffff;
+  /* Fill behind white text, like --primary-solid: --destructive is brighter
+     in dark, where white on it is only 3.4:1. */
+  --destructive-solid: #e30000;
   --tile-dark-1: #272729;
   --product-shadow: 0 5px 30px 3px rgba(0, 0, 0, 0.22);
   /* Chart series, fixed order. A kind or part keeps its slot; slots never
@@ -103,6 +107,7 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-solid: var(--destructive-solid);
   --color-tile-dark-1: var(--tile-dark-1);
   --radius-xs: 0.3125rem;
   --radius-sm: 0.5rem;

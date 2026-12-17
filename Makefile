@@ -13,6 +13,8 @@ LDFLAGS     := -s -w -X main.version=$(VERSION) -X main.commit=$(COMMIT) -X main
 TAGS        := wails,production,purego
 GOFLAGS     := -trimpath -tags $(TAGS)
 PORT        ?= 7878
+INTRO_PORT  ?= 8000
+DOCS_PORT   ?= 5173
 
 # Pure-Go build (modernc.org/sqlite needs no CGO) — enables clean cross-compile.
 export CGO_ENABLED := 0
@@ -24,7 +26,7 @@ PLATFORMS := \
 	darwin/arm64 \
 	windows/amd64
 
-.PHONY: help install build go-build web-build web-dev run test layout-test bench cover tidy fmt vet check clean cross sync-version icons
+.PHONY: help install build go-build web-build web-dev run test layout-test preview-docs bench cover tidy fmt vet check clean cross sync-version icons
 
 help:
 	@echo "Targets:"
@@ -33,6 +35,7 @@ help:
 	@echo "  go-build       Go binary only (assumes web/dist/ is up to date)"
 	@echo "  web-build      Build the Vue SPA into web/dist/"
 	@echo "  web-dev        Run Vite dev server (proxies /api to the Go server)"
+	@echo "  preview-docs   Serve the landing page on INTRO_PORT=$(INTRO_PORT) and the guide (live reload) on DOCS_PORT=$(DOCS_PORT)"
 	@echo "  sync-version   Propagate VERSION file into web/package.json"
 	@echo "  icons          Regenerate the Windows icon/version resources (cmd/local-eml/rsrc_*.syso)"
 	@echo "  run            Run the server on PORT=$(PORT) (default 7878)"
@@ -79,6 +82,15 @@ web-build:
 
 web-dev:
 	cd web && npm run dev
+
+# Two servers because the landing page is plain files and the guide is
+# VitePress. Ctrl-C stops both.
+preview-docs:
+	@echo "landing page: http://127.0.0.1:$(INTRO_PORT)/"
+	@trap 'kill 0' EXIT; \
+	python3 -m http.server $(INTRO_PORT) --bind 127.0.0.1 -d docs/intro & \
+	(cd docs/site && npm run dev -- --port $(DOCS_PORT) --strictPort) & \
+	wait
 
 run:
 	go run $(PKG) serve --port $(PORT)

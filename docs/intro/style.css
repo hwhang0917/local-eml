@@ -127,18 +127,13 @@ html[lang="ja"] h2, html[lang="ja"] .tile p, html[lang="ja"] .card p { word-brea
 .btn:hover { text-decoration: none; border-color: var(--fg); }
 .btn.primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
 .btn.primary:hover { filter: brightness(1.08); }
+.phone-note { display: none; margin: 18px auto 0; max-width: 34ch; font-weight: 600; }
 .fineprint { margin: 14px 0 0; color: var(--muted); font-size: 14px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 
 .frame {
   margin: 48px auto 0; border-radius: 12px; overflow: hidden;
   border: 1px solid var(--hairline); background: var(--pearl); box-shadow: var(--shadow);
 }
-.frame-bar { display: flex; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--hairline); }
-/* macOS traffic lights */
-.frame-bar span { width: 10px; height: 10px; border-radius: 50%; }
-.frame-bar span:nth-child(1) { background: #ff5f57; }
-.frame-bar span:nth-child(2) { background: #febc2e; }
-.frame-bar span:nth-child(3) { background: #28c840; }
 .frame img { display: block; width: 100%; height: auto; }
 
 .section { padding: clamp(56px, 8vw, 104px) 0 0; }
@@ -151,7 +146,7 @@ html[lang="ko"] h2 { word-break: keep-all; }
   border: 1px solid var(--hairline); background: transparent; color: var(--muted);
   font: inherit; font-size: 15px; font-weight: 500; padding: 8px 16px; border-radius: 999px; cursor: pointer;
 }
-.tabs button[aria-selected="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.tabs button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 #screens .frame { margin-top: 20px; }
 .caption { text-align: center; color: var(--muted); font-size: 15px; margin: 14px auto 0; max-width: 64ch; min-height: 1.6em; }
 
@@ -167,11 +162,10 @@ html[lang="ko"] h2 { word-break: keep-all; }
   font: inherit; font-size: 12px; padding: 3px 10px; border-radius: 999px; cursor: pointer;
 }
 .copy:hover { border-color: var(--fg); }
-.agent { max-width: 760px; margin: 28px auto 0; }
+.agent { max-width: 760px; margin: 40px auto 0; }
 .agent-lead { color: var(--muted); margin: 0 0 14px; }
 .agent-lead strong { color: var(--fg); }
 .agent pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
-.agent-or { margin: 26px 0 0; text-align: center; color: var(--muted); }
 .note { margin: 22px auto 0; max-width: 70ch; text-align: center; color: var(--muted); }
 .note strong { color: var(--fg); display: block; margin-bottom: 4px; }
 .pkgs { margin: 24px 0 0; border: 1px solid var(--hairline); border-radius: 12px; background: var(--pearl); overflow: hidden; }
@@ -219,6 +213,9 @@ html[lang="ko"] .card p { word-break: keep-all; }
    demo/unkernel/site/demo/boot.js), so phones and tablets don't get the links. */
 @media (hover: none) and (pointer: coarse) {
   a[href^="demo/"], a[href^="app/"], .browser-only { display: none; }
+  /* Desktop only: on touch-first devices, say so in place of the download button. */
+  #dl-primary { display: none; }
+  .phone-note { display: block; }
 }
 .howto { margin-top: 2.5rem; }
 

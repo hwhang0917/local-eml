@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, watch, watchEffect } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ref } from 'vue'
-import { BookOpen, CircleHelp, Lock, Menu, Monitor, Sparkles } from '@lucide/vue'
+import { BookOpen, CircleHelp, Download, Lock, Menu, Monitor } from '@lucide/vue'
 import {
   ConfigProvider,
   DropdownMenuContent,
@@ -209,7 +209,7 @@ watchEffect(() => {
     <div class="sticky top-0 z-50 bg-canvas-parchment shadow-sm">
       <div
         v-if="!online"
-        class="bg-destructive text-destructive-foreground px-6 py-2 text-sm flex items-center gap-3"
+        class="bg-destructive-solid text-destructive-foreground px-6 py-2 text-sm flex items-center gap-3"
         role="alert"
       >
         <span class="inline-block h-2 w-2 rounded-full bg-current animate-pulse"></span>
@@ -233,7 +233,7 @@ watchEffect(() => {
       >{{ t('app.skip_to_main') }}</a>
       <header class="bg-black text-white">
         <div :class="['px-4 md:px-6 h-11 flex items-center text-xs whitespace-nowrap', largeText ? 'gap-2 lg:gap-6' : 'gap-3 lg:gap-6']">
-          <RouterLink to="/" :aria-label="APP_NAME" class="flex items-center gap-2 font-semibold tracking-tight text-white/90 hover:text-white">
+          <RouterLink to="/" :aria-label="APP_NAME" class="flex items-center gap-2 rounded-xs font-semibold tracking-tight text-white/90 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
             <img src="/icon-64.png" srcset="/favicon.png 1x, /icon-64.png 2x" alt="" class="h-6 w-6 rounded-sm" />
             <!-- Below md the name gives its room to the nav; the icon stays. At
                  L/XL text the nav needs that room up to lg. -->
@@ -279,7 +279,7 @@ watchEffect(() => {
               :key="r.to"
               :to="r.to"
               :data-tour="r.tour"
-              :class="['py-1 rounded-xs text-white/70 hover:text-white', largeText ? 'px-1.5 lg:px-3' : 'px-2 lg:px-3']"
+              :class="['py-1 rounded-xs text-white/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60', largeText ? 'px-1.5 lg:px-3' : 'px-2 lg:px-3']"
               active-class="text-white"
             >
               {{ r.label }}
@@ -326,7 +326,7 @@ watchEffect(() => {
         class="bg-primary/10 text-foreground px-4 md:px-6 py-1.5 text-sm flex flex-wrap items-center justify-center gap-x-3 gap-y-1"
       >
         <span class="inline-flex items-center gap-1.5 min-w-0">
-          <Sparkles class="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+          <Download class="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           <span class="break-keep">{{ t('app.update_banner', { v: updateStatus?.latest }) }}</span>
         </span>
         <span class="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
