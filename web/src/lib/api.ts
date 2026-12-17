@@ -375,32 +375,44 @@ export interface IMAPImportConfig {
   port?: number
   username: string
   password: string
-  /** How to sign in: a password (the default) or a Microsoft account. */
+  /** How to sign in: a password (the default), or a Microsoft or Google account. */
   auth?: IMAPAuth
-  /** A finished Microsoft sign-in to use instead of a password. */
-  ms_login?: string
+  /** A finished Microsoft or Google sign-in to use instead of a password. */
+  oauth_login?: string
   /** Mailboxes to import; empty or absent means INBOX. */
   folders?: string[]
 }
 
-export type IMAPAuth = 'password' | 'microsoft'
+/** Providers the import form can sign in with instead of a password. */
+export type OAuthProvider = 'microsoft' | 'google'
 
-/** GET /api/imap/microsoft: whether this build can sign in to Microsoft. */
-export interface MicrosoftInfo {
+export type IMAPAuth = 'password' | OAuthProvider
+
+/**
+ * GET /api/imap/{provider}: whether this build offers the provider (Google
+ * is an experiment, off unless LOCAL_EML_EXPERIMENTAL turns it on), can sign
+ * in with it, and where its mailboxes are read.
+ */
+export interface OAuthInfo {
+  /** Absent from servers older than Google sign-in, which offer Microsoft only. */
+  enabled?: boolean
   configured: boolean
+  /** The provider has a sign-in with a code typed on another device. */
+  device?: boolean
   host: string
   port: number
 }
 
-/** A Microsoft sign-in in progress (POST /api/imap/microsoft/login). */
-export interface MicrosoftLogin {
+/** A sign-in in progress (POST /api/imap/{provider}/login). */
+export interface OAuthLogin {
   id: string
+  provider?: OAuthProvider
   mode: 'browser' | 'device'
   status: 'pending' | 'done' | 'error'
   error?: string
   /** The account's address, once signed in. */
   email?: string
-  /** Browser mode: the Microsoft page to open. */
+  /** Browser mode: the provider's page to open. */
   auth_url?: string
   /** Device mode: the code to type, and where. */
   user_code?: string
@@ -1051,7 +1063,7 @@ export const api = {
     p: Pick<IMAPProfile, 'name' | 'host' | 'port' | 'username' | 'folders'> & {
       sync_enabled?: boolean
       auth?: IMAPAuth
-      ms_login?: string
+      oauth_login?: string
     },
   ) {
     return fetch(API_ROOT + '/api/imap/profiles', jsonBody('POST', p)).then(jsonOrThrow<IMAPProfile>)
@@ -1073,22 +1085,24 @@ export const api = {
     return fetch(API_ROOT + '/api/imap/sync-interval', jsonBody('PUT', { seconds })).then(okOrThrow)
   },
 
-  microsoftInfo() {
-    return fetch(API_ROOT + '/api/imap/microsoft').then(jsonOrThrow<MicrosoftInfo>)
+  oauthInfo(provider: OAuthProvider) {
+    return fetch(`${API_ROOT}/api/imap/${provider}`).then(jsonOrThrow<OAuthInfo>)
   },
 
-  startMicrosoftLogin(mode: 'browser' | 'device', loginHint?: string) {
-    return fetch(API_ROOT + '/api/imap/microsoft/login', jsonBody('POST', { mode, login_hint: loginHint })).then(
-      jsonOrThrow<MicrosoftLogin>,
+  startOAuthLogin(provider: OAuthProvider, mode: 'browser' | 'device', loginHint?: string) {
+    return fetch(`${API_ROOT}/api/imap/${provider}/login`, jsonBody('POST', { mode, login_hint: loginHint })).then(
+      jsonOrThrow<OAuthLogin>,
     )
   },
 
-  microsoftLogin(id: string) {
-    return fetch(`${API_ROOT}/api/imap/microsoft/login/${encodeURIComponent(id)}`).then(jsonOrThrow<MicrosoftLogin>)
+  oauthLogin(provider: OAuthProvider, id: string) {
+    return fetch(`${API_ROOT}/api/imap/${provider}/login/${encodeURIComponent(id)}`).then(jsonOrThrow<OAuthLogin>)
   },
 
-  cancelMicrosoftLogin(id: string) {
-    return fetch(`${API_ROOT}/api/imap/microsoft/login/${encodeURIComponent(id)}`, { method: 'DELETE' }).then(okOrThrow)
+  cancelOAuthLogin(provider: OAuthProvider, id: string) {
+    return fetch(`${API_ROOT}/api/imap/${provider}/login/${encodeURIComponent(id)}`, { method: 'DELETE' }).then(
+      okOrThrow,
+    )
   },
 
   syncIMAPProfile(id: number) {

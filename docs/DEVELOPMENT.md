@@ -51,6 +51,46 @@ crashed sessions are swept on the next launch. It is ignored when running as a s
 
 `install` / `uninstall` prompt `[Y/n]` (Enter accepts) by default; `--yes` skips for automation.
 
+## Experimental features
+
+Some features ship in every build but stay hidden until they are released. Turn them on for one
+run with `LOCAL_EML_EXPERIMENTAL` (comma-separated names, or `all`):
+
+```sh
+LOCAL_EML_EXPERIMENTAL=gmail-oauth local-eml serve
+```
+
+The log says `experimental features on` at startup when one is. A background service doesn't
+inherit your shell's variables: on Linux add `Environment=LOCAL_EML_EXPERIMENTAL=gmail-oauth`
+with `systemctl --user edit local-eml`; on Windows run `setx LOCAL_EML_EXPERIMENTAL gmail-oauth`
+and restart Local Eml.
+
+Releasing one is a one-line change: set it to `true` in `released` in
+`internal/experiment/experiment.go`.
+
+| Name | What it turns on |
+| --- | --- |
+| `gmail-oauth` | **Google account** under IMAP import → Sign in with. Waits on Google's verification of the restricted `https://mail.google.com/` scope. |
+
+### Gmail sign-in (`gmail-oauth`)
+
+Google sign-in needs a Google Cloud OAuth client of type **Desktop app**. Until its ID and
+"secret" are built into `internal/mailauth/providers.go` (`GoogleClientID`,
+`GoogleClientSecret`), set them for the run:
+
+```sh
+LOCAL_EML_EXPERIMENTAL=gmail-oauth \
+LOCAL_EML_GOOGLE_CLIENT_ID=1234-abc.apps.googleusercontent.com \
+LOCAL_EML_GOOGLE_CLIENT_SECRET=GOCSPX-... \
+local-eml serve
+```
+
+A desktop client's secret isn't secret: it ships in every copy, and Google says so for installed
+apps. Sign-in uses the browser with PKCE and a redirect to `http://127.0.0.1:<port>`; there is no
+device code, because Google's device flow doesn't allow the Gmail scope. While the consent screen
+is in **Testing**, only the listed test users can sign in, and Google expires their refresh tokens
+after 7 days, so background sync then asks for a new sign-in.
+
 ## Data layout
 
 - `~/.local-eml/eml/<sha256>.eml`: raw messages, named by content hash

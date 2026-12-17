@@ -10,7 +10,7 @@ import NotifyHelp from '@/components/NotifyHelp.vue'
 import { onMailSignal } from '@/composables/useMailEvents'
 import { toast } from 'vue-sonner'
 import { api } from '@/lib/api'
-import type { IMAPAuth, IMAPFolder, IMAPImportConfig, IMAPProfile, MicrosoftInfo, MicrosoftLogin } from '@/lib/api'
+import type { IMAPAuth, IMAPFolder, IMAPImportConfig, IMAPProfile, OAuthInfo, OAuthLogin, OAuthProvider } from '@/lib/api'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
@@ -22,7 +22,7 @@ import DesktopOnlyNote from '@/components/DesktopOnlyNote.vue'
 import ImapProfileCard from '@/components/ImapProfileCard.vue'
 import ImapFolderPicker from '@/components/ImapFolderPicker.vue'
 import NewProfileCard from '@/components/NewProfileCard.vue'
-import MicrosoftSignIn from '@/components/MicrosoftSignIn.vue'
+import OAuthSignIn from '@/components/OAuthSignIn.vue'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 
 const IMAP_DEFAULT_PORT = 993
@@ -102,69 +102,91 @@ function emptyImap(): IMAPImportConfig {
   return { host: '', port: IMAP_DEFAULT_PORT, username: '', password: '' }
 }
 
-// --- Microsoft sign-in ---
-// A Microsoft mailbox (Outlook.com, Hotmail, Microsoft 365) signs in on
-// Microsoft's page instead of with a password, and is always read from
-// Microsoft's own server.
+// --- Microsoft / Google sign-in ---
+// A Microsoft mailbox (Outlook.com, Hotmail, Microsoft 365) or a Google one
+// (Gmail; an experiment until Google verifies the app) signs in on the
+// provider's page instead of with a password, and is always read from the
+// provider's own server.
 const imapAuth = ref<IMAPAuth>('password')
-const msLogin = ref<MicrosoftLogin | null>(null)
-const msInfo = ref<MicrosoftInfo>({ configured: false, host: 'outlook.office365.com', port: 993 })
-const isMicrosoft = computed(() => imapAuth.value === 'microsoft')
-const msSignedIn = computed(() => msLogin.value?.status === 'done')
-// The selected Microsoft profile keeps a sign-in for background sync.
-const msStored = computed(() => {
+const oauthLogin = ref<OAuthLogin | null>(null)
+const oauthInfos = ref<Record<OAuthProvider, OAuthInfo>>({
+  microsoft: { enabled: true, configured: false, device: true, host: 'outlook.office365.com', port: 993 },
+  google: { enabled: false, configured: false, device: false, host: 'imap.gmail.com', port: 993 },
+})
+// The provider the form signs in with, or null for a password.
+const oauthProvider = computed<OAuthProvider | null>(() => (imapAuth.value === 'password' ? null : imapAuth.value))
+const isOAuth = computed(() => oauthProvider.value !== null)
+const oauthInfo = computed(() => (oauthProvider.value ? oauthInfos.value[oauthProvider.value] : null))
+// Google shows only when this build turns the experiment on, or when the
+// selected profile already uses it.
+const googleOffered = computed(() => oauthInfos.value.google.enabled === true || imapAuth.value === 'google')
+const oauthSignedIn = computed(() => oauthLogin.value?.status === 'done')
+// The selected profile keeps a sign-in with the form's provider for sync.
+const oauthStored = computed(() => {
   const p = activeImapProfile.value
-  return !!p && p.auth === 'microsoft' && p.sync_enabled && p.has_password
+  return !!p && p.auth === imapAuth.value && isOAuth.value && p.sync_enabled && p.has_password
 })
 // What the form can sign in with right now.
 const imapHasCredential = computed(() =>
-  isMicrosoft.value
-    ? msSignedIn.value || msStored.value
+  isOAuth.value
+    ? oauthSignedIn.value || oauthStored.value
     : imapForm.value.password.length > 0 || !!activeImapProfile.value?.has_password,
 )
 
-async function loadMicrosoftInfo() {
-  try {
-    msInfo.value = await api.microsoftInfo()
-  } catch {
-    // Older server: the switch stays, sign-in reports it isn't set up.
+async function loadOAuthInfo() {
+  for (const p of ['microsoft', 'google'] as const) {
+    try {
+      const info = await api.oauthInfo(p)
+      // Servers older than Google sign-in only know Microsoft, which they
+      // always offer.
+      oauthInfos.value[p] = { ...info, enabled: info.enabled ?? true, device: info.device ?? p === 'microsoft' }
+    } catch {
+      // Older server: Microsoft stays, sign-in reports it isn't set up;
+      // Google stays hidden.
+    }
   }
 }
 
 function setImapAuth(a: IMAPAuth) {
+  const wasHost = oauthInfo.value?.host
+  if (a !== imapAuth.value) {
+    oauthLogin.value = null
+    oauthAutoUsername = ''
+  }
   imapAuth.value = a
-  if (a === 'microsoft') {
-    imapForm.value.host = msInfo.value.host
-    imapForm.value.port = msInfo.value.port
-  } else if (imapForm.value.host === msInfo.value.host && !activeImapProfile.value) {
+  if (a !== 'password') {
+    imapForm.value.host = oauthInfos.value[a].host
+    imapForm.value.port = oauthInfos.value[a].port
+  } else if (wasHost && imapForm.value.host === wasHost && !activeImapProfile.value) {
     imapForm.value.host = ''
   }
 }
 
-// The account picked on Microsoft's page becomes the username, so the form
-// needs nothing typed. A username typed under Advanced (a shared mailbox)
-// or kept by a saved profile stays; one filled by an earlier sign-in
-// follows the new one.
-let msAutoUsername = ''
+// The account picked on the provider's page becomes the username, so the
+// form needs nothing typed. A username typed under Advanced (a shared
+// mailbox) or kept by a saved profile stays; one filled by an earlier
+// sign-in follows the new one.
+let oauthAutoUsername = ''
 watch(
-  () => msLogin.value?.email,
+  () => oauthLogin.value?.email,
   (email) => {
     if (!email) return
     const cur = imapForm.value.username.trim()
-    if (!cur || cur === msAutoUsername) imapForm.value.username = email
-    msAutoUsername = email
+    if (!cur || cur === oauthAutoUsername) imapForm.value.username = email
+    oauthAutoUsername = email
   },
 )
 
-// The sign-in fields of a request: a password, or the Microsoft sign-in.
+// The sign-in fields of a request: a password, or the provider sign-in.
 function imapCredentials() {
-  if (!isMicrosoft.value) return { auth: 'password' as const, password: imapForm.value.password }
+  const prov = oauthProvider.value
+  if (!prov) return { auth: 'password' as const, password: imapForm.value.password }
   return {
-    auth: 'microsoft' as const,
+    auth: prov,
     password: '',
-    host: msInfo.value.host,
-    port: msInfo.value.port,
-    ms_login: msSignedIn.value ? msLogin.value!.id : undefined,
+    host: oauthInfos.value[prov].host,
+    port: oauthInfos.value[prov].port,
+    oauth_login: oauthSignedIn.value ? oauthLogin.value!.id : undefined,
   }
 }
 
@@ -246,7 +268,7 @@ const imapValid = computed(
   () =>
     imapForm.value.host.trim().length > 0 &&
     imapForm.value.username.trim().length > 0 &&
-    (isMicrosoft.value ? imapHasCredential.value : imapForm.value.password.length > 0) &&
+    (isOAuth.value ? imapHasCredential.value : imapForm.value.password.length > 0) &&
     !(imapFolderList.value && imapChecked.value.length === 0),
 )
 
@@ -355,7 +377,7 @@ async function setSyncInterval(v: string | undefined) {
 
 onMounted(() => {
   loadImapProfiles()
-  void loadMicrosoftInfo()
+  void loadOAuthInfo()
   loadSyncInterval()
 })
 
@@ -391,8 +413,8 @@ function applyImapProfile(p: IMAPProfile | null) {
   imapFolderList.value = null
   imapChecked.value = []
   imapMissing.value = []
-  msLogin.value = null
-  msAutoUsername = ''
+  oauthLogin.value = null
+  oauthAutoUsername = ''
   imapAuth.value = p?.auth ?? 'password'
   if (!p) {
     imapForm.value = emptyImap()
@@ -483,8 +505,8 @@ async function persistImapProfile(name: string): Promise<boolean> {
       username: imapForm.value.username.trim(),
       folders: imapFolders.value,
       auth: imapAuth.value,
-      // With sync on, a fresh Microsoft sign-in is kept for background sync.
-      ms_login: isMicrosoft.value && msSignedIn.value ? msLogin.value!.id : undefined,
+      // With sync on, a fresh sign-in is kept for background sync.
+      oauth_login: isOAuth.value && oauthSignedIn.value ? oauthLogin.value!.id : undefined,
       // The card's switch owns this flag; a form save keeps whatever it is.
       sync_enabled: existing?.sync_enabled ?? false,
     })
@@ -660,9 +682,9 @@ async function confirmImap() {
             <dt class="w-28 text-muted-foreground shrink-0">{{ t('import.imap_username') }}</dt>
             <dd class="font-mono">{{ imapForm.username }}</dd>
           </div>
-          <div v-if="isMicrosoft" class="flex gap-3">
+          <div v-if="oauthProvider" class="flex gap-3">
             <dt class="w-28 text-muted-foreground shrink-0">{{ t('import.imap_auth') }}</dt>
-            <dd>{{ t('import.imap_auth_microsoft') }}</dd>
+            <dd>{{ t(`import.imap_auth_${oauthProvider}`) }}</dd>
           </div>
           <div class="flex gap-3">
             <dt class="w-28 text-muted-foreground shrink-0">{{ t('import.imap_folders') }}</dt>
@@ -773,8 +795,8 @@ async function confirmImap() {
           <div class="inline-flex max-w-full flex-wrap gap-1 p-1 rounded-lg bg-muted" role="group" :aria-label="t('import.imap_auth')">
             <button
               type="button"
-              :class="segmentClass(!isMicrosoft)"
-              :aria-pressed="!isMicrosoft"
+              :class="segmentClass(!isOAuth)"
+              :aria-pressed="!isOAuth"
               data-testid="imap-auth-password"
               @click="setImapAuth('password')"
             >
@@ -782,21 +804,32 @@ async function confirmImap() {
             </button>
             <button
               type="button"
-              :class="segmentClass(isMicrosoft)"
-              :aria-pressed="isMicrosoft"
+              :class="segmentClass(imapAuth === 'microsoft')"
+              :aria-pressed="imapAuth === 'microsoft'"
               data-testid="imap-auth-microsoft"
               @click="setImapAuth('microsoft')"
             >
               {{ t('import.imap_auth_microsoft') }}
             </button>
+            <button
+              v-if="googleOffered"
+              type="button"
+              :class="segmentClass(imapAuth === 'google')"
+              :aria-pressed="imapAuth === 'google'"
+              data-testid="imap-auth-google"
+              @click="setImapAuth('google')"
+            >
+              {{ t('import.imap_auth_google') }}
+              <span class="ml-1 rounded border border-current px-1 text-[10px] font-medium uppercase tracking-wide">{{ t('import.experimental') }}</span>
+            </button>
           </div>
           <p class="text-xs text-muted-foreground">
-            {{ isMicrosoft ? t('import.imap_auth_microsoft_hint') : t('import.imap_auth_password_hint') }}
+            {{ t(`import.imap_auth_${imapAuth}_hint`) }}
           </p>
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
-          <template v-if="!isMicrosoft">
+          <template v-if="!oauthProvider || !oauthInfo">
             <label class="space-y-1">
               <span class="text-sm">{{ t('import.imap_host') }} *</span>
               <input v-model="imapForm.host" :class="fieldClass" placeholder="imap.example.com" autocomplete="off" />
@@ -815,13 +848,16 @@ async function confirmImap() {
             </label>
           </template>
           <template v-else>
-            <!-- The address comes from the account picked on Microsoft's
+            <!-- The address comes from the account picked on the provider's
                  page, so signing in is all the form asks for. -->
-            <MicrosoftSignIn
-              v-model="msLogin"
+            <OAuthSignIn
+              :key="oauthProvider"
+              v-model="oauthLogin"
               class="sm:col-span-2"
-              :configured="msInfo.configured"
-              :stored="msStored"
+              :provider="oauthProvider"
+              :configured="oauthInfo.configured"
+              :device="oauthInfo.device"
+              :stored="oauthStored"
               :account="imapForm.username.trim() || undefined"
             />
             <details class="sm:col-span-2" data-testid="ms-advanced">
@@ -834,7 +870,7 @@ async function confirmImap() {
                   <input
                     v-model="imapForm.username"
                     :class="fieldClass"
-                    :placeholder="msLogin?.email || 'name@outlook.com'"
+                    :placeholder="oauthLogin?.email || (oauthProvider === 'google' ? 'name@gmail.com' : 'name@outlook.com')"
                     autocomplete="off"
                     data-testid="ms-mailbox"
                   />
@@ -842,7 +878,7 @@ async function confirmImap() {
                 </label>
                 <div class="space-y-1">
                   <span class="block text-sm">{{ t('import.imap_host') }}</span>
-                  <p class="py-2 text-sm font-mono text-muted-foreground">{{ msInfo.host }}:{{ msInfo.port }}</p>
+                  <p class="py-2 text-sm font-mono text-muted-foreground">{{ oauthInfo.host }}:{{ oauthInfo.port }}</p>
                 </div>
               </div>
             </details>
@@ -855,7 +891,7 @@ async function confirmImap() {
             :can-scan="canScanImap"
             :scanning="imapScanning"
             :note="imapSyncNote"
-            :scan-needs="isMicrosoft ? t('import.ms_scan_needs') : undefined"
+            :scan-needs="oauthProvider ? t(oauthProvider === 'google' ? 'import.google_scan_needs' : 'import.ms_scan_needs') : undefined"
             @scan="scanImapFolders"
             @use-text="useFolderText"
           />
