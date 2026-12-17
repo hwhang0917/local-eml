@@ -122,9 +122,7 @@ func TestS3ExportUploadsInParallelInOrder(t *testing.T) {
 		}
 		got <- evs
 	}()
-	start := time.Now()
 	job.Run(context.Background())
-	elapsed := time.Since(start)
 
 	evs := <-got
 	if len(evs) != len(rows) {
@@ -135,12 +133,10 @@ func TestS3ExportUploadsInParallelInOrder(t *testing.T) {
 			t.Fatalf("event %d has processed=%d: out of order", i, ev.Processed)
 		}
 	}
+	// maxFlight shows the uploads overlapped. A wall-clock bound would only
+	// measure how busy the CI runner is.
 	if m := fake.maxFlight.Load(); m < 2 || m > int32(s3UploadConcurrency) {
 		t.Errorf("max concurrent uploads = %d, want 2..%d", m, s3UploadConcurrency)
-	}
-	// One at a time would take 40 × 20 ms = 800 ms.
-	if elapsed > 600*time.Millisecond {
-		t.Errorf("export took %v: uploads did not overlap", elapsed)
 	}
 	keys := emlKeys(t, fake.put, "out/") // the snapshot must be last
 	if len(keys) != len(rows) {
