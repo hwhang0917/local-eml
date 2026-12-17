@@ -117,7 +117,7 @@
       'nav.features': '기능',
       'nav.docs': '문서',
       'hero.eyebrow': '무료 오픈소스 EML 뷰어',
-      'hero.title': '<span class="line">지난 메일,</span><span class="line">내 PC에 고스란히.</span>',
+      'hero.title': '<span class="line">지난 메일을</span><span class="line">내 컴퓨터에 보관하세요.</span>',
       'hero.download': '다운로드',
       'hero.demo': '브라우저에서 체험하기',
       'hero.app': '웹 버전(베타): 메일을 브라우저에 보관',
