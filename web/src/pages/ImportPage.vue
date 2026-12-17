@@ -141,11 +141,18 @@ function setImapAuth(a: IMAPAuth) {
   }
 }
 
-// The account picked on Microsoft's page fills in an empty username.
+// The account picked on Microsoft's page becomes the username, so the form
+// needs nothing typed. A username typed under Advanced (a shared mailbox)
+// or kept by a saved profile stays; one filled by an earlier sign-in
+// follows the new one.
+let msAutoUsername = ''
 watch(
   () => msLogin.value?.email,
   (email) => {
-    if (email && !imapForm.value.username.trim()) imapForm.value.username = email
+    if (!email) return
+    const cur = imapForm.value.username.trim()
+    if (!cur || cur === msAutoUsername) imapForm.value.username = email
+    msAutoUsername = email
   },
 )
 
@@ -385,6 +392,7 @@ function applyImapProfile(p: IMAPProfile | null) {
   imapChecked.value = []
   imapMissing.value = []
   msLogin.value = null
+  msAutoUsername = ''
   imapAuth.value = p?.auth ?? 'password'
   if (!p) {
     imapForm.value = emptyImap()
@@ -797,32 +805,48 @@ async function confirmImap() {
               <span class="text-sm">{{ t('import.imap_port') }}</span>
               <input v-model.number="imapForm.port" type="number" :class="fieldClass" :placeholder="String(IMAP_DEFAULT_PORT)" autocomplete="off" />
             </label>
+            <label class="space-y-1">
+              <span class="text-sm">{{ t('import.imap_username') }} *</span>
+              <input v-model="imapForm.username" :class="fieldClass" autocomplete="off" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-sm">{{ t('import.imap_password') }} *</span>
+              <input v-model="imapForm.password" type="password" :class="fieldClass" autocomplete="off" />
+            </label>
           </template>
-          <label class="space-y-1">
-            <span class="text-sm">{{ t('import.imap_username') }} *</span>
-            <input
-              v-model="imapForm.username"
-              :class="fieldClass"
-              :placeholder="isMicrosoft ? 'name@outlook.com' : undefined"
-              autocomplete="off"
+          <template v-else>
+            <!-- The address comes from the account picked on Microsoft's
+                 page, so signing in is all the form asks for. -->
+            <MicrosoftSignIn
+              v-model="msLogin"
+              class="sm:col-span-2"
+              :configured="msInfo.configured"
+              :stored="msStored"
+              :account="imapForm.username.trim() || undefined"
             />
-          </label>
-          <label v-if="!isMicrosoft" class="space-y-1">
-            <span class="text-sm">{{ t('import.imap_password') }} *</span>
-            <input v-model="imapForm.password" type="password" :class="fieldClass" autocomplete="off" />
-          </label>
-          <div v-else class="space-y-1">
-            <span class="block text-sm">{{ t('import.imap_host') }}</span>
-            <p class="py-2 text-sm font-mono text-muted-foreground">{{ msInfo.host }}:{{ msInfo.port }}</p>
-          </div>
-          <MicrosoftSignIn
-            v-if="isMicrosoft"
-            v-model="msLogin"
-            class="sm:col-span-2"
-            :configured="msInfo.configured"
-            :stored="msStored"
-            :login-hint="imapForm.username"
-          />
+            <details class="sm:col-span-2" data-testid="ms-advanced">
+              <summary class="w-fit cursor-pointer select-none text-sm text-muted-foreground hover:text-foreground">
+                {{ t('import.ms_advanced') }}
+              </summary>
+              <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                <label class="space-y-1">
+                  <span class="block text-sm">{{ t('import.ms_mailbox') }}</span>
+                  <input
+                    v-model="imapForm.username"
+                    :class="fieldClass"
+                    :placeholder="msLogin?.email || 'name@outlook.com'"
+                    autocomplete="off"
+                    data-testid="ms-mailbox"
+                  />
+                  <span class="block text-xs text-muted-foreground">{{ t('import.ms_mailbox_hint') }}</span>
+                </label>
+                <div class="space-y-1">
+                  <span class="block text-sm">{{ t('import.imap_host') }}</span>
+                  <p class="py-2 text-sm font-mono text-muted-foreground">{{ msInfo.host }}:{{ msInfo.port }}</p>
+                </div>
+              </div>
+            </details>
+          </template>
           <ImapFolderPicker
             v-model:text="imapFolderText"
             v-model:selected="imapChecked"

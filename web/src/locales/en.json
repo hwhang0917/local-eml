@@ -568,9 +568,13 @@
     "ms_signed_in_as": "Signed in as {email}",
     "ms_signed_in": "Signed in",
     "ms_signed_in_stored": "Signed in. The sign-in is kept for background sync.",
+    "ms_signed_in_stored_as": "Signed in as {email}. The sign-in is kept for background sync.",
+    "ms_advanced": "Advanced",
+    "ms_mailbox": "Mailbox address",
+    "ms_mailbox_hint": "Filled in from the account you sign in with. Change it only to read a shared mailbox that account can open.",
     "ms_sign_in_again": "Sign in again",
     "ms_failed": "Sign-in didn't finish.",
-    "ms_scan_needs": "Sign in with Microsoft and fill in the username first"
+    "ms_scan_needs": "Sign in with Microsoft first"
   },
   "notify": {
     "enabled_title": "New mail notifications are on",

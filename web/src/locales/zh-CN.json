@@ -568,9 +568,13 @@
     "ms_signed_in_as": "已以 {email} 登录",
     "ms_signed_in": "已登录",
     "ms_signed_in_stored": "已登录。登录信息会保留，用于后台同步。",
+    "ms_signed_in_stored_as": "已以 {email} 登录。登录信息会保留，用于后台同步。",
+    "ms_advanced": "高级",
+    "ms_mailbox": "邮箱地址",
+    "ms_mailbox_hint": "会自动填入你登录的账户地址。只有在读取该账户可以打开的共享邮箱时才需要修改。",
     "ms_sign_in_again": "重新登录",
     "ms_failed": "登录未完成。",
-    "ms_scan_needs": "请先使用 Microsoft 登录并填写用户名"
+    "ms_scan_needs": "请先使用 Microsoft 登录"
   },
   "notify": {
     "enabled_title": "新邮件通知已开启",
