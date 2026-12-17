@@ -93,7 +93,7 @@ const panel = 'z-50 min-w-52 rounded-lg border border-hairline bg-background p-1
           <DropdownMenuPortal>
             <DropdownMenuSubContent :side-offset="4" :class="panel">
               <DropdownMenuItem v-for="o in props.categories" :key="o.value" :class="item" @select="emit('category', o.value)">
-                <CategoryDot :color="o.color" /><span class="truncate">{{ o.label }}</span>
+                <CategoryDot :color="o.color" :name="o.label" /><span class="truncate">{{ o.label }}</span>
               </DropdownMenuItem>
             </DropdownMenuSubContent>
           </DropdownMenuPortal>

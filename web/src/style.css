@@ -35,14 +35,17 @@
   --destructive-foreground: #ffffff;
   --tile-dark-1: #272729;
   --product-shadow: 0 5px 30px 3px rgba(0, 0, 0, 0.22);
-  /* Chart series, fixed order (checked for colour-blind separation on the
-     card surface). A kind or part keeps its slot; slots never cycle. */
-  --series-1: #257de0;
-  --series-2: #f47230;
-  --series-3: #00b894;
-  --series-4: #f2a600;
-  --series-5: #ee7fac;
-  --series-6: #008a17;
+  /* Chart series, fixed order. A kind or part keeps its slot; slots never
+     cycle. Picked so every pair (and the two greys) stays apart under
+     simulated red-green and blue-yellow colour blindness on the card surface:
+     the closest pair is ~16 CIE76 units, where the old teal/pink pair was 6.
+     With a colour vision setting on, parts also get patterns (lib/patterns). */
+  --series-1: #407ede;
+  --series-2: #f77132;
+  --series-3: #00d097;
+  --series-4: #efa810;
+  --series-5: #f186d4;
+  --series-6: #016b1f;
   --series-neutral: #a1a1a6;
   --chart-grid: #ececee;
 }
@@ -65,12 +68,13 @@
   --accent: #272729;
   --accent-foreground: #ffffff;
   --destructive: #ff453a;
-  --series-1: #338ced;
-  --series-2: #e76624;
-  --series-3: #00a888;
-  --series-4: #d28e05;
-  --series-5: #e24d8b;
-  --series-6: #0aac23;
+  /* Dark set: closest pair ~18 units; the old teal/pink pair was 1. */
+  --series-1: #408dea;
+  --series-2: #e15d18;
+  --series-3: #59e0ad;
+  --series-4: #ec9f07;
+  --series-5: #ce59b1;
+  --series-6: #09af51;
   --series-neutral: #6e6e73;
   --chart-grid: #3a3a3c;
 }

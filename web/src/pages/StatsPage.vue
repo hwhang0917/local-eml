@@ -20,6 +20,7 @@ import CategoryDot from '@/components/ui/CategoryDot.vue'
 import VolumeChart from '@/components/charts/VolumeChart.vue'
 import ActivityHeatmap from '@/components/charts/ActivityHeatmap.vue'
 import BarList, { type BarRow } from '@/components/charts/BarList.vue'
+import Swatch from '@/components/charts/Swatch.vue'
 import StackedBar, { type Segment } from '@/components/charts/StackedBar.vue'
 import Sparkline from '@/components/charts/Sparkline.vue'
 
@@ -324,7 +325,7 @@ const cpuLabel = computed(() => {
           <StackedBar class="mt-4" :segments="storage.segments" />
           <ul class="mt-4 space-y-1 text-sm">
             <li class="flex items-center gap-2 py-0.5">
-              <span class="size-2.5 shrink-0 rounded-sm bg-muted-foreground" aria-hidden="true"></span>
+              <Swatch color="var(--muted-foreground)" />
               <span class="min-w-0 flex-1 truncate">{{ t('stats.storage_text') }}</span>
               <span class="shrink-0 tabular-nums text-muted-foreground">{{ formatBytes(storage.text) }}</span>
             </li>
@@ -333,7 +334,7 @@ const cpuLabel = computed(() => {
                 :to="{ name: 'attachments', query: { kind: k.key, sort: 'size' } }"
                 class="-mx-2 flex items-center gap-2 rounded-md px-2 py-0.5 hover:bg-accent"
               >
-                <span class="size-2.5 shrink-0 rounded-sm" :style="{ background: k.color }" aria-hidden="true"></span>
+                <Swatch :color="k.color" />
                 <span class="min-w-0 flex-1 truncate">{{ k.label }}</span>
                 <span class="shrink-0 tabular-nums text-muted-foreground">{{ t('stats.files', { count: n(k.count) }, k.count) }}</span>
                 <span class="w-20 shrink-0 text-right tabular-nums text-muted-foreground">{{ formatBytes(k.bytes) }}</span>
@@ -375,7 +376,7 @@ const cpuLabel = computed(() => {
               :to="{ name: 'library', query: { q: `category:${c.category!.color}` } }"
               class="-mx-2 flex items-center gap-2 rounded-md px-2 py-0.5 text-sm hover:bg-accent"
             >
-              <CategoryDot :color="c.category!.color" />
+              <CategoryDot :color="c.category!.color" :name="labelFor(c.category)" />
               <span class="min-w-0 flex-1 truncate">{{ labelFor(c.category) }}</span>
               <span class="shrink-0 tabular-nums text-muted-foreground">{{ n(c.count) }}</span>
             </RouterLink>
@@ -412,7 +413,7 @@ const cpuLabel = computed(() => {
       </div>
       <ul v-if="disk" class="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
         <li v-for="s in disk.segments" :key="s.key" class="flex items-center gap-1.5">
-          <span class="size-2.5 rounded-sm" :style="{ background: s.color }" aria-hidden="true"></span>
+          <Swatch :color="s.color" />
           {{ s.label }} <span class="tabular-nums">{{ s.detail }}</span>
         </li>
         <li class="flex items-center gap-1.5">

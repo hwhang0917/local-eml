@@ -703,6 +703,9 @@
     "category_color": "색상",
     "category_custom_color": "직접 지정",
     "category_color_taken": "이 색상은 이미 다른 분류에서 사용 중이에요.",
+    "category_color_close": "“{name}”와(과) 거의 같은 색이에요. 둘을 쉽게 구분할 수 있게 다른 색을 골라 보세요.",
+    "category_color_close_rg": "적록 색각 이상이 있으면 “{name}”와(과) 같은 색으로 보여요. 더 다른 색을 고르거나 이름을 확실히 다르게 지어 주세요.",
+    "category_color_close_by": "청황 색각 이상이 있으면 “{name}”와(과) 같은 색으로 보여요. 더 다른 색을 고르거나 이름을 확실히 다르게 지어 주세요.",
     "category_add": "분류 추가",
     "category_created": "“{name}” 분류를 추가했습니다",
     "category_create_conflict": "이미 사용 중인 색상이거나 분류가 너무 많아요",
@@ -1303,6 +1306,15 @@
       "light": "라이트",
       "dark": "다크"
     },
+    "color_vision": "색각 모드",
+    "color_vision_help": "색으로 뜻을 구분하는 곳에 단서를 하나 더 붙여요. 분류 점에는 이름 첫 글자가, 차트에는 무늬가 들어가요. 직접 고른 분류 색이 서로 비슷해 보이면 더 잘 구분되는 색으로 바꿔 보여 줘요. 기본 색은 원래부터 누구나 구분하기 쉽게 골라 두었어요.",
+    "color_visions": {
+      "default": "기본",
+      "red-green": "적록",
+      "blue-yellow": "청황"
+    },
+    "color_vision_preview_default": "기본 분류 색과 차트 색은 색각 이상이 있어도 서로 구분되게 골라 두었어요.",
+    "color_vision_preview_on": "분류 점에 이름 첫 글자가 보이고, 차트에는 무늬가 들어가요.",
     "text_size": "글자 크기",
     "text_size_help": "메뉴, 버튼, 목록, 텍스트 메일에 적용됩니다. HTML 메일은 원래 크기를 따르므로 브라우저 확대(Ctrl +)를 사용하세요.",
     "size": {

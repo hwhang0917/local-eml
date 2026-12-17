@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useDebounceFn, useEventListener, useStorage } from '@vueuse/core'
 import {
   Archive, ChevronRight, FileArchive, FileText, Folder, FolderOpen, HardDrive, Inbox, Layers, Mail,
-  ChevronDown, MailOpen, MessagesSquare, PanelLeftClose, Tag, Trash2, PanelLeftOpen, Paperclip, RotateCcw, Send, ShieldAlert, Star, UserRound, X,
+  ChevronDown, MailOpen, MessagesSquare, PanelLeftClose, Tag, Trash2, PanelLeftOpen, Paperclip, RotateCcw, Send, Star, UserRound, X,
 } from '@lucide/vue'
 import { TooltipContent, TooltipPortal, TooltipProvider, TooltipRoot, TooltipTrigger } from 'reka-ui'
 import { api, quarantined, type BulkAction, type Email, type EmailState, type FolderTree, type MailSource } from '@/lib/api'
@@ -36,6 +36,7 @@ import SavedSearchMenu from '@/components/SavedSearchMenu.vue'
 import { onMailSignal } from '@/composables/useMailEvents'
 import { onUndoApplied, recordBulkCategory, recordBulkRead, undoAction } from '@/lib/undo'
 import EmailDetail from '@/components/EmailDetail.vue'
+import { flagIcon } from '@/lib/flagIcons'
 import CategoryDot from '@/components/ui/CategoryDot.vue'
 
 // The folder view (Settings > General > Mail layout): accounts and
@@ -810,7 +811,7 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
     <CategoryMenu :model-value="category || ANY_CATEGORY" :options="filterOptions" @select="setCategoryFilter">
       <template #trigger>
         <button type="button" :class="[filterBtn, category ? 'text-foreground' : 'text-muted-foreground']" :title="filterLabel">
-          <CategoryDot v-if="category" :color="filterColor" />
+          <CategoryDot v-if="category" :color="filterColor" :name="filterLabel" />
           <Tag v-else class="h-4 w-4" />
           <span :class="category ? '' : 'sr-only'">{{ filterLabel }}</span>
         </button>
@@ -1198,14 +1199,15 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
             </span>
             <span v-if="(e.thread_count ?? 1) > 1" class="shrink-0 rounded-full border px-1.5 text-xs tabular-nums text-muted-foreground">{{ e.thread_count }}</span>
             <Paperclip v-if="e.has_attachments" class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-            <ShieldAlert
+            <component
+              :is="flagIcon(e.flag)"
               v-if="quarantined(e.flag)"
               :class="['h-3.5 w-3.5 shrink-0', e.flag === 'phishing' ? 'text-destructive' : 'text-amber-500']"
               :aria-label="t(`viewer.flag_${e.flag}`)"
               data-testid="folder-row-flag"
             />
             <Star v-if="e.starred" class="h-3.5 w-3.5 shrink-0 text-amber-500" fill="currentColor" />
-            <CategoryDot v-if="e.category_id && categoryById.get(e.category_id)" :color="categoryById.get(e.category_id)!.color" />
+            <CategoryDot v-if="e.category_id && categoryById.get(e.category_id)" :color="categoryById.get(e.category_id)!.color" :name="labelFor(categoryById.get(e.category_id))" />
           </span>
           </button>
         </div>
