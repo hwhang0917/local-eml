@@ -1,0 +1,14 @@
+/* Pretendard for Korean text: the author's official subset files
+   (static/woff2-subset, ~270 kB a weight) with Latin, symbols and the 2,780
+   Hangul syllables that cover everyday Korean. The single variable file this
+   replaces was 2 MB and was fetched on every cold load; Lighthouse put most
+   of the Library page's LCP on it.
+
+   The rare syllables the subset lacks render in the next font in the stack
+   (the system's Korean font). Only the weights the UI uses are declared
+   (Tailwind normal, medium, semibold, bold); others resolve to the nearest. */
+
+@font-face { font-family: 'Pretendard'; font-weight: 400; font-display: optional; src: url('../../node_modules/pretendard/dist/web/static/woff2-subset/Pretendard-Regular.subset.woff2') format('woff2'); }
+@font-face { font-family: 'Pretendard'; font-weight: 500; font-display: optional; src: url('../../node_modules/pretendard/dist/web/static/woff2-subset/Pretendard-Medium.subset.woff2') format('woff2'); }
+@font-face { font-family: 'Pretendard'; font-weight: 600; font-display: optional; src: url('../../node_modules/pretendard/dist/web/static/woff2-subset/Pretendard-SemiBold.subset.woff2') format('woff2'); }
+@font-face { font-family: 'Pretendard'; font-weight: 700; font-display: optional; src: url('../../node_modules/pretendard/dist/web/static/woff2-subset/Pretendard-Bold.subset.woff2') format('woff2'); }
