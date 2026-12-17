@@ -23,6 +23,7 @@ import (
 
 	"github.com/kardianos/service"
 
+	"github.com/hwhang0917/local-eml/internal/experiment"
 	"github.com/hwhang0917/local-eml/internal/exporter"
 	"github.com/hwhang0917/local-eml/internal/importer"
 	"github.com/hwhang0917/local-eml/internal/netguard"
@@ -77,6 +78,14 @@ func applyOfflineFlag(flagOn bool) {
 	v := os.Getenv(offlineEnv)
 	if flagOn || v == "1" || strings.EqualFold(v, "true") {
 		netguard.Force()
+	}
+}
+
+// logExperiments notes the unreleased features this run turned on, so a
+// log shows why a hidden feature is there.
+func logExperiments() {
+	if on := experiment.Active(); len(on) > 0 {
+		slog.Info("experimental features on", "features", strings.Join(on, ","))
 	}
 }
 
@@ -272,6 +281,7 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "  --offline                  make no network connections at all (IMAP, S3, update check)")
 	fmt.Fprintf(os.Stderr, "                             until restarted without it (or set %s=1)\n", offlineEnv)
 	fmt.Fprintf(os.Stderr, "  %s=off        keep the password encryption key in a file, not the OS keychain\n", keyringEnv)
+	fmt.Fprintf(os.Stderr, "  %s=<names>  turn on unreleased features, comma-separated (%s)\n", experiment.Env, experiment.GmailOAuth)
 	fmt.Fprintln(os.Stderr, "  install [-y|--yes] [--port 7878]")
 	fmt.Fprintln(os.Stderr, "                             start in the background at sign-in (systemd/launchd/Windows startup)")
 	fmt.Fprintln(os.Stderr, "  uninstall [-y|--yes]       stop and unregister the background service")
@@ -705,6 +715,7 @@ func run(p paths.Paths, prefsFile string, opts serveOptions) int {
 			}
 		}()
 		slog.Info("listening", "addr", url, "window", "own")
+		logExperiments()
 		// The window is the app: when it closes, so does the server.
 		code := opts.window.run(signIn)
 		shutdown("window closed")
@@ -755,6 +766,7 @@ func run(p paths.Paths, prefsFile string, opts serveOptions) int {
 	}()
 
 	slog.Info("listening", "addr", url)
+	logExperiments()
 	if err := httpSrv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		slog.Error("serve", "err", err)
 		return 1

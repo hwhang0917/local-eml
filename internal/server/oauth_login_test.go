@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/hwhang0917/local-eml/internal/importer"
-	"github.com/hwhang0917/local-eml/internal/msauth"
+	"github.com/hwhang0917/local-eml/internal/mailauth"
 	"github.com/hwhang0917/local-eml/internal/secret"
 	"github.com/hwhang0917/local-eml/internal/store"
 )
@@ -59,7 +59,7 @@ func setupFakeMS(t *testing.T) (*fakeMS, *Server, *secret.Encryptor) {
 	f := &fakeMS{}
 	srv := httptest.NewServer(f)
 	t.Cleanup(srv.Close)
-	t.Cleanup(msauth.SetEndpointForTest(srv.URL))
+	t.Cleanup(mailauth.Microsoft.SetEndpointForTest(srv.URL))
 	s, p := newDriftServer(t)
 	enc, err := secret.Open(p.KeyFile())
 	if err != nil {
@@ -69,28 +69,17 @@ func setupFakeMS(t *testing.T) (*fakeMS, *Server, *secret.Encryptor) {
 	return f, s, enc
 }
 
-func TestMicrosoftNotConfigured(t *testing.T) {
-	t.Setenv("LOCAL_EML_MS_CLIENT_ID", "")
-	if msauth.DefaultClientID != "00000000-0000-0000-0000-000000000000" {
-		t.Skip("a real client ID is built in")
-	}
-	s := newTestServer(t)
-	rec := doJSON(t, s, http.MethodGet, "/api/imap/microsoft", "")
-	if !strings.Contains(rec.Body.String(), `"configured":false`) {
-		t.Fatalf("info: %s", rec.Body)
-	}
-	rec = doJSON(t, s, http.MethodPost, "/api/imap/microsoft/login", `{"mode":"browser"}`)
-	if rec.Code != http.StatusServiceUnavailable {
-		t.Fatalf("login without a client ID: %d", rec.Code)
-	}
+func waitLogin(t *testing.T, s *Server, id string) oauthLoginView {
+	t.Helper()
+	return waitProviderLogin(t, s, "microsoft", id)
 }
 
-func waitLogin(t *testing.T, s *Server, id string) msLoginView {
+func waitProviderLogin(t *testing.T, s *Server, provider, id string) oauthLoginView {
 	t.Helper()
 	deadline := time.Now().Add(10 * time.Second)
 	for time.Now().Before(deadline) {
-		rec := doJSON(t, s, http.MethodGet, "/api/imap/microsoft/login/"+id, "")
-		var v msLoginView
+		rec := doJSON(t, s, http.MethodGet, "/api/imap/"+provider+"/login/"+id, "")
+		var v oauthLoginView
 		_ = json.Unmarshal(rec.Body.Bytes(), &v)
 		if v.Status != "pending" {
 			return v
@@ -98,7 +87,7 @@ func waitLogin(t *testing.T, s *Server, id string) msLoginView {
 		time.Sleep(50 * time.Millisecond)
 	}
 	t.Fatal("sign-in never finished")
-	return msLoginView{}
+	return oauthLoginView{}
 }
 
 // A device-code sign-in, saved on a syncing profile, is stored encrypted and
@@ -111,7 +100,7 @@ func TestMicrosoftSignInStoredOnProfile(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("start: %d %s", rec.Code, rec.Body)
 	}
-	var start msLoginView
+	var start oauthLoginView
 	_ = json.Unmarshal(rec.Body.Bytes(), &start)
 	if start.UserCode != "ABCD" || start.VerificationURI == "" {
 		t.Fatalf("start view %+v", start)
@@ -120,7 +109,7 @@ func TestMicrosoftSignInStoredOnProfile(t *testing.T) {
 	if done.Status != "done" || done.Email != "me@outlook.com" {
 		t.Fatalf("login %+v", done)
 	}
-	if strings.Contains(rec.Body.String(), "RT") {
+	if strings.Contains(rec.Body.String(), `"RT`) || strings.Contains(rec.Body.String(), "refresh_token") {
 		t.Fatalf("tokens leaked to the page: %s", rec.Body)
 	}
 
@@ -132,7 +121,7 @@ func TestMicrosoftSignInStoredOnProfile(t *testing.T) {
 	}
 	var saved store.IMAPProfile
 	_ = json.Unmarshal(rec.Body.Bytes(), &saved)
-	if saved.Host != msauth.IMAPHost || saved.Auth != store.AuthMicrosoft || saved.Username != "me@outlook.com" || !saved.HasPassword {
+	if saved.Host != mailauth.Microsoft.IMAPHost || saved.Auth != store.AuthMicrosoft || saved.Username != "me@outlook.com" || !saved.HasPassword {
 		t.Fatalf("saved %+v", saved)
 	}
 	blob, _ := s.Store.GetIMAPProfilePassword(ctx, saved.ID)
@@ -153,7 +142,7 @@ func TestMicrosoftSignInStoredOnProfile(t *testing.T) {
 		cfg, _, err := s.resolveIMAPConfig(ctx, saved.ID, tc.cfg, tc.auth)
 		if name == "host" {
 			// Host is pinned to Microsoft's server, so the token is fine here.
-			if err != nil || cfg.Host != msauth.IMAPHost || cfg.OAuthToken == nil {
+			if err != nil || cfg.Host != mailauth.Microsoft.IMAPHost || cfg.OAuthToken == nil {
 				t.Errorf("host override: cfg=%+v err=%v", cfg, err)
 			}
 			continue
@@ -165,7 +154,7 @@ func TestMicrosoftSignInStoredOnProfile(t *testing.T) {
 
 	// Background sync refreshes with the stored token and keeps the new one.
 	cfg, err := s.syncConfig(ctx, &saved)
-	if err != nil || cfg.Host != msauth.IMAPHost || cfg.Port != msauth.IMAPPort {
+	if err != nil || cfg.Host != mailauth.Microsoft.IMAPHost || cfg.Port != mailauth.Microsoft.IMAPPort {
 		t.Fatalf("sync config %+v %v", cfg, err)
 	}
 	at, err := cfg.OAuthToken(ctx)
@@ -192,9 +181,9 @@ func TestMicrosoftSignInStoredOnProfile(t *testing.T) {
 	}
 
 	// Microsoft turns the token down: it's dropped and the card asks again.
-	s.msTokens.forget(saved.ID)
+	s.oauthTokens.forget(saved.ID)
 	f.reject = true
-	if _, err := cfg.OAuthToken(ctx); !errors.Is(err, msauth.ErrExpired) {
+	if _, err := cfg.OAuthToken(ctx); !errors.Is(err, mailauth.ErrExpired) {
 		t.Fatalf("err = %v, want ErrExpired", err)
 	}
 	p, _ := s.Store.GetIMAPProfile(ctx, saved.ID)

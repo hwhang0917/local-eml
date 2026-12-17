@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/hwhang0917/local-eml/internal/importer"
-	"github.com/hwhang0917/local-eml/internal/msauth"
 	"github.com/hwhang0917/local-eml/internal/netguard"
 	"github.com/hwhang0917/local-eml/internal/store"
 )
@@ -132,14 +131,18 @@ func (s *Server) syncConfig(ctx context.Context, profile *store.IMAPProfile) (im
 	if !profile.HasPassword {
 		return importer.IMAPConfig{}, fmt.Errorf("%w: no stored password", ErrSyncSkipped)
 	}
-	if isMicrosoft(profile) {
+	if prov := oauthProvider(profile); prov != nil {
+		if !prov.Enabled() {
+			return importer.IMAPConfig{}, fmt.Errorf("%w: %s", ErrSyncSkipped, errProviderOff(prov).Error())
+		}
 		// The access token is fetched when a connection opens, so building
-		// the config (every minute, for push) costs no request to Microsoft.
+		// the config (every minute, for push) costs no request to the
+		// provider.
 		id := profile.ID
 		cfg := profileDefaults(importer.IMAPConfig{
-			OAuthToken: func(ctx context.Context) (string, error) { return s.profileAccessToken(ctx, id) },
+			OAuthToken: func(ctx context.Context) (string, error) { return s.profileAccessToken(ctx, prov, id) },
 		}, profile)
-		cfg.Host, cfg.Port = msauth.IMAPHost, msauth.IMAPPort
+		cfg.Host, cfg.Port = prov.IMAPHost, prov.IMAPPort
 		return cfg, nil
 	}
 	blob, err := s.Store.GetIMAPProfilePassword(ctx, profile.ID)

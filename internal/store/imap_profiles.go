@@ -15,8 +15,9 @@ type IMAPProfile struct {
 	Host     string `json:"host"`
 	Port     *int   `json:"port,omitempty"`
 	Username string `json:"username"`
-	// Auth is how the profile signs in: AuthPassword, or AuthMicrosoft
-	// (OAuth, with the refresh token stored where a password would be).
+	// Auth is how the profile signs in: AuthPassword, or AuthMicrosoft or
+	// AuthGoogle (OAuth, with the refresh token stored where a password
+	// would be).
 	Auth string `json:"auth"`
 	// Folders are the mailboxes imported, in the order picked. Empty means
 	// INBOX only, which is what every profile saved before folder picking
@@ -58,6 +59,7 @@ type FolderCursor struct {
 const (
 	AuthPassword  = "password"
 	AuthMicrosoft = "microsoft"
+	AuthGoogle    = "google"
 )
 
 var ErrIMAPProfileNotFound = errors.New("imap profile not found")
@@ -345,7 +347,7 @@ func (s *Store) migrateIMAPFolders(ctx context.Context) error {
 		{"folder_cursors", "TEXT"},
 		{"known_folders", "TEXT"},
 		{"folders_scanned_at", "INTEGER"},
-		// auth: how the profile signs in (password or microsoft).
+		// auth: how the profile signs in (password, microsoft or google).
 		{"auth", "TEXT NOT NULL DEFAULT 'password'"},
 	} {
 		if err := s.ensureColumn(ctx, "imap_profiles", col.name, col.ddl); err != nil {

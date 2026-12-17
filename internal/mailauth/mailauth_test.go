@@ -1,4 +1,4 @@
-package msauth
+package mailauth
 
 import (
 	"context"
@@ -86,28 +86,25 @@ func (f *fakeMicrosoft) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func setup(t *testing.T) *fakeMicrosoft {
 	t.Helper()
-	t.Setenv(clientIDEnv, "11111111-2222-3333-4444-555555555555")
+	t.Setenv(Microsoft.clientIDEnv, "11111111-2222-3333-4444-555555555555")
 	f := &fakeMicrosoft{}
 	srv := httptest.NewServer(f)
 	t.Cleanup(srv.Close)
-	t.Cleanup(SetEndpointForTest(srv.URL))
+	t.Cleanup(Microsoft.SetEndpointForTest(srv.URL))
 	return f
 }
 
-func TestNotConfiguredByDefault(t *testing.T) {
-	t.Setenv(clientIDEnv, "")
-	if DefaultClientID == placeholderClientID && Configured() {
-		t.Fatal("placeholder client ID reported as configured")
-	}
-	if _, err := StartBrowser(""); DefaultClientID == placeholderClientID && !errors.Is(err, ErrNotConfigured) {
-		t.Fatalf("StartBrowser err = %v, want ErrNotConfigured", err)
+func TestMicrosoftConfiguredByDefault(t *testing.T) {
+	t.Setenv(Microsoft.clientIDEnv, "")
+	if !Microsoft.Configured() || Microsoft.ClientID() != MicrosoftClientID {
+		t.Fatal("the built-in Microsoft client ID isn't used")
 	}
 }
 
 func TestAuthCodeURL(t *testing.T) {
-	t.Setenv(clientIDEnv, "cid")
+	t.Setenv(Microsoft.clientIDEnv, "cid")
 	p := NewPKCE()
-	u, err := url.Parse(AuthCodeURL("http://localhost:1234", "st", p, "me@outlook.com"))
+	u, err := url.Parse(Microsoft.AuthCodeURL("http://localhost:1234", "st", p, "me@outlook.com"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +112,7 @@ func TestAuthCodeURL(t *testing.T) {
 	want := map[string]string{
 		"client_id": "cid", "redirect_uri": "http://localhost:1234", "state": "st",
 		"code_challenge": p.Challenge, "code_challenge_method": "S256",
-		"scope": Scopes, "login_hint": "me@outlook.com", "response_type": "code",
+		"scope": Microsoft.Scopes, "prompt": "select_account", "login_hint": "me@outlook.com", "response_type": "code",
 	}
 	for k, v := range want {
 		if q.Get(k) != v {
@@ -135,7 +132,7 @@ func TestAuthCodeURL(t *testing.T) {
 
 func TestBrowserSignIn(t *testing.T) {
 	f := setup(t)
-	b, err := StartBrowser("")
+	b, err := Microsoft.StartBrowser("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -187,7 +184,7 @@ func TestBrowserSignIn(t *testing.T) {
 
 func TestBrowserSignInDenied(t *testing.T) {
 	setup(t)
-	b, err := StartBrowser("")
+	b, err := Microsoft.StartBrowser("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -207,17 +204,17 @@ func TestBrowserSignInDenied(t *testing.T) {
 
 func TestRefresh(t *testing.T) {
 	f := setup(t)
-	tok, err := Refresh(context.Background(), "RT1")
+	tok, err := Microsoft.Refresh(context.Background(), "RT1")
 	if err != nil || tok.RefreshToken != "RT2" {
 		t.Fatalf("rotate: %+v %v", tok, err)
 	}
 	f.noRotate = true
-	tok, err = Refresh(context.Background(), "RT1")
+	tok, err = Microsoft.Refresh(context.Background(), "RT1")
 	if err != nil || tok.RefreshToken != "RT1" {
 		t.Fatalf("no rotation keeps the old token: %+v %v", tok, err)
 	}
 	f.rejectRT = true
-	_, err = Refresh(context.Background(), "RT1")
+	_, err = Microsoft.Refresh(context.Background(), "RT1")
 	if !errors.Is(err, ErrExpired) {
 		t.Fatalf("err = %v, want ErrExpired", err)
 	}
@@ -229,7 +226,7 @@ func TestRefresh(t *testing.T) {
 func TestDeviceCode(t *testing.T) {
 	f := setup(t)
 	f.pending = 2
-	dc, err := StartDevice(context.Background())
+	dc, err := Microsoft.StartDevice(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -239,7 +236,7 @@ func TestDeviceCode(t *testing.T) {
 	dc.Interval = time.Millisecond
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	tok, err := PollDevice(ctx, dc)
+	tok, err := Microsoft.PollDevice(ctx, dc)
 	if err != nil || tok.RefreshToken != "RT-dev" {
 		t.Fatalf("poll: %+v %v", tok, err)
 	}
@@ -249,7 +246,7 @@ func TestOfflineRefused(t *testing.T) {
 	setup(t)
 	netguard.SetOffline(true)
 	defer netguard.SetOffline(false)
-	if _, err := Refresh(context.Background(), "RT1"); !errors.Is(err, netguard.ErrOffline) {
+	if _, err := Microsoft.Refresh(context.Background(), "RT1"); !errors.Is(err, netguard.ErrOffline) {
 		t.Fatalf("err = %v, want ErrOffline", err)
 	}
 }

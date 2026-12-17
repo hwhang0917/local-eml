@@ -1,0 +1,105 @@
+package mailauth
+
+import (
+	"net/url"
+
+	"github.com/hwhang0917/local-eml/internal/experiment"
+)
+
+// Microsoft signs in to every kind of Microsoft account: personal
+// (Outlook.com, Hotmail, Live) and work or school (Microsoft 365).
+//
+// Its client ID is Local Eml's app registration in Microsoft Entra (App
+// registrations → Local Eml), a public client for any organization and
+// personal accounts, with the redirect http://localhost and public client
+// flows on. It is not a secret: anyone can read it from the sign-in URL.
+// LOCAL_EML_MS_CLIENT_ID swaps in another registration, for example a
+// company whose tenant only allows its own apps.
+//
+// The IMAP permission isn't preconfigured on the registration, so it is
+// asked for at sign-in (Scopes), with a refresh token so background sync
+// keeps working and the address the account signed in with.
+var Microsoft = &Provider{
+	ID:              "microsoft",
+	Name:            "microsoft",
+	authURL:         MicrosoftAuthority + "/authorize",
+	tokenURL:        MicrosoftAuthority + "/token",
+	deviceURL:       MicrosoftAuthority + "/devicecode",
+	Scopes:          "https://outlook.office.com/IMAP.AccessAsUser.All offline_access openid email",
+	defaultClientID: MicrosoftClientID,
+	clientIDEnv:     "LOCAL_EML_MS_CLIENT_ID",
+	scopeOnToken:    true,
+	authParams: url.Values{
+		"response_mode": {"query"},
+		// Always show the account picker, so someone with several accounts
+		// signed in to the browser picks the mailbox on purpose.
+		"prompt": {"select_account"},
+	},
+	// Microsoft allows http://localhost on any port for public clients.
+	redirectHost: "localhost",
+	IMAPHost:     "outlook.office365.com",
+	IMAPPort:     993,
+}
+
+// MicrosoftClientID is the Application (client) ID of Local Eml's
+// Microsoft Entra registration.
+const MicrosoftClientID = "da50fc80-b736-4c1d-a117-82c1f63d814d"
+
+// MicrosoftAuthority is Microsoft's sign-in endpoint for every account kind.
+const MicrosoftAuthority = "https://login.microsoftonline.com/common/oauth2/v2.0"
+
+// Google signs in to a Google account (Gmail, Google Workspace).
+//
+// It sits behind the gmail-oauth experiment (see package experiment): full
+// mail access (https://mail.google.com/) is a restricted scope, so until
+// Google has verified the app only the test users of its Google Cloud
+// project can sign in, after an "unverified app" warning.
+//
+// The client is a Google Cloud OAuth client of type "Desktop app". Google
+// gives such a client a "secret" too; for an installed app it isn't secret
+// (it ships in every copy) and Google says so. LOCAL_EML_GOOGLE_CLIENT_ID
+// and LOCAL_EML_GOOGLE_CLIENT_SECRET set them until they are built in
+// (GoogleClientID, GoogleClientSecret).
+var Google = &Provider{
+	ID:                  "google",
+	Name:                "google",
+	authURL:             "https://accounts.google.com/o/oauth2/v2/auth",
+	tokenURL:            "https://oauth2.googleapis.com/token",
+	Scopes:              "https://mail.google.com/ openid email",
+	defaultClientID:     GoogleClientID,
+	clientIDEnv:         "LOCAL_EML_GOOGLE_CLIENT_ID",
+	defaultClientSecret: GoogleClientSecret,
+	clientSecretEnv:     "LOCAL_EML_GOOGLE_CLIENT_SECRET",
+	authParams: url.Values{
+		// A refresh token for background sync, sent on every sign-in
+		// (Google only sends one with consent), and the account picker.
+		"access_type": {"offline"},
+		"prompt":      {"consent select_account"},
+	},
+	// Google's guidance for desktop apps is the loopback IP, not the name.
+	redirectHost: "127.0.0.1",
+	IMAPHost:     "imap.gmail.com",
+	IMAPPort:     993,
+	enabled:      func() bool { return experiment.Enabled(experiment.GmailOAuth) },
+}
+
+// GoogleClientID and GoogleClientSecret are Local Eml's Google Cloud
+// "Desktop app" OAuth client. Empty until the app is registered; the
+// environment variables above fill them in meanwhile.
+const (
+	GoogleClientID     = ""
+	GoogleClientSecret = ""
+)
+
+// Providers lists every provider, in the order the import form shows them.
+var Providers = []*Provider{Microsoft, Google}
+
+// ByID returns the provider whose ID is id, or nil (a password profile).
+func ByID(id string) *Provider {
+	for _, p := range Providers {
+		if p.ID == id {
+			return p
+		}
+	}
+	return nil
+}
