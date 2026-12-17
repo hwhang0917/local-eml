@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Category } from '@/lib/api'
+import { trackCategoryColors } from '@/lib/categories'
 import type { CategoryOption } from '@/components/ui/CategoryMenu.vue'
 
 // "any" and "none" are sentinels rather than ids, so they survive the round trip
@@ -21,6 +22,8 @@ const loaded = ref(false)
 let inFlight: Promise<void> | null = null
 
 const byId = computed(() => new Map(categories.value.map((c) => [c.id, c])))
+
+trackCategoryColors(() => categories.value.map((c) => c.color))
 
 async function load(force = false): Promise<void> {
   if (loaded.value && !force) return

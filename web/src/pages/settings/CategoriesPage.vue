@@ -2,10 +2,10 @@
 import { computed, ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
-import { Check, Pipette, Plus, Trash2 } from '@lucide/vue'
+import { Check, Pipette, Plus, Trash2, TriangleAlert } from '@lucide/vue'
 import { api, ApiError, type Category } from '@/lib/api'
 import { useCategories } from '@/composables/useCategories'
-import { SUGGESTED_COLORS, SUGGESTION_COUNT, isCustomColor } from '@/lib/categories'
+import { SUGGESTED_COLORS, SUGGESTION_COUNT, confusableWith, displayColor, isCustomColor, orderSuggestions } from '@/lib/categories'
 import { cn } from '@/lib/utils'
 import Button from '@/components/ui/Button.vue'
 import Card from '@/components/ui/Card.vue'
@@ -44,10 +44,14 @@ async function rename(c: Category, input: HTMLInputElement) {
 // --- New category ---------------------------------------------------------
 
 const usedColors = computed(() => new Set(categories.value.map((c) => c.color.toLowerCase())))
-// The first ten hues nobody has taken yet, so the row never offers a colour
-// that would be refused.
+// Ten hues nobody has taken yet, so the row never offers a colour that would
+// be refused, and ordered so the first ones stay apart from the categories
+// already there for colour-blind eyes as well.
 const suggestions = computed(() =>
-  SUGGESTED_COLORS.filter((s) => !usedColors.value.has(s.hex)).slice(0, SUGGESTION_COUNT),
+  orderSuggestions(
+    SUGGESTED_COLORS.filter((s) => !usedColors.value.has(s.hex)),
+    categories.value.map((c) => c.color),
+  ).slice(0, SUGGESTION_COUNT),
 )
 
 const newName = ref('')
@@ -59,6 +63,16 @@ const customPicked = computed(
   () => !!newColor.value && !suggestions.value.some((s) => s.hex === newColor.value),
 )
 const colorTaken = computed(() => !!newColor.value && usedColors.value.has(newColor.value.toLowerCase()))
+// A soft warning, not a block: the colour is allowed, but it would sit next to
+// one that looks the same to someone (or to everyone).
+const lookalike = computed(() => {
+  if (!isCustomColor(newColor.value) || colorTaken.value) return null
+  const hit = confusableWith(newColor.value, categories.value)
+  if (!hit) return null
+  const name = labelFor(hit.category)
+  if (hit.vision === 'normal') return t('settings.category_color_close', { name })
+  return t(hit.vision === 'tritan' ? 'settings.category_color_close_by' : 'settings.category_color_close_rg', { name })
+})
 const canCreate = computed(
   () => !busy.value && newName.value.trim() !== '' && isCustomColor(newColor.value) && !colorTaken.value,
 )
@@ -134,7 +148,7 @@ const swatch = 'relative h-7 w-7 shrink-0 rounded-full outline-none ring-offset-
 
     <ul class="text-sm divide-y" data-testid="category-list">
       <li v-for="c in categories" :key="c.id" class="py-2 flex items-center gap-3">
-        <CategoryDot :color="c.color" size="md" />
+        <CategoryDot :color="c.color" :name="labelFor(c)" size="md" />
         <input
           :value="c.name"
           :placeholder="labelFor(c)"
@@ -176,7 +190,7 @@ const swatch = 'relative h-7 w-7 shrink-0 rounded-full outline-none ring-offset-
       <label class="block space-y-1.5">
         <span class="text-sm font-medium">{{ t('settings.category_name') }}</span>
         <div class="flex items-center gap-3">
-          <CategoryDot :color="newColor || undefined" size="md" />
+          <CategoryDot :color="newColor || undefined" :name="newName.trim() || undefined" size="md" />
           <input
             v-model="newName"
             :placeholder="t('settings.category_name_placeholder')"
@@ -200,7 +214,7 @@ const swatch = 'relative h-7 w-7 shrink-0 rounded-full outline-none ring-offset-
             :aria-label="t(`settings.color.${s.key}`)"
             :title="t(`settings.color.${s.key}`)"
             :class="cn(swatch, newColor === s.hex && 'ring-2 ring-foreground/70')"
-            :style="{ backgroundColor: s.hex }"
+            :style="{ backgroundColor: displayColor(s.hex) }"
             @click="pickSuggestion(s.hex)"
           >
             <Check v-if="newColor === s.hex" class="absolute inset-0 m-auto h-4 w-4 text-white drop-shadow" />
@@ -213,7 +227,7 @@ const swatch = 'relative h-7 w-7 shrink-0 rounded-full outline-none ring-offset-
           <label
             :class="cn(swatch, 'cursor-pointer overflow-hidden border border-dashed border-muted-foreground/60',
               customPicked && 'border-solid border-transparent ring-2 ring-foreground/70')"
-            :style="customPicked ? { backgroundColor: newColor } : undefined"
+            :style="customPicked ? { backgroundColor: displayColor(newColor) } : undefined"
             :title="t('settings.category_custom_color')"
           >
             <Pipette
@@ -233,6 +247,9 @@ const swatch = 'relative h-7 w-7 shrink-0 rounded-full outline-none ring-offset-
           </span>
         </div>
         <p v-if="colorTaken" class="text-xs text-destructive">{{ t('settings.category_color_taken') }}</p>
+        <p v-else-if="lookalike" class="flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400" data-testid="color-lookalike">
+          <TriangleAlert class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{{ lookalike }}
+        </p>
       </fieldset>
 
       <Button type="submit" :disabled="!canCreate" data-testid="create-category">

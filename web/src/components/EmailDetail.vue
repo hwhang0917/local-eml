@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useEventListener, useStorage } from '@vueuse/core'
 import { toast } from 'vue-sonner'
-import { ArrowLeftRight, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Download, ExternalLink, FileWarning, Mail, MailQuestionMark, MailWarning, MailOpen, Printer, ShieldAlert, ShieldCheck, Star, Trash2, TriangleAlert, WifiOff } from '@lucide/vue'
+import { ArrowLeftRight, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Download, ExternalLink, FileWarning, Mail, MailQuestionMark, MailWarning, MailOpen, Printer, Star, Trash2, TriangleAlert, WifiOff } from '@lucide/vue'
 import { api, ApiError, quarantined, type Email, type EmailDetailInfo, type EmailFlag, type EmailState, type PartInfo, type PartsManifest } from '@/lib/api'
 import { NO_CATEGORY, useCategories } from '@/composables/useCategories'
 import { useEmailActions } from '@/composables/useEmailActions'
@@ -23,6 +23,7 @@ import { saveEml } from '@/lib/saveEml'
 import { attachmentName, formatBytes, formatDate, formatDateAbsolute, formatDateCompact, riskFor, senderName, shortSHA } from '@/lib/format'
 import ErrorState from '@/components/ErrorState.vue'
 import Button from '@/components/ui/Button.vue'
+import { FLAG_ICON, flagIcon } from '@/lib/flagIcons'
 import CategoryDot from '@/components/ui/CategoryDot.vue'
 import CategoryMenu, { type CategoryOption } from '@/components/ui/CategoryMenu.vue'
 import Card from '@/components/ui/Card.vue'
@@ -121,9 +122,9 @@ const tabs = computed(() => {
 
 const flagOptions = computed<CategoryOption[]>(() => [
   { value: '', label: t('viewer.flag_') },
-  { value: 'spam', label: t('viewer.flag_spam'), color: 'orange' },
-  { value: 'phishing', label: t('viewer.flag_phishing'), color: 'red' },
-  { value: 'safe', label: t('viewer.flag_safe'), color: 'green' },
+  { value: 'spam', label: t('viewer.flag_spam'), icon: FLAG_ICON.spam, iconClass: 'text-amber-500' },
+  { value: 'phishing', label: t('viewer.flag_phishing'), icon: FLAG_ICON.phishing, iconClass: 'text-destructive' },
+  { value: 'safe', label: t('viewer.flag_safe'), icon: FLAG_ICON.safe, iconClass: 'text-green-600' },
 ])
 
 async function setFlag(value: string) {
@@ -558,7 +559,7 @@ function togglePreview(a: PartInfo) {
               type="button"
               class="inline-flex h-8 shrink-0 items-center gap-2 rounded-sm px-2 text-sm hover:bg-accent"
             >
-              <CategoryDot :color="currentCategory?.color" />
+              <CategoryDot :color="currentCategory?.color" :name="currentCategory ? labelFor(currentCategory) : undefined" />
               <span :class="currentCategory ? '' : 'text-muted-foreground'">
                 {{ currentCategory ? labelFor(currentCategory) : t('library.category_none') }}
               </span>
@@ -581,7 +582,7 @@ function togglePreview(a: PartInfo) {
                   : email.flag === 'spam' ? 'text-amber-500'
                     : email.flag === 'safe' ? 'text-green-600' : 'text-muted-foreground hover:text-foreground']"
             >
-              <component :is="email.flag === 'safe' ? ShieldCheck : ShieldAlert" class="h-5 w-5" />
+              <component :is="flagIcon(email.flag)" class="h-5 w-5" />
             </button>
           </template>
         </CategoryMenu>
@@ -755,7 +756,7 @@ function togglePreview(a: PartInfo) {
         email.flag === 'phishing' ? 'border-destructive/40 bg-destructive/10 text-destructive'
           : 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300']"
     >
-      <ShieldAlert class="mt-0.5 h-4 w-4 shrink-0" />
+      <component :is="flagIcon(email.flag)" class="mt-0.5 h-4 w-4 shrink-0" />
       <span>{{ t('viewer.flag_banner', { flag: t(`viewer.flag_${email.flag}`) }) }}</span>
     </div>
 

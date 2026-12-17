@@ -747,7 +747,7 @@ if (!LEGACY_PARAMS.some((k) => param(k) !== '')) void load()
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               category ? 'text-foreground' : 'text-muted-foreground']"
           >
-            <CategoryDot v-if="category" :color="filterColor" />
+            <CategoryDot v-if="category" :color="filterColor" :name="filterLabel" />
             <Tag v-else class="h-4 w-4" />
             <span :class="category ? '' : 'sr-only'">{{ filterLabel }}</span>
           </button>

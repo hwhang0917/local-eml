@@ -2,7 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
-import { ShieldAlert } from '@lucide/vue'
+import { flagIcon } from '@/lib/flagIcons'
 import { api, type Email } from '@/lib/api'
 import { formatDate, riskWarnings, senderName } from '@/lib/format'
 import Card from '@/components/ui/Card.vue'
@@ -67,7 +67,7 @@ onMounted(load)
           :class="['inline-flex shrink-0 items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-medium',
             e.flag === 'phishing' ? 'bg-destructive/10 text-destructive' : 'bg-amber-500/15 text-amber-700 dark:text-amber-400']"
         >
-          <ShieldAlert class="h-3 w-3" />
+          <component :is="flagIcon(e.flag)" class="h-3 w-3" />
           {{ t(`viewer.flag_${e.flag}`) }}
         </span>
         <span class="w-44 shrink-0 text-muted-foreground whitespace-nowrap tabular-nums">{{ formatDate(e.sent_at) }}</span>

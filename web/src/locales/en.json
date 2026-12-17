@@ -703,6 +703,9 @@
     "category_color": "Colour",
     "category_custom_color": "Custom colour",
     "category_color_taken": "Another category already uses this colour.",
+    "category_color_close": "Very close to “{name}”. Pick a more different colour so the two are easy to tell apart.",
+    "category_color_close_rg": "Looks like “{name}” for people with red–green colour blindness. Pick a more different colour, or give them clearly different names.",
+    "category_color_close_by": "Looks like “{name}” for people with blue–yellow colour blindness. Pick a more different colour, or give them clearly different names.",
     "category_add": "Add category",
     "category_created": "Added “{name}”",
     "category_create_conflict": "That colour is taken, or there are too many categories",
@@ -1303,6 +1306,15 @@
       "light": "Light",
       "dark": "Dark"
     },
+    "color_vision": "Colour vision",
+    "color_vision_help": "Adds a second cue wherever colour carries meaning: a letter on each category dot and a pattern on each chart part. Your own category colours that would look alike are shown further apart. Built-in colours are already picked to stay distinct for everyone.",
+    "color_visions": {
+      "default": "Default",
+      "red-green": "Red–green",
+      "blue-yellow": "Blue–yellow"
+    },
+    "color_vision_preview_default": "Built-in category colours and chart colours stay apart for colour-blind eyes too.",
+    "color_vision_preview_on": "Category dots show the first letter of their name, and chart parts carry a pattern.",
     "text_size": "Text size",
     "text_size_help": "Applies to menus, buttons, lists and plain-text messages. HTML emails keep their own sizes; use browser zoom (Ctrl +) for those.",
     "size": {
