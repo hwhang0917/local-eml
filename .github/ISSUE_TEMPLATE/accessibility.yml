@@ -1,0 +1,63 @@
+name: Accessibility barrier
+description: Something in Local Eml is hard or impossible to use with your setup (keyboard, screen reader, zoom, colours, motion…).
+labels: [accessibility]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for telling us. You don't need to say anything about yourself or any disability, only what got in the way.
+
+        Please **redact anything private** from screenshots or recordings: they can show subjects, addresses and message text from your mail.
+  - type: textarea
+    id: task
+    attributes:
+      label: What were you trying to do?
+      placeholder: Open an email from the list with the keyboard.
+    validations:
+      required: true
+  - type: textarea
+    id: barrier
+    attributes:
+      label: What went wrong?
+      description: What happened, and what you expected instead.
+      placeholder: After pressing Enter, focus stayed on the list, so my screen reader didn't read the email.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where in the app
+      description: The page or screen, for example Library, the email viewer, Settings → Backup, or the website.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce (if you can)
+      placeholder: |
+        1. Go to …
+        2. Press …
+  - type: textarea
+    id: setup
+    attributes:
+      label: Your setup
+      description: Operating system, browser or app window, and any assistive technology or settings you use (with versions if you know them).
+      placeholder: Windows 11, Edge 131, NVDA 2024.4, 200% zoom, Windows High Contrast on
+  - type: dropdown
+    id: severity
+    attributes:
+      label: How much does it get in your way?
+      description: A best guess is fine; we can adjust it.
+      options:
+        - I can't do the task at all
+        - I can do it, but only with a lot of effort or a workaround
+        - It's annoying or inconsistent
+        - A small issue
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Under Settings → About, or the output of `local-eml version`. Leave empty if you don't know.
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshot or recording (optional)
+      description: Only if you're comfortable sharing one.

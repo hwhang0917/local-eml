@@ -111,7 +111,7 @@ irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/install.
 
 ## 기여하기
 
-소스에서 빌드하고 실행하는 방법은 [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)에 있습니다. 이슈나 풀 리퀘스트를 올리기 전에 [`CONTRIBUTING.md`](CONTRIBUTING.md)를 읽어 주세요. 사용한 오픈소스 라이브러리의 라이선스는 앱의 **설정 → 정보**에서 볼 수 있습니다.
+소스에서 빌드하고 실행하는 방법은 [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)에 있습니다. 이슈나 풀 리퀘스트를 올리기 전에 [`CONTRIBUTING.md`](CONTRIBUTING.md)를 읽어 주세요. 접근성 목표와 알려진 한계, 불편 신고 방법은 [`ACCESSIBILITY.md`](ACCESSIBILITY.md)(영어)에 있습니다. 사용한 오픈소스 라이브러리의 라이선스는 앱의 **설정 → 정보**에서 볼 수 있습니다.
 
 ## 라이선스
 

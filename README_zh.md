@@ -111,7 +111,7 @@ irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/install.
 
 ## 参与贡献
 
-[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) 说明了如何从源代码构建和运行。在提交 issue 或拉取请求之前，请先阅读 [`CONTRIBUTING.md`](CONTRIBUTING.md)。Local Eml 所用库的许可证列在应用的**设置 → 关于**中。
+[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) 说明了如何从源代码构建和运行。在提交 issue 或拉取请求之前，请先阅读 [`CONTRIBUTING.md`](CONTRIBUTING.md)。无障碍目标、已知限制以及如何报告障碍，请看 [`ACCESSIBILITY.md`](ACCESSIBILITY.md)（英文）。Local Eml 所用库的许可证列在应用的**设置 → 关于**中。
 
 ## 许可证
 

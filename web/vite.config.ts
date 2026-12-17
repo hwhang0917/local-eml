@@ -41,8 +41,10 @@ export default defineConfig({
               // would leave every late slice on the fallback font for good,
               // mixing two typefaces; these swap in instead. CJK glyphs are
               // all one em wide in either font, so the swap moves nothing.
+              // The reading fonts (Atkinson, OpenDyslexic) swap too: someone
+              // picked them on purpose, so they must show on the first visit.
               let sliced = false
-              rule.walkDecls('font-family', (d) => { sliced = /Noto Sans (JP|SC)/.test(d.value) })
+              rule.walkDecls('font-family', (d) => { sliced = /Noto Sans (JP|SC)|Atkinson|OpenDyslexic/.test(d.value) })
               rule.walkDecls('font-display', (d) => { d.value = sliced ? 'swap' : 'optional' })
               // @fontsource lists a .woff fallback after each .woff2. Every
               // browser local-eml supports reads woff2, so the .woff copies

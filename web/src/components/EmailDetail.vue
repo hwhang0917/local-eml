@@ -20,6 +20,7 @@ import { returnToLibrary } from '@/lib/libraryReturn'
 import { dialogClass } from '@/lib/utils'
 import { buildPrintDocument, printDocument } from '@/lib/printEmail'
 import { emailZoom } from '@/lib/textSize'
+import { emailReadingCSS, readingFont, readingSpacing } from '@/lib/readingFont'
 import { saveEml } from '@/lib/saveEml'
 import { attachmentName, formatBytes, formatDate, formatDateAbsolute, formatDateCompact, riskFor, senderName, shortSHA } from '@/lib/format'
 import ErrorState from '@/components/ErrorState.vue'
@@ -291,10 +292,26 @@ function onHtmlFrameLoad(e: Event) {
 // them. Zoom the frame's document by the Text size setting instead, relative
 // to the default (M): at M emails look as the sender made them.
 function applyEmailZoom() {
-  const root = htmlFrame.value?.contentDocument?.documentElement
-  if (root) root.style.zoom = emailZoom.value === 1 ? '' : String(emailZoom.value)
+  const doc = htmlFrame.value?.contentDocument
+  const root = doc?.documentElement
+  if (!doc || !root) return
+  root.style.zoom = emailZoom.value === 1 ? '' : String(emailZoom.value)
+  // Font and spacing from Settings → Appearance, as one style element the
+  // email's own CSS can't outrank (!important, appended last).
+  let style = doc.getElementById('local-eml-reading') as HTMLStyleElement | null
+  const css = emailReadingCSS()
+  if (!css) {
+    style?.remove()
+    return
+  }
+  if (!style) {
+    style = doc.createElement('style')
+    style.id = 'local-eml-reading'
+    ;(doc.head ?? root).appendChild(style)
+  }
+  style.textContent = css
 }
-watch(emailZoom, applyEmailZoom)
+watch([emailZoom, readingFont, readingSpacing], applyEmailZoom)
 
 function onIframeClick(e: MouseEvent) {
   const anchor = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null

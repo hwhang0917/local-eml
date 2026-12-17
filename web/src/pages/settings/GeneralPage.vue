@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Monitor, Moon, Sun } from '@lucide/vue'
 import { setLocale, type Locale } from '@/i18n'
@@ -7,6 +7,7 @@ import { dateFormat, weekStartsOn, type DateFormat, type WeekStart } from '@/lib
 import { TEXT_SIZES, textSize, type TextSize } from '@/lib/textSize'
 import { MAIL_LAYOUTS, mailLayout } from '@/lib/mailLayout'
 import { THEMES, theme } from '@/lib/theme'
+import { FONT_FAMILY, READING_FONTS, READING_SPACINGS, loadReadingFont, readingFont, readingSpacing } from '@/lib/readingFont'
 import { COLOR_VISIONS, colorVision, type ColorVision } from '@/lib/colorVision'
 import { CATEGORY_COLORS } from '@/lib/categories'
 import CategoryDot from '@/components/ui/CategoryDot.vue'
@@ -46,6 +47,13 @@ const currentWeekStartLabel = computed(
 )
 
 const themeIcon = { system: Monitor, light: Sun, dark: Moon }
+
+// Each font option shows its sample in its own face, so both load here.
+onMounted(() => {
+  void loadReadingFont('atkinson')
+  void loadReadingFont('opendyslexic')
+})
+const fontSample = (f: string) => (f === 'default' ? undefined : { fontFamily: `'${FONT_FAMILY[f as keyof typeof FONT_FAMILY]}', sans-serif` })
 
 // The two colours each colour vision setting is about, drawn as a split disc
 // on its button. Default shows the full wheel.
@@ -226,6 +234,58 @@ const sample: Record<TextSize, string> = {
       <p class="mt-4 rounded-md border bg-muted/50 p-4 text-sm">
         {{ t('appearance.preview') }}
       </p>
+    </div>
+
+    <div>
+      <h3 id="font-label" class="text-sm font-medium mb-1">{{ t('appearance.font') }}</h3>
+      <p class="text-sm text-muted-foreground mb-3">{{ t('appearance.font_help') }}</p>
+      <div role="radiogroup" aria-labelledby="font-label" class="inline-flex flex-wrap gap-2" data-testid="font-options">
+        <button
+          v-for="f in READING_FONTS"
+          :key="f"
+          type="button"
+          role="radio"
+          :aria-checked="readingFont === f"
+          :data-testid="`font-${f}`"
+          :class="cn(
+            'flex min-w-24 flex-col items-center justify-end gap-1 rounded-md border px-3 py-2',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            readingFont === f
+              ? 'border-primary bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground'
+              : 'bg-card text-foreground hover:bg-muted',
+          )"
+          @click="readingFont = f"
+        >
+          <span class="text-xl font-semibold leading-none" :style="fontSample(f)" aria-hidden="true">Aa</span>
+          <span class="text-xs whitespace-nowrap">{{ t(`appearance.fonts.${f}`) }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div>
+      <h3 id="spacing-label" class="text-sm font-medium mb-1">{{ t('appearance.spacing') }}</h3>
+      <p class="text-sm text-muted-foreground mb-3">{{ t('appearance.spacing_help') }}</p>
+      <div role="radiogroup" aria-labelledby="spacing-label" class="inline-flex flex-wrap gap-2" data-testid="spacing-options">
+        <button
+          v-for="sp in READING_SPACINGS"
+          :key="sp"
+          type="button"
+          role="radio"
+          :aria-checked="readingSpacing === sp"
+          :data-testid="`spacing-${sp}`"
+          :class="cn(
+            'flex min-w-24 flex-col items-center justify-end gap-1 rounded-md border px-3 py-2',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            readingSpacing === sp
+              ? 'border-primary bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground'
+              : 'bg-card text-foreground hover:bg-muted',
+          )"
+          @click="readingSpacing = sp"
+        >
+          <span class="text-base leading-none" :style="sp === 'wide' ? { letterSpacing: '0.12em', wordSpacing: '0.16em' } : undefined" aria-hidden="true">Aa Bb</span>
+          <span class="text-xs whitespace-nowrap">{{ t(`appearance.spacings.${sp}`) }}</span>
+        </button>
+      </div>
     </div>
 
     <div>

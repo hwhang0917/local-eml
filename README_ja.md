@@ -111,7 +111,7 @@ irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/install.
 
 ## コントリビュート
 
-ソースからビルドして実行する方法は[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)（英語）にあります。issueやプルリクエストを作成する前に[`CONTRIBUTING.md`](CONTRIBUTING.md)（英語）をお読みください。Local Emlが利用しているライブラリのライセンスは、アプリの**設定 → このアプリについて**で確認できます。
+ソースからビルドして実行する方法は[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)（英語）にあります。issueやプルリクエストを作成する前に[`CONTRIBUTING.md`](CONTRIBUTING.md)（英語）をお読みください。アクセシビリティの目標、既知の制限、問題の報告方法は[`ACCESSIBILITY.md`](ACCESSIBILITY.md)（英語）にあります。Local Emlが利用しているライブラリのライセンスは、アプリの**設定 → このアプリについて**で確認できます。
 
 ## ライセンス
 
