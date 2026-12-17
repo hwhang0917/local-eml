@@ -7,10 +7,19 @@ import {
   DropdownMenuRoot,
   DropdownMenuTrigger,
 } from 'reka-ui'
+import type { Component } from 'vue'
 import CategoryDot from '@/components/ui/CategoryDot.vue'
 import LazyMount from '@/components/ui/LazyMount.vue'
 
-export type CategoryOption = { value: string; label: string; color?: string }
+export type CategoryOption = {
+  value: string
+  label: string
+  color?: string
+  /** Drawn instead of the dot, for options whose meaning isn't a colour
+   *  (the spam/phishing/safe flag menu). */
+  icon?: Component
+  iconClass?: string
+}
 
 defineProps<{
   modelValue: string
@@ -58,7 +67,8 @@ const emit = defineEmits<{ select: [string] }>()
             class="flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none
               data-[highlighted]:bg-accent data-[state=checked]:font-medium"
           >
-            <CategoryDot :color="o.color" />
+            <component :is="o.icon" v-if="o.icon" :class="['h-4 w-4 shrink-0', o.iconClass]" aria-hidden="true" />
+            <CategoryDot v-else :color="o.color" :name="o.label" />
             <span class="truncate">{{ o.label }}</span>
           </DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>

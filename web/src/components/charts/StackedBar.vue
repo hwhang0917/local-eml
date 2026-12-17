@@ -2,6 +2,8 @@
 import { computed, ref, useId } from 'vue'
 import { useElementSize } from '@vueuse/core'
 import ChartTooltip from './ChartTooltip.vue'
+import { colorVision } from '@/lib/colorVision'
+import { patternFor, SVG_PATTERN } from '@/lib/patterns'
 
 // One horizontal bar split into parts, with a 2px card-coloured gap between
 // them. Parts keep the order given, so a part keeps its neighbours (and its
@@ -43,6 +45,12 @@ const laid = computed(() => {
     })
 })
 
+// With a colour vision setting on, each part also gets its slot's pattern.
+const patterned = computed(() => colorVision.value !== 'default')
+const patternId = (s: Segment) => `${clipId}-${s.key}`
+const fillFor = (s: Segment) =>
+  patterned.value && patternFor(s.color) ? `url(#${patternId(s)})` : s.color
+
 const hover = ref<string | null>(null)
 const hovered = computed(() => laid.value.find((s) => s.key === hover.value) ?? null)
 </script>
@@ -54,6 +62,23 @@ const hovered = computed(() => laid.value.find((s) => s.key === hover.value) ?? 
         <clipPath :id="clipId">
           <rect :width="width" :height="height" :rx="Math.min(4, height / 2)" />
         </clipPath>
+        <template v-if="patterned">
+          <pattern
+            v-for="s in laid.filter((p) => patternFor(p.color))"
+            :id="patternId(s)"
+            :key="s.key"
+            width="6"
+            height="6"
+            patternUnits="userSpaceOnUse"
+          >
+            <rect width="6" height="6" :fill="s.color" />
+            <path v-if="SVG_PATTERN[patternFor(s.color)]?.d" :d="SVG_PATTERN[patternFor(s.color)]!.d" stroke="var(--card)" stroke-width="1.2" />
+            <template v-else>
+              <circle cx="1.5" cy="1.5" r="1" fill="var(--card)" />
+              <circle cx="4.5" cy="4.5" r="1" fill="var(--card)" />
+            </template>
+          </pattern>
+        </template>
       </defs>
       <g :clip-path="`url(#${clipId})`">
         <rect :width="width" :height="height" fill="var(--muted)" />
@@ -63,7 +88,7 @@ const hovered = computed(() => laid.value.find((s) => s.key === hover.value) ?? 
           :x="s.x"
           :width="s.w"
           :height="height"
-          :fill="s.color"
+          :fill="fillFor(s)"
           stroke="var(--card)"
           stroke-width="2"
           :opacity="hover === null || hover === s.key ? 1 : 0.6"

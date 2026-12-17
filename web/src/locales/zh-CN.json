@@ -707,6 +707,9 @@
     "category_color": "颜色",
     "category_custom_color": "自定义颜色",
     "category_color_taken": "已有其他分类使用了这个颜色。",
+    "category_color_close": "与“{name}”几乎相同。请换一个差别更大的颜色，便于区分。",
+    "category_color_close_rg": "对红绿色盲的人来说，看起来和“{name}”一样。请换一个差别更大的颜色，或者起一个明显不同的名称。",
+    "category_color_close_by": "对蓝黄色盲的人来说，看起来和“{name}”一样。请换一个差别更大的颜色，或者起一个明显不同的名称。",
     "category_add": "添加分类",
     "category_created": "已添加“{name}”",
     "category_create_conflict": "该颜色已被使用，或分类数量过多",
@@ -1307,6 +1310,15 @@
       "light": "浅色",
       "dark": "深色"
     },
+    "color_vision": "色觉模式",
+    "color_vision_help": "在用颜色表达含义的地方再加一个提示：分类圆点上显示名称首字，图表各部分加上花纹。自定义的分类颜色如果看起来相近，会换成更容易区分的颜色显示。内置颜色本来就选得人人都容易区分。",
+    "color_visions": {
+      "default": "默认",
+      "red-green": "红绿",
+      "blue-yellow": "蓝黄"
+    },
+    "color_vision_preview_default": "内置分类颜色和图表颜色即使色觉异常也能区分。",
+    "color_vision_preview_on": "分类圆点显示名称首字，图表各部分带有花纹。",
     "text_size": "文字大小",
     "text_size_help": "适用于菜单、按钮、列表和纯文本邮件。HTML 邮件保持自己的字号；需要时请使用浏览器缩放（Ctrl +）。",
     "size": {

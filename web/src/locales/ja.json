@@ -707,6 +707,9 @@
     "category_color": "色",
     "category_custom_color": "カスタム",
     "category_color_taken": "この色はほかのカテゴリで使われています。",
+    "category_color_close": "「{name}」とほぼ同じ色です。見分けやすいように、もっと違う色を選んでください。",
+    "category_color_close_rg": "赤緑色覚では「{name}」と同じ色に見えます。もっと違う色を選ぶか、はっきり違う名前を付けてください。",
+    "category_color_close_by": "青黄色覚では「{name}」と同じ色に見えます。もっと違う色を選ぶか、はっきり違う名前を付けてください。",
     "category_add": "カテゴリを追加",
     "category_created": "「{name}」を追加しました",
     "category_create_conflict": "その色は使用中か、カテゴリが多すぎます",
@@ -1307,6 +1310,15 @@
       "light": "ライト",
       "dark": "ダーク"
     },
+    "color_vision": "色覚モード",
+    "color_vision_help": "色で意味を区別している場所に、色以外の手がかりを加えます。カテゴリの点には名前の頭文字が、グラフには模様が付きます。自分で選んだカテゴリ色が似て見える場合は、見分けやすい色に変えて表示します。組み込みの色は、もともと誰でも見分けやすい色を選んでいます。",
+    "color_visions": {
+      "default": "標準",
+      "red-green": "赤緑",
+      "blue-yellow": "青黄"
+    },
+    "color_vision_preview_default": "組み込みのカテゴリ色とグラフの色は、色覚の違いがあっても見分けられるように選んでいます。",
+    "color_vision_preview_on": "カテゴリの点に名前の頭文字が表示され、グラフに模様が付きます。",
     "text_size": "文字サイズ",
     "text_size_help": "メニュー、ボタン、一覧、テキストメールに適用されます。HTMLメールは元のサイズのままなので、ブラウザの拡大(Ctrl +)をお使いください。",
     "size": {

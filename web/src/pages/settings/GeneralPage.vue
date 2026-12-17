@@ -7,6 +7,10 @@ import { dateFormat, weekStartsOn, type DateFormat, type WeekStart } from '@/lib
 import { TEXT_SIZES, textSize, type TextSize } from '@/lib/textSize'
 import { MAIL_LAYOUTS, mailLayout } from '@/lib/mailLayout'
 import { THEMES, theme } from '@/lib/theme'
+import { COLOR_VISIONS, colorVision, type ColorVision } from '@/lib/colorVision'
+import { CATEGORY_COLORS } from '@/lib/categories'
+import CategoryDot from '@/components/ui/CategoryDot.vue'
+import Swatch from '@/components/charts/Swatch.vue'
 import Card from '@/components/ui/Card.vue'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
@@ -42,6 +46,15 @@ const currentWeekStartLabel = computed(
 )
 
 const themeIcon = { system: Monitor, light: Sun, dark: Moon }
+
+// The two colours each colour vision setting is about, drawn as a split disc
+// on its button. Default shows the full wheel.
+const visionSwatch: Record<ColorVision, string> = {
+  default: 'conic-gradient(#d81423, #ffd404, #1bd453, #5884f8, #873dfd, #d81423)',
+  'red-green': 'linear-gradient(90deg, #d81423 50%, #1bd453 50%)',
+  'blue-yellow': 'linear-gradient(90deg, #5884f8 50%, #ffd404 50%)',
+}
+const previewSeries = [1, 2, 3, 4, 5, 6].map((i) => `var(--series-${i})`)
 
 // Each option's "Aa" is drawn at its own size relative to the current one, so
 // the row reads as a scale wherever it is set.
@@ -141,6 +154,45 @@ const sample: Record<TextSize, string> = {
           <component :is="themeIcon[m]" class="h-5 w-5" aria-hidden="true" />
           <span class="text-xs">{{ t(`appearance.themes.${m}`) }}</span>
         </button>
+      </div>
+    </div>
+
+    <div>
+      <h3 id="color-vision-label" class="text-sm font-medium mb-1">{{ t('appearance.color_vision') }}</h3>
+      <p class="text-sm text-muted-foreground mb-3">{{ t('appearance.color_vision_help') }}</p>
+      <div role="radiogroup" aria-labelledby="color-vision-label" class="inline-flex flex-wrap gap-2" data-testid="color-vision">
+        <button
+          v-for="v in COLOR_VISIONS"
+          :key="v"
+          type="button"
+          role="radio"
+          :aria-checked="colorVision === v"
+          :class="cn(
+            'flex min-w-24 flex-col items-center gap-1 rounded-md border px-3 py-2',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            colorVision === v
+              ? 'border-primary bg-primary/10 text-primary'
+              : 'bg-card text-foreground hover:bg-muted',
+          )"
+          @click="colorVision = v"
+        >
+          <span class="h-5 w-5 rounded-full" :style="{ background: visionSwatch[v] }" aria-hidden="true" />
+          <span class="text-xs whitespace-nowrap">{{ t(`appearance.color_visions.${v}`) }}</span>
+        </button>
+      </div>
+      <div class="mt-4 space-y-3 rounded-md border bg-muted/50 p-4 text-sm" data-testid="color-vision-preview">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <span v-for="c in CATEGORY_COLORS" :key="c" class="inline-flex items-center gap-1.5">
+            <CategoryDot :color="c" :name="t(`settings.color.${c}`)" size="md" />
+            <span>{{ t(`settings.color.${c}`) }}</span>
+          </span>
+        </div>
+        <div class="flex items-center gap-1.5" aria-hidden="true">
+          <Swatch v-for="c in previewSeries" :key="c" :color="c" class="size-5!" />
+        </div>
+        <p class="text-xs text-muted-foreground">
+          {{ colorVision === 'default' ? t('appearance.color_vision_preview_default') : t('appearance.color_vision_preview_on') }}
+        </p>
       </div>
     </div>
 
