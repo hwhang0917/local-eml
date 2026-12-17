@@ -126,6 +126,10 @@ func (s *Server) Router() http.Handler {
 	r.Route("/api", func(api chi.Router) {
 		api.Use(s.requireToken)
 		api.Use(s.demoGuard)
+		// JSON only: a 500-row Library page is ~300 kB raw, ~40 kB gzipped,
+		// and it sits on the first paint path. Event streams, attachments
+		// and raw .eml downloads keep their own encoding.
+		api.Use(middleware.Compress(5, "application/json"))
 		api.Post("/imports", s.handleImportUpload)
 		api.With(offlineGuard).Post("/imports/s3", s.handleImportS3)
 		api.With(offlineGuard).Post("/imports/imap", s.handleImportImap)

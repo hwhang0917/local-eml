@@ -5,11 +5,8 @@
 @import "@fontsource/roboto/400.css";
 @import "@fontsource/roboto/500.css";
 @import "@fontsource/roboto/700.css";
-/* The single full file, not the 92-way dynamic subset: with font-display
-   forced to optional (vite.config.ts) a subset first fetched when a rare
-   syllable appears misses the block window, and that glyph falls back to the
-   system Hangul font with different metrics. One warm file covers every glyph. */
-@import "pretendard/dist/web/variable/pretendardvariable.css";
+/* Korean: common-syllable subset first, full file only for rare syllables. */
+@import "./fonts/pretendard.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -126,7 +123,7 @@
   body {
     background: var(--canvas-parchment);
     color: var(--foreground);
-    font-family: 'Roboto', 'Pretendard Variable', ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, sans-serif;
+    font-family: 'Roboto', 'Pretendard', ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, sans-serif;
     font-size: 1.1875rem;
     line-height: 1.55;
     letter-spacing: -0.022em;
