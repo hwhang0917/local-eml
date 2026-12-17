@@ -163,7 +163,7 @@ function cellClass(selected: boolean) {
   return [
     'h-10 rounded-sm text-sm disabled:pointer-events-none disabled:opacity-30',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-    selected ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'hover:bg-accent',
+    selected ? 'bg-primary-solid text-primary-foreground hover:bg-primary-solid/90' : 'hover:bg-accent',
   ]
 }
 
@@ -364,9 +364,9 @@ function clear() {
                         data-[disabled]:pointer-events-none data-[disabled]:text-muted-foreground/30
                         data-[selected]:not-data-[selection-start]:not-data-[selection-end]:bg-primary/10
                         data-[highlighted]:not-data-[selection-start]:not-data-[selection-end]:bg-primary/10
-                        data-[selection-end]:bg-primary data-[selection-end]:text-primary-foreground
-                        data-[selection-start]:bg-primary data-[selection-start]:text-primary-foreground
-                        data-[selection-start]:hover:bg-primary data-[selection-end]:hover:bg-primary
+                        data-[selection-end]:bg-primary-solid data-[selection-end]:text-primary-foreground
+                        data-[selection-start]:bg-primary-solid data-[selection-start]:text-primary-foreground
+                        data-[selection-start]:hover:bg-primary-solid data-[selection-end]:hover:bg-primary-solid
                         data-[today]:font-semibold data-[today]:underline"
                     />
                   </RangeCalendarCell>

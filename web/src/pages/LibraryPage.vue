@@ -783,7 +783,7 @@ if (!LEGACY_PARAMS.some((k) => param(k) !== '')) void load()
             :class="['inline-flex h-8 w-8 items-center justify-center rounded-sm border',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               groupThreads
-                ? 'border-primary bg-primary text-primary-foreground'
+                ? 'border-primary-solid bg-primary-solid text-primary-foreground'
                 : 'border-hairline bg-pearl text-muted-foreground hover:text-foreground']"
             @click="toggleGroupThreads"
           >
@@ -1259,6 +1259,7 @@ if (!LEGACY_PARAMS.some((k) => param(k) !== '')) void load()
 
     <div v-if="items.length" class="mt-4 flex justify-end">
       <PageNav
+        bottom
         :info="pageInfo"
         :can-prev="canPrevPage"
         :can-next="canNextPage"

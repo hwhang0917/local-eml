@@ -3,13 +3,15 @@ import { useI18n } from 'vue-i18n'
 import { ArrowLeft, ArrowRight } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 
-defineProps<{ info: string; canPrev: boolean; canNext: boolean }>()
+// bottom: the second copy under a list. Landmarks need distinct names, or a
+// screen reader's landmark list shows two identical "Pagination" entries.
+defineProps<{ info: string; canPrev: boolean; canNext: boolean; bottom?: boolean }>()
 const emit = defineEmits<{ prev: []; next: [] }>()
 const { t } = useI18n()
 </script>
 
 <template>
-  <nav :aria-label="t('library.pagination')" class="flex items-center gap-3">
+  <nav :aria-label="t(bottom ? 'library.pagination_bottom' : 'library.pagination')" class="flex items-center gap-3">
     <span class="text-sm text-muted-foreground whitespace-nowrap">{{ info }}</span>
     <div class="flex items-center gap-1">
       <!-- In the Library's toolbar (a size container named "bar") the words

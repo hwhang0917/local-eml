@@ -117,7 +117,7 @@ async function runFileRestore() {
     <div class="flex items-start gap-3">
       <History class="mt-1 h-5 w-5 shrink-0 text-muted-foreground" />
       <div>
-        <h3 class="text-lg font-semibold mb-1">{{ t('restore.title') }}</h3>
+        <h2 class="text-lg font-semibold mb-1">{{ t('restore.title') }}</h2>
         <p class="text-sm text-muted-foreground">{{ t('restore.intro') }}</p>
       </div>
     </div>

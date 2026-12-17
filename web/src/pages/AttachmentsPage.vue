@@ -533,6 +533,7 @@ const colCount = computed(() => (stacked.value ? 2 : 4) + Number(atLeastMd.value
 
     <div v-if="items.length" class="mt-4 flex justify-end">
       <PageNav
+        bottom
         :info="pageInfo"
         :can-prev="offset > 0"
         :can-next="offset + limit < total"

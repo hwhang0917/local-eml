@@ -13,7 +13,7 @@ export const fieldClass =
 export function segmentClass(active: boolean) {
   return cn(
     'px-4 py-1.5 text-sm whitespace-nowrap rounded-md cursor-pointer transition-colors',
-    active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
+    active ? 'bg-primary-solid text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
   )
 }
 
@@ -28,7 +28,7 @@ export type ButtonVariant = 'default' | 'secondary' | 'outline' | 'ghost' | 'des
 export type ButtonSize = 'sm' | 'md' | 'lg' | 'icon'
 
 const buttonVariants: Record<ButtonVariant, string> = {
-  default: 'bg-primary text-primary-foreground rounded-full hover:bg-primary/95',
+  default: 'bg-primary-solid text-primary-foreground rounded-full hover:bg-primary-solid/95',
   secondary: 'bg-transparent text-primary border border-primary rounded-full hover:bg-primary/5',
   outline: 'bg-pearl text-foreground border border-hairline hover:bg-accent rounded-sm',
   ghost: 'bg-transparent text-foreground hover:bg-accent rounded-sm',

@@ -1,6 +1,8 @@
 {
   "lang": "日本語",
   "app": {
+    "main_nav": "メインメニュー",
+    "skip_to_main": "本文へスキップ",
     "docs": "ドキュメント（新しいタブで開きます）",
     "mobile_title": "パソコンで開いてください",
     "mobile_body": "Local EmlはPC向けのメールビューアで、スマートフォンやタブレットでは使えません。PCかMacのブラウザで開いてください。",
@@ -187,6 +189,7 @@
     "date_apply": "適用",
     "zoom_out": "表示範囲を広げる",
     "pagination": "ページ移動",
+    "pagination_bottom": "ページ移動（下）",
     "columns": "表示する列",
     "category": "カテゴリ",
     "category_any": "すべてのカテゴリ",
@@ -235,6 +238,7 @@
     }
   },
   "viewer": {
+    "html_frame_title": "メール: {subject}",
     "back": "← ライブラリに戻る",
     "flag_menu": "迷惑メール・フィッシング・安全としてマーク",
     "flag_": "マークなし",
