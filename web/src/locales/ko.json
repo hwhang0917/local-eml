@@ -568,9 +568,13 @@
     "ms_signed_in_as": "{email}(으)로 로그인했습니다",
     "ms_signed_in": "로그인했습니다",
     "ms_signed_in_stored": "로그인되어 있습니다. 백그라운드 동기화를 위해 로그인 정보를 보관하고 있습니다.",
+    "ms_signed_in_stored_as": "{email}(으)로 로그인되어 있습니다. 백그라운드 동기화를 위해 로그인 정보를 보관하고 있습니다.",
+    "ms_advanced": "고급",
+    "ms_mailbox": "메일함 주소",
+    "ms_mailbox_hint": "로그인한 계정의 주소가 자동으로 들어갑니다. 그 계정이 열 수 있는 공유 메일함을 읽을 때만 바꾸세요.",
     "ms_sign_in_again": "다시 로그인",
     "ms_failed": "로그인을 마치지 못했습니다.",
-    "ms_scan_needs": "먼저 Microsoft로 로그인하고 사용자 이름을 입력하세요"
+    "ms_scan_needs": "먼저 Microsoft로 로그인하세요"
   },
   "notify": {
     "enabled_title": "새 메일 알림이 켜졌어요",

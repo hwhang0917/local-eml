@@ -568,9 +568,13 @@
     "ms_signed_in_as": "{email} でサインインしました",
     "ms_signed_in": "サインインしました",
     "ms_signed_in_stored": "サインイン済みです。バックグラウンド同期のためにサインイン情報を保存しています。",
+    "ms_signed_in_stored_as": "{email} でサインイン済みです。バックグラウンド同期のためにサインイン情報を保存しています。",
+    "ms_advanced": "詳細設定",
+    "ms_mailbox": "メールボックスのアドレス",
+    "ms_mailbox_hint": "サインインしたアカウントのアドレスが自動で入ります。そのアカウントで開ける共有メールボックスを読むときだけ変更してください。",
     "ms_sign_in_again": "もう一度サインイン",
     "ms_failed": "サインインを完了できませんでした。",
-    "ms_scan_needs": "先に Microsoft でサインインし、ユーザー名を入力してください"
+    "ms_scan_needs": "先に Microsoft でサインインしてください"
   },
   "notify": {
     "enabled_title": "新着メールの通知をオンにしました",
