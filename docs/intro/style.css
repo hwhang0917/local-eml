@@ -178,7 +178,6 @@ html[lang="ko"] h2 { word-break: keep-all; }
 .pkg-os em { display: block; font-style: normal; font-weight: 400; font-size: 13px; color: var(--muted); }
 .pkg code { font-size: 13px; overflow-wrap: anywhere; }
 .pkg > span:not(.pkg-os) { font-size: 14px; }
-.pkg-note { font-size: 14px; }
 @media (max-width: 640px) { .pkg { grid-template-columns: 1fr auto; } .pkg-os { grid-column: 1 / -1; } }
 
 .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); margin-top: 32px; }

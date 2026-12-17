@@ -103,8 +103,6 @@ On Linux and macOS the script installs to `~/.local/bin`. If it prints a note th
 | Fedora, RHEL | `sudo dnf install https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-linux-amd64.rpm` |
 | openSUSE | `sudo zypper install https://github.com/hwhang0917/local-eml/releases/latest/download/local-eml-linux-amd64.rpm` |
 
-The winget listing may still be waiting for Microsoft's review. If winget can't find `hwhang0917.LocalEml`, tell the user and offer Scoop or the install script instead.
-
 If the user wants the background service, run this once after the package is installed (add `--port <n>` for another port):
 
 ```bash

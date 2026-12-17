@@ -57,9 +57,9 @@ irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/install.
 |---|---|
 | macOS、Linux（Homebrew） | `brew install hwhang0917/tap/local-eml` |
 | Windows（Scoop） | `scoop bucket add hwhang0917 https://github.com/hwhang0917/scoop-bucket`<br>`scoop install hwhang0917/local-eml` |
-| Windows（winget）¹ | `winget install hwhang0917.LocalEml` |
+| Windows（winget） | `winget install hwhang0917.LocalEml` |
 | Arch Linux、Manjaro（AUR） | `yay -S local-eml-bin` |
-| Debian、Ubuntu、Fedora² | 下载 .deb 或 .rpm，见下文 |
+| Debian、Ubuntu、Fedora¹ | 下载 .deb 或 .rpm，见下文 |
 
 在 Debian 和 Ubuntu 上：
 
@@ -80,8 +80,7 @@ sudo dnf install https://github.com/hwhang0917/local-eml/releases/latest/downloa
 local-eml install
 ```
 
-¹ winget 上的条目仍在等待 Microsoft 审核。在此之前，请使用 Scoop 或安装脚本。<br>
-² 在 ARM 上，请把 `amd64` 换成 `arm64`。在 openSUSE 上，请用 `sudo zypper install` 加上 .rpm 链接。
+¹ 在 ARM 上，请把 `amd64` 换成 `arm64`。在 openSUSE 上，请用 `sudo zypper install` 加上 .rpm 链接。
 
 ## 不安装，直接在浏览器中使用 {#browser}
 

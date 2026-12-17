@@ -92,11 +92,9 @@ Then go to <http://localhost:7878>. The first time, the page asks for a session 
 |---|---|
 | macOS, Linux | `brew install hwhang0917/tap/local-eml` |
 | Windows (Scoop) | `scoop bucket add hwhang0917 https://github.com/hwhang0917/scoop-bucket`<br>`scoop install hwhang0917/local-eml` |
-| Windows (winget)¹ | `winget install hwhang0917.LocalEml` |
+| Windows (winget) | `winget install hwhang0917.LocalEml` |
 | Arch Linux | `yay -S local-eml-bin` |
 | Debian, Ubuntu, Fedora | `.deb` and `.rpm` on the [release page](https://github.com/hwhang0917/local-eml/releases/latest) |
-
-¹ Waiting for Microsoft's review.
 
 The [install guide](https://local-eml.runfridge.dev/docs/install) covers ports, updating, checking downloads and uninstalling.
 

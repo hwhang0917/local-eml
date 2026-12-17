@@ -57,9 +57,9 @@ irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/install.
 |---|---|
 | macOS, Linux (Homebrew) | `brew install hwhang0917/tap/local-eml` |
 | Windows (Scoop) | `scoop bucket add hwhang0917 https://github.com/hwhang0917/scoop-bucket`<br>`scoop install hwhang0917/local-eml` |
-| Windows (winget)¹ | `winget install hwhang0917.LocalEml` |
+| Windows (winget) | `winget install hwhang0917.LocalEml` |
 | Arch Linux, Manjaro (AUR) | `yay -S local-eml-bin` |
-| Debian, Ubuntu, Fedora² | .deb 또는 .rpm 내려받기, 아래 참고 |
+| Debian, Ubuntu, Fedora¹ | .deb 또는 .rpm 내려받기, 아래 참고 |
 
 Debian, Ubuntu:
 
@@ -80,8 +80,7 @@ sudo dnf install https://github.com/hwhang0917/local-eml/releases/latest/downloa
 local-eml install
 ```
 
-¹ winget 등록은 아직 Microsoft 심사를 기다리는 중입니다. 그 전까지는 Scoop이나 설치 스크립트를 쓰세요.<br>
-² ARM에서는 `amd64`를 `arm64`로 바꾸세요. openSUSE에서는 .rpm 링크로 `sudo zypper install`을 실행하세요.
+¹ ARM에서는 `amd64`를 `arm64`로 바꾸세요. openSUSE에서는 .rpm 링크로 `sudo zypper install`을 실행하세요.
 
 ## 설치 없이 브라우저에서 쓰기 {#browser}
 
