@@ -50,22 +50,30 @@ const MicrosoftAuthority = "https://login.microsoftonline.com/common/oauth2/v2.0
 
 // Google signs in to a Google account (Gmail, Google Workspace).
 //
-// It sits behind the gmail-oauth experiment (see package experiment): full
-// mail access (https://mail.google.com/) is a restricted scope, so until
-// Google has verified the app only the test users of its Google Cloud
-// project can sign in, after an "unverified app" warning.
+// It asks for gmail.readonly and the mailbox is read over the Gmail API
+// (importer/source_gmail.go), not IMAP: Gmail's IMAP only accepts the
+// full-access https://mail.google.com/ scope ("read, write, send and
+// permanently delete"), which a read-only archive shouldn't ask for.
+// IMAPHost still names the account like a password Gmail profile, so both
+// land in the same place in the folder view; no token is sent to it.
 //
-// The client is a Google Cloud OAuth client of type "Desktop app". Google
-// gives such a client a "secret" too; for an installed app it isn't secret
-// (it ships in every copy) and Google says so. LOCAL_EML_GOOGLE_CLIENT_ID
-// and LOCAL_EML_GOOGLE_CLIENT_SECRET set them until they are built in
+// It sits behind the gmail-oauth experiment (see package experiment):
+// gmail.readonly is a restricted scope, so until Google has verified the
+// app only the test users of its Google Cloud project can sign in, after
+// an "unverified app" warning.
+//
+// The client is a Google Cloud OAuth client of type "Desktop app", in a
+// project with the Gmail API turned on. Google gives such a client a
+// "secret" too; for an installed app it isn't secret (it ships in every
+// copy) and Google says so. LOCAL_EML_GOOGLE_CLIENT_ID and
+// LOCAL_EML_GOOGLE_CLIENT_SECRET set them until they are built in
 // (GoogleClientID, GoogleClientSecret).
 var Google = &Provider{
 	ID:                  "google",
 	Name:                "google",
 	authURL:             "https://accounts.google.com/o/oauth2/v2/auth",
 	tokenURL:            "https://oauth2.googleapis.com/token",
-	Scopes:              "https://mail.google.com/ openid email",
+	Scopes:              GoogleScopes,
 	defaultClientID:     GoogleClientID,
 	clientIDEnv:         "LOCAL_EML_GOOGLE_CLIENT_ID",
 	defaultClientSecret: GoogleClientSecret,
@@ -82,6 +90,10 @@ var Google = &Provider{
 	IMAPPort:     993,
 	enabled:      func() bool { return experiment.Enabled(experiment.GmailOAuth) },
 }
+
+// GoogleScopes: read mail through the Gmail API, and the address the
+// account signed in with.
+const GoogleScopes = "https://www.googleapis.com/auth/gmail.readonly openid email"
 
 // GoogleClientID and GoogleClientSecret are Local Eml's Google Cloud
 // "Desktop app" OAuth client. Empty until the app is registered; the

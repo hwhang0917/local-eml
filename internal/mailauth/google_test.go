@@ -103,7 +103,7 @@ func TestGoogleAuthCodeURL(t *testing.T) {
 	u, _ := url.Parse(Google.AuthCodeURL("http://127.0.0.1:1234", "st", p, ""))
 	q := u.Query()
 	want := map[string]string{
-		"client_id": "123-abc.apps.googleusercontent.com", "scope": "https://mail.google.com/ openid email",
+		"client_id": "123-abc.apps.googleusercontent.com", "scope": "https://www.googleapis.com/auth/gmail.readonly openid email",
 		"access_type": "offline", "prompt": "consent select_account", "code_challenge_method": "S256",
 		"redirect_uri": "http://127.0.0.1:1234",
 	}

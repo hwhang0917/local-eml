@@ -874,11 +874,14 @@ async function confirmImap() {
                     autocomplete="off"
                     data-testid="ms-mailbox"
                   />
-                  <span class="block text-xs text-muted-foreground">{{ t('import.ms_mailbox_hint') }}</span>
+                  <span class="block text-xs text-muted-foreground">{{ t(oauthProvider === 'google' ? 'import.google_mailbox_hint' : 'import.ms_mailbox_hint') }}</span>
                 </label>
                 <div class="space-y-1">
                   <span class="block text-sm">{{ t('import.imap_host') }}</span>
-                  <p class="py-2 text-sm font-mono text-muted-foreground">{{ oauthInfo.host }}:{{ oauthInfo.port }}</p>
+                  <!-- Google is read over the Gmail API (read-only), not IMAP. -->
+                  <p class="py-2 text-sm font-mono text-muted-foreground">
+                    {{ oauthProvider === 'google' ? 'Gmail API (gmail.readonly)' : `${oauthInfo.host}:${oauthInfo.port}` }}
+                  </p>
                 </div>
               </div>
             </details>

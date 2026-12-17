@@ -22,10 +22,10 @@ const Env = "LOCAL_EML_EXPERIMENTAL"
 
 // Experimental features.
 const (
-	// GmailOAuth is "Sign in with Google" for IMAP import. It waits on
-	// Google's verification of the restricted https://mail.google.com/
-	// scope; until then only the test users of the Google Cloud project
-	// can sign in.
+	// GmailOAuth is "Sign in with Google" for mail import, read-only over
+	// the Gmail API. It waits on Google's verification of the restricted
+	// gmail.readonly scope; until then only the test users of the Google
+	// Cloud project can sign in.
 	GmailOAuth = "gmail-oauth"
 )
 

@@ -127,7 +127,8 @@ func (s *Server) idleTargets(ctx context.Context) map[int64]idleTarget {
 			continue
 		}
 		// Push only watches INBOX; a profile that doesn't import it is polled.
-		if !cfg.ImportsInbox() {
+		// A Gmail API profile has no IMAP connection to watch: polled too.
+		if !cfg.ImportsInbox() || cfg.Gmail {
 			continue
 		}
 		want[p.ID] = idleTarget{key: idleKey(cfg), cfg: cfg}

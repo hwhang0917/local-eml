@@ -64,8 +64,8 @@ jobs:
       # mailbox (SELECT, STORE, EXPUNGE, MOVE, COPY, APPEND, a FETCH that
       # isn't PEEK, ...). It runs again in the full suite below; this step
       # gives it a name of its own in the CI log.
-      - name: Read-only guard (IMAP never writes)
-        run: go test ./internal/importer -race -count=1 -v -run 'TestIMAPImportNeverWritesToTheMailbox|TestReadOnlyGuardCatchesWrites'
+      - name: Read-only guard (IMAP and Gmail API never write)
+        run: go test ./internal/importer -race -count=1 -v -run 'TestIMAPImportNeverWritesToTheMailbox|TestReadOnlyGuardCatchesWrites|TestGmailReadOnly'
 
       - name: go test
         run: go test ./... -race -count=1 -covermode=atomic -coverprofile=coverage.out

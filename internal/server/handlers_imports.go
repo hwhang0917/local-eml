@@ -525,6 +525,7 @@ func (s *Server) resolveOAuthConfig(ctx context.Context, prov *mailauth.Provider
 		cfg = profileDefaults(cfg, p)
 	}
 	cfg.Host, cfg.Port, cfg.Password = prov.IMAPHost, prov.IMAPPort, ""
+	cfg.Gmail = prov == mailauth.Google
 	if loginID != "" {
 		l, err := s.finishedLogin(prov, loginID)
 		if err != nil {

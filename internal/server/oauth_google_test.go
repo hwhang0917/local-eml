@@ -107,7 +107,8 @@ func TestGoogleSignInStoredOnProfile(t *testing.T) {
 	var start oauthLoginView
 	_ = json.Unmarshal(rec.Body.Bytes(), &start)
 	au, _ := url.Parse(start.AuthURL)
-	if start.Provider != "google" || au.Query().Get("scope") != mailauth.Google.Scopes {
+	if start.Provider != "google" || au.Query().Get("scope") != mailauth.GoogleScopes ||
+		strings.Contains(start.AuthURL, "mail.google.com") {
 		t.Fatalf("start view %+v", start)
 	}
 	// Google's redirect back to this computer.
@@ -144,8 +145,12 @@ func TestGoogleSignInStoredOnProfile(t *testing.T) {
 	}
 
 	cfg, err := s.syncConfig(ctx, &saved)
-	if err != nil || cfg.Host != "imap.gmail.com" || cfg.Port != 993 {
+	if err != nil || cfg.Host != "imap.gmail.com" || cfg.Port != 993 || !cfg.Gmail {
 		t.Fatalf("sync config %+v %v", cfg, err)
+	}
+	// Read over the Gmail API: no IMAP push connection is opened for it.
+	if _, ok := s.idleTargets(ctx)[saved.ID]; ok {
+		t.Error("push watcher planned for a Gmail API profile")
 	}
 	at, err := cfg.OAuthToken(ctx)
 	if err != nil || at != "GAT2" {

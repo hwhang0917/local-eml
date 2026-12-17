@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/hwhang0917/local-eml/internal/importer"
+	"github.com/hwhang0917/local-eml/internal/mailauth"
 	"github.com/hwhang0917/local-eml/internal/netguard"
 	"github.com/hwhang0917/local-eml/internal/store"
 )
@@ -143,6 +144,7 @@ func (s *Server) syncConfig(ctx context.Context, profile *store.IMAPProfile) (im
 			OAuthToken: func(ctx context.Context) (string, error) { return s.profileAccessToken(ctx, prov, id) },
 		}, profile)
 		cfg.Host, cfg.Port = prov.IMAPHost, prov.IMAPPort
+		cfg.Gmail = prov == mailauth.Google
 		return cfg, nil
 	}
 	blob, err := s.Store.GetIMAPProfilePassword(ctx, profile.ID)

@@ -70,11 +70,16 @@ Releasing one is a one-line change: set it to `true` in `released` in
 
 | Name | What it turns on |
 | --- | --- |
-| `gmail-oauth` | **Google account** under IMAP import → Sign in with. Waits on Google's verification of the restricted `https://mail.google.com/` scope. |
+| `gmail-oauth` | **Google account** under IMAP import → Sign in with. Reads Gmail read-only over the Gmail API. Waits on Google's verification of the restricted `gmail.readonly` scope. |
 
 ### Gmail sign-in (`gmail-oauth`)
 
-Google sign-in needs a Google Cloud OAuth client of type **Desktop app**. Until its ID and
+Google sign-in reads the mailbox over the Gmail API with `gmail.readonly`, not IMAP: Gmail's IMAP
+only accepts the full-access `https://mail.google.com/` scope (read, write, send and permanently
+delete). Labels are the folders (system labels named as Gmail's IMAP names them, plus
+`[Gmail]/All Mail`), background sync follows the History API, and there is no live push (the
+interval poll picks up new mail). It needs a Google Cloud project with the **Gmail API** turned
+on and an OAuth client of type **Desktop app**. Until its ID and
 "secret" are built into `internal/mailauth/providers.go` (`GoogleClientID`,
 `GoogleClientSecret`), set them for the run:
 

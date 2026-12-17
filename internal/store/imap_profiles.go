@@ -53,6 +53,9 @@ type IMAPFolder struct {
 type FolderCursor struct {
 	UIDValidity uint32 `json:"uid_validity"`
 	LastUID     uint32 `json:"last_uid"`
+	// HistoryID is a Gmail API profile's position instead: the mailbox's
+	// history ID when the folder was last read (see importer/source_gmail.go).
+	HistoryID uint64 `json:"history_id,omitempty"`
 }
 
 // Sign-in methods of an IMAP profile.
