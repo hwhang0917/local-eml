@@ -32,7 +32,7 @@ const buttonVariants: Record<ButtonVariant, string> = {
   secondary: 'bg-transparent text-primary border border-primary rounded-full hover:bg-primary/5',
   outline: 'bg-pearl text-foreground border border-hairline hover:bg-accent rounded-sm',
   ghost: 'bg-transparent text-foreground hover:bg-accent rounded-sm',
-  destructive: 'bg-destructive text-destructive-foreground rounded-full hover:bg-destructive/95',
+  destructive: 'bg-destructive-solid text-destructive-foreground rounded-full hover:bg-destructive-solid/95',
 }
 
 const buttonSizes: Record<ButtonSize, string> = {

@@ -23,7 +23,9 @@ import {
 import { weekStartsOn } from '@/lib/format'
 import Button from '@/components/ui/Button.vue'
 
-const props = defineProps<{ from: string; to: string }>()
+// labelClass: how the words hide while no range is chosen (a toolbar with
+// room can show them); with a range they always show.
+const props = withDefaults(defineProps<{ from: string; to: string; labelClass?: string }>(), { labelClass: 'sr-only' })
 const emit = defineEmits<{ change: [{ from: string; to: string }] }>()
 
 const { t, locale } = useI18n()
@@ -239,7 +241,7 @@ function clear() {
       ]"
     >
       <CalendarDays class="h-4 w-4" />
-      <span :class="hasRange ? '' : 'sr-only'">{{ label }}</span>
+      <span :class="hasRange ? '' : labelClass">{{ label }}</span>
     </PopoverTrigger>
 
     <PopoverPortal>

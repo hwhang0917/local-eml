@@ -34,6 +34,7 @@ const total = ref(0)
 const me = ref<string[]>([])
 const meGuessed = ref(false)
 const loading = ref(false)
+const loadError = ref('')
 const { param, pushQuery, offset, limit, goPrevPage, goNextPage, setPageSize, pageLabel } = useListQuery('contacts-page-size')
 
 const q = computed(() => param('q'))
@@ -72,8 +73,12 @@ async function load(quiet = false) {
     total.value = r.total
     me.value = r.me
     meGuessed.value = r.me_guessed
+    loadError.value = ''
   } catch (e) {
-    if (!quiet) toast.error(t('contacts.load_error'), { description: String(e) })
+    if (ticket !== latest) return
+    loadError.value = String(e)
+    // With no rows the table itself says so; a toast would only repeat it.
+    if (!quiet && items.value.length) toast.error(t('contacts.load_error'), { description: String(e) })
   } finally {
     if (ticket === latest) loading.value = false
   }
@@ -215,6 +220,13 @@ const colCount = computed(() => 3 + Number(atLeastSm.value) + Number(atLeastMd.v
         <tbody>
           <tr v-if="loading && items.length === 0">
             <td :colspan="colCount" class="px-3 py-6 text-center text-muted-foreground">{{ t('library.loading') }}</td>
+          </tr>
+          <tr v-else-if="items.length === 0 && loadError">
+            <td :colspan="colCount" class="px-3 py-6 text-center" role="alert">
+              <p class="text-destructive">{{ t('contacts.load_error') }}</p>
+              <p class="mt-1 text-xs text-muted-foreground font-mono break-all">{{ loadError }}</p>
+              <Button variant="outline" size="sm" class="mt-3" @click="load()">{{ t('viewer.load_error_retry') }}</Button>
+            </td>
           </tr>
           <tr v-else-if="items.length === 0">
             <td :colspan="colCount" class="px-3 py-6 text-center text-muted-foreground">
