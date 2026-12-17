@@ -19,6 +19,7 @@ import ContactLink from '@/components/ContactLink.vue'
 import { returnToLibrary } from '@/lib/libraryReturn'
 import { dialogClass } from '@/lib/utils'
 import { buildPrintDocument, printDocument } from '@/lib/printEmail'
+import { emailZoom } from '@/lib/textSize'
 import { saveEml } from '@/lib/saveEml'
 import { attachmentName, formatBytes, formatDate, formatDateAbsolute, formatDateCompact, riskFor, senderName, shortSHA } from '@/lib/format'
 import ErrorState from '@/components/ErrorState.vue'
@@ -278,10 +279,22 @@ useEventListener(window, 'keydown', onKeydown)
 // otherwise navigate the iframe itself and render the remote site inside the
 // viewer. The frame is same-origin, so the parent can listen on its document
 // and hand external links to a confirmation dialog instead.
-function guardIframeLinks(e: Event) {
+const htmlFrame = ref<HTMLIFrameElement | null>(null)
+
+function onHtmlFrameLoad(e: Event) {
   const doc = (e.target as HTMLIFrameElement).contentDocument
   doc?.addEventListener('click', onIframeClick)
+  applyEmailZoom()
 }
+
+// HTML emails carry their own px sizes, so the root font-size doesn't reach
+// them. Zoom the frame's document by the Text size setting instead, relative
+// to the default (M): at M emails look as the sender made them.
+function applyEmailZoom() {
+  const root = htmlFrame.value?.contentDocument?.documentElement
+  if (root) root.style.zoom = emailZoom.value === 1 ? '' : String(emailZoom.value)
+}
+watch(emailZoom, applyEmailZoom)
 
 function onIframeClick(e: MouseEvent) {
   const anchor = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null
@@ -540,6 +553,7 @@ function togglePreview(a: PartInfo) {
           <span class="ml-1.5 inline-flex items-center gap-1.5 align-middle whitespace-nowrap text-xs font-normal text-muted-foreground">
             <span :title="email.sha256">({{ shortSHA(email.sha256) }})</span>
             <span
+              role="img"
               :title="t('viewer.sha_help')"
               :aria-label="t('viewer.sha_help')"
               class="inline-flex"
@@ -804,8 +818,9 @@ function togglePreview(a: PartInfo) {
       <!-- Keyed on the URL: changing src on a live iframe adds a browser history
            entry per email, so Back (and "Back to library") would step through
            earlier emails. A fresh iframe's first load adds none. -->
-      <iframe v-if="parts?.has_html" :key="htmlSrc" :src="htmlSrc" sandbox="allow-same-origin"
-        :class="['w-full', embedded ? 'h-[60vh]' : 'h-[70vh]']" referrerpolicy="no-referrer" @load="guardIframeLinks"></iframe>
+      <iframe v-if="parts?.has_html" ref="htmlFrame" :key="htmlSrc" :src="htmlSrc" sandbox="allow-same-origin"
+        :title="t('viewer.html_frame_title', { subject: email.subject || t('library.no_subject') })"
+        :class="['w-full', embedded ? 'h-[60vh]' : 'h-[70vh]']" referrerpolicy="no-referrer" @load="onHtmlFrameLoad"></iframe>
       <p v-else class="p-6 text-muted-foreground">{{ t('viewer.no_html') }}</p>
     </div>
 

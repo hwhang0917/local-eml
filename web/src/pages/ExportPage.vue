@@ -67,7 +67,7 @@ async function downloadZip() {
 
     <Card v-if="mode === 'zip'" class="p-6 space-y-4">
       <div>
-        <h3 class="text-lg font-semibold mb-1">{{ t('export.zip_title') }}</h3>
+        <h2 class="text-lg font-semibold mb-1">{{ t('export.zip_title') }}</h2>
         <p class="text-sm text-muted-foreground">{{ t('export.zip_hint') }}</p>
       </div>
       <div class="flex justify-end">

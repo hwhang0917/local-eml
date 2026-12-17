@@ -1,6 +1,8 @@
 {
   "lang": "简体中文",
   "app": {
+    "main_nav": "主菜单",
+    "skip_to_main": "跳到主要内容",
     "docs": "文档（在新标签页中打开）",
     "mobile_title": "请在电脑上打开 Local Eml",
     "mobile_body": "Local Eml 是桌面端邮件查看器，无法在手机或平板上使用。请在 PC 或 Mac 的浏览器中打开。",
@@ -187,6 +189,7 @@
     "date_apply": "应用",
     "zoom_out": "缩小",
     "pagination": "分页",
+    "pagination_bottom": "分页（底部）",
     "columns": "列",
     "category": "分类",
     "category_any": "任意分类",
@@ -235,6 +238,7 @@
     }
   },
   "viewer": {
+    "html_frame_title": "邮件：{subject}",
     "back": "← 返回邮件库",
     "flag_menu": "标记为垃圾邮件、钓鱼邮件或安全",
     "flag_": "未标记",

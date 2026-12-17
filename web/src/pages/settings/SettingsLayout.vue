@@ -67,8 +67,8 @@ const groups = computed(() => [
         <!-- Below md the groups flow into one wrapping row and drop their
              labels; from md up each group is a labelled block. -->
         <SidebarContent class="flex flex-row flex-wrap gap-y-0.5 md:flex-col md:gap-3">
-          <nav v-for="g in groups" :key="g.key" :aria-label="g.label || undefined" class="contents md:block" :data-testid="`settings-group-${g.key}`">
-            <p v-if="g.label" class="hidden md:block px-3 pb-1 text-[0.6875rem] font-medium uppercase tracking-wide text-muted-foreground/80">
+          <nav v-for="g in groups" :key="g.key" :aria-label="g.label || g.items[0].label" class="contents md:block" :data-testid="`settings-group-${g.key}`">
+            <p v-if="g.label" class="hidden md:block px-3 pb-1 text-[0.6875rem] font-medium uppercase tracking-wide text-muted-foreground">
               {{ g.label }}
             </p>
             <hr v-else class="hidden md:block mx-3 mb-2 border-hairline" />

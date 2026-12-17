@@ -17,6 +17,8 @@ const fill = computed(() => displayColor(props.color))
 
 // No colour means "uncategorized": a hollow ring rather than a filled dot, so an
 // unassigned row reads as empty instead of as a grey category.
+// Without a name the dot sits next to text or inside a labelled button, so it
+// is decoration: hidden from screen readers rather than an unnamed image.
 const cls = computed(() => [
   'inline-block shrink-0 rounded-full',
   letter.value
@@ -34,8 +36,9 @@ const style = computed(() =>
 </script>
 
 <template>
-  <span :class="cls" :style="style" role="img" :aria-label="name" :title="name" data-testid="category-dot"><span
+  <span v-if="name" :class="cls" :style="style" role="img" :aria-label="name" :title="name" data-testid="category-dot"><span
     v-if="letter"
     aria-hidden="true"
   >{{ letter }}</span></span>
+  <span v-else :class="cls" :style="style" aria-hidden="true" data-testid="category-dot" />
 </template>

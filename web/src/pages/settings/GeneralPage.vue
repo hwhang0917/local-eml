@@ -146,7 +146,7 @@ const sample: Record<TextSize, string> = {
             'flex w-24 flex-col items-center gap-1 rounded-md border px-3 py-2',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             theme === m
-              ? 'border-primary bg-primary/10 text-primary'
+              ? 'border-primary bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground'
               : 'bg-card text-foreground hover:bg-muted',
           )"
           @click="theme = m"
@@ -214,7 +214,7 @@ const sample: Record<TextSize, string> = {
             'flex min-w-20 flex-col items-center justify-end gap-1 rounded-md border px-3 py-2',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             textSize === s
-              ? 'border-primary bg-primary/10 text-primary'
+              ? 'border-primary bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground'
               : 'bg-card text-foreground hover:bg-muted',
           )"
           @click="textSize = s"
@@ -242,7 +242,7 @@ const sample: Record<TextSize, string> = {
           :class="cn(
             'flex flex-col gap-3 rounded-md border p-3 text-left',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            mailLayout === l ? 'border-primary bg-primary/10' : 'bg-card hover:bg-muted',
+            mailLayout === l ? 'border-primary bg-primary/5 dark:bg-primary/10' : 'bg-card hover:bg-muted',
           )"
           @click="mailLayout = l"
         >
@@ -267,7 +267,7 @@ const sample: Record<TextSize, string> = {
             </template>
           </span>
           <span>
-            <span :class="['block text-sm font-medium', mailLayout === l ? 'text-primary' : '']">{{ t(`appearance.layout_${l}`) }}</span>
+            <span :class="['block text-sm font-medium', mailLayout === l ? 'text-primary dark:text-foreground' : '']">{{ t(`appearance.layout_${l}`) }}</span>
             <span class="block text-xs text-muted-foreground" data-wrap-ok>{{ t(`appearance.layout_${l}_help`) }}</span>
           </span>
         </button>

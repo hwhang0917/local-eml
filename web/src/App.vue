@@ -119,6 +119,50 @@ const pageName = computed(() => {
   return key ? t(key) : ''
 })
 
+// Pages with no visible title (the library opens on its toolbar, Import and
+// Export on their cards) get a hidden <h1>, so a screen reader's "next
+// heading" key and its page outline start at the page's name.
+const HIDDEN_H1 = new Set(['library', 'import', 'export'])
+const hiddenHeading = computed(() => (HIDDEN_H1.has(String(route.name ?? '')) ? pageName.value : ''))
+
+// A route change swaps the page under the header but leaves focus where it
+// was: on the nav link just used, or on <body> when the clicked link went
+// away with the old page. Both leave a keyboard or screen reader user back at
+// the top of the header. Move focus to the new page's heading (or <main>)
+// instead, so the page is announced by name and Tab starts inside it. A page
+// that already put focus inside <main> (j/k in the library, a dialog) keeps it.
+const mainEl = ref<HTMLElement | null>(null)
+router.afterEach((to, from, failure) => {
+  if (failure || !from.matched.length || to.path === from.path) return
+  void nextTick(() => requestAnimationFrame(() => {
+    const main = mainEl.value
+    if (!main) return
+    const active = document.activeElement
+    if (active && active !== document.body && main.contains(active)) return
+    main.focus({ preventScroll: true })
+    // Many pages render their heading only once their data arrives (the
+    // viewer's subject). Hand focus on to it when it shows up, unless the
+    // user has moved on in the meantime.
+    const start = performance.now()
+    const toHeading = () => {
+      if (document.activeElement !== main) return
+      const h1 = main.querySelector<HTMLElement>('h1')
+      if (h1) {
+        h1.setAttribute('tabindex', '-1')
+        h1.focus({ preventScroll: true })
+      } else if (performance.now() - start < 2000) {
+        requestAnimationFrame(toHeading)
+      }
+    }
+    toHeading()
+  }))
+})
+
+function skipToMain(e: Event) {
+  e.preventDefault()
+  mainEl.value?.focus()
+}
+
 watchEffect(() => {
   // EmailDetail owns the title on the viewer route (it writes the subject),
   // and the contact page writes the person's name.
@@ -179,6 +223,14 @@ watchEffect(() => {
           {{ checking ? t('app.server_checking') : t('app.server_retry') }}
         </button>
       </div>
+      <!-- First stop for Tab: past the header and the library toolbar's
+           worth of controls straight to the page. Hidden until focused. -->
+      <a
+        href="#main"
+        class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-2 focus:z-[100] focus:rounded-md focus:bg-background focus:px-3 focus:py-2
+          focus:text-sm focus:font-medium focus:text-foreground focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-ring"
+        @click="skipToMain"
+      >{{ t('app.skip_to_main') }}</a>
       <header class="bg-black text-white">
         <div :class="['px-4 md:px-6 h-11 flex items-center text-xs whitespace-nowrap', largeText ? 'gap-2 lg:gap-6' : 'gap-3 lg:gap-6']">
           <RouterLink to="/" :aria-label="APP_NAME" class="flex items-center gap-2 font-semibold tracking-tight text-white/90 hover:text-white">
@@ -206,7 +258,7 @@ watchEffect(() => {
                 align="start"
                 class="z-[60] min-w-48 rounded-lg border border-hairline bg-background p-1 shadow-lg"
               >
-                <nav>
+                <nav :aria-label="t('app.main_nav')">
                   <DropdownMenuItem v-for="r in nav" :key="r.to" as-child>
                     <RouterLink
                       :to="r.to"
@@ -221,7 +273,7 @@ watchEffect(() => {
               </DropdownMenuContent>
             </DropdownMenuPortal>
           </DropdownMenuRoot>
-          <nav v-else class="flex items-center gap-1">
+          <nav v-else :aria-label="t('app.main_nav')" class="flex items-center gap-1">
             <RouterLink
               v-for="r in nav"
               :key="r.to"
@@ -315,7 +367,8 @@ watchEffect(() => {
     >
       {{ t(session.web_app ? 'app.webapp_badge' : 'app.demo_badge') }}
     </div>
-    <main :class="['flex-1 w-full px-4 md:px-6', fullWidth ? 'py-4' : 'py-6 md:py-10']">
+    <main id="main" ref="mainEl" tabindex="-1" :class="['flex-1 w-full px-4 md:px-6 outline-none', fullWidth ? 'py-4' : 'py-6 md:py-10']">
+      <h1 v-if="hiddenHeading" class="sr-only">{{ hiddenHeading }}</h1>
       <RouterView />
     </main>
     <footer

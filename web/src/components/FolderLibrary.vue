@@ -746,7 +746,8 @@ async function doDelete() {
 }
 
 const rowBtn = 'flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
+// Dark: #2997ff on its own 10% tint is only 4.1:1, so the text goes white there.
+const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15 dark:text-foreground'
 </script>
 
 <template>
@@ -829,7 +830,7 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
       :aria-label="t('library.group_threads')"
       :class="['ml-auto inline-flex h-8 w-8 items-center justify-center rounded-sm border',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        groupThreads ? 'border-primary bg-primary text-primary-foreground' : 'border-hairline bg-pearl text-muted-foreground hover:text-foreground']"
+        groupThreads ? 'border-primary-solid bg-primary-solid text-primary-foreground' : 'border-hairline bg-pearl text-muted-foreground hover:text-foreground']"
       @click="groupThreads = !groupThreads"
     >
       <MessagesSquare class="h-4 w-4" />
@@ -859,7 +860,7 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
               <button
                 type="button"
                 :class="cn('relative rounded-md p-2 text-muted-foreground hover:bg-accent hover:text-foreground',
-                  sel === r.sel && 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary')"
+                  sel === r.sel && 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary dark:text-foreground dark:hover:text-foreground')"
                 :aria-label="r.count ? `${r.label} (${r.count.n})` : r.label"
                 :aria-current="sel === r.sel ? 'true' : undefined"
                 @click="selectFolder(r.sel!)"
@@ -1169,7 +1170,7 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
             selected.has(e.sha256) && 'bg-accent/50',
             e.sha256 === openSha && 'bg-primary/10 hover:bg-primary/15')"
         >
-          <span v-if="readTracking && !e.read" class="pointer-events-none absolute left-1 top-[1.1rem] h-1.5 w-1.5 rounded-full bg-primary" :aria-label="t('folders.unread')" />
+          <span v-if="readTracking && !e.read" role="img" class="pointer-events-none absolute left-1 top-[1.1rem] h-1.5 w-1.5 rounded-full bg-primary" :aria-label="t('folders.unread')" />
           <!-- The checkbox has its own hit area, so selecting never opens the email -->
           <label class="flex shrink-0 cursor-pointer items-start pl-4 pr-1 pt-[0.95rem]" @mousedown="rangeSel.preventShiftTextSelect">
             <input

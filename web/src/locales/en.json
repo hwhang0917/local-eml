@@ -1,6 +1,8 @@
 {
   "lang": "English",
   "app": {
+    "main_nav": "Main",
+    "skip_to_main": "Skip to main content",
     "docs": "Documentation (opens in a new tab)",
     "mobile_title": "Open Local Eml on a computer",
     "mobile_body": "Local Eml is a desktop mail viewer and doesn't work on phones or tablets. Open it in a browser on your PC or Mac.",
@@ -187,6 +189,7 @@
     "date_apply": "Apply",
     "zoom_out": "Zoom out",
     "pagination": "Pagination",
+    "pagination_bottom": "Pagination, bottom",
     "columns": "Columns",
     "category": "Category",
     "category_any": "Any category",
@@ -235,6 +238,7 @@
     }
   },
   "viewer": {
+    "html_frame_title": "Email: {subject}",
     "back": "← Back to library",
     "flag_menu": "Flag as spam, phishing or safe",
     "flag_": "Not flagged",

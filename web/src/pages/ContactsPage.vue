@@ -272,7 +272,7 @@ const colCount = computed(() => 3 + Number(atLeastSm.value) + Number(atLeastMd.v
     </Card>
 
     <div v-if="items.length" class="mt-4 flex justify-end">
-      <PageNav :info="pageInfo" :can-prev="offset > 0" :can-next="offset + limit < total" @prev="goPrevPage" @next="goNextPage" />
+      <PageNav bottom :info="pageInfo" :can-prev="offset > 0" :can-next="offset + limit < total" @prev="goPrevPage" @next="goNextPage" />
     </div>
   </section>
 </template>

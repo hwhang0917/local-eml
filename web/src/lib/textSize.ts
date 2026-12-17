@@ -31,6 +31,13 @@ export const textSize = useStorage<TextSize>('settings-text-size', 'md')
 export const textScale = computed(() => (rootPercent[textSize.value] ?? rootPercent.md) / 100)
 
 /**
+ * Zoom for HTML email bodies, which use the sender's px sizes and so don't
+ * follow the root font-size. Relative to the default size, so at M an email
+ * looks exactly as sent; XL makes it about 18% larger.
+ */
+export const emailZoom = computed(() => textScale.value / (rootPercent.md / 100))
+
+/**
  * Applies the saved size to <html> and keeps it in sync. Called from main.ts
  * before the app mounts: the page has no text until then, so the first paint
  * is already at the right size.

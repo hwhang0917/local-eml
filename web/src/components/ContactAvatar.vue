@@ -15,7 +15,7 @@ const style = computed(() => ({ '--hue': String(contactHue(props.address)) }))
     aria-hidden="true"
     :style="style"
     :class="['inline-flex shrink-0 select-none items-center justify-center rounded-full font-semibold',
-      'bg-[hsl(var(--hue)_70%_92%)] text-[hsl(var(--hue)_55%_32%)]',
+      'bg-[hsl(var(--hue)_70%_92%)] text-[hsl(var(--hue)_55%_28%)]',
       'dark:bg-[hsl(var(--hue)_35%_24%)] dark:text-[hsl(var(--hue)_70%_82%)]',
       size === 'lg' ? 'h-14 w-14 text-xl' : 'h-8 w-8 text-xs']"
   >{{ letters }}</span>
