@@ -17,3 +17,4 @@ docs/superpowers/
 web/test-results/
 web/playwright-report/
 /bench-results/
+.unslop-anything/
