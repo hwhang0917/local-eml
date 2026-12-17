@@ -1,28 +1,14 @@
-/* Pretendard for Korean text, in two layers per weight.
+/* Pretendard for Korean text: the author's official subset files
+   (static/woff2-subset, ~270 kB a weight) with Latin, symbols and the 2,780
+   Hangul syllables that cover everyday Korean. The single variable file this
+   replaces was 2 MB and was fetched on every cold load; Lighthouse put most
+   of the Library page's LCP on it.
 
-   1. The author's official subset (static/woff2-subset, ~270 kB a weight):
-      Latin, symbols and the 2,780 Hangul syllables that cover everyday
-      Korean. Its unicode-range is filled in at build time from the package's
-      subset_glyphs.txt (see vite.config.ts), so the browser knows which
-      syllables it holds. font-display: optional, like the other UI fonts.
-   2. The full static file (~770 kB a weight) for the rare syllables the
-      subset lacks. It is only fetched when such a syllable is on screen, and
-      swaps in when it arrives, so only that word reflows.
+   The rare syllables the subset lacks render in the next font in the stack
+   (the system's Korean font). Only the weights the UI uses are declared
+   (Tailwind normal, medium, semibold, bold); others resolve to the nearest. */
 
-   The single variable file this replaces was 2 MB and was fetched on every
-   cold load; Lighthouse put most of the Library page's LCP on it.
-
-   Order matters: for overlapping unicode-ranges the browser checks the
-   face declared last first, so the subset rules come after the full ones.
-   Only the weights the UI uses are declared (Tailwind normal, medium,
-   semibold, bold); others resolve to the nearest one. */
-
-@font-face { font-family: 'Pretendard'; font-weight: 400; font-display: swap; unicode-range: pretendard-rare; src: url('../../node_modules/pretendard/dist/web/static/woff2/Pretendard-Regular.woff2') format('woff2'); }
-@font-face { font-family: 'Pretendard'; font-weight: 500; font-display: swap; unicode-range: pretendard-rare; src: url('../../node_modules/pretendard/dist/web/static/woff2/Pretendard-Medium.woff2') format('woff2'); }
-@font-face { font-family: 'Pretendard'; font-weight: 600; font-display: swap; unicode-range: pretendard-rare; src: url('../../node_modules/pretendard/dist/web/static/woff2/Pretendard-SemiBold.woff2') format('woff2'); }
-@font-face { font-family: 'Pretendard'; font-weight: 700; font-display: swap; unicode-range: pretendard-rare; src: url('../../node_modules/pretendard/dist/web/static/woff2/Pretendard-Bold.woff2') format('woff2'); }
-
-@font-face { font-family: 'Pretendard'; font-weight: 400; font-display: optional; unicode-range: pretendard-subset; src: url('../../node_modules/pretendard/dist/web/static/woff2-subset/Pretendard-Regular.subset.woff2') format('woff2'); }
-@font-face { font-family: 'Pretendard'; font-weight: 500; font-display: optional; unicode-range: pretendard-subset; src: url('../../node_modules/pretendard/dist/web/static/woff2-subset/Pretendard-Medium.subset.woff2') format('woff2'); }
-@font-face { font-family: 'Pretendard'; font-weight: 600; font-display: optional; unicode-range: pretendard-subset; src: url('../../node_modules/pretendard/dist/web/static/woff2-subset/Pretendard-SemiBold.subset.woff2') format('woff2'); }
-@font-face { font-family: 'Pretendard'; font-weight: 700; font-display: optional; unicode-range: pretendard-subset; src: url('../../node_modules/pretendard/dist/web/static/woff2-subset/Pretendard-Bold.subset.woff2') format('woff2'); }
+@font-face { font-family: 'Pretendard'; font-weight: 400; font-display: optional; src: url('../../node_modules/pretendard/dist/web/static/woff2-subset/Pretendard-Regular.subset.woff2') format('woff2'); }
+@font-face { font-family: 'Pretendard'; font-weight: 500; font-display: optional; src: url('../../node_modules/pretendard/dist/web/static/woff2-subset/Pretendard-Medium.subset.woff2') format('woff2'); }
+@font-face { font-family: 'Pretendard'; font-weight: 600; font-display: optional; src: url('../../node_modules/pretendard/dist/web/static/woff2-subset/Pretendard-SemiBold.subset.woff2') format('woff2'); }
+@font-face { font-family: 'Pretendard'; font-weight: 700; font-display: optional; src: url('../../node_modules/pretendard/dist/web/static/woff2-subset/Pretendard-Bold.subset.woff2') format('woff2'); }

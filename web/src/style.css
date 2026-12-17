@@ -5,7 +5,7 @@
 @import "@fontsource/roboto/400.css";
 @import "@fontsource/roboto/500.css";
 @import "@fontsource/roboto/700.css";
-/* Korean: common-syllable subset first, full file only for rare syllables. */
+/* Korean: the official common-syllable subsets; see fonts/pretendard.css. */
 @import "./fonts/pretendard.css";
 
 @custom-variant dark (&:where(.dark, .dark *));

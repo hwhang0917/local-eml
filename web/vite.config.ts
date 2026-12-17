@@ -23,30 +23,6 @@ const gzipWasm = {
   },
 }
 
-// unicode-ranges for src/fonts/pretendard.css. 'subset' is what the official
-// subset files hold: everything outside the Hangul syllable block plus the
-// syllables in the package's subset_glyphs.txt (the list the author built the
-// subset from). 'rare' is the rest of the syllable block, served by the full
-// files. The two must not overlap: with font-display: optional, a subset
-// that misses its short block window would otherwise hand every syllable to
-// the full file and fetch it on every cold load.
-function pretendardRange(which: 'subset' | 'rare'): string {
-  const list = readFileSync(join(import.meta.dirname, 'node_modules', 'pretendard', 'subset_glyphs.txt'), 'utf8')
-  const inSubset = new Set([...list].map((c) => c.codePointAt(0)!))
-  const cps: number[] = []
-  for (let c = 0xac00; c <= 0xd7a3; c++) if (inSubset.has(c) === (which === 'subset')) cps.push(c)
-  if (cps.length < 2000) throw new Error('pretendard subset_glyphs.txt looks wrong')
-  const hex = (n: number) => n.toString(16).toUpperCase()
-  const ranges: string[] = []
-  for (let i = 0; i < cps.length; ) {
-    let j = i
-    while (j + 1 < cps.length && cps[j + 1] === cps[j] + 1) j++
-    ranges.push(i === j ? `U+${hex(cps[i])}` : `U+${hex(cps[i])}-${hex(cps[j])}`)
-    i = j + 1
-  }
-  return which === 'subset' ? ['U+0-ABFF', ...ranges, 'U+D7A4-10FFFF'].join(',') : ranges.join(',')
-}
-
 export default defineConfig({
   plugins: [vue(), tailwindcss(), gzipWasm, thirdPartyNotices()],
   css: {
@@ -65,15 +41,8 @@ export default defineConfig({
               // would leave every late slice on the fallback font for good,
               // mixing two typefaces; these swap in instead. CJK glyphs are
               // all one em wide in either font, so the swap moves nothing.
-              // The full Pretendard files only carry the rare Hangul
-              // syllables the subset lacks (src/fonts/pretendard.css), so
-              // they arrive late by design and swap in the same way.
               let sliced = false
-              rule.walkDecls('font-family', (d) => { if (/Noto Sans (JP|SC)/.test(d.value)) sliced = true })
-              rule.walkDecls('unicode-range', (d) => {
-                if (d.value === 'pretendard-rare') { sliced = true; d.value = pretendardRange('rare') }
-                if (d.value === 'pretendard-subset') d.value = pretendardRange('subset')
-              })
+              rule.walkDecls('font-family', (d) => { sliced = /Noto Sans (JP|SC)/.test(d.value) })
               rule.walkDecls('font-display', (d) => { d.value = sliced ? 'swap' : 'optional' })
               // @fontsource lists a .woff fallback after each .woff2. Every
               // browser local-eml supports reads woff2, so the .woff copies
