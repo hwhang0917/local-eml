@@ -17,8 +17,11 @@ const props = defineProps<{
   configured: boolean
   /** The selected profile already keeps a sign-in for background sync. */
   stored: boolean
-  /** The address in the form, to pre-fill Microsoft's page. */
-  loginHint?: string
+  /**
+   * The mailbox address in the form, if any: it pre-fills Microsoft's page
+   * and names the account of a kept sign-in.
+   */
+  account?: string
 }>()
 const login = defineModel<MicrosoftLogin | null>({ default: null })
 
@@ -58,7 +61,7 @@ async function start(mode: 'browser' | 'device') {
   starting.value = true
   startError.value = ''
   try {
-    const l = await api.startMicrosoftLogin(mode, props.loginHint?.trim() || undefined)
+    const l = await api.startMicrosoftLogin(mode, props.account?.trim() || undefined)
     login.value = l
     redo.value = false
     // Still within the click's user activation, so browsers let it open.
@@ -102,6 +105,7 @@ onUnmounted(stopPolling)
         <span class="text-emerald-700 dark:text-emerald-400 font-medium">✓</span>
         <span v-if="done && login?.email">{{ t('import.ms_signed_in_as', { email: login.email }) }}</span>
         <span v-else-if="done">{{ t('import.ms_signed_in') }}</span>
+        <span v-else-if="account">{{ t('import.ms_signed_in_stored_as', { email: account }) }}</span>
         <span v-else>{{ t('import.ms_signed_in_stored') }}</span>
         <button type="button" class="text-xs underline text-muted-foreground hover:text-foreground" @click="redo = true; login = null">
           {{ t('import.ms_sign_in_again') }}
