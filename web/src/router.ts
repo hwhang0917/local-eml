@@ -52,9 +52,14 @@ export const router = createRouter({
   // Only a #hash scrolls (e.g. /settings/about#attributions); other moves keep
   // today's behaviour, where each page handles its own scroll.
   scrollBehavior(to) {
-    if (to.hash) return { el: to.hash, behavior: 'smooth' }
+    // A jump, not a glide, when the OS asks for less motion.
+    if (to.hash) return { el: to.hash, behavior: reducedMotion() ? 'auto' : 'smooth' }
     return undefined
   },
 })
 
 trackLibraryEntry(router)
+
+function reducedMotion(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}

@@ -111,7 +111,7 @@ The [full documentation](https://local-eml.runfridge.dev/docs/) also explains [i
 
 ## Contributing
 
-[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) explains how to build and run from source. Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) before opening an issue or pull request. Licenses for the libraries Local Eml uses are listed in the app under **Settings → About**.
+[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) explains how to build and run from source. Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) before opening an issue or pull request. [`ACCESSIBILITY.md`](ACCESSIBILITY.md) covers accessibility: what we aim for, known limits, and how to report a barrier. Licenses for the libraries Local Eml uses are listed in the app under **Settings → About**.
 
 ## License
 

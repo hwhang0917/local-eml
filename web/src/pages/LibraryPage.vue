@@ -1013,7 +1013,7 @@ if (!LEGACY_PARAMS.some((k) => param(k) !== '')) void load()
           </tr>
           <template v-for="(e, i) in items" :key="e.sha256">
           <tr
-            :class="['border-t hover:bg-accent/50 cursor-pointer', selected.has(e.sha256) ? 'bg-accent/30' : '', freshRows.has(e.sha256) ? 'row-fresh' : '']"
+            :class="['border-t hover:bg-accent/50 cursor-pointer', selected.has(e.sha256) ? 'forced-selected bg-accent/30' : '', freshRows.has(e.sha256) ? 'row-fresh' : '']"
             @click="rememberPosition(i); openEmail(e.sha256, $event)"
             @auxclick="rememberPosition(i); openEmailAux(e.sha256, $event)"
             @mousedown.middle.prevent

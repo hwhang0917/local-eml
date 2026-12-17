@@ -747,7 +747,7 @@ async function doDelete() {
 
 const rowBtn = 'flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 // Dark: #2997ff on its own 10% tint is only 4.1:1, so the text goes white there.
-const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15 dark:text-foreground'
+const rowOn = 'forced-selected bg-primary/10 text-primary font-medium hover:bg-primary/15 dark:text-foreground'
 </script>
 
 <template>
@@ -860,7 +860,7 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15 dark:t
               <button
                 type="button"
                 :class="cn('relative rounded-md p-2 text-muted-foreground hover:bg-accent hover:text-foreground',
-                  sel === r.sel && 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary dark:text-foreground dark:hover:text-foreground')"
+                  sel === r.sel && 'forced-selected bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary dark:text-foreground dark:hover:text-foreground')"
                 :aria-label="r.count ? `${r.label} (${r.count.n})` : r.label"
                 :aria-current="sel === r.sel ? 'true' : undefined"
                 @click="selectFolder(r.sel!)"
@@ -949,14 +949,14 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15 dark:t
             <button
               v-if="n.hasChildren"
               type="button"
-              class="-mr-1 rounded p-0.5 text-muted-foreground hover:text-foreground"
+              class="-ml-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground"
               :aria-label="t('folders.toggle')"
               :aria-expanded="!isFolded(`f${n.id}`)"
               @click="toggleFold(`f${n.id}`)"
             >
               <ChevronRight :class="['h-3 w-3 transition-transform motion-reduce:transition-none', isFolded(`f${n.id}`) ? '' : 'rotate-90']" />
             </button>
-            <span v-else class="w-3.5" />
+            <span v-else class="w-5 shrink-0" />
             <button type="button" :class="cn(rowBtn, sel === String(n.id) && rowOn)" :data-folder="n.path" @click="selectFolder(`${n.id}`)">
               <component :is="nodeIcon(n)" class="h-4 w-4 shrink-0" />
               <span class="truncate" :title="n.path">{{ n.name }}</span>
@@ -991,14 +991,14 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15 dark:t
               <button
                 v-if="v.rows.length"
                 type="button"
-                class="-mr-1 rounded p-0.5 text-muted-foreground hover:text-foreground"
+                class="-ml-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground"
                 :aria-label="t('folders.toggle')"
                 :aria-expanded="!isFolded(`s${v.src.id}`)"
                 @click="toggleFold(`s${v.src.id}`)"
               >
                 <ChevronRight :class="['h-3 w-3 transition-transform motion-reduce:transition-none', isFolded(`s${v.src.id}`) ? '' : 'rotate-90']" />
               </button>
-              <span v-else class="w-3.5" />
+              <span v-else class="w-5 shrink-0" />
               <button type="button" :class="cn(rowBtn, sel === String(v.root.id) && rowOn)" @click="selectFolder(`${v.root.id}`)">
                 <component :is="kindIcon[v.src.kind]" class="h-4 w-4 shrink-0" />
                 <span class="truncate" :title="v.src.name">{{ sourceName(v.src) }}</span>
@@ -1021,14 +1021,14 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15 dark:t
                 <button
                   v-if="n.hasChildren"
                   type="button"
-                  class="-mr-1 rounded p-0.5 text-muted-foreground hover:text-foreground"
+                  class="-ml-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground"
                   :aria-label="t('folders.toggle')"
                   :aria-expanded="!isFolded(`f${n.id}`)"
                   @click="toggleFold(`f${n.id}`)"
                 >
                   <ChevronRight :class="['h-3 w-3 transition-transform motion-reduce:transition-none', isFolded(`f${n.id}`) ? '' : 'rotate-90']" />
                 </button>
-                <span v-else class="w-3.5" />
+                <span v-else class="w-5 shrink-0" />
                 <button type="button" :class="cn(rowBtn, sel === String(n.id) && rowOn)" :data-folder="n.path" @click="selectFolder(`${n.id}`)">
                   <component :is="nodeIcon(n)" class="h-4 w-4 shrink-0" />
                   <span class="truncate" :title="n.path">{{ n.name }}</span>
@@ -1167,7 +1167,7 @@ const rowOn = 'bg-primary/10 text-primary font-medium hover:bg-primary/15 dark:t
           v-for="e in items"
           :key="e.sha256"
           :class="cn('relative flex border-b hover:bg-accent/60',
-            selected.has(e.sha256) && 'bg-accent/50',
+            selected.has(e.sha256) && 'forced-selected bg-accent/50',
             e.sha256 === openSha && 'bg-primary/10 hover:bg-primary/15')"
         >
           <span v-if="readTracking && !e.read" role="img" class="pointer-events-none absolute left-1 top-[1.1rem] h-1.5 w-1.5 rounded-full bg-primary" :aria-label="t('folders.unread')" />

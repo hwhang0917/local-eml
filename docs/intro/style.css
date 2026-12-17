@@ -46,6 +46,9 @@ html[lang="ja"] body { font-family: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic 
 html[lang|="zh"] body { font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif; }
 a { color: var(--primary); text-decoration: none; }
 a:hover { text-decoration: underline; }
+/* Links inside running text are underlined, not just blue: next to grey text
+   the colour alone is ~1.1:1, invisible to many colour-blind readers. */
+.sub a, .foot a { text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
 code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.92em;

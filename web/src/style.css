@@ -124,13 +124,28 @@
 }
 
 @layer base {
+  /* Settings → Appearance → Font (lib/readingFont.ts). Only the Latin face
+     changes: the Korean/Japanese/Chinese fonts after it in each stack stay. */
+  html[data-font='atkinson'] { --latin-font: 'Atkinson Hyperlegible Next Variable', 'Roboto'; }
+  html[data-font='opendyslexic'] { --latin-font: 'OpenDyslexic', 'Roboto'; }
+  /* Settings → Appearance → Spacing: wide. Letter and word spacing reach every
+     element (Tailwind tracking-* classes included); line height only text
+     blocks, so fixed-height controls keep their shape. */
+  html[data-spacing='wide'] body,
+  html[data-spacing='wide'] body * {
+    letter-spacing: 0.05em !important;
+    word-spacing: 0.12em !important;
+  }
+  html[data-spacing='wide'] :is(p, li, dd, blockquote, pre) {
+    line-height: 1.75 !important;
+  }
   * { @apply border-border; }
   /* stable gutter keeps the layout from shifting when short pages lose the scrollbar */
   html { background: var(--canvas-parchment); scrollbar-gutter: stable; }
   body {
     background: var(--canvas-parchment);
     color: var(--foreground);
-    font-family: 'Roboto', 'Pretendard', ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, sans-serif;
+    font-family: var(--latin-font, 'Roboto'), 'Pretendard', ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, sans-serif;
     font-size: 1.1875rem;
     line-height: 1.55;
     letter-spacing: -0.022em;
@@ -142,7 +157,7 @@
      every computer. Its font-face rules load with the language (i18n.ts);
      the system fonts after it only show until its slices arrive. */
   html[lang="ja"] body {
-    font-family: 'Roboto', 'Noto Sans JP Variable', "Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans CJK JP", "Noto Sans JP", system-ui, sans-serif;
+    font-family: var(--latin-font, 'Roboto'), 'Noto Sans JP Variable', "Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans CJK JP", "Noto Sans JP", system-ui, sans-serif;
     /* Wrap Japanese at phrase boundaries (Chromium, so the Windows app window
        too) instead of anywhere, so "ダウンロード" in a title or button stays
        whole. Other engines ignore it and keep the default. */
@@ -153,7 +168,7 @@
      system may draw them with Japanese or Korean glyph shapes. A line may
      break between any two characters, which is normal in Chinese. */
   html[lang|="zh"] body {
-    font-family: 'Roboto', 'Noto Sans SC Variable', "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", system-ui, sans-serif;
+    font-family: var(--latin-font, 'Roboto'), 'Noto Sans SC Variable', "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", system-ui, sans-serif;
   }
   /* Korean wraps between words, never inside one: without this a narrow
      window splits a word across lines ("다운로" / "드"). Japanese keeps the
@@ -248,4 +263,38 @@ html[lang|="zh"] .break-keep {
 main:focus,
 main h1[tabindex='-1']:focus {
   outline: none;
+}
+
+/* "Reduce motion" in the OS: dialogs and menus (tw-animate-css), toasts and
+   transitions appear in place instead of zooming or sliding. Durations go to
+   almost zero rather than none, so code waiting on animationend/transitionend
+   (reka-ui presence, vue-sonner) still gets its event. Spinners keep turning:
+   they are the only sign that something is still loading. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Windows High Contrast (forced colours) drops every background tint, so a
+   selected row, the folder you're in, or a pressed filter would look like the
+   rest. Draw them with the system highlight colour instead. */
+@media (forced-colors: active) {
+  .forced-selected,
+  [aria-pressed='true'],
+  [role='radio'][aria-checked='true'],
+  [role='tab'][aria-selected='true'],
+  nav [aria-current='page'],
+  [aria-current='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  tr.forced-selected > td {
+    border-block: 2px solid Highlight;
+  }
 }

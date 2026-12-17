@@ -407,7 +407,10 @@ func csp(host, sha string, showRemote bool) string {
 		"default-src 'none'",
 		imgSrc,
 		"style-src 'unsafe-inline'",
-		"font-src data:",
+		// The app's own bundled fonts, for the reading font a user picks in
+		// Settings (the viewer injects its @font-face rules). Same host and
+		// path prefix only, like img-src above.
+		"font-src data: http://" + host + "/assets/",
 	}, "; ")
 }
 
