@@ -252,3 +252,37 @@ main:focus,
 main h1[tabindex='-1']:focus {
   outline: none;
 }
+
+/* "Reduce motion" in the OS: dialogs and menus (tw-animate-css), toasts and
+   transitions appear in place instead of zooming or sliding. Durations go to
+   almost zero rather than none, so code waiting on animationend/transitionend
+   (reka-ui presence, vue-sonner) still gets its event. Spinners keep turning:
+   they are the only sign that something is still loading. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Windows High Contrast (forced colours) drops every background tint, so a
+   selected row, the folder you're in, or a pressed filter would look like the
+   rest. Draw them with the system highlight colour instead. */
+@media (forced-colors: active) {
+  .forced-selected,
+  [aria-pressed='true'],
+  [role='radio'][aria-checked='true'],
+  [role='tab'][aria-selected='true'],
+  nav [aria-current='page'],
+  [aria-current='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  tr.forced-selected > td {
+    border-block: 2px solid Highlight;
+  }
+}

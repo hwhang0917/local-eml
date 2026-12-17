@@ -40,6 +40,8 @@ export function useTour() {
       import('driver.js/dist/driver.css'),
     ])
     const tour = driver({
+      // No sliding highlight between steps when the OS asks for less motion.
+      animate: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
       showProgress: true,
       nextBtnText: t('tour.next'),
       prevBtnText: t('tour.prev'),

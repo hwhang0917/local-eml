@@ -171,7 +171,7 @@ const sample: Record<TextSize, string> = {
             'flex min-w-24 flex-col items-center gap-1 rounded-md border px-3 py-2',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             colorVision === v
-              ? 'border-primary bg-primary/10 text-primary'
+              ? 'border-primary bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground'
               : 'bg-card text-foreground hover:bg-muted',
           )"
           @click="colorVision = v"

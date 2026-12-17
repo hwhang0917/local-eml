@@ -442,7 +442,7 @@ const colCount = computed(() => (stacked.value ? 2 : 4) + Number(atLeastMd.value
               <RouterLink
                 :to="emailRoute(a)"
                 :title="a.email_subject || t('library.no_subject')"
-                class="rounded-xs text-muted-foreground hover:text-foreground hover:underline
+                class="inline-block max-w-full truncate align-middle leading-6 rounded-xs text-muted-foreground hover:text-foreground hover:underline
                   focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >{{ a.email_subject || t('library.no_subject') }}</RouterLink>
             </td>
