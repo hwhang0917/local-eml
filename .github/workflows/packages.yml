@@ -1,14 +1,16 @@
 name: Packages
 
-# Publishes a stable release to Homebrew, Scoop and the AUR:
+# Publishes a stable release to Homebrew, Scoop, the AUR and winget:
 #   brew install hwhang0917/tap/local-eml   (hwhang0917/homebrew-tap)
 #   scoop install hwhang0917/local-eml      (hwhang0917/scoop-bucket)
 #   yay -S local-eml-bin                    (aur.archlinux.org/packages/local-eml-bin)
+#   winget install hwhang0917.LocalEml      (microsoft/winget-pkgs)
 #
 # release.yml calls this after it publishes a stable tag. Run it by hand
 # (Actions → Packages → Run workflow) to publish a tag that is already
 # released, or to retry after a failure; publishing the same version again
-# changes nothing.
+# changes nothing on Homebrew, Scoop and the AUR. winget opens a pull request
+# each time, so re-run it only when it failed.
 #
 # Each channel is rendered by packaging/render.sh, installed and run on its
 # own platform, and pushed only after that test passes. A channel whose
@@ -16,6 +18,11 @@ name: Packages
 #   TAP_GITHUB_TOKEN     fine-grained PAT, Contents read/write on
 #                        hwhang0917/homebrew-tap and hwhang0917/scoop-bucket
 #   AUR_SSH_PRIVATE_KEY  private half of the SSH key on the AUR account
+#   WINGET_TOKEN         classic PAT with the public_repo and workflow scopes.
+#                        It opens the pull request to microsoft/winget-pkgs
+#                        from the owner's winget-pkgs fork. workflow is needed
+#                        because syncing the fork copies Microsoft's own
+#                        workflow files.
 #
 # The .deb and .rpm files are built by release.yml and attached to the
 # release itself.
@@ -30,6 +37,8 @@ on:
       TAP_GITHUB_TOKEN:
         required: false
       AUR_SSH_PRIVATE_KEY:
+        required: false
+      WINGET_TOKEN:
         required: false
   workflow_dispatch:
     inputs:
@@ -298,3 +307,26 @@ jobs:
               -c user.email='33582774+hwhang0917@users.noreply.github.com' \
               commit -m "Update to $VERSION"
           git push origin HEAD:master
+
+  # ------------------------------------------------------------------ winget
+  # No install test here: winget-pkgs runs its own validation on the pull
+  # request, and the package must already exist there.
+  publish-winget:
+    name: Publish to winget
+    needs: render
+    runs-on: ubuntu-latest
+    env:
+      TOKEN: ${{ secrets.WINGET_TOKEN }}
+    steps:
+      - name: Check secret
+        if: env.TOKEN == ''
+        run: echo "::warning::WINGET_TOKEN is not set; skipping winget"
+
+      - uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # v2
+        if: env.TOKEN != ''
+        with:
+          identifier: hwhang0917.LocalEml
+          release-tag: ${{ inputs.tag }}
+          installers-regex: '^local-eml-windows-(amd64|arm64)\.exe$'
+          release-notes-url: https://github.com/hwhang0917/local-eml/releases/tag/${{ inputs.tag }}
+          token: ${{ env.TOKEN }}
