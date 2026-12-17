@@ -3,7 +3,7 @@ layout: home
 hero:
   name: Local Eml
   text: 사용 설명서
-  tagline: Local Eml 설치부터 메일 가져오기, 다시 찾기까지 모두 정리했습니다. 처음이라면 설치부터 보세요.
+  tagline: 설치하는 법부터 메일을 가져오고 검색하는 법까지 담았습니다. 처음 쓰신다면 설치 안내부터 읽어 보세요.
   actions:
     - theme: brand
       text: 설치
