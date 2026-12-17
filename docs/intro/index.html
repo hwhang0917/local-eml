@@ -7,7 +7,7 @@
   <meta name="naver-site-verification" content="fb18cafe8b753d915c84125b0b90c55d915fa7e7" />
   <!-- seo:start (written by scripts/build-intro.mjs) -->
   <title>Local Eml — free, open-source EML viewer for Windows, macOS and Linux</title>
-  <meta name="description" content="Open .eml, .mbox and .pst files offline with a free, open-source EML viewer. Search your old mail, keep it as plain files on your own disk. No account, no cloud, nothing leaves your machine." />
+  <meta name="description" content="Open .eml, .mbox and .pst files offline with a free, open-source EML viewer. Search your old mail, keep it as plain files on your own disk. No account, no cloud, and your mail never leaves your machine." />
   <link rel="canonical" href="https://local-eml.runfridge.dev/" />
   <link rel="alternate" hreflang="en" href="https://local-eml.runfridge.dev/" />
   <link rel="alternate" hreflang="ko" href="https://local-eml.runfridge.dev/ko/" />
@@ -18,7 +18,7 @@
   <meta property="og:site_name" content="Local Eml" />
   <meta property="og:url" content="https://local-eml.runfridge.dev/" />
   <meta property="og:title" content="Local Eml — free, open-source EML viewer" />
-  <meta property="og:description" content="Open .eml, .mbox and .pst files offline with a free, open-source EML viewer. Search your old mail, keep it as plain files on your own disk. No account, no cloud, nothing leaves your machine." />
+  <meta property="og:description" content="Open .eml, .mbox and .pst files offline with a free, open-source EML viewer. Search your old mail, keep it as plain files on your own disk. No account, no cloud, and your mail never leaves your machine." />
   <meta property="og:locale" content="en_US" />
   <meta property="og:locale:alternate" content="ko_KR" />
   <meta property="og:locale:alternate" content="ja_JP" />
@@ -29,7 +29,7 @@
   <meta property="og:image:alt" content="Local Eml — free, open-source EML viewer" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Local Eml — free, open-source EML viewer" />
-  <meta name="twitter:description" content="Open .eml, .mbox and .pst files offline with a free, open-source EML viewer. Search your old mail, keep it as plain files on your own disk. No account, no cloud, nothing leaves your machine." />
+  <meta name="twitter:description" content="Open .eml, .mbox and .pst files offline with a free, open-source EML viewer. Search your old mail, keep it as plain files on your own disk. No account, no cloud, and your mail never leaves your machine." />
   <meta name="twitter:image" content="https://local-eml.runfridge.dev/img/og/en.jpg" />
   <script type="application/ld+json">
   {
@@ -38,7 +38,7 @@
     "name": "Local Eml",
     "applicationCategory": "UtilitiesApplication",
     "operatingSystem": "Windows, macOS, Linux",
-    "description": "Open .eml, .mbox and .pst files offline with a free, open-source EML viewer. Search your old mail, keep it as plain files on your own disk. No account, no cloud, nothing leaves your machine.",
+    "description": "Open .eml, .mbox and .pst files offline with a free, open-source EML viewer. Search your old mail, keep it as plain files on your own disk. No account, no cloud, and your mail never leaves your machine.",
     "inLanguage": "en",
     "url": "https://local-eml.runfridge.dev/",
     "downloadUrl": "https://github.com/hwhang0917/local-eml/releases/latest",
@@ -107,13 +107,14 @@
     <section class="hero">
       <p class="eyebrow" data-i18n="hero.eyebrow">Free, open-source EML viewer</p>
       <h1 data-i18n="hero.title"><span class="line">Open your old mail.</span><span class="line">Keep it on your own disk.</span></h1>
-      <p class="lead" data-i18n="hero.lead">Read and search your <code>.eml</code>, <code>.mbox</code> and <code>.pst</code> files on Windows, macOS and Linux. One file to run, no account, nothing leaves your machine.</p>
+      <p class="lead" data-i18n="hero.lead">Read and search your <code>.eml</code>, <code>.mbox</code> and <code>.pst</code> files on Windows, macOS and Linux. One file to run, no account, and your mail never leaves your machine.</p>
       <div class="cta">
         <a class="btn primary" id="dl-primary" href="https://github.com/hwhang0917/local-eml/releases/latest">
           <span data-i18n="hero.download">Download</span> <span id="dl-os"></span>
         </a>
         <a class="btn" href="demo/" data-i18n="hero.demo">Try it in your browser</a>
       </div>
+      <p class="phone-note" data-i18n="hero.phone">Local Eml runs on a computer. Open this page there to download it.</p>
       <p class="fineprint">
         <a href="https://github.com/hwhang0917/local-eml/releases/latest" data-i18n="hero.other">Other platforms</a>
         <span aria-hidden="true" class="browser-only">·</span>
@@ -122,7 +123,6 @@
         <span data-i18n="hero.badges">Windows · macOS · Linux · GPL-3.0</span>
       </p>
       <figure class="frame hero-shot">
-        <div class="frame-bar"><span></span><span></span><span></span></div>
         <img id="hero-img" src="img/en/library.webp" alt="" width="1440" height="900" />
       </figure>
     </section>
@@ -268,18 +268,17 @@
     <section id="screens" class="section">
       <h2 data-i18n="screens.title">A quiet place to read</h2>
       <p class="sub" data-i18n="screens.sub">Everything runs on 127.0.0.1 in your normal browser. It looks like an app, not a server.</p>
-      <div class="tabs" role="tablist" id="shot-tabs">
-        <button type="button" role="tab" data-shot="library" data-i18n="screens.library">Library</button>
-        <button type="button" role="tab" data-shot="search" data-i18n="screens.search">Search</button>
-        <button type="button" role="tab" data-shot="viewer" aria-selected="true" data-i18n="screens.viewer">Reading</button>
-        <button type="button" role="tab" data-shot="attachments" data-i18n="screens.attachments">Attachments</button>
-        <button type="button" role="tab" data-shot="contacts" data-i18n="screens.contacts">Contacts</button>
-        <button type="button" role="tab" data-shot="folders" data-i18n="screens.folders">Folders</button>
-        <button type="button" role="tab" data-shot="stats" data-i18n="screens.stats">Stats</button>
-        <button type="button" role="tab" data-shot="import" data-i18n="screens.import">Import</button>
+      <div class="tabs" id="shot-tabs">
+        <button type="button" aria-pressed="false" data-shot="library" data-i18n="screens.library">Library</button>
+        <button type="button" aria-pressed="false" data-shot="search" data-i18n="screens.search">Search</button>
+        <button type="button" data-shot="viewer" aria-pressed="true" data-i18n="screens.viewer">Reading</button>
+        <button type="button" aria-pressed="false" data-shot="attachments" data-i18n="screens.attachments">Attachments</button>
+        <button type="button" aria-pressed="false" data-shot="contacts" data-i18n="screens.contacts">Contacts</button>
+        <button type="button" aria-pressed="false" data-shot="folders" data-i18n="screens.folders">Folders</button>
+        <button type="button" aria-pressed="false" data-shot="stats" data-i18n="screens.stats">Stats</button>
+        <button type="button" aria-pressed="false" data-shot="import" data-i18n="screens.import">Import</button>
       </div>
       <figure class="frame">
-        <div class="frame-bar"><span></span><span></span><span></span></div>
         <img id="shot-img" src="img/en/viewer.webp" alt="" width="1440" height="900" />
       </figure>
       <p class="caption" id="shot-caption" data-i18n="screens.cap.viewer">
@@ -290,18 +289,10 @@
     <section id="install" class="section">
       <h2 data-i18n="install.title">Download and double-click</h2>
       <p class="sub" data-i18n="install.sub">No installer, no account. Download the file for your OS and open it; Local Eml appears in its own window. Close the window when you're done and nothing keeps running.</p>
-      <div class="agent">
-        <p class="agent-lead" data-i18n="install.agent.lead"><strong>Quickest: ask your AI agent.</strong> Paste this into Claude Code, Codex or another agent that can run commands. It asks whether you want the download, a package manager or the background service before it changes anything.</p>
-        <div class="cmd">
-          <div class="cmd-head"><span data-i18n="install.agent.head">Prompt for your agent</span><button type="button" class="copy" data-copy-from="#agent-prompt" data-i18n="install.copy">Copy</button></div>
-          <pre><code id="agent-prompt" data-i18n="install.agent.prompt">Read https://local-eml.runfridge.dev/SKILL.md and install Local Eml on this machine.</code></pre>
-        </div>
-        <p class="agent-or" data-i18n="install.agent.or">Or do it yourself:</p>
-      </div>
-      <div class="tabs" role="tablist" id="install-tabs">
-        <button type="button" role="tab" data-pane="dl" aria-selected="true" data-i18n="install.tab.dl">Download</button>
-        <button type="button" role="tab" data-pane="pkg" data-i18n="install.tab.pkg">Package manager</button>
-        <button type="button" role="tab" data-pane="svc" data-i18n="install.tab.svc">Background service</button>
+      <div class="tabs" id="install-tabs">
+        <button type="button" data-pane="dl" aria-pressed="true" data-i18n="install.tab.dl">Download</button>
+        <button type="button" aria-pressed="false" data-pane="pkg" data-i18n="install.tab.pkg">Package manager</button>
+        <button type="button" aria-pressed="false" data-pane="svc" data-i18n="install.tab.svc">Background service</button>
       </div>
       <div class="pane" data-pane="dl">
       <div class="grid steps">
@@ -341,6 +332,13 @@
           <pre><code>irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/install.ps1 | iex</code></pre>
         </div>
       </div>
+      </div>
+      <div class="agent">
+        <p class="agent-lead" data-i18n="install.agent.lead"><strong>Or ask your AI agent.</strong> Paste this into Claude Code, Codex or another agent that can run commands. It asks whether you want the download, a package manager or the background service before it changes anything.</p>
+        <div class="cmd">
+          <div class="cmd-head"><span data-i18n="install.agent.head">Prompt for your agent</span><button type="button" class="copy" data-copy-from="#agent-prompt" data-i18n="install.copy">Copy</button></div>
+          <pre><code id="agent-prompt" data-i18n="install.agent.prompt">Read https://local-eml.runfridge.dev/SKILL.md and install Local Eml on this machine.</code></pre>
+        </div>
       </div>
       <p class="sub howto" data-i18n="install.howto">Step-by-step guides: <a href="docs/how-to/open-eml-files">open .eml files</a> · <a href="docs/how-to/takeout-mbox">import a Google Takeout .mbox</a> · <a href="docs/how-to/pst-without-outlook">open a .pst without Outlook</a> · <a href="docs/how-to/free-up-gmail">free up Gmail storage</a></p>
     </section>

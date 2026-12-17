@@ -14,6 +14,7 @@
       'hero.demo': 'Try it in your browser',
       'hero.app': 'Web version (beta): keeps your mail in the browser',
       'hero.other': 'Other platforms',
+      'hero.phone': 'Local Eml runs on a computer. Open this page there to download it.',
       'hero.badges': 'Windows · macOS · Linux · GPL-3.0',
       'screens.title': 'A quiet place to read',
       'screens.sub': 'Everything runs on 127.0.0.1 in your normal browser. It looks like an app, not a server.',
@@ -46,10 +47,9 @@
       'install.svc.sub':
         'One line installs it as a background service that starts on boot and keeps fetching new IMAP mail. It downloads the latest release and verifies it first.',
       'install.copy': 'Copy',
-      'install.agent.lead': "<strong>Quickest: ask your AI agent.</strong> Paste this into Claude Code, Codex or another agent that can run commands. It asks whether you want the download, a package manager or the background service before it changes anything.",
+      'install.agent.lead': "<strong>Or ask your AI agent.</strong> Paste this into Claude Code, Codex or another agent that can run commands. It asks whether you want the download, a package manager or the background service before it changes anything.",
       'install.agent.head': "Prompt for your agent",
       'install.agent.prompt': "Read https://local-eml.runfridge.dev/SKILL.md and install Local Eml on this machine.",
-      'install.agent.or': "Or do it yourself:",
       'install.copied': 'Copied',
       'install.pkg.sub': 'It keeps Local Eml updated for you. Afterwards, run <code>local-eml install</code> once to start it in the background.',
       'install.pkg.deb': `Download from the <a href="${REPO}/releases/latest">release page</a>`,
@@ -72,8 +72,8 @@
       "nav.theme.dark": "Switch to dark theme",
       "nav.theme.light": "Switch to light theme",
       "nav.lang": "Language",
-      "hero.lead": "Read and search your <code>.eml</code>, <code>.mbox</code> and <code>.pst</code> files on Windows, macOS and Linux. One file to run, no account, nothing leaves your machine.",
-      "features.sub": "Everything an archive needs, and nothing that phones home.",
+      "hero.lead": "Read and search your <code>.eml</code>, <code>.mbox</code> and <code>.pst</code> files on Windows, macOS and Linux. One file to run, no account, and your mail never leaves your machine.",
+      "features.sub": "Everything an archive needs. No account, no telemetry; it only checks GitHub for updates, and you can turn that off.",
       "f.import.c": "Files, folders, Google Takeout, Thunderbird, Outlook, IMAP or S3. Duplicates are skipped.",
       "f.search.c": "Korean by initial consonants, Chinese by pinyin, Japanese by reading.",
       "f.private.c": "Listens only on your own computer. Saved passwords stay encrypted.",
@@ -107,10 +107,10 @@
       "install.tab.svc": "Background service",
       'foot.contrib': 'Contributing',
       'foot.releases': 'Releases',
-      os: { windows: 'for Windows', mac: 'for macOS', linux: 'for Linux' },
+      os: { windows: 'for Windows', mac: 'for macOS (Apple silicon)', linux: 'for Linux (x86-64)' },
       title: 'Local Eml — free, open-source EML viewer for Windows, macOS and Linux',
       ogTitle: 'Local Eml — free, open-source EML viewer',
-      desc: 'Open .eml, .mbox and .pst files offline with a free, open-source EML viewer. Search your old mail, keep it as plain files on your own disk. No account, no cloud, nothing leaves your machine.',
+      desc: 'Open .eml, .mbox and .pst files offline with a free, open-source EML viewer. Search your old mail, keep it as plain files on your own disk. No account, no cloud, and your mail never leaves your machine.',
     },
     ko: {
       'nav.install': '다운로드',
@@ -122,6 +122,7 @@
       'hero.demo': '브라우저에서 체험하기',
       'hero.app': '웹 버전(베타): 메일을 브라우저에 보관',
       'hero.other': '다른 플랫폼',
+      'hero.phone': 'Local Eml은 컴퓨터에서 실행됩니다. 컴퓨터에서 이 페이지를 열어 내려받으세요.',
       'hero.badges': 'Windows · macOS · Linux · GPL-3.0',
       'screens.title': '추적 걱정 없이 읽기',
       'screens.sub': '평소 쓰는 브라우저에서 열리지만, 모든 것이 내 컴퓨터(127.0.0.1) 안에서만 돌아갑니다. 서버가 아니라 앱처럼 쓸 수 있게 만들었습니다.',
@@ -152,10 +153,9 @@
         '따라하기: <a href="docs/ko/how-to/open-eml-files">.eml 파일 열기</a> · <a href="docs/ko/how-to/takeout-mbox">Google 테이크아웃 .mbox 가져오기</a> · <a href="docs/ko/how-to/pst-without-outlook">Outlook 없이 .pst 열기</a> · <a href="docs/ko/how-to/free-up-gmail">Gmail 용량 확보하기</a>',
       'install.svc.sub': '한 줄이면 부팅 시 자동으로 시작되고 새 IMAP 메일을 계속 받아오는 백그라운드 서비스로 설치됩니다. 최신 릴리스를 내려받아 무결성을 먼저 확인합니다.',
       'install.copy': '복사',
-      'install.agent.lead': "<strong>가장 빠른 방법: AI 에이전트에게 맡기기.</strong> Claude Code, Codex처럼 명령을 실행할 수 있는 에이전트에 아래 문장을 붙여 넣으세요. 무엇이든 바꾸기 전에 내려받기, 패키지 관리자, 백그라운드 서비스 중 어떤 방법을 원하는지 먼저 물어봅니다.",
+      'install.agent.lead': "<strong>AI 에이전트에게 맡겨도 됩니다.</strong> Claude Code, Codex처럼 명령을 실행할 수 있는 에이전트에 아래 문장을 붙여 넣으세요. 무엇이든 바꾸기 전에 내려받기, 패키지 관리자, 백그라운드 서비스 중 어떤 방법을 원하는지 먼저 물어봅니다.",
       'install.agent.head': "에이전트에게 보낼 문장",
       'install.agent.prompt': "https://local-eml.runfridge.dev/SKILL.md 를 읽고 이 컴퓨터에 Local Eml을 설치해 줘.",
-      'install.agent.or': "직접 설치하려면:",
       'install.copied': '복사됨',
       'install.pkg.sub': '업데이트는 패키지 관리자가 알아서 해 줍니다. 설치한 뒤 <code>local-eml install</code>을 한 번 실행하면 백그라운드에서 돌아갑니다.',
       'install.pkg.deb': `<a href="${REPO}/releases/latest">릴리스 페이지</a>에서 내려받기`,
@@ -177,8 +177,8 @@
       "nav.theme.dark": "다크 테마로 바꾸기",
       "nav.theme.light": "라이트 테마로 바꾸기",
       "nav.lang": "언어",
-      "hero.lead": "Windows·macOS·Linux에서 <code>.eml</code>, <code>.mbox</code>, <code>.pst</code> 파일을 읽고 검색하세요. 실행 파일 하나, 계정 없음, 데이터는 내 PC를 벗어나지 않습니다.",
-      "features.sub": "보관함에 필요한 건 다 있고, 밖으로 새는 건 없습니다.",
+      "hero.lead": "Windows·macOS·Linux에서 <code>.eml</code>, <code>.mbox</code>, <code>.pst</code> 파일을 읽고 검색하세요. 실행 파일 하나, 계정 없음, 메일은 내 PC를 벗어나지 않습니다.",
+      "features.sub": "보관함에 필요한 건 다 있습니다. 계정도 사용 정보 수집도 없고, 업데이트 확인만 GitHub에 하며 이것도 끌 수 있습니다.",
       "f.import.c": "파일, 폴더, Google 테이크아웃, Thunderbird, Outlook, IMAP, S3까지. 중복은 건너뜁니다.",
       "f.search.c": "한국어는 초성으로, 중국어는 병음으로, 일본어는 읽는 법으로.",
       "f.private.c": "내 컴퓨터에서 오는 접속만 받습니다. 저장한 비밀번호는 암호화됩니다.",
@@ -212,7 +212,7 @@
       "install.tab.svc": "백그라운드 서비스",
       'foot.contrib': '기여하기',
       'foot.releases': '릴리스',
-      os: { windows: 'Windows용', mac: 'macOS용', linux: 'Linux용' },
+      os: { windows: 'Windows용', mac: 'macOS용 (Apple 실리콘)', linux: 'Linux용 (x86-64)' },
       title: 'Local Eml — 무료 오픈소스 EML 뷰어 (Windows·macOS·Linux)',
       ogTitle: 'Local Eml — 무료 오픈소스 EML 뷰어',
       desc: '흩어진 .eml, .mbox, .pst 메일을 내 컴퓨터 한 곳에 모아, 인터넷 없이 검색하고 열어볼 수 있는 무료 오픈소스 메일 보관함입니다. Windows, macOS, Linux에서 쓸 수 있습니다.',
@@ -227,6 +227,7 @@
       'hero.demo': 'ブラウザで試す',
       'hero.app': 'Web版（ベータ）：メールをブラウザに保存',
       'hero.other': 'ほかのプラットフォーム',
+      'hero.phone': 'Local Emlはパソコンで動きます。パソコンでこのページを開いてダウンロードしてください。',
       'hero.badges': 'Windows · macOS · Linux · GPL-3.0',
       'screens.title': '落ち着いて読める場所',
       'screens.sub': '普段お使いのブラウザで開きますが、すべて自分のコンピューター（127.0.0.1）の中だけで動きます。サーバーではなく、アプリとして使えるように作りました。',
@@ -259,10 +260,9 @@
       'install.svc.sub':
         '1行のコマンドで、起動時に自動で立ち上がり、新着のIMAPメールを受信し続けるバックグラウンドサービスとしてインストールできます。最新リリースをダウンロードし、先に検証を行います。',
       'install.copy': 'コピー',
-      'install.agent.lead': "<strong>いちばん手軽なのはAIエージェントに任せる方法です。</strong>Claude CodeやCodexなど、コマンドを実行できるエージェントに次の文を貼り付けてください。何かを変更する前に、ダウンロード、パッケージマネージャー、バックグラウンドサービスのどれを使うかを先に尋ねます。",
+      'install.agent.lead': "<strong>AIエージェントに任せることもできます。</strong>Claude CodeやCodexなど、コマンドを実行できるエージェントに次の文を貼り付けてください。何かを変更する前に、ダウンロード、パッケージマネージャー、バックグラウンドサービスのどれを使うかを先に尋ねます。",
       'install.agent.head': "エージェントに送る文",
       'install.agent.prompt': "https://local-eml.runfridge.dev/SKILL.md を読んで、このコンピューターにLocal Emlをインストールして。",
-      'install.agent.or': "自分でインストールする場合：",
       'install.copied': 'コピーしました',
       'install.pkg.sub': 'アップデートはパッケージマネージャーが行います。インストール後に<code>local-eml install</code>を一度実行すると、バックグラウンドで動きます。',
       'install.pkg.deb': `<a href="${REPO}/releases/latest">リリースページ</a>からダウンロード`,
@@ -285,8 +285,8 @@
       "nav.theme.dark": "ダークテーマに切り替え",
       "nav.theme.light": "ライトテーマに切り替え",
       "nav.lang": "言語",
-      "hero.lead": "Windows・macOS・Linuxで<code>.eml</code>、<code>.mbox</code>、<code>.pst</code>ファイルを読んで検索できます。実行ファイルは1つだけ、アカウント不要、データはPCの外に出ません。",
-      "features.sub": "アーカイブに必要なものはすべて。外に送るものは何もありません。",
+      "hero.lead": "Windows・macOS・Linuxで<code>.eml</code>、<code>.mbox</code>、<code>.pst</code>ファイルを読んで検索できます。実行ファイルは1つだけ、アカウント不要、メールはPCの外に出ません。",
+      "features.sub": "アーカイブに必要なものはすべて。アカウントも利用状況の送信もありません。GitHubへの更新確認だけ行い、それもオフにできます。",
       "f.import.c": "ファイル、フォルダ、Google データエクスポート、Thunderbird、Outlook、IMAP、S3。重複はスキップ。",
       "f.search.c": "日本語は読みで、中国語はピンインで、韓国語は初声で。",
       "f.private.c": "自分のコンピューターからの接続だけを受け付けます。保存したパスワードは暗号化。",
@@ -320,7 +320,7 @@
       "install.tab.svc": "バックグラウンドサービス",
       'foot.contrib': 'コントリビュート',
       'foot.releases': 'リリース',
-      os: { windows: 'Windows版', mac: 'macOS版', linux: 'Linux版' },
+      os: { windows: 'Windows版', mac: 'macOS版（Appleシリコン）', linux: 'Linux版（x86-64）' },
       title: 'Local Eml — 無料・オープンソースのEMLビューア（Windows・macOS・Linux）',
       ogTitle: 'Local Eml — 無料・オープンソースのEMLビューア',
       desc: '散らばった.eml、.mbox、.pstのメールを自分のPCの一か所にまとめ、インターネットなしで検索して開ける無料・オープンソースのメール保管庫です。Windows・macOS・Linuxで使えます。',
@@ -336,6 +336,7 @@
       'hero.demo': '在浏览器中试用',
       'hero.app': '网页版（测试版）：邮件保存在浏览器中',
       'hero.other': '其他平台',
+      'hero.phone': 'Local Eml 在电脑上运行。请在电脑上打开此页面下载。',
       'hero.badges': 'Windows · macOS · Linux · GPL-3.0',
       'screens.title': '一个安静的阅读之处',
       'screens.sub': '一切都在你常用的浏览器中运行，地址是 127.0.0.1。它用起来像一个应用，而不是服务器。',
@@ -368,10 +369,9 @@
       'install.svc.sub':
         '一行命令即可把它安装为后台服务，开机自动启动，并持续收取新的 IMAP 邮件。它会下载最新版本并先进行校验。',
       'install.copy': '复制',
-      'install.agent.lead': "<strong>最快的方法：让 AI 智能体来安装。</strong>把下面这句话粘贴给 Claude Code、Codex 等能运行命令的智能体。在改动任何东西之前，它会先问你想用下载、包管理器还是后台服务。",
+      'install.agent.lead': "<strong>也可以让 AI 智能体来安装。</strong>把下面这句话粘贴给 Claude Code、Codex 等能运行命令的智能体。在改动任何东西之前，它会先问你想用下载、包管理器还是后台服务。",
       'install.agent.head': "发给智能体的话",
       'install.agent.prompt': "阅读 https://local-eml.runfridge.dev/SKILL.md ，然后在这台电脑上安装 Local Eml。",
-      'install.agent.or': "或者自己安装：",
       'install.copied': '已复制',
       'install.pkg.sub': '包管理器会替你保持 Local Eml 为最新版本。安装后运行一次 <code>local-eml install</code>，即可让它在后台运行。',
       'install.pkg.deb': `从<a href="${REPO}/releases/latest">发布页面</a>下载`,
@@ -394,8 +394,8 @@
       "nav.theme.dark": "切换到深色主题",
       "nav.theme.light": "切换到浅色主题",
       "nav.lang": "语言",
-      "hero.lead": "在 Windows、macOS 和 Linux 上阅读和搜索你的 <code>.eml</code>、<code>.mbox</code> 和 <code>.pst</code> 文件。只需运行一个文件，不需要账号，没有任何数据离开你的电脑。",
-      "features.sub": "归档所需的一切都有，而且不向外发送任何数据。",
+      "hero.lead": "在 Windows、macOS 和 Linux 上阅读和搜索你的 <code>.eml</code>、<code>.mbox</code> 和 <code>.pst</code> 文件。只需运行一个文件，不需要账号，邮件不会离开你的电脑。",
+      "features.sub": "归档所需的一切都有。无需账号，不收集使用数据；只会向 GitHub 检查更新，而且可以关闭。",
       "f.import.c": "文件、文件夹、Google 导出、Thunderbird、Outlook、IMAP 或 S3。重复的邮件会被跳过。",
       "f.search.c": "中文按拼音，日文按读音，韩文按初声。",
       "f.private.c": "只在你自己的电脑上监听。保存的密码始终加密。",
@@ -432,7 +432,7 @@
       "v.hit2": "<mark>北京</mark>分公司月度报告",
       'foot.contrib': '参与贡献',
       'foot.releases': '版本发布',
-      os: { windows: 'Windows 版', mac: 'macOS 版', linux: 'Linux 版' },
+      os: { windows: 'Windows 版', mac: 'macOS 版（Apple 芯片）', linux: 'Linux 版（x86-64）' },
       title: 'Local Eml — 免费、开源的 EML 查看器（Windows、macOS、Linux）',
       ogTitle: 'Local Eml — 免费、开源的 EML 查看器',
       desc: '把分散的 .eml、.mbox、.pst 邮件集中到自己电脑上的一个地方，无需联网即可搜索和打开。免费、开源的邮件存档工具，支持 Windows、macOS 和 Linux。',
@@ -534,7 +534,7 @@
 
   function renderShot() {
     const t = I18N[lang]
-    $$('#shot-tabs [role=tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.shot === shot)))
+    $$('#shot-tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.shot === shot)))
     $('#shot-img').src = shotSrc(shot, false)
     $('#shot-caption').innerHTML = t[`screens.cap.${shot}`]
     $('#shot-img').alt = t[`screens.cap.${shot}`].replace(/<[^>]+>/g, '')
@@ -568,13 +568,13 @@
     applyTheme()
     render()
   })
-  $$('#install-tabs [role=tab]').forEach((b) =>
+  $$('#install-tabs button').forEach((b) =>
     b.addEventListener('click', () => {
-      $$('#install-tabs [role=tab]').forEach((x) => x.setAttribute('aria-selected', String(x === b)))
+      $$('#install-tabs button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
       $$('#install .pane').forEach((p) => (p.hidden = p.dataset.pane !== b.dataset.pane))
     }),
   )
-  $$('#shot-tabs [role=tab]').forEach((b) =>
+  $$('#shot-tabs button').forEach((b) =>
     b.addEventListener('click', () => {
       shot = b.dataset.shot
       renderShot()
