@@ -92,11 +92,9 @@ irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/install.
 |---|---|
 | macOS, Linux | `brew install hwhang0917/tap/local-eml` |
 | Windows (Scoop) | `scoop bucket add hwhang0917 https://github.com/hwhang0917/scoop-bucket`<br>`scoop install hwhang0917/local-eml` |
-| Windows (winget)¹ | `winget install hwhang0917.LocalEml` |
+| Windows (winget) | `winget install hwhang0917.LocalEml` |
 | Arch Linux | `yay -S local-eml-bin` |
 | Debian, Ubuntu, Fedora | [릴리스 페이지](https://github.com/hwhang0917/local-eml/releases/latest)의 `.deb`, `.rpm` |
-
-¹ Microsoft 심사 대기 중.
 
 포트 변경, 업데이트, 파일 확인, 삭제 방법은 [설치 안내](https://local-eml.runfridge.dev/docs/ko/install)에 있습니다.
 

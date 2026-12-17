@@ -92,11 +92,9 @@ irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/install.
 |---|---|
 | macOS、Linux | `brew install hwhang0917/tap/local-eml` |
 | Windows（Scoop） | `scoop bucket add hwhang0917 https://github.com/hwhang0917/scoop-bucket`<br>`scoop install hwhang0917/local-eml` |
-| Windows（winget）¹ | `winget install hwhang0917.LocalEml` |
+| Windows（winget） | `winget install hwhang0917.LocalEml` |
 | Arch Linux | `yay -S local-eml-bin` |
 | Debian、Ubuntu、Fedora | [发布页面](https://github.com/hwhang0917/local-eml/releases/latest)上的 `.deb` 和 `.rpm` |
-
-¹ 正在等待 Microsoft 审核。
 
 [安装指南](https://local-eml.runfridge.dev/docs/zh/install)涵盖了端口、更新、校验下载的文件和卸载。
 

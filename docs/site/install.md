@@ -57,9 +57,9 @@ If you'd rather install with your package manager, it also handles updates for y
 |---|---|
 | macOS, Linux (Homebrew) | `brew install hwhang0917/tap/local-eml` |
 | Windows (Scoop) | `scoop bucket add hwhang0917 https://github.com/hwhang0917/scoop-bucket`<br>`scoop install hwhang0917/local-eml` |
-| Windows (winget)¹ | `winget install hwhang0917.LocalEml` |
+| Windows (winget) | `winget install hwhang0917.LocalEml` |
 | Arch Linux, Manjaro (AUR) | `yay -S local-eml-bin` |
-| Debian, Ubuntu, Fedora² | Download the .deb or .rpm, see below |
+| Debian, Ubuntu, Fedora¹ | Download the .deb or .rpm, see below |
 
 On Debian and Ubuntu:
 
@@ -80,8 +80,7 @@ Then run this once to have it start with your computer:
 local-eml install
 ```
 
-¹ The winget listing is still waiting for Microsoft's review. Until then, use Scoop or the install script.<br>
-² On ARM, replace `amd64` with `arm64`. On openSUSE, use `sudo zypper install` with the .rpm link.
+¹ On ARM, replace `amd64` with `arm64`. On openSUSE, use `sudo zypper install` with the .rpm link.
 
 ## Use it in a browser, without installing {#browser}
 

@@ -57,9 +57,9 @@ irm https://raw.githubusercontent.com/hwhang0917/local-eml/main/scripts/install.
 |---|---|
 | macOS、Linux（Homebrew） | `brew install hwhang0917/tap/local-eml` |
 | Windows（Scoop） | `scoop bucket add hwhang0917 https://github.com/hwhang0917/scoop-bucket`<br>`scoop install hwhang0917/local-eml` |
-| Windows（winget）¹ | `winget install hwhang0917.LocalEml` |
+| Windows（winget） | `winget install hwhang0917.LocalEml` |
 | Arch Linux、Manjaro（AUR） | `yay -S local-eml-bin` |
-| Debian、Ubuntu、Fedora² | .debまたは.rpmをダウンロード（下記参照） |
+| Debian、Ubuntu、Fedora¹ | .debまたは.rpmをダウンロード（下記参照） |
 
 Debian、Ubuntu：
 
@@ -80,8 +80,7 @@ sudo dnf install https://github.com/hwhang0917/local-eml/releases/latest/downloa
 local-eml install
 ```
 
-¹ wingetへの登録はまだMicrosoftの審査待ちです。それまではScoopかインストールスクリプトを使ってください。<br>
-² ARMでは`amd64`を`arm64`に置き換えてください。openSUSEでは.rpmのリンクで`sudo zypper install`を実行します。
+¹ ARMでは`amd64`を`arm64`に置き換えてください。openSUSEでは.rpmのリンクで`sudo zypper install`を実行します。
 
 ## インストールせずにブラウザで使う {#browser}
 
