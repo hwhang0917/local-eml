@@ -238,11 +238,11 @@ const canScanImap = computed(
 )
 
 // Signing in is all the Outlook and Gmail forms ask for, so once it
-// finishes the address goes in (unless a shared mailbox was typed under
-// Advanced) and the folder list is fetched right away.
+// finishes the signed-in address goes in and the folder list is fetched
+// right away.
 watch(oauthSignedIn, (done) => {
   if (!done || !isOAuth.value) return
-  if (!imapForm.value.username.trim() && oauthLogin.value?.email) imapForm.value.username = oauthLogin.value.email
+  if (oauthLogin.value?.email) imapForm.value.username = oauthLogin.value.email
   void scanImapFolders()
 })
 
@@ -672,7 +672,7 @@ async function confirmImap() {
           @click="!isDemo && (provider = 'google')"
         >
           {{ t('import.provider_gmail') }}
-          <span class="ml-1 rounded border border-current px-1 text-[10px] font-medium uppercase tracking-wide">{{ t('import.experimental') }}</span>
+          <span class="ml-1.5 inline-flex items-center rounded-full bg-amber-100 px-2 py-px text-[11px] font-medium leading-4 text-amber-800 dark:bg-amber-900/70 dark:text-amber-100">{{ t('import.experimental') }}</span>
         </button>
       </div>
       <DesktopOnlyNote v-if="isDemo" />
@@ -904,31 +904,6 @@ async function confirmImap() {
               :stored="oauthStored"
               :account="imapForm.username.trim() || undefined"
             />
-            <details class="sm:col-span-2" data-testid="ms-advanced">
-              <summary class="w-fit cursor-pointer select-none text-sm text-muted-foreground hover:text-foreground">
-                {{ t('import.ms_advanced') }}
-              </summary>
-              <div class="mt-3 grid gap-4 sm:grid-cols-2">
-                <label class="space-y-1">
-                  <span class="block text-sm">{{ t('import.ms_mailbox') }}</span>
-                  <input
-                    v-model="imapForm.username"
-                    :class="fieldClass"
-                    :placeholder="oauthLogin?.email || (oauthProvider === 'google' ? 'name@gmail.com' : 'name@outlook.com')"
-                    autocomplete="off"
-                    data-testid="ms-mailbox"
-                  />
-                  <span class="block text-xs text-muted-foreground">{{ t(oauthProvider === 'google' ? 'import.google_mailbox_hint' : 'import.ms_mailbox_hint') }}</span>
-                </label>
-                <div class="space-y-1">
-                  <span class="block text-sm">{{ t('import.imap_host') }}</span>
-                  <!-- Google is read over the Gmail API (read-only), not IMAP. -->
-                  <p class="py-2 text-sm font-mono text-muted-foreground">
-                    {{ oauthProvider === 'google' ? 'Gmail API (gmail.readonly)' : `${oauthInfo.host}:${oauthInfo.port}` }}
-                  </p>
-                </div>
-              </div>
-            </details>
           </template>
           <ImapFolderPicker
             v-model:text="imapFolderText"

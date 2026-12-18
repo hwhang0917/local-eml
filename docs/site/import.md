@@ -31,11 +31,11 @@ IMAP is the standard way mail apps read a mailbox on a server. Enter the server 
 
 ### Outlook.com, Hotmail and Microsoft 365 {#microsoft}
 
-Microsoft doesn't accept a password from mail apps anymore, so a Microsoft mailbox signs in a different way. Open the **Outlook** tab on the Import page; it has no server or password boxes, because the server is always `outlook.office365.com`. Click **Sign in with Microsoft**, choose your account on Microsoft's page and allow Local Eml to read your mail. Your address is filled in by itself. To read a shared mailbox instead, open **Advanced** and type its address.
+Microsoft doesn't accept a password from mail apps anymore, so a Microsoft mailbox signs in a different way. Open the **Outlook** tab on the Import page; it has no server or password boxes, because the server is always `outlook.office365.com`. Click **Sign in with Microsoft**, choose your account on Microsoft's page and allow Local Eml to read your mail. Your address is filled in by itself.
 
 Think of it as a valet key: Microsoft gives Local Eml a key that only reads mail over IMAP, and you never hand over your password. You can take the key back at any time under **Privacy → Apps and services** at [account.microsoft.com](https://account.microsoft.com/privacy/app-access) (for a work or school account, at [myapps.microsoft.com](https://myapps.microsoft.com)).
 
-If the computer running Local Eml has no browser, for example the background service on a server, click **Use a code instead**. Local Eml shows a short code; open `microsoft.com/devicelogin` on your phone or any computer, type the code and sign in there.
+If the computer running Local Eml has no browser, for example the background service on a server, click **Use a code**. Local Eml shows a short code; open `microsoft.com/devicelogin` on your phone or any computer, type the code and sign in there.
 
 A work or school account may show "Need admin approval". That means your organization only lets apps its IT team approved read mail. Ask them to approve Local Eml, or export a `.pst` from Outlook instead.
 

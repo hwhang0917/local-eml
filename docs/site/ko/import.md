@@ -31,7 +31,7 @@ IMAP은 메일 앱이 서버에 있는 메일함을 읽을 때 쓰는 표준 방
 
 ### Outlook.com, Hotmail, Microsoft 365 {#microsoft}
 
-Microsoft는 이제 메일 앱이 비밀번호로 로그인하는 것을 받지 않기 때문에, Microsoft 메일함은 다른 방식으로 로그인합니다. 가져오기 화면에서 **Outlook** 탭을 여세요. 서버는 항상 `outlook.office365.com`이라 서버·비밀번호 입력란이 없습니다. **Microsoft로 로그인**을 누르고 Microsoft 페이지에서 계정을 고른 다음, Local Eml이 메일을 읽도록 허용하세요. 주소는 자동으로 채워집니다. 공유 메일함을 읽으려면 **고급**을 열고 그 주소를 입력하세요.
+Microsoft는 이제 메일 앱이 비밀번호로 로그인하는 것을 받지 않기 때문에, Microsoft 메일함은 다른 방식으로 로그인합니다. 가져오기 화면에서 **Outlook** 탭을 여세요. 서버는 항상 `outlook.office365.com`이라 서버·비밀번호 입력란이 없습니다. **Microsoft로 로그인**을 누르고 Microsoft 페이지에서 계정을 고른 다음, Local Eml이 메일을 읽도록 허용하세요. 주소는 자동으로 채워집니다.
 
 발레파킹 키를 맡기는 것과 비슷합니다. Microsoft가 Local Eml에 IMAP으로 메일을 읽기만 하는 열쇠를 주고, 비밀번호는 건네지 않습니다. 이 열쇠는 [account.microsoft.com](https://account.microsoft.com/privacy/app-access)의 **개인 정보 → 앱 및 서비스**에서 언제든 회수할 수 있습니다(회사·학교 계정은 [myapps.microsoft.com](https://myapps.microsoft.com)).
 

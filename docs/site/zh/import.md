@@ -31,11 +31,11 @@ IMAP 是邮件应用读取服务器上邮箱的标准方式。请输入服务器
 
 ### Outlook.com、Hotmail 和 Microsoft 365 {#microsoft}
 
-Microsoft 已不再接受邮件应用用密码登录，所以 Microsoft 邮箱要换一种方式登录。在导入页面打开 **Outlook** 标签页。服务器固定为 `outlook.office365.com`，所以没有服务器和密码输入框。点击**使用 Microsoft 登录**，在 Microsoft 的页面上选择账户，并允许 Local Eml 读取你的邮件。你的地址会自动填好。要读取共享邮箱，打开**高级**并输入它的地址。
+Microsoft 已不再接受邮件应用用密码登录，所以 Microsoft 邮箱要换一种方式登录。在导入页面打开 **Outlook** 标签页。服务器固定为 `outlook.office365.com`，所以没有服务器和密码输入框。点击**使用 Microsoft 登录**，在 Microsoft 的页面上选择账户，并允许 Local Eml 读取你的邮件。你的地址会自动填好。
 
 这就像把代客泊车钥匙交给别人：Microsoft 给 Local Eml 一把只能通过 IMAP 读邮件的钥匙，你的密码从不交出。你可以随时在 [account.microsoft.com](https://account.microsoft.com/privacy/app-access) 的**隐私 → 应用和服务**中收回这把钥匙（工作或学校账户在 [myapps.microsoft.com](https://myapps.microsoft.com)）。
 
-如果运行 Local Eml 的电脑上没有浏览器（例如服务器上的后台服务），请点击**改用验证码登录**。Local Eml 会显示一个短验证码，在手机或任意电脑上打开 `microsoft.com/devicelogin`，输入验证码并登录即可。
+如果运行 Local Eml 的电脑上没有浏览器（例如服务器上的后台服务），请点击**使用验证码登录**。Local Eml 会显示一个短验证码，在手机或任意电脑上打开 `microsoft.com/devicelogin`，输入验证码并登录即可。
 
 工作或学校账户可能会显示“需要管理员批准”。这表示你的组织只允许 IT 部门批准过的应用读取邮件。请让 IT 部门批准 Local Eml，或者改为从 Outlook 导出 `.pst`。
 

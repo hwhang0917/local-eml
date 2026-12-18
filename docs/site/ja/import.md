@@ -31,7 +31,7 @@ IMAPは、メールアプリがサーバー上のメールボックスを読む�
 
 ### Outlook.com、Hotmail、Microsoft 365 {#microsoft}
 
-Microsoft はメールアプリからのパスワードでのサインインを受け付けなくなったため、Microsoft のメールボックスは別の方法でサインインします。インポート画面で **Outlook** タブを開いてください。サーバーは常に `outlook.office365.com` なので、サーバーやパスワードの入力欄はありません。**Microsoft でサインイン**を押し、Microsoft のページでアカウントを選んで、Local Eml によるメールの読み取りを許可します。アドレスは自動で入ります。共有メールボックスを読むときは、**詳細設定**を開いてそのアドレスを入力します。
+Microsoft はメールアプリからのパスワードでのサインインを受け付けなくなったため、Microsoft のメールボックスは別の方法でサインインします。インポート画面で **Outlook** タブを開いてください。サーバーは常に `outlook.office365.com` なので、サーバーやパスワードの入力欄はありません。**Microsoft でサインイン**を押し、Microsoft のページでアカウントを選んで、Local Eml によるメールの読み取りを許可します。アドレスは自動で入ります。
 
 駐車係に渡すバレーキーのようなものです。Microsoft は IMAP でメールを読むことしかできない鍵を Local Eml に渡し、パスワードは渡しません。この鍵は [account.microsoft.com](https://account.microsoft.com/privacy/app-access) の **プライバシー → アプリとサービス** でいつでも取り消せます（職場・学校アカウントは [myapps.microsoft.com](https://myapps.microsoft.com)）。
 

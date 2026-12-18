@@ -170,6 +170,7 @@ onUnmounted(stopPolling)
           type="button"
           class="text-xs underline text-muted-foreground hover:text-foreground"
           :disabled="starting"
+          :title="pt('use_code_hint')"
           @click="start('device')"
         >
           {{ pt('use_code') }}
