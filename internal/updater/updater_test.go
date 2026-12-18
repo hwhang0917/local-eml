@@ -164,3 +164,18 @@ func TestDownloadReportsProgress(t *testing.T) {
 		t.Fatalf("progress: %d calls, last %d, want %d", calls, last, len(payload))
 	}
 }
+
+func TestWingetLatest(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`[{"name":"0.9.0","type":"dir"},{"name":"0.21.0","type":"dir"},{"name":"0.22.0-rc.1","type":"dir"},{"name":"0.10.1","type":"dir"},{"name":"README.md","type":"file"}]`))
+	}))
+	defer srv.Close()
+	old := wingetManifestsAPI
+	wingetManifestsAPI = srv.URL
+	defer func() { wingetManifestsAPI = old }()
+
+	got, err := WingetLatest(context.Background())
+	if err != nil || got != "v0.21.0" {
+		t.Fatalf("WingetLatest = %q, %v; want v0.21.0", got, err)
+	}
+}
