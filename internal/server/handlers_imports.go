@@ -397,15 +397,16 @@ func (s *Server) handleImportImap(w http.ResponseWriter, r *http.Request) {
 
 	syncing := profile != nil && profile.SyncEnabled
 	switch {
-	case !syncing:
-	case cfg.OAuthToken != nil:
-		// A sign-in is kept for a profile of the same provider and account
-		// only.
+	case cfg.OAuthToken != nil && profile != nil:
+		// A sign-in is kept for a saved account of the same provider and
+		// address only, with or without sync, so the account imports again
+		// without signing in.
 		if prov := oauthProvider(profile); prov != nil && body.login() != "" && sameIMAPServer(cfg, profile) {
 			if l, err := s.finishedLogin(prov, body.login()); err == nil {
 				s.rememberOAuthToken(r.Context(), profile.ID, l)
 			}
 		}
+	case !syncing:
 	case oauthProvider(profile) == nil && body.Password != "":
 		s.rememberIMAPPassword(r.Context(), profile.ID, body.Password)
 	}
@@ -535,7 +536,7 @@ func (s *Server) resolveOAuthConfig(ctx context.Context, prov *mailauth.Provider
 			cfg.Username = l.view().Email
 		}
 		cfg.OAuthToken = l.accessToken
-	} else if oauthProvider(p) == prov && p.SyncEnabled && p.HasPassword && sameIMAPServer(cfg, p) {
+	} else if oauthProvider(p) == prov && p.HasPassword && sameIMAPServer(cfg, p) {
 		id := p.ID
 		cfg.OAuthToken = func(ctx context.Context) (string, error) { return s.profileAccessToken(ctx, prov, id) }
 	}

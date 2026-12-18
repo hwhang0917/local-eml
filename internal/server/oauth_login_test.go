@@ -234,3 +234,52 @@ func TestSwitchingAuthDropsStoredSecret(t *testing.T) {
 func b64(s string) string { return base64.RawURLEncoding.EncodeToString([]byte(s)) }
 
 func itoa(n int) string { return strconv.Itoa(n) }
+
+// A saved sign-in account keeps its refresh token with sync off, so it can
+// import again without signing in; turning sync off keeps it too. A
+// password account still drops its password.
+func TestSignInKeptWithoutSync(t *testing.T) {
+	_, s, _ := setupFakeMS(t)
+	ctx := context.Background()
+
+	rec := doJSON(t, s, http.MethodPost, "/api/imap/microsoft/login", `{"mode":"device"}`)
+	var start oauthLoginView
+	_ = json.Unmarshal(rec.Body.Bytes(), &start)
+	if done := waitLogin(t, s, start.ID); done.Status != "done" {
+		t.Fatalf("login %+v", done)
+	}
+	rec = doJSON(t, s, http.MethodPost, "/api/imap/profiles",
+		`{"name":"Outlook","host":"","username":"","auth":"microsoft","oauth_login":"`+start.ID+`"}`)
+	var saved store.IMAPProfile
+	_ = json.Unmarshal(rec.Body.Bytes(), &saved)
+	if saved.SyncEnabled || !saved.HasPassword {
+		t.Fatalf("sync-off save: %+v", saved)
+	}
+	cfg, _, err := s.resolveIMAPConfig(ctx, saved.ID, importer.IMAPConfig{}, imapAuthBody{})
+	if err != nil || cfg.OAuthToken == nil {
+		t.Fatalf("import with stored sign-in: cfg=%+v err=%v", cfg, err)
+	}
+
+	// Sync on, then off from the card: the sign-in stays.
+	for _, on := range []string{"true", "false"} {
+		rec = doJSON(t, s, http.MethodPost, "/api/imap/profiles",
+			`{"name":"Outlook","host":"outlook.office365.com","port":993,"username":"me@outlook.com","sync_enabled":`+on+`}`)
+		_ = json.Unmarshal(rec.Body.Bytes(), &saved)
+		if !saved.HasPassword {
+			t.Fatalf("sync %s dropped the sign-in: %+v", on, saved)
+		}
+	}
+
+	// A password account turned off still forgets its password.
+	port := 993
+	p, _ := s.Store.UpsertIMAPProfile(ctx, store.IMAPProfile{Name: "Pw", Host: "imap.example.com",
+		Port: &port, Username: "me", SyncEnabled: true})
+	_ = s.Store.SetIMAPProfilePassword(ctx, p.ID, []byte("x"))
+	p.SyncEnabled = false
+	if _, err := s.Store.UpsertIMAPProfile(ctx, p); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.Store.GetIMAPProfile(ctx, p.ID); got.HasPassword {
+		t.Fatal("password kept with sync off")
+	}
+}

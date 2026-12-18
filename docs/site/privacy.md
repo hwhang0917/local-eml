@@ -38,7 +38,7 @@ If you sign in with a Google account to import Gmail, Local Eml asks Google for 
 
 - **What it reads:** your list of labels, and the full messages in the labels you choose to import. Your email address names the account in your library.
 - **Where it goes:** only onto your computer, into the folder above. Local Eml has no server of its own, so no Google data reaches the developer or anyone else. It never changes, sends or deletes anything in your Gmail.
-- **What it keeps:** the imported messages and label names. If you turn on background sync, it also keeps the sign-in's refresh token, encrypted like a saved password. The access token stays in memory only.
+- **What it keeps:** the imported messages and label names. If you save the account, it also keeps the sign-in's refresh token, encrypted like a saved password, so the account can import and sync without signing in again. Deleting the saved account deletes the token. The access token stays in memory only.
 - **What it never does:** use your data for advertising, sell it, or use it to train AI models.
 - **AI agents:** if you turn on [AI agents](./ai-agents) (off by default), the agents you connect can read your library, Gmail messages included, and send what they read to their AI provider. That happens only because you set it up.
 - **Removing it:** deleting the profile removes the stored sign-in, and **Delete all data** removes the imported messages. Revoke Local Eml's access at any time at [myaccount.google.com/permissions](https://myaccount.google.com/permissions).

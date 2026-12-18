@@ -138,10 +138,11 @@ const mailTitle = computed(() =>
       : t('import.imap_title'),
 )
 const oauthSignedIn = computed(() => oauthLogin.value?.status === 'done')
-// The selected profile keeps a sign-in with the form's provider for sync.
+// The selected account keeps a sign-in with the form's provider, so it can
+// import (and sync) without signing in again.
 const oauthStored = computed(() => {
   const p = activeImapProfile.value
-  return !!p && p.auth === imapAuth.value && isOAuth.value && p.sync_enabled && p.has_password
+  return !!p && p.auth === imapAuth.value && isOAuth.value && p.has_password
 })
 // What the form can sign in with right now.
 const imapHasCredential = computed(() =>

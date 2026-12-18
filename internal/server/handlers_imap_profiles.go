@@ -133,7 +133,7 @@ func (s *Server) handleSaveIMAPProfile(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	if login != nil && saved.SyncEnabled && saved.Auth == login.prov.ID {
+	if login != nil && saved.Auth == login.prov.ID {
 		s.rememberOAuthToken(r.Context(), saved.ID, login)
 	} else {
 		s.oauthTokens.forget(saved.ID)

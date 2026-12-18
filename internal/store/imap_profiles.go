@@ -79,6 +79,15 @@ const imapProfileCols = `id, name, host, port, username, auth, folder, folders,
 const revokeIMAPSyncSet = `sync_enabled = 0, encrypted_password = NULL,
 	uid_validity = NULL, last_uid = NULL, folder_cursors = NULL, last_synced_at = NULL`
 
+// revokeIMAPSyncKeepSignInSet turns sync off for a signed-in account but
+// keeps its refresh token.
+const revokeIMAPSyncKeepSignInSet = `sync_enabled = 0,
+	uid_validity = NULL, last_uid = NULL, folder_cursors = NULL, last_synced_at = NULL`
+
+// IsOAuthAuth reports whether auth names a provider sign-in rather than a
+// password.
+func IsOAuthAuth(auth string) bool { return auth == AuthMicrosoft || auth == AuthGoogle }
+
 func (s *Store) ListIMAPProfiles(ctx context.Context) ([]IMAPProfile, error) {
 	return s.queryIMAPProfiles(ctx, ``)
 }
@@ -273,10 +282,17 @@ func (s *Store) UpsertIMAPProfile(ctx context.Context, p IMAPProfile) (IMAPProfi
 		}
 		// Disabling sync revokes the stored password + sync cursor. The README
 		// promises this behavior; failing to drop the secret here would leave
-		// an unused but still-decryptable blob in the database.
+		// an unused but still-decryptable blob in the database. A sign-in
+		// (Microsoft, Google) stays: it is a read-only key the user can revoke
+		// at the provider, and keeping it is what lets a saved account import
+		// again without signing in each time.
 		if !p.SyncEnabled {
+			set := revokeIMAPSyncSet
+			if IsOAuthAuth(p.Auth) {
+				set = revokeIMAPSyncKeepSignInSet
+			}
 			if _, err := tx.ExecContext(ctx,
-				`UPDATE imap_profiles SET `+revokeIMAPSyncSet+` WHERE id = ?`, existingID); err != nil {
+				`UPDATE imap_profiles SET `+set+` WHERE id = ?`, existingID); err != nil {
 				return IMAPProfile{}, err
 			}
 		}

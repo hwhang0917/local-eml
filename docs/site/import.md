@@ -45,7 +45,7 @@ Typed names are checked against the server before anything is downloaded. Case d
 
 Local Eml only reads. It downloads copies and never moves, marks or deletes anything on the server.
 
-Click **Save account** to keep the connection details so you don't have to type them again. Saved accounts show up as cards at the top of the tab (IMAP accounts on the IMAP tab, Microsoft accounts on the Outlook tab), and clicking one fills in the form. The password isn't saved; you type it each time. The only exception is if you turn on background sync for that account with the switch on its card. A Microsoft sign-in follows the same rule: without background sync you sign in again for each import. See [Receiving new mail](./sync).
+Click **Save account** to keep the connection details so you don't have to type them again. Saved accounts show up as cards at the top of the tab (IMAP accounts on the IMAP tab, Microsoft accounts on the Outlook tab), and clicking one fills in the form. The password isn't saved; you type it each time. The only exception is if you turn on background sync for that account with the switch on its card. A saved Microsoft account is different: it stays signed in, so you sign in once and later imports and sync just work. Deleting the saved account removes the sign-in. See [Receiving new mail](./sync).
 
 ## S3 bucket
 

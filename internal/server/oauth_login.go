@@ -306,8 +306,8 @@ func (s *Server) finishedLogin(p *mailauth.Provider, id string) (*oauthLogin, er
 	return l, nil
 }
 
-// rememberOAuthToken keeps a sign-in's refresh token on a sync-enabled
-// profile so background sync can sign in later, the way a password is kept.
+// rememberOAuthToken keeps a sign-in's refresh token on a saved account, so
+// later imports and background sync sign in without asking again.
 func (s *Server) rememberOAuthToken(ctx context.Context, profileID int64, l *oauthLogin) {
 	rt := l.refreshToken()
 	if s.Secret == nil || rt == "" {
