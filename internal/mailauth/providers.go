@@ -65,9 +65,9 @@ const MicrosoftAuthority = "https://login.microsoftonline.com/common/oauth2/v2.0
 // The client is a Google Cloud OAuth client of type "Desktop app", in a
 // project with the Gmail API turned on. Google gives such a client a
 // "secret" too; for an installed app it isn't secret (it ships in every
-// copy) and Google says so. LOCAL_EML_GOOGLE_CLIENT_ID and
-// LOCAL_EML_GOOGLE_CLIENT_SECRET set them until they are built in
-// (GoogleClientID, GoogleClientSecret).
+// copy) and Google says so. Both are built in (GoogleClientID, and
+// GoogleClientSecret at build time); LOCAL_EML_GOOGLE_CLIENT_ID and
+// LOCAL_EML_GOOGLE_CLIENT_SECRET swap in another client.
 var Google = &Provider{
 	ID:                  "google",
 	Name:                "google",
@@ -76,7 +76,7 @@ var Google = &Provider{
 	Scopes:              GoogleScopes,
 	defaultClientID:     GoogleClientID,
 	clientIDEnv:         "LOCAL_EML_GOOGLE_CLIENT_ID",
-	defaultClientSecret: GoogleClientSecret,
+	defaultClientSecret: &GoogleClientSecret,
 	clientSecretEnv:     "LOCAL_EML_GOOGLE_CLIENT_SECRET",
 	authParams: url.Values{
 		// A refresh token for background sync, sent on every sign-in
@@ -95,13 +95,21 @@ var Google = &Provider{
 // account signed in with.
 const GoogleScopes = "https://www.googleapis.com/auth/gmail.readonly openid email"
 
-// GoogleClientID and GoogleClientSecret are Local Eml's Google Cloud
-// "Desktop app" OAuth client. Empty until the app is registered; the
-// environment variables above fill them in meanwhile.
-const (
-	GoogleClientID     = ""
-	GoogleClientSecret = ""
-)
+// GoogleClientID is Local Eml's Google Cloud "Desktop app" OAuth client
+// (project runfridge). It identifies the app and is not a secret.
+const GoogleClientID = "205499482054-3moektppdm92kiau9am9mqc3hl7tc9fm.apps.googleusercontent.com"
+
+// GoogleClientSecret is that client's "secret". Google says an installed
+// app's secret can't be kept secret (it ships in every copy), but it is
+// still kept out of the source: GitHub and Google scan public code for it,
+// and Google may disable a client whose secret turns up there. Release
+// builds set it from the GOOGLE_CLIENT_SECRET Actions secret:
+//
+//	-ldflags "-X github.com/hwhang0917/local-eml/internal/mailauth.GoogleClientSecret=..."
+//
+// `make build` passes LOCAL_EML_GOOGLE_CLIENT_SECRET the same way; at run
+// time that variable also works, so a plain `go build` can sign in too.
+var GoogleClientSecret = ""
 
 // Providers lists every provider, in the order the import form shows them.
 var Providers = []*Provider{Microsoft, Google}

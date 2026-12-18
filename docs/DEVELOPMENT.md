@@ -79,16 +79,20 @@ only accepts the full-access `https://mail.google.com/` scope (read, write, send
 delete). Labels are the folders (system labels named as Gmail's IMAP names them, plus
 `[Gmail]/All Mail`), background sync follows the History API, and there is no live push (the
 interval poll picks up new mail). It needs a Google Cloud project with the **Gmail API** turned
-on and an OAuth client of type **Desktop app**. Until its ID and
-"secret" are built into `internal/mailauth/providers.go` (`GoogleClientID`,
-`GoogleClientSecret`), set them for the run:
+on and an OAuth client of type **Desktop app**. Local Eml's own client (Google Cloud project
+`runfridge`) has its ID in `internal/mailauth/providers.go`. Its secret is never committed (GitHub
+push protection blocks it, and Google may disable a client whose secret shows up in public code):
+release builds bake it in with `-ldflags -X .../mailauth.GoogleClientSecret=` from the
+`GOOGLE_CLIENT_SECRET` Actions secret, `make build` does the same from
+`LOCAL_EML_GOOGLE_CLIENT_SECRET`, and that variable also works at run time:
 
 ```sh
 LOCAL_EML_EXPERIMENTAL=gmail-oauth \
-LOCAL_EML_GOOGLE_CLIENT_ID=1234-abc.apps.googleusercontent.com \
 LOCAL_EML_GOOGLE_CLIENT_SECRET=GOCSPX-... \
 local-eml serve
 ```
+
+`LOCAL_EML_GOOGLE_CLIENT_ID` swaps in another client.
 
 A desktop client's secret isn't secret: it ships in every copy, and Google says so for installed
 apps. Sign-in uses the browser with PKCE and a redirect to `http://127.0.0.1:<port>`; there is no

@@ -85,12 +85,14 @@ jobs:
           GOOS: ${{ matrix.os }}
           GOARCH: ${{ matrix.arch }}
           CGO_ENABLED: '0'
+          # Google sign-in's desktop client secret, kept out of the source.
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: |
           VERSION=$(tr -d '[:space:]' < VERSION)
           BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           OUT=local-eml-${{ matrix.os }}-${{ matrix.arch }}${{ matrix.ext }}
           # Tags: see TAGS in the Makefile (the app's own window, pure Go).
-          go build -trimpath -tags wails,production,purego -ldflags "-s -w -X main.version=$VERSION -X main.commit=$GITHUB_SHA -X main.buildDate=$BUILD_DATE" -o "$OUT" ./cmd/local-eml
+          go build -trimpath -tags wails,production,purego -ldflags "-s -w -X main.version=$VERSION -X main.commit=$GITHUB_SHA -X main.buildDate=$BUILD_DATE -X github.com/hwhang0917/local-eml/internal/mailauth.GoogleClientSecret=$GOOGLE_CLIENT_SECRET" -o "$OUT" ./cmd/local-eml
           ls -lh "$OUT"
           echo "OUT=$OUT" >> "$GITHUB_ENV"
 

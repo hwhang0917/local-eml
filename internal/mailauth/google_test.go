@@ -171,3 +171,16 @@ func TestByID(t *testing.T) {
 		t.Fatal("ByID")
 	}
 }
+
+// The built-in client is used when no override is set.
+func TestGoogleBuiltInClient(t *testing.T) {
+	t.Setenv(experiment.Env, experiment.GmailOAuth)
+	t.Setenv(Google.clientIDEnv, "")
+	t.Setenv(Google.clientSecretEnv, "")
+	old := GoogleClientSecret
+	GoogleClientSecret = "built-in" // what -ldflags -X sets in a release build
+	t.Cleanup(func() { GoogleClientSecret = old })
+	if Google.ClientID() != GoogleClientID || Google.clientSecret() != "built-in" || !Google.Configured() {
+		t.Fatal("built-in Google client not used")
+	}
+}

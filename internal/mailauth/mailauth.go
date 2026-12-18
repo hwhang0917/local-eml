@@ -57,7 +57,9 @@ type Provider struct {
 	clientIDEnv     string
 	// A desktop app's "client secret" (Google) isn't secret: it ships in
 	// every copy. Google asks for it anyway.
-	defaultClientSecret string
+	// defaultClientSecret points at a variable a release build sets with
+	// -ldflags -X, so it is read when used, not when the provider is made.
+	defaultClientSecret *string
 	clientSecretEnv     string
 
 	// scopeOnToken sends scope on token requests too (Microsoft needs it).
@@ -91,7 +93,10 @@ func (p *Provider) clientSecret() string {
 			return v
 		}
 	}
-	return p.defaultClientSecret
+	if p.defaultClientSecret != nil {
+		return *p.defaultClientSecret
+	}
+	return ""
 }
 
 // Enabled reports whether the provider is offered at all. A provider behind
