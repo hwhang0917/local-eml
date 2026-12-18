@@ -169,3 +169,39 @@ func TestGoogleSignInStoredOnProfile(t *testing.T) {
 		t.Fatalf("import without sign-in: %d %s", rec.Code, rec.Body)
 	}
 }
+
+// On a server the browser can't reach the loopback redirect, so the user
+// pastes the failed page's address; it must carry this sign-in's state.
+func TestGoogleSignInByPastedAddress(t *testing.T) {
+	_, s := setupFakeGoogle(t, true)
+	rec := doJSON(t, s, http.MethodPost, "/api/imap/google/login", `{}`)
+	var start oauthLoginView
+	_ = json.Unmarshal(rec.Body.Bytes(), &start)
+	au, _ := url.Parse(start.AuthURL)
+	path := "/api/imap/google/login/" + start.ID + "/complete"
+
+	for name, addr := range map[string]string{
+		"other state": "http://127.0.0.1:1/?code=C&state=nope",
+		"no code":     "http://127.0.0.1:1/?state=" + url.QueryEscape(au.Query().Get("state")),
+		"junk":        "hello",
+	} {
+		b, _ := json.Marshal(map[string]string{"address": addr})
+		if rec := doJSON(t, s, http.MethodPost, path, string(b)); rec.Code != http.StatusBadRequest {
+			t.Fatalf("%s: %d %s", name, rec.Code, rec.Body)
+		}
+	}
+	var v oauthLoginView
+	_ = json.Unmarshal(doJSON(t, s, http.MethodGet, "/api/imap/google/login/"+start.ID, "").Body.Bytes(), &v)
+	if v.Status != "pending" {
+		t.Fatalf("bad paste finished the sign-in: %+v", v)
+	}
+
+	b, _ := json.Marshal(map[string]string{"address": "  " + au.Query().Get("redirect_uri") +
+		"/?state=" + url.QueryEscape(au.Query().Get("state")) + "&code=C&scope=x  "})
+	rec = doJSON(t, s, http.MethodPost, path, string(b))
+	var done oauthLoginView
+	_ = json.Unmarshal(rec.Body.Bytes(), &done)
+	if rec.Code != http.StatusOK || done.Status != "done" || done.Email != "me@gmail.com" {
+		t.Fatalf("paste: %d %s", rec.Code, rec.Body)
+	}
+}

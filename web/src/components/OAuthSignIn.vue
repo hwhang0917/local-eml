@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { api } from '@/lib/api'
 import type { OAuthLogin, OAuthProvider } from '@/lib/api'
 import Button from '@/components/ui/Button.vue'
+import { cn, fieldClass } from '@/lib/utils'
 
 /**
  * Signs in to a Microsoft account (Outlook.com, Hotmail, Microsoft 365) or a
@@ -85,6 +86,35 @@ async function start(mode: 'browser' | 'device') {
   }
 }
 
+// Local Eml on another computer (a server): the provider sends the browser
+// to that computer's loopback address, which this browser can't reach. The
+// failed page's address still carries the code, so it can be pasted here.
+const pasted = ref('')
+const pasting = ref(false)
+const pasteError = ref('')
+async function completeFromAddress() {
+  const cur = login.value
+  const address = pasted.value.trim()
+  if (!cur || !address) return
+  pasting.value = true
+  pasteError.value = ''
+  try {
+    const next = await api.completeOAuthLogin(props.provider, cur.id, address)
+    if (login.value?.id !== cur.id) return
+    stopPolling()
+    login.value = next
+    pasted.value = ''
+    if (next.status === 'pending') timer = setTimeout(poll, 1500)
+  } catch (e) {
+    // The server's reasons are English; a wrong or partial address is the
+    // usual one, so say that in the page's language.
+    const msg = String(e)
+    pasteError.value = /different sign-in|no sign-in code/.test(msg) ? t('import.oauth_paste_wrong') : msg
+  } finally {
+    pasting.value = false
+  }
+}
+
 function cancel() {
   stopPolling()
   const cur = login.value
@@ -137,6 +167,29 @@ onUnmounted(stopPolling)
           {{ t('import.cancel') }}
         </button>
       </div>
+      <details class="pt-1" data-testid="oauth-paste">
+        <summary class="w-fit cursor-pointer select-none text-xs text-muted-foreground hover:text-foreground">
+          {{ t('import.oauth_paste_summary') }}
+        </summary>
+        <div class="mt-2 space-y-2">
+          <p class="text-xs text-muted-foreground">{{ t('import.oauth_paste_help') }}</p>
+          <form class="flex gap-2" @submit.prevent="completeFromAddress">
+            <input
+              v-model="pasted"
+              :class="cn(fieldClass, 'h-9 text-xs font-mono')"
+              placeholder="http://127.0.0.1:…/?state=…&code=…"
+              autocomplete="off"
+              spellcheck="false"
+              :aria-label="t('import.oauth_paste_label')"
+              data-testid="oauth-paste-input"
+            />
+            <Button type="submit" size="sm" :disabled="!pasted.trim() || pasting" data-testid="oauth-paste-submit">
+              {{ t('import.oauth_paste_submit') }}
+            </Button>
+          </form>
+          <p v-if="pasteError" class="text-xs text-destructive break-words" role="alert">{{ pasteError }}</p>
+        </div>
+      </details>
     </template>
 
     <!-- Waiting for the code to be typed on another device -->
