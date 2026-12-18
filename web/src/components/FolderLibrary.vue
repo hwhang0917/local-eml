@@ -421,24 +421,27 @@ onUnmounted(onUndoApplied(() => {
 }))
 
 // Opening a message marks it read (EmailDetail does that on the server);
-// mirror it in the row and the counts without a refetch.
+// mirror it in the row at once. The counts follow on onSaved, once the
+// server has it: refetching here raced the write and kept the old badge.
 watch(openSha, (sha) => {
   const row = items.value.find((e) => e.sha256 === sha)
   if (!row || row.read || !readTracking.value) return
   row.read = true
-  void loadTree()
 })
 
 // A star, read, flag or category change in the pane: mirror it in the row at
-// once, as the normal list does. Read state and spam/phishing (which hides a
-// message from the library) also move the folder counts. A row just flagged
-// stays listed, marked, until the list next loads, so the open message and
-// the way back to un-flag it don't vanish under the pointer.
+// once, as the normal list does. A row just flagged stays listed, marked,
+// until the list next loads, so the open message and the way back to
+// un-flag it don't vanish under the pointer.
 function onChanged(state: EmailState) {
   const row = items.value.find((e) => e.sha256 === state.sha256)
-  const countsMoved = !row || row.read !== state.read || quarantined(row.flag) !== quarantined(state.flag)
   if (row) Object.assign(row, state)
-  if (countsMoved) void loadTree()
+}
+
+// Read state and spam/phishing (which hides a message from the library) move
+// the folder counts; EmailDetail says so after the server write lands.
+function onSaved() {
+  void loadTree()
 }
 
 function onDeleted(sha: string) {
@@ -1249,7 +1252,7 @@ const rowOn = 'forced-selected bg-primary/10 text-primary font-medium hover:bg-p
 
     <!-- 3. Reading pane -->
     <section class="min-h-0 overflow-y-auto p-4 md:p-5" :aria-label="t('folders.reading_pane')" data-testid="reading-pane">
-      <EmailDetail v-if="openSha" class="mx-auto max-w-[64rem]" :sha="openSha" embedded @open="openEmail" @deleted="onDeleted" @changed="onChanged" />
+      <EmailDetail v-if="openSha" class="mx-auto max-w-[64rem]" :sha="openSha" embedded @open="openEmail" @deleted="onDeleted" @changed="onChanged" @saved="onSaved" />
       <div v-else class="flex h-full flex-col items-center justify-center gap-2 text-center text-sm text-muted-foreground">
         <Mail class="h-8 w-8 opacity-40" />
         <p>{{ t('folders.pick_email') }}</p>

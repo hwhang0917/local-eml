@@ -57,6 +57,13 @@ const emit = defineEmits<{
    * undid such a change), so a list beside the pane can update its row.
    */
   changed: [state: EmailState]
+  /**
+   * A read or spam/phishing change made here has been written on the server
+   * (`changed` fires before that, as the toggle is optimistic). Counts that
+   * depend on read state, such as the folder tree's unread badges, must be
+   * refetched on this, not on `changed`, or they read the old value.
+   */
+  saved: [sha: string]
 }>()
 const { t, locale } = useI18n()
 const router = useRouter()
@@ -129,6 +136,11 @@ const flagOptions = computed<CategoryOption[]>(() => [
   { value: 'safe', label: t('viewer.flag_safe'), icon: FLAG_ICON.safe, iconClass: 'text-green-600' },
 ])
 
+// toggleRead, then tell the parent once the server has the new state.
+async function setRead(e: EmailDetailInfo, opts: { record?: boolean } = {}) {
+  if (await toggleRead(e, opts)) emit('saved', e.sha256)
+}
+
 async function setFlag(value: string) {
   if (!email.value) return
   const flag = value as EmailFlag
@@ -138,6 +150,7 @@ async function setFlag(value: string) {
   if (quarantined(flag)) tab.value = 'text'
   try {
     await api.setFlag(email.value.sha256, flag)
+    emit('saved', email.value.sha256)
     if (!quarantined(flag) && quarantined(prev) && parts.value?.has_html) tab.value = 'html'
   } catch (err) {
     if (email.value) email.value.flag = prev
@@ -155,7 +168,7 @@ async function load() {
     const e = await api.getEmail(props.sha)
     email.value = e
     // Opening a message is what makes it read. Not awaited: the body matters more.
-    if (readTracking.value && !e.read && !e.not_indexed) void toggleRead(e, { record: false })
+    if (readTracking.value && !e.read && !e.not_indexed) void setRead(e, { record: false })
     if (e.thread_id && !thread.value.some((m) => m.sha256 === e.sha256)) {
       // Moving within the already-loaded conversation keeps the card as-is —
       // clearing and refetching made it unmount and pop back, jolting the page.
@@ -634,7 +647,7 @@ function togglePreview(a: PartInfo) {
           :aria-label="email.read ? t('viewer.mark_unread') : t('viewer.mark_read')"
           :class="['inline-flex items-center justify-center h-8 w-8 rounded-sm hover:bg-accent shrink-0',
             email.read ? 'text-muted-foreground hover:text-foreground' : 'text-primary']"
-          @click="toggleRead(email)"
+          @click="setRead(email)"
         >
           <component :is="email.read ? MailOpen : Mail" class="h-5 w-5" />
         </button>
