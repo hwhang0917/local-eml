@@ -6,17 +6,23 @@ Local Eml is a program on your computer, not a website. Your mail stays on your 
 
 Local Eml listens on `127.0.0.1` only, so other devices on your network can't connect to it. Every request has to carry the session token, and requests from other websites open in your browser are refused. See [Privacy and your data](./privacy#network).
 
+### Using it from another computer {#remote-access}
+
+Local Eml is meant to be used on the computer it runs on. If it runs on a server or another machine, reach it through an SSH tunnel: on your own computer, run `ssh -L 7878:127.0.0.1:7878 you@server`, then open <http://localhost:7878>. Your browser still talks to a local address, so everything works as usual, session token included. Any tool that forwards a local port the same way works too.
+
+A reverse proxy (nginx, Caddy, Traefik and so on) or opening the port to your network isn't supported and won't work. Local Eml refuses requests addressed to anything but `localhost` or `127.0.0.1`, and changes sent from a page at a different address. That is what keeps other websites away from your library. If the page Microsoft sends you to after signing in doesn't load, use **Page didn't load? Paste its address** (see [Outlook](./import#microsoft)).
+
 ## Every connection it can make
 
 This is the complete list. Each one goes through a single gate in the code, and a test fails the build if new code tries to open a connection any other way.
 
 | Connection | Goes to | When |
 |---|---|---|
-| IMAP import | The mail server in your IMAP profile, on port 993 (TLS) or 143 (STARTTLS) | When you start an IMAP import, or scan for folders on the Import page |
-| Background sync | The same mail server | Only for profiles with sync turned on: on every check interval, plus one open connection per profile for [instant delivery](./sync#instant-delivery) |
-| Microsoft sign-in | `login.microsoftonline.com` | Only for a [Microsoft account](./import#microsoft) profile: when you sign in, and about once an hour during background sync to renew the access key |
+| IMAP import | The mail server of your saved IMAP or Outlook account, on port 993 (TLS) or 143 (STARTTLS) | When you start an IMAP import, or scan for folders on the Import page |
+| Background sync | The same mail server | Only for accounts with sync turned on: on every check interval, plus one open connection per account for [instant delivery](./sync#instant-delivery) |
+| Microsoft sign-in | `login.microsoftonline.com` | Only for an [Outlook account](./import#microsoft): when you sign in, and about once an hour while it imports or syncs, to renew the access key |
 | S3 import and export | Your bucket's endpoint: AWS, or the MinIO, R2 or B2 address you entered | When you start an S3 import or export |
-| AWS sign-in | AWS SSO or the cloud instance's metadata address | Only for an S3 profile without an access key, if your AWS configuration tells the AWS SDK to sign in that way |
+| AWS sign-in | AWS SSO or the cloud instance's metadata address | Only for a saved S3 connection without an access key, if your AWS configuration tells the AWS SDK to sign in that way |
 | Update check | `api.github.com` | When the app opens and every 6 hours while it stays open (turn off with **Tell me when a new version is out** in **Settings → About**), when you open **Settings → About**, or when you click **Check for updates**. GitHub is asked at most every 10 minutes |
 | Update download | `github.com` release files | When you click **Update now** |
 | Japanese dictionary | `raw.githubusercontent.com` (the kagome-dict project) | When you click **Download** under Japanese readings in **Settings → Search**, once |

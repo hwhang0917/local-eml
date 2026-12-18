@@ -7,7 +7,7 @@ Everything is in one folder: `~/.local-eml/` on Linux and macOS, and `%USERPROFI
 | Path | What it holds |
 |---|---|
 | `eml/` | Your messages, as ordinary `.eml` files |
-| `db/local-eml.db` | The database: message details, the search index, profiles and settings |
+| `db/local-eml.db` | The database: message details, the search index, saved accounts and connections, and settings |
 | `logs/local-eml.log` | The log file. It includes subjects and email addresses. Each day's log moves to `local-eml-YYYY-MM-DD.log` at midnight, and logs older than 30 days are deleted |
 | `keys/secret.key` | The key used to encrypt saved IMAP passwords, when your system has no secure storage. Otherwise the key is in Credential Manager, the Keychain or the Linux secret service, under `local-eml`, and `keys/` holds only a note saying so |
 | `session-token` | The password your browser uses to sign in. See [session token](./cli#session-token) |
@@ -29,7 +29,7 @@ Importing only reads. Local Eml never deletes, moves or marks read anything on a
 ## Passwords and keys
 
 - The S3 secret key and session token are never saved.
-- IMAP passwords are only saved if you turn on background sync for a profile, and then they're encrypted with a key kept in your system's secure storage (Credential Manager, the Keychain or the Linux secret service), or in a file where there is none. See [Receiving new mail](./sync#what-happens-to-your-password).
+- IMAP passwords are only saved if you turn on background sync for a saved account, and then they're encrypted with a key kept in your system's secure storage (Credential Manager, the Keychain or the Linux secret service), or in a file where there is none. See [Receiving new mail](./sync#what-happens-to-your-password).
 - Server names, bucket names, usernames and access key IDs are saved as plain text, since they aren't secret.
 
 ### What protects your saved logins {#what-protects-your-saved-logins}
@@ -61,13 +61,13 @@ Turn on **Settings → Privacy → Double-click sessions are temporary**. From t
 
 The only file kept is `prefs.json`, which remembers that the switch is on. It holds no mail and no passwords.
 
-To keep what you have in a temporary window, turn the switch off from inside it, or tick **Keep the mail from this window** on the same page. When you close the window, its mail, stars, read marks and categories are added to your regular library instead of being deleted. Mail that was already in your library keeps its own marks, and saved profiles come along without their passwords, with background sync off. If the app can't finish this when it closes, it finishes the next time it starts.
+To keep what you have in a temporary window, turn the switch off from inside it, or tick **Keep the mail from this window** on the same page. When you close the window, its mail, stars, read marks and categories are added to your regular library instead of being deleted. Mail that was already in your library keeps its own marks, and saved accounts come along without their passwords, with background sync off. If the app can't finish this when it closes, it finishes the next time it starts.
 
 You can't use this switch while the background service is running, because the service never closes. On that computer, either stop the service, or start Local Eml with `--ephemeral` (or set `LOCAL_EML_EPHEMERAL=1`). That gives you a temporary session that doesn't touch the service's library.
 
 ## Deleting all data
 
-**Settings → Privacy → Delete all data now** deletes every message, the search index, the import history and the logs. It also turns off background sync so the library doesn't fill up again. Your profiles (without passwords), categories, settings and the encryption key are kept. You have to type a confirmation word first.
+**Settings → Privacy → Delete all data now** deletes every message, the search index, the import history and the logs. It also turns off background sync so the library doesn't fill up again. Your saved accounts and connections (without passwords), categories, settings and the encryption key are kept. You have to type a confirmation word first.
 
 ::: warning Deleted data can't be restored
 Temporary sessions and Delete all data can't be undone. Local Eml can't bring deleted data back, so keep a backup of anything you need.

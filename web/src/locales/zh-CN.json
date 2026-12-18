@@ -93,7 +93,7 @@
     },
     "import": {
       "title": "导入你的邮件",
-      "body": "将 .eml 文件、文件夹、.zip 压缩包、.mbox 文件（Google 导出）或 Outlook .pst 文件拖到这里，也可以直接从 S3 存储桶（AWS 或兼容 S3 的服务）或 IMAP 邮箱拉取。可将连接信息保存为配置以便重复使用。重复的邮件会自动跳过。"
+      "body": "将 .eml 文件、文件夹、.zip 压缩包、.mbox 文件（Google 导出）或 Outlook .pst 文件拖到这里，也可以直接从 S3 存储桶（AWS 或兼容 S3 的服务）、IMAP 邮箱或 Outlook 拉取。可以保存账户和连接以便重复使用。重复的邮件会自动跳过。"
     },
     "export": {
       "title": "导出与备份",

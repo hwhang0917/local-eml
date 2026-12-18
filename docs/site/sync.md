@@ -1,18 +1,18 @@
 # Receiving new mail
 
-Local Eml can check a saved IMAP profile for new mail on its own. This is off until you turn it on, and you turn it on separately for each profile.
+Local Eml can check a saved IMAP or Outlook account for new mail on its own. This is off until you turn it on, and you turn it on separately for each account.
 
 ## Turning it on
 
-On the **Import** page, choose **IMAP**. Each saved profile appears as a card with a switch. Turn the switch on, then click the card and run one import with your password (or, for a [Microsoft account](./import#microsoft), after signing in with Microsoft). After that, Local Eml signs in by itself and downloads only the messages that arrived since it last checked.
+On the **Import** page, open the **IMAP** tab (or the **Outlook** tab for a [Microsoft account](./import#microsoft)). Each saved account appears as a card with a switch. Turn the switch on, then click the card and run one import with your password (for an Outlook account, after signing in with Microsoft). After that, Local Eml signs in by itself and downloads only the messages that arrived since it last checked.
 
-The dot on each card shows where things stand. Green means the profile is syncing in the background. Amber means sync is on but still waiting for that first import with your password.
+The dot on each card shows where things stand. Green means the account is syncing in the background. Amber means sync is on but still waiting for that first import.
 
 By default it checks every 10 minutes. You can change that with **Check interval** on the Import page, anywhere from every minute to once an hour. If you run the background service, you can also set `LOCAL_EML_SYNC_INTERVAL` in its environment to a value like `5m` or `30s`, or `off` to pause it. If both are set, the value in the app is used.
 
 ## Instant delivery
 
-Most mail servers, including Gmail, Outlook, iCloud and Naver, can tell a connected app the moment a message lands (this is called IMAP IDLE). When a profile's server supports it, Local Eml keeps one connection open to it and fetches new mail within a second or two, instead of waiting for the next check. Think of it as the mail carrier ringing the doorbell, rather than you walking to the mailbox every 10 minutes.
+Most mail servers, including Gmail, Outlook, iCloud and Naver, can tell a connected app the moment a message lands (this is called IMAP IDLE). When an account's server supports it, Local Eml keeps one connection open to it and fetches new mail within a second or two, instead of waiting for the next check. Think of it as the mail carrier ringing the doorbell, rather than you walking to the mailbox every 10 minutes.
 
 The card shows which one you get:
 
@@ -20,7 +20,7 @@ The card shows which one you get:
 - **Reconnecting**: the connection dropped, for example because the network changed. Local Eml reconnects by itself, waiting a little longer after each failed try, and fetches anything that arrived while it was away.
 - **Checked on interval**: the server can't announce new mail, so it's checked every interval as before.
 
-Only INBOX is watched. Other folders the profile imports (Sent, Archive and so on) come in on the regular check, and a profile that doesn't import INBOX is checked on the interval only. The regular check keeps running beside it as a safety net, and pausing the check interval pauses instant delivery too.
+Only INBOX is watched. Other folders the account imports (Sent, Archive and so on) come in on the regular check, and an account that doesn't import INBOX is checked on the interval only. The regular check keeps running beside it as a safety net, and pausing the check interval pauses instant delivery too.
 
 When new mail comes in, an open **Library** page updates by itself. The new rows are tinted for a moment so you can spot them.
 

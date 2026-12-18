@@ -93,7 +93,7 @@
     },
     "import": {
       "title": "Import your mail",
-      "body": "Drop .eml files, folders, .zip archives, .mbox files (Google Takeout) or Outlook .pst files here, or pull straight from an S3 bucket (AWS or S3-compatible) or an IMAP mailbox. Save connection details as profiles to reuse them. Duplicates are skipped automatically."
+      "body": "Drop .eml files, folders, .zip archives, .mbox files (Google Takeout) or Outlook .pst files here, or pull straight from an S3 bucket (AWS or S3-compatible) an IMAP mailbox or Outlook. Save accounts and connections to reuse them. Duplicates are skipped automatically."
     },
     "export": {
       "title": "Export and back up",
