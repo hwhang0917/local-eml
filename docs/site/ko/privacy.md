@@ -49,7 +49,7 @@ Gmail을 가져오려고 Google 계정으로 로그인하면, Local Eml은 Googl
 - **보관하는 것:** 가져온 메일과 라벨 이름. 계정을 저장하면 다시 로그인하지 않고 가져오고 동기화할 수 있도록 로그인 갱신 토큰도 저장한 비밀번호처럼 암호화해 보관합니다. 저장된 계정을 삭제하면 토큰도 삭제됩니다. 액세스 토큰은 메모리에만 둡니다.
 - **절대 하지 않는 것:** 데이터를 광고에 쓰거나, 팔거나, AI 모델 학습에 쓰지 않습니다.
 - **AI 에이전트:** [AI 에이전트](./ai-agents)를 켜면(기본값은 꺼짐) 연결한 에이전트가 Gmail 메일을 포함한 라이브러리를 읽고, 읽은 내용을 자기 AI 제공자에게 보낼 수 있습니다. 직접 설정했을 때만 일어나는 일입니다.
-- **지우기:** 프로필을 삭제하면 저장된 로그인이 지워지고, **모든 데이터 삭제**는 가져온 메일을 지웁니다. 접근 권한은 언제든 [myaccount.google.com/permissions](https://myaccount.google.com/permissions)에서 취소할 수 있습니다.
+- **지우기:** 프로필을 삭제하면 저장된 로그인이 지워지고, 삭제 창의 옵션을 끄지 않으면 Google 계정의 Local Eml 접근 권한도 취소됩니다(같은 Google 로그인을 쓰는 다른 저장된 계정이 있으면 건너뜁니다). 또한 **모든 데이터 삭제**는 가져온 메일을 지웁니다. 접근 권한은 언제든 [myaccount.google.com/permissions](https://myaccount.google.com/permissions)에서 취소할 수 있습니다.
 
 Local Eml은 Google API에서 받은 정보를 사용하고 전송할 때 제한적 사용(Limited Use) 요건을 포함한 [Google API 서비스 사용자 데이터 정책](https://developers.google.com/terms/api-services-user-data-policy)을 따릅니다.
 

@@ -11,7 +11,7 @@ import NotifyHelp from '@/components/NotifyHelp.vue'
 import { onMailSignal } from '@/composables/useMailEvents'
 import { toast } from 'vue-sonner'
 import { api } from '@/lib/api'
-import type { IMAPAuth, IMAPFolder, IMAPImportConfig, IMAPProfile, OAuthInfo, OAuthLogin, OAuthProvider } from '@/lib/api'
+import type { IMAPAuth, IMAPFolder, IMAPImportConfig, IMAPProfile, IMAPRevokeResult, OAuthInfo, OAuthLogin, OAuthProvider } from '@/lib/api'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
@@ -298,6 +298,32 @@ const imapSyncOffOpen = computed({
 const activeImapProfile = computed(() =>
   imapProfiles.value.find((p) => p.id === selectedImapProfileId.value) ?? null,
 )
+
+// Where people remove Local Eml's access on the provider's side.
+const GOOGLE_PERMISSIONS_URL = 'https://myaccount.google.com/permissions'
+const MS_PERSONAL_CONSENT_URL = 'https://account.live.com/consent/Manage'
+const MS_WORK_APPS_URL = 'https://myapps.microsoft.com'
+
+// Google's revoke ends Local Eml's access to the whole Google account, so it
+// isn't offered while another saved account signs in as the same login.
+const imapDeleteSharedLogin = computed(() => {
+  const p = activeImapProfile.value
+  if (!p || p.auth !== 'google') return false
+  const user = p.username.toLowerCase()
+  return imapProfiles.value.some(
+    (o) => o.id !== p.id && o.auth === p.auth && o.username.toLowerCase() === user,
+  )
+})
+const imapDeleteRevokeOffered = computed(
+  () =>
+    activeImapProfile.value?.auth === 'google' &&
+    activeImapProfile.value.has_password &&
+    !imapDeleteSharedLogin.value,
+)
+const imapDeleteRevoke = ref(true)
+watch(imapDeleteConfirmOpen, (open) => {
+  if (open) imapDeleteRevoke.value = true
+})
 
 const canSaveImapProfile = computed(
   () =>
@@ -594,12 +620,36 @@ async function deleteImapProfile() {
   const p = activeImapProfile.value
   if (!p) return
   try {
-    await api.deleteIMAPProfile(p.id)
+    if (imapDeleteRevokeOffered.value && imapDeleteRevoke.value) {
+      const res = await api.deleteIMAPProfileAndRevoke(p.id)
+      reportRevoke(res.revoke, res.error)
+    } else {
+      await api.deleteIMAPProfile(p.id)
+    }
     selectedImapProfileId.value = null
     applyImapProfile(null)
     await loadImapProfiles()
   } catch (e) {
     toast.error(t('import.imap_profile_delete_error'), { description: String(e) })
+  }
+}
+
+// The account is gone either way; say whether Google's side went with it.
+function reportRevoke(result: IMAPRevokeResult['revoke'], error?: string) {
+  const openGoogle = {
+    label: t('import.imap_revoke_open_google'),
+    onClick: () => window.open(GOOGLE_PERMISSIONS_URL, '_blank', 'noopener,noreferrer'),
+  }
+  if (result === 'revoked') {
+    toast.success(t('import.imap_revoke_done'))
+  } else if (result === 'failed') {
+    toast.warning(t('import.imap_revoke_failed'), {
+      description: [t('import.imap_revoke_failed_body'), error].filter(Boolean).join('\n'),
+      action: openGoogle,
+      duration: 15000,
+    })
+  } else if (result === 'shared' || result === 'no_token') {
+    toast.info(t('import.imap_revoke_skipped'), { action: openGoogle, duration: 15000 })
   }
 }
 
@@ -944,7 +994,44 @@ async function confirmImap() {
             :cancel-label="t('import.cancel')"
             destructive
             @confirm="deleteImapProfile"
-          />
+          >
+            <label
+              v-if="imapDeleteRevokeOffered"
+              class="mt-4 flex items-start gap-2 cursor-pointer"
+              data-testid="imap-delete-revoke"
+            >
+              <input v-model="imapDeleteRevoke" type="checkbox" class="mt-0.5" />
+              <span class="text-sm">
+                {{ t('import.imap_delete_revoke_google') }}
+                <span class="block text-xs text-muted-foreground mt-0.5">{{ t('import.imap_delete_revoke_google_help') }}</span>
+              </span>
+            </label>
+            <p
+              v-else-if="activeImapProfile?.auth === 'google'"
+              class="mt-4 text-sm text-muted-foreground"
+              data-testid="imap-delete-google-note"
+            >
+              {{ imapDeleteSharedLogin ? t('import.imap_delete_google_shared') : t('import.imap_delete_google_no_token') }}
+              <a :href="GOOGLE_PERMISSIONS_URL" target="_blank" rel="noopener noreferrer" class="underline hover:text-foreground">
+                {{ t('import.imap_delete_google_link') }}
+              </a>
+            </p>
+            <p
+              v-else-if="activeImapProfile?.auth === 'microsoft'"
+              class="mt-4 text-sm text-muted-foreground"
+              data-testid="imap-delete-ms-note"
+            >
+              {{ t('import.imap_delete_ms_note') }}
+              <span class="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                <a :href="MS_PERSONAL_CONSENT_URL" target="_blank" rel="noopener noreferrer" class="underline hover:text-foreground">
+                  {{ t('import.imap_delete_ms_personal') }}
+                </a>
+                <a :href="MS_WORK_APPS_URL" target="_blank" rel="noopener noreferrer" class="underline hover:text-foreground">
+                  {{ t('import.imap_delete_ms_work') }}
+                </a>
+              </span>
+            </p>
+          </ConfirmDialog>
           <Button class="ml-auto" :disabled="!imapValid" data-testid="imap-next" @click="reviewImap">{{ t('import.imap_next') }}</Button>
         </div>
         <p v-if="!activeImapProfile" class="text-xs text-muted-foreground">{{ t('import.imap_save_hint') }}</p>

@@ -49,7 +49,7 @@ If you sign in with a Google account to import Gmail, Local Eml asks Google for 
 - **What it keeps:** the imported messages and label names. If you save the account, it also keeps the sign-in's refresh token, encrypted like a saved password, so the account can import and sync without signing in again. Deleting the saved account deletes the token. The access token stays in memory only.
 - **What it never does:** use your data for advertising, sell it, or use it to train AI models.
 - **AI agents:** if you turn on [AI agents](./ai-agents) (off by default), the agents you connect can read your library, Gmail messages included, and send what they read to their AI provider. That happens only because you set it up.
-- **Removing it:** deleting the profile removes the stored sign-in, and **Delete all data** removes the imported messages. Revoke Local Eml's access at any time at [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
+- **Removing it:** deleting the profile removes the stored sign-in and, unless you untick the option in the delete dialog, also revokes Local Eml's access in your Google account (skipped when another saved account uses the same Google login), and **Delete all data** removes the imported messages. Revoke Local Eml's access at any time at [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
 
 Local Eml's use and transfer of information received from Google APIs adheres to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
 

@@ -49,7 +49,7 @@ Local Eml 只接受来自你自己电脑（`127.0.0.1`）的连接。你网络�
 - **保存的内容：** 导入的邮件和标签名称。如果你保存该账户，还会像保存的密码一样加密保存登录的刷新令牌，这样无需再次登录即可导入和同步。删除已保存的账户也会删除该令牌。访问令牌只保存在内存中。
 - **绝不会做的事：** 将你的数据用于广告、出售，或用于训练 AI 模型。
 - **AI 代理：** 如果你开启 [AI 代理](./ai-agents)（默认关闭），你连接的代理可以读取你的库（包括 Gmail 邮件），并把读到的内容发送给它的 AI 提供商。这只会在你自己设置后发生。
-- **删除：** 删除配置文件会删除保存的登录，**删除所有数据**会删除导入的邮件。你可以随时在 [myaccount.google.com/permissions](https://myaccount.google.com/permissions) 撤销 Local Eml 的访问权限。
+- **删除：** 删除配置文件会删除保存的登录，并且除非你在删除对话框中取消勾选，还会撤销 Local Eml 在你 Google 账号中的访问权限（若另有已保存账户使用同一 Google 登录则跳过）；**删除所有数据**会删除导入的邮件。你可以随时在 [myaccount.google.com/permissions](https://myaccount.google.com/permissions) 撤销 Local Eml 的访问权限。
 
 Local Eml 对从 Google API 获取的信息的使用和传输遵守 [Google API 服务用户数据政策](https://developers.google.com/terms/api-services-user-data-policy)，包括其中的有限使用（Limited Use）要求。
 

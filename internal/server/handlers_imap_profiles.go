@@ -145,17 +145,92 @@ func (s *Server) handleSaveIMAPProfile(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, saved)
 }
 
+// handleDeleteIMAPProfile removes a saved account. With ?revoke=1 it first
+// asks the provider to end Local Eml's access (Google only; see
+// revokeProfileAccess) and replies with how that went. The account is
+// removed here whatever the provider says.
 func (s *Server) handleDeleteIMAPProfile(w http.ResponseWriter, r *http.Request) {
 	id, ok := idParam(w, r)
 	if !ok {
 		return
 	}
+	var res *revokeResult
+	if r.URL.Query().Get("revoke") == "1" {
+		profile, err := s.Store.GetIMAPProfile(r.Context(), id)
+		if err != nil {
+			writeStoreErr(w, err, store.ErrIMAPProfileNotFound)
+			return
+		}
+		res = s.revokeProfileAccess(r.Context(), profile)
+	}
 	if err := s.Store.DeleteIMAPProfile(r.Context(), id); err != nil {
 		writeStoreErr(w, err, store.ErrIMAPProfileNotFound)
 		return
 	}
+	s.oauthTokens.forget(id)
 	s.kickIdle()
-	w.WriteHeader(http.StatusNoContent)
+	if res == nil {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+// Outcomes of revoking a deleted account's access.
+const (
+	revokeDone        = "revoked"
+	revokeFailed      = "failed"      // the provider couldn't be reached or refused
+	revokeShared      = "shared"      // another saved account signs in as the same login
+	revokeNoToken     = "no_token"    // nothing stored to revoke with
+	revokeUnsupported = "unsupported" // a password account, or Microsoft
+)
+
+type revokeResult struct {
+	Result string `json:"revoke"`
+	Error  string `json:"error,omitempty"`
+}
+
+// revokeTimeout bounds the call to the provider, so a slow network doesn't
+// hold up the delete.
+const revokeTimeout = 10 * time.Second
+
+// revokeProfileAccess ends the provider-side grant behind a profile's stored
+// sign-in. Google's revoke removes the app's access to the whole Google
+// account, so it is skipped while another saved account here signs in as
+// the same login: that account would stop working too.
+func (s *Server) revokeProfileAccess(ctx context.Context, profile *store.IMAPProfile) *revokeResult {
+	prov := oauthProvider(profile)
+	if prov == nil || !prov.CanRevoke() {
+		return &revokeResult{Result: revokeUnsupported}
+	}
+	all, err := s.Store.ListIMAPProfiles(ctx)
+	if err != nil {
+		return &revokeResult{Result: revokeFailed, Error: err.Error()}
+	}
+	for _, o := range all {
+		if o.ID != profile.ID && o.Auth == profile.Auth && strings.EqualFold(o.Username, profile.Username) {
+			return &revokeResult{Result: revokeShared}
+		}
+	}
+	if !profile.HasPassword || s.Secret == nil {
+		return &revokeResult{Result: revokeNoToken}
+	}
+	blob, err := s.Store.GetIMAPProfilePassword(ctx, profile.ID)
+	if err != nil || len(blob) == 0 {
+		return &revokeResult{Result: revokeNoToken}
+	}
+	plain, err := s.Secret.Decrypt(blob)
+	if err != nil {
+		return &revokeResult{Result: revokeFailed, Error: "decrypt token: " + err.Error()}
+	}
+	rctx, cancel := context.WithTimeout(ctx, revokeTimeout)
+	defer cancel()
+	if err := prov.Revoke(rctx, string(plain)); err != nil {
+		slog.Warn("revoke oauth access failed", slog.String("provider", prov.ID),
+			slog.Int64("profile_id", profile.ID), slog.String("err", err.Error()))
+		return &revokeResult{Result: revokeFailed, Error: err.Error()}
+	}
+	return &revokeResult{Result: revokeDone}
 }
 
 // handleSyncIMAPProfile triggers an incremental sync for a saved profile.

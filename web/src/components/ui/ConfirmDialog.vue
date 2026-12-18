@@ -52,6 +52,8 @@ function confirm() {
         <AlertDialogDescription class="mt-2 text-sm text-muted-foreground">
           {{ description }}
         </AlertDialogDescription>
+        <!-- Extra content under the description: an option or a note. -->
+        <slot />
         <div class="mt-5 flex justify-end gap-2">
           <AlertDialogCancel as-child>
             <Button variant="outline" size="sm">{{ cancelLabel }}</Button>
