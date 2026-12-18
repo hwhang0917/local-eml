@@ -197,7 +197,7 @@ func writePstEML(w io.Writer, m *pst.Message) error {
 	}
 	// ponytail: RTF-only bodies come out empty; add RTF de-encapsulation
 	// (MS-OXRTFEX) if real archives turn out to lack PR_BODY/PR_HTML.
-	text, html := p.GetBody(), p.GetBodyHtml()
+	text, html := p.GetBody(), pstHTMLBody(m, p)
 	if text != "" || html == "" {
 		if err := writePart(aw, "text/plain", text); err != nil {
 			return err
@@ -227,6 +227,53 @@ func writePstEML(w io.Writer, m *pst.Message) error {
 		}
 	}
 	return mw.Close()
+}
+
+// MAPI property ids for the HTML body and the message's internet code page.
+const (
+	pidTagHTML           = 0x1013
+	pidTagInternetCodepg = 0x3FDE
+)
+
+// pstHTMLBody returns the HTML body. go-pst only maps PidTagHtml when it is
+// stored as a Unicode string, but Outlook usually stores it as binary bytes
+// in the message's internet code page, which go-pst then drops; those
+// messages would import with an empty body. Read the bytes directly instead.
+func pstHTMLBody(m *pst.Message, p *properties.Message) string {
+	if html := p.GetBodyHtml(); html != "" {
+		return html
+	}
+	prop, err := m.PropertyContext.GetPropertyByID(pidTagHTML)
+	if err != nil || prop.Type != pst.PropertyTypeBinary {
+		return ""
+	}
+	r, err := m.PropertyContext.GetPropertyReader(pidTagHTML, m.LocalDescriptors)
+	if err != nil || r.Size() == 0 {
+		return ""
+	}
+	raw := make([]byte, r.Size())
+	if _, err := r.ReadAt(raw, 0); err != nil {
+		return ""
+	}
+	return decodePstBytes(m, r, raw)
+}
+
+// decodePstBytes turns 8-bit text from a PST into UTF-8 using the message's
+// internet code page, falling back to the bytes as they are when they are
+// already UTF-8 or the code page is unknown.
+func decodePstBytes(m *pst.Message, r pst.PropertyReader, raw []byte) string {
+	cpid := 0
+	if cr, err := m.PropertyContext.GetPropertyReader(pidTagInternetCodepg, m.LocalDescriptors); err == nil {
+		if v, err := cr.GetInteger32(); err == nil {
+			cpid = int(v)
+		}
+	}
+	if cpid != 0 && cpid != 65001 {
+		if s, err := r.DecodeString8(raw, cpid); err == nil {
+			return s
+		}
+	}
+	return strings.ToValidUTF8(string(raw), "\uFFFD")
 }
 
 func writePart(aw *message.Writer, contentType, body string) error {

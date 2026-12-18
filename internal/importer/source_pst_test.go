@@ -43,7 +43,7 @@ func TestPstSourceRebuildsMessages(t *testing.T) {
 		t.Errorf("name = %q", items[0].Name)
 	}
 
-	var withAttachments int
+	var withAttachments, withHTML int
 	for i, it := range items {
 		env, err := enmime.ReadEnvelope(strings.NewReader(readItem(t, it)))
 		if err != nil {
@@ -59,6 +59,17 @@ func TestPstSourceRebuildsMessages(t *testing.T) {
 		if len(env.Attachments) > 0 {
 			withAttachments++
 		}
+		if strings.TrimSpace(env.HTML) != "" {
+			withHTML++
+		}
+		if strings.TrimSpace(env.HTML) == "" && strings.TrimSpace(env.Text) == "" {
+			t.Errorf("item %d has an empty body", i)
+		}
+	}
+	// 16 of the 17 store their body only as binary PidTagHtml, which go-pst
+	// does not map; they must still come out with an HTML part.
+	if withHTML != 16 {
+		t.Errorf("want 16 messages with an HTML body, got %d", withHTML)
 	}
 	if withAttachments != 1 {
 		t.Errorf("want exactly 1 message with attachments, got %d", withAttachments)
