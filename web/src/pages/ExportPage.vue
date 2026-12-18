@@ -82,6 +82,8 @@ async function downloadZip() {
         confirm-title-key="export.confirm_title"
         confirm-hint-key="export.s3_confirm_hint"
         start-key="export.start"
+        next-key="export.s3_next"
+        save-hint-key="export.s3_save_hint"
         busy-key="export.busy"
         :busy="exportActive"
         :start="startS3Export"

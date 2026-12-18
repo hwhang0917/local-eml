@@ -62,8 +62,13 @@ func TestFolderMenuEndpoints(t *testing.T) {
 		t.Fatalf("rename unknown: %d", rec.Code)
 	}
 
+	// Refused while a saved account syncs it in the background.
+	port := 993
+	if _, err := s.Store.UpsertIMAPProfile(ctx, store.IMAPProfile{Name: "me", Host: "x", Port: &port, Username: "me", SyncEnabled: true}); err != nil {
+		t.Fatal(err)
+	}
 	if rec := doJSON(t, s, http.MethodDelete, "/api/folders/"+strconv.FormatInt(inbox, 10), ``); rec.Code != http.StatusConflict {
-		t.Fatalf("imap delete must be refused: %d", rec.Code)
+		t.Fatalf("synced imap delete must be refused: %d", rec.Code)
 	}
 	rec = doJSON(t, s, http.MethodDelete, "/api/folders/"+id, ``)
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"deleted":2`) {

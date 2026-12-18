@@ -25,7 +25,7 @@ const { t } = useI18n()
 
 const address = computed(() => {
   const p = props.profile
-  if (p.auth === 'microsoft') return `${p.username} · ${t('import.imap_auth_microsoft')}`
+  if (p.auth === 'microsoft' || p.auth === 'google') return `${p.username} · ${t(`import.imap_auth_${p.auth}`)}`
   const port = p.port && p.port !== 993 ? `:${p.port}` : ''
   return `${p.username} @ ${p.host}${port}`
 })
@@ -115,7 +115,13 @@ const waitingForPassword = computed(() => props.profile.sync_enabled && !props.p
       </template>
       <template v-else-if="waitingForPassword">
         <span class="text-amber-600">
-          {{ profile.auth === 'microsoft' ? t('import.imap_sync_needs_ms_signin') : t('import.imap_sync_needs_password') }}
+          {{
+            profile.auth === 'microsoft'
+              ? t('import.imap_sync_needs_ms_signin')
+              : profile.auth === 'google'
+                ? t('import.imap_sync_needs_google_signin')
+                : t('import.imap_sync_needs_password')
+          }}
         </span>
       </template>
       <template v-else>

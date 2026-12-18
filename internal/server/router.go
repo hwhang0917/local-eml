@@ -12,6 +12,7 @@ import (
 
 	"github.com/hwhang0917/local-eml/internal/exporter"
 	"github.com/hwhang0917/local-eml/internal/importer"
+	"github.com/hwhang0917/local-eml/internal/mailauth"
 	"github.com/hwhang0917/local-eml/internal/secret"
 	"github.com/hwhang0917/local-eml/internal/store"
 )
@@ -70,10 +71,10 @@ type Server struct {
 	idle       idleWatchers
 	idleKick   chan struct{}
 	idleRunner func(ctx context.Context, cfg importer.IMAPConfig, onChange func(), onState func(importer.IdleState)) error
-	// Microsoft sign-ins in progress and each profile's current access
-	// token; see msauth.go.
-	msLogins msLoginSet
-	msTokens msTokenCache
+	// Microsoft and Google sign-ins in progress and each profile's current
+	// access token; see oauth_login.go.
+	oauthLogins oauthLoginSet
+	oauthTokens oauthTokenCache
 	// listFolders replaces importer.ListIMAPFolders in tests.
 	listFolders func(cfg importer.IMAPConfig) ([]store.IMAPFolder, error)
 
@@ -169,10 +170,12 @@ func (s *Server) Router() http.Handler {
 		api.Delete("/imap/profiles/{id}", s.handleDeleteIMAPProfile)
 		api.With(offlineGuard).Post("/imap/profiles/{id}/sync", s.handleSyncIMAPProfile)
 		api.With(offlineGuard).Post("/imap/folders", s.handleListIMAPFolders)
-		api.Get("/imap/microsoft", s.handleMicrosoftInfo)
-		api.With(offlineGuard).Post("/imap/microsoft/login", s.handleMicrosoftLogin)
-		api.Get("/imap/microsoft/login/{id}", s.handleMicrosoftLoginStatus)
-		api.Delete("/imap/microsoft/login/{id}", s.handleMicrosoftLoginCancel)
+		for _, p := range mailauth.Providers {
+			api.Get("/imap/"+p.ID, s.handleOAuthInfo(p))
+			api.With(offlineGuard).Post("/imap/"+p.ID+"/login", s.handleOAuthLogin(p))
+			api.Get("/imap/"+p.ID+"/login/{id}", s.handleOAuthLoginStatus(p))
+			api.Delete("/imap/"+p.ID+"/login/{id}", s.handleOAuthLoginCancel(p))
+		}
 		api.Get("/imap/sync-interval", s.handleGetSyncInterval)
 		api.Put("/imap/sync-interval", s.handlePutSyncInterval)
 

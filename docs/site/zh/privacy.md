@@ -32,6 +32,19 @@ Local Eml 只接受来自你自己电脑（`127.0.0.1`）的连接。你网络�
 - IMAP 密码只有在你为某个配置开启后台同步时才会保存，并且会用一个密钥加密，该密钥存放在系统的安全存储中（凭据管理器、钥匙串或 Linux Secret Service），没有安全存储时则存放在文件中。参阅[接收新邮件](./sync#what-happens-to-your-password)。
 - 服务器名称、存储桶名称、用户名和 Access Key ID 以明文保存，因为它们不是机密。
 
+## Google 用户数据 {#google-user-data}
+
+如果你使用 Google 账户登录以导入 Gmail，Local Eml 会向 Google 请求只读的邮件访问权限（`gmail.readonly`）和你的邮箱地址。
+
+- **读取的内容：** 你的标签列表，以及你选择导入的标签中的完整邮件。邮箱地址用作库中的账户名称。
+- **数据去向：** 只存到你电脑上的上述文件夹。Local Eml 没有自己的服务器，任何 Google 数据都不会到达开发者或其他任何人。它从不修改、发送或删除你 Gmail 中的任何内容。
+- **保存的内容：** 导入的邮件和标签名称。如果你保存该账户，还会像保存的密码一样加密保存登录的刷新令牌，这样无需再次登录即可导入和同步。删除已保存的账户也会删除该令牌。访问令牌只保存在内存中。
+- **绝不会做的事：** 将你的数据用于广告、出售，或用于训练 AI 模型。
+- **AI 代理：** 如果你开启 [AI 代理](./ai-agents)（默认关闭），你连接的代理可以读取你的库（包括 Gmail 邮件），并把读到的内容发送给它的 AI 提供商。这只会在你自己设置后发生。
+- **删除：** 删除配置文件会删除保存的登录，**删除所有数据**会删除导入的邮件。你可以随时在 [myaccount.google.com/permissions](https://myaccount.google.com/permissions) 撤销 Local Eml 的访问权限。
+
+Local Eml 对从 Google API 获取的信息的使用和传输遵守 [Google API 服务用户数据政策](https://developers.google.com/terms/api-services-user-data-policy)，包括其中的有限使用（Limited Use）要求。
+
 ## 临时会话 {#temporary-sessions}
 
 当你想打开一些 `.eml` 文件、翻看一下、然后不留下任何东西时，请使用它。

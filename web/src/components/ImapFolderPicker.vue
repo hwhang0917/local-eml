@@ -1,15 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { fieldClass } from '@/lib/utils'
 import type { IMAPFolder } from '@/lib/api'
 import Button from '@/components/ui/Button.vue'
 
 /**
- * The IMAP form's folder field. It starts as a text box (folder names,
- * comma-separated; empty means INBOX). Scan asks the server for its folders
- * and turns it into a checkbox list with a "check all" box; "Type names"
- * goes back to the text box.
+ * The IMAP form's folder field. Before a scan it only says which folders an
+ * import takes (a saved account's picks, or INBOX); Scan asks the server for
+ * its folders and shows them as a checkbox list with a "check all" box.
  */
 const props = defineProps<{
   /** The server's folders; null shows the text box. */
@@ -25,7 +23,9 @@ const props = defineProps<{
 }>()
 const text = defineModel<string>('text', { required: true })
 const selected = defineModel<string[]>('selected', { required: true })
-const emit = defineEmits<{ scan: []; 'use-text': [] }>()
+const emit = defineEmits<{ scan: [] }>()
+
+const textNames = computed(() => text.value.split(',').map((x) => x.trim()).filter(Boolean))
 
 const { t } = useI18n()
 
@@ -57,28 +57,16 @@ function specialLabel(f: IMAPFolder): string {
   <div class="space-y-1 sm:col-span-2" data-testid="imap-folder-picker">
     <div class="flex items-center justify-between gap-2">
       <span id="imap-folder-label" class="text-sm">{{ t('import.imap_folders') }}</span>
-      <button
-        v-if="folders"
-        type="button"
-        class="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
-        @click="emit('use-text')"
-      >
-        {{ t('import.imap_folders_type') }}
-      </button>
     </div>
 
     <template v-if="!folders">
-      <div class="flex gap-2">
-        <input
-          v-model="text"
-          :class="fieldClass"
-          placeholder="INBOX"
-          autocomplete="off"
-          aria-labelledby="imap-folder-label"
-          data-testid="imap-folder-text"
-        />
+      <div class="flex items-center gap-3 rounded-md border border-dashed border-border bg-muted/30 px-3 py-1.5">
+        <p class="min-w-0 flex-1 text-sm" data-testid="imap-folder-summary">
+          <span class="font-mono">{{ textNames.length ? textNames.join(', ') : 'INBOX' }}</span>
+        </p>
         <Button
           variant="outline"
+          size="sm"
           class="shrink-0"
           :disabled="!canScan || scanning"
           :title="canScan ? undefined : (scanNeeds ?? t('import.imap_folders_scan_needs'))"
@@ -88,7 +76,9 @@ function specialLabel(f: IMAPFolder): string {
           {{ scanning ? t('import.imap_folders_scanning') : t('import.imap_folders_scan') }}
         </Button>
       </div>
-      <p class="text-xs text-muted-foreground">{{ t('import.imap_folders_text_hint') }}</p>
+      <p class="text-xs text-muted-foreground">
+        {{ canScan ? t('import.imap_folders_scan_hint') : (scanNeeds ?? t('import.imap_folders_scan_needs')) }}
+      </p>
       <p v-if="note" class="text-xs text-muted-foreground" data-testid="imap-folder-sync-note">{{ note }}</p>
     </template>
 

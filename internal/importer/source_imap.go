@@ -41,6 +41,11 @@ type IMAPConfig struct {
 	// It is called on every connection, so a long-lived watcher picks up a
 	// refreshed token when it reconnects.
 	OAuthToken func(ctx context.Context) (string, error)
+	// Gmail reads the mailbox over the Gmail API instead of IMAP (Google
+	// sign-in: IMAP would need the full-access scope, the API reads with
+	// gmail.readonly). OAuthToken is required; Host and Port only name the
+	// account (imap.gmail.com, like a password Gmail profile).
+	Gmail bool
 	// Folders are the mailboxes to import, as the user named them. Each is
 	// matched against the server's folder list first; empty means INBOX.
 	Folders []string
@@ -120,6 +125,9 @@ type imapSource struct {
 }
 
 func NewIMAPSource(cfg IMAPConfig) SourceCloser {
+	if cfg.Gmail {
+		return newGmailSource(cfg)
+	}
 	return &imapSource{cfg: cfg, dial: newIMAPSession}
 }
 
@@ -454,6 +462,11 @@ func newIMAPSession(cfg IMAPConfig) (imapSession, error) {
 
 // ListIMAPFolders logs in and returns the folders that can be imported.
 func ListIMAPFolders(cfg IMAPConfig) ([]store.IMAPFolder, error) {
+	if cfg.Gmail {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		defer cancel()
+		return newGmailClient(cfg).folders(ctx)
+	}
 	sess, err := newIMAPSession(cfg)
 	if err != nil {
 		return nil, err

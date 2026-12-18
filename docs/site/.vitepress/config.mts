@@ -121,6 +121,7 @@ const groups = {
     { text: 'Keeping your mail safe', items: [
       { text: 'Export and backup', link: '/backup' },
       { text: 'Privacy & your data', link: '/privacy' },
+      { text: 'Terms of use', link: '/terms' },
       { text: 'Network connections', link: '/network' },
       { text: 'Read-only by design', link: '/read-only' },
     ] },
@@ -151,6 +152,7 @@ const groups = {
     { text: '메일 지키기', items: [
       { text: '내보내기와 백업', link: '/ko/backup' },
       { text: '개인정보와 데이터', link: '/ko/privacy' },
+      { text: '이용 약관', link: '/ko/terms' },
       { text: '네트워크 연결', link: '/ko/network' },
       { text: '설계부터 읽기 전용', link: '/ko/read-only' },
     ] },
@@ -181,6 +183,7 @@ const groups = {
     { text: 'メールを守る', items: [
       { text: 'エクスポートとバックアップ', link: '/ja/backup' },
       { text: 'プライバシーとデータ', link: '/ja/privacy' },
+      { text: '利用規約', link: '/ja/terms' },
       { text: 'ネットワーク接続', link: '/ja/network' },
       { text: '設計から読み取り専用', link: '/ja/read-only' },
     ] },
@@ -211,6 +214,7 @@ const groups = {
     { text: '保护你的邮件', items: [
       { text: '导出与备份', link: '/zh/backup' },
       { text: '隐私与数据', link: '/zh/privacy' },
+      { text: '使用条款', link: '/zh/terms' },
       { text: '网络连接', link: '/zh/network' },
       { text: '从设计上只读', link: '/zh/read-only' },
     ] },

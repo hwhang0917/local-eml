@@ -51,6 +51,55 @@ crashed sessions are swept on the next launch. It is ignored when running as a s
 
 `install` / `uninstall` prompt `[Y/n]` (Enter accepts) by default; `--yes` skips for automation.
 
+## Experimental features
+
+Some features ship in every build but stay hidden until they are released. Turn them on for one
+run with `LOCAL_EML_EXPERIMENTAL` (comma-separated names, or `all`):
+
+```sh
+LOCAL_EML_EXPERIMENTAL=gmail-oauth local-eml serve
+```
+
+The log says `experimental features on` at startup when one is. A background service doesn't
+inherit your shell's variables: on Linux add `Environment=LOCAL_EML_EXPERIMENTAL=gmail-oauth`
+with `systemctl --user edit local-eml`; on Windows run `setx LOCAL_EML_EXPERIMENTAL gmail-oauth`
+and restart Local Eml.
+
+Releasing one is a one-line change: set it to `true` in `released` in
+`internal/experiment/experiment.go`.
+
+| Name | What it turns on |
+| --- | --- |
+| `gmail-oauth` | **Google account** under IMAP import → Sign in with. Reads Gmail read-only over the Gmail API. Waits on Google's verification of the restricted `gmail.readonly` scope. |
+
+### Gmail sign-in (`gmail-oauth`)
+
+Google sign-in reads the mailbox over the Gmail API with `gmail.readonly`, not IMAP: Gmail's IMAP
+only accepts the full-access `https://mail.google.com/` scope (read, write, send and permanently
+delete). Labels are the folders (system labels named as Gmail's IMAP names them, plus
+`[Gmail]/All Mail`), background sync follows the History API, and there is no live push (the
+interval poll picks up new mail). It needs a Google Cloud project with the **Gmail API** turned
+on and an OAuth client of type **Desktop app**. Local Eml's own client (Google Cloud project
+`local-eml`) has its ID in `internal/mailauth/providers.go`. Its secret is never committed (GitHub
+push protection blocks it, and Google may disable a client whose secret shows up in public code):
+release builds bake it in with `-ldflags -X .../mailauth.GoogleClientSecret=` from the
+`GOOGLE_CLIENT_SECRET` Actions secret, `make build` does the same from
+`LOCAL_EML_GOOGLE_CLIENT_SECRET`, and that variable also works at run time:
+
+```sh
+LOCAL_EML_EXPERIMENTAL=gmail-oauth \
+LOCAL_EML_GOOGLE_CLIENT_SECRET=GOCSPX-... \
+local-eml serve
+```
+
+`LOCAL_EML_GOOGLE_CLIENT_ID` swaps in another client.
+
+A desktop client's secret isn't secret: it ships in every copy, and Google says so for installed
+apps. Sign-in uses the browser with PKCE and a redirect to `http://127.0.0.1:<port>`; there is no
+device code, because Google's device flow doesn't allow the Gmail scope. While the consent screen
+is in **Testing**, only the listed test users can sign in, and Google expires their refresh tokens
+after 7 days, so background sync then asks for a new sign-in.
+
 ## Data layout
 
 - `~/.local-eml/eml/<sha256>.eml`: raw messages, named by content hash

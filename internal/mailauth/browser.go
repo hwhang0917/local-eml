@@ -1,4 +1,4 @@
-package msauth
+package mailauth
 
 import (
 	"context"
@@ -14,11 +14,13 @@ import (
 )
 
 // BrowserLogin is one sign-in in the browser. It listens on a free port on
-// this computer for Microsoft's redirect, which carries the one-time code.
+// this computer for the provider's redirect, which carries the one-time
+// code.
 type BrowserLogin struct {
-	// URL is the Microsoft sign-in page to open.
+	// URL is the provider's sign-in page to open.
 	URL string
 
+	prov        *Provider
 	redirectURI string
 	state       string
 	pkce        PKCE
@@ -32,31 +34,34 @@ type BrowserLogin struct {
 // StartBrowser opens the redirect listener and returns the sign-in page.
 // Call Wait for the result and Close when done.
 //
-// The redirect goes to http://localhost:<port>, which Microsoft allows on
-// any port for apps registered as public clients (RFC 8252 section 7.3).
+// The redirect goes to http://<loopback>:<port>, which both providers allow
+// on any port for installed apps (RFC 8252 section 7.3). Microsoft's
 // "localhost" may resolve to 127.0.0.1 or ::1 depending on the browser, so
 // the port is opened on both where the system has IPv6.
-func StartBrowser(loginHint string) (*BrowserLogin, error) {
-	if !Configured() {
-		return nil, ErrNotConfigured
+func (p *Provider) StartBrowser(loginHint string) (*BrowserLogin, error) {
+	if !p.Configured() {
+		return nil, p.notConfigured()
 	}
 	ln4, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
-		return nil, fmt.Errorf("microsoft sign-in: open a local port: %w", err)
+		return nil, fmt.Errorf("%s: open a local port: %w", p.label(), err)
 	}
 	port := ln4.Addr().(*net.TCPAddr).Port
 	listeners := []net.Listener{ln4}
-	if ln6, err := net.Listen("tcp", net.JoinHostPort("::1", strconv.Itoa(port))); err == nil {
-		listeners = append(listeners, ln6)
+	if p.redirectHost == "localhost" {
+		if ln6, err := net.Listen("tcp", net.JoinHostPort("::1", strconv.Itoa(port))); err == nil {
+			listeners = append(listeners, ln6)
+		}
 	}
 
 	b := &BrowserLogin{
-		redirectURI: "http://localhost:" + strconv.Itoa(port),
+		prov:        p,
+		redirectURI: "http://" + p.redirectHost + ":" + strconv.Itoa(port),
 		state:       RandomString(24),
 		pkce:        NewPKCE(),
 		done:        make(chan struct{}),
 	}
-	b.URL = AuthCodeURL(b.redirectURI, b.state, b.pkce, loginHint)
+	b.URL = p.AuthCodeURL(b.redirectURI, b.state, b.pkce, loginHint)
 	for _, ln := range listeners {
 		srv := &http.Server{Handler: http.HandlerFunc(b.callback), ReadHeaderTimeout: 10 * time.Second}
 		b.servers = append(b.servers, srv)
@@ -65,7 +70,7 @@ func StartBrowser(loginHint string) (*BrowserLogin, error) {
 	return b, nil
 }
 
-// callback receives Microsoft's redirect. Anything that doesn't carry this
+// callback receives the provider's redirect. Anything that doesn't carry this
 // sign-in's state is ignored, so another page can't finish it.
 func (b *BrowserLogin) callback(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/" {
@@ -79,7 +84,7 @@ func (b *BrowserLogin) callback(w http.ResponseWriter, r *http.Request) {
 	}
 	lang := pageLang(r.Header.Get("Accept-Language"))
 	if code := q.Get("error"); code != "" {
-		b.finish(nil, &Error{Code: code, Description: q.Get("error_description")})
+		b.finish(nil, &Error{Provider: b.prov.Name, Code: code, Description: q.Get("error_description")})
 		writePage(w, lang, false, q.Get("error_description"))
 		return
 	}
@@ -90,7 +95,7 @@ func (b *BrowserLogin) callback(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
-	t, err := ExchangeCode(ctx, code, b.redirectURI, b.pkce)
+	t, err := b.prov.ExchangeCode(ctx, code, b.redirectURI, b.pkce)
 	b.finish(t, err)
 	if err != nil {
 		writePage(w, lang, false, err.Error())
@@ -119,7 +124,7 @@ func (b *BrowserLogin) Wait(ctx context.Context) (*Token, error) {
 // Close stops listening. It waits briefly so the page that finished the
 // sign-in is still sent in full.
 func (b *BrowserLogin) Close() {
-	b.finish(nil, errors.New("microsoft sign-in cancelled"))
+	b.finish(nil, errors.New(b.prov.label()+" cancelled"))
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 	for _, s := range b.servers {
@@ -127,7 +132,7 @@ func (b *BrowserLogin) Close() {
 	}
 }
 
-// RedirectURI is where Microsoft sends the browser back to.
+// RedirectURI is where the provider sends the browser back to.
 func (b *BrowserLogin) RedirectURI() string { return b.redirectURI }
 
 var pageText = map[string][3]string{

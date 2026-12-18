@@ -152,9 +152,25 @@ func TestDeleteFolder(t *testing.T) {
 	s, ids := seedFolderEdit(t)
 	ctx := context.Background()
 
+	// A saved account with background sync on would download the mail
+	// again, so its folders stay until sync is off.
+	port := 993
+	acct, err := s.UpsertIMAPProfile(ctx, IMAPProfile{Name: "A", Host: "Example.com", Port: &port, Username: "a", SyncEnabled: true})
+	if err != nil {
+		t.Fatal(err)
+	}
 	if _, err := s.DeleteFolder(ctx, ids["imap"]); !errors.Is(err, ErrFolderIsAccount) {
 		t.Fatalf("imap: %v", err)
 	}
+	t.Cleanup(func() {
+		acct.SyncEnabled = false
+		if _, err := s.UpsertIMAPProfile(ctx, acct); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.DeleteFolder(ctx, ids["imap"]); err != nil {
+			t.Fatalf("imap with sync off: %v", err)
+		}
+	})
 
 	// Inbox takes its subfolder along. "both" is also in the IMAP inbox, so
 	// it only leaves the zip.

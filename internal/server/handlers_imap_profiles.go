@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/hwhang0917/local-eml/internal/importer"
-	"github.com/hwhang0917/local-eml/internal/msauth"
+	"github.com/hwhang0917/local-eml/internal/mailauth"
 	"github.com/hwhang0917/local-eml/internal/store"
 )
 
@@ -21,8 +21,9 @@ type imapProfileBody struct {
 	// Folder is the single-folder field of older clients.
 	Folder      *string `json:"folder,omitempty"`
 	SyncEnabled bool    `json:"sync_enabled,omitempty"`
-	// Auth is "password" or "microsoft"; empty keeps the saved profile's.
-	// MSLogin, with sync on, stores that sign-in for background sync.
+	// Auth is "password", "microsoft" or "google"; empty keeps the saved
+	// profile's. OAuthLogin, with sync on, stores that sign-in for
+	// background sync.
 	imapAuthBody
 }
 
@@ -80,15 +81,20 @@ func (s *Server) handleSaveIMAPProfile(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(body.Name)
 	host := strings.TrimSpace(body.Host)
 	username := strings.TrimSpace(body.Username)
-	var login *msLogin
-	switch body.Auth {
-	case "", store.AuthPassword:
-	case store.AuthMicrosoft:
-		// A Microsoft mailbox is only ever read from Microsoft's server.
-		port := msauth.IMAPPort
-		host, body.Port = msauth.IMAPHost, &port
-		if body.MSLogin != "" {
-			l, err := s.finishedMSLogin(body.MSLogin)
+	var login *oauthLogin
+	prov := mailauth.ByID(body.Auth)
+	switch {
+	case body.Auth == "" || body.Auth == store.AuthPassword:
+	case prov != nil:
+		if !prov.Enabled() {
+			http.Error(w, errProviderOff(prov).Error(), http.StatusBadRequest)
+			return
+		}
+		// An OAuth mailbox is only ever read from its provider's server.
+		port := prov.IMAPPort
+		host, body.Port = prov.IMAPHost, &port
+		if id := body.login(); id != "" {
+			l, err := s.finishedLogin(prov, id)
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusBadRequest)
 				return
@@ -127,10 +133,10 @@ func (s *Server) handleSaveIMAPProfile(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	if login != nil && saved.SyncEnabled && saved.Auth == store.AuthMicrosoft {
-		s.rememberMSToken(r.Context(), saved.ID, login)
+	if login != nil && saved.Auth == login.prov.ID {
+		s.rememberOAuthToken(r.Context(), saved.ID, login)
 	} else {
-		s.msTokens.forget(saved.ID)
+		s.oauthTokens.forget(saved.ID)
 	}
 	if fresh, err := s.Store.GetIMAPProfile(r.Context(), saved.ID); err == nil {
 		saved = *fresh
@@ -169,8 +175,8 @@ func (s *Server) handleSyncIMAPProfile(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "sync is disabled for this profile", http.StatusBadRequest)
 		return
 	}
-	if !profile.HasPassword && isMicrosoft(profile) {
-		http.Error(w, "not signed in: sign in with Microsoft and run an import once", http.StatusBadRequest)
+	if prov := oauthProvider(profile); prov != nil && !profile.HasPassword {
+		http.Error(w, "not signed in: "+errNeedsSignIn{prov}.Error()+" and run an import once", http.StatusBadRequest)
 		return
 	}
 	if !profile.HasPassword {
