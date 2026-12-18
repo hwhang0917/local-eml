@@ -12,6 +12,7 @@ import Button from '@/components/ui/Button.vue'
 const { t, locale } = useI18n()
 const { session, isDemo, refresh } = useSession()
 const networkDocsUrl = computed(() => docsUrl(locale.value) + 'network')
+const keyDocsUrl = computed(() => docsUrl(locale.value) + 'privacy#what-protects-your-saved-logins')
 
 const isService = computed(() => session.value?.mode === 'service')
 const offline = computed(() => session.value?.offline)
@@ -191,6 +192,12 @@ async function wipe_() {
         :class="keyStorage === 'keychain_unavailable' ? 'rounded-sm bg-accent p-3' : 'text-muted-foreground'"
       >
         {{ t(`privacy.key_${keyStorage}`) }}
+      </p>
+      <p class="text-sm text-muted-foreground" data-testid="key-advice">
+        {{ t('privacy.key_advice') }}
+        <a :href="keyDocsUrl" target="_blank" rel="noopener noreferrer" class="underline hover:text-foreground">
+          {{ t('privacy.key_advice_link') }}
+        </a>
       </p>
       <p v-if="keyStorage !== 'file'" class="text-xs text-muted-foreground">{{ t('privacy.key_optout') }}</p>
     </Card>

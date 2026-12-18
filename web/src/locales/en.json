@@ -1075,6 +1075,8 @@
     "key_keychain": "Saved IMAP passwords are encrypted with a key kept in your system's secure storage: Windows Credential Manager, the macOS Keychain or the Linux secret service.",
     "key_file": "Saved IMAP passwords are encrypted with a key kept in a file only your account can read (keys/secret.key). Local Eml couldn't find secure storage it can use on this system, which is common on WSL, servers and containers.",
     "key_keychain_unavailable": "Saved IMAP passwords are encrypted with a key in your system's secure storage, but it isn't answering right now (it may be locked). Background sync can't sign in until it is unlocked. Local Eml keeps trying.",
+    "key_advice": "Saved passwords and sign-ins are safe in a copied database or backup, but anyone who gets this whole folder and its key, or a program running as you, can read them. Turn on disk encryption (BitLocker, FileVault or LUKS), and use an app password or sign-in instead of your main password where you can.",
+    "key_advice_link": "How to keep saved logins safe",
     "key_optout": "To keep the key in a file instead, start Local Eml with LOCAL_EML_KEYRING=off. The key is moved back out of secure storage on that start.",
     "disk_note": "Deleted data can't be recovered in Local Eml. Keep a backup of anything you need."
   },

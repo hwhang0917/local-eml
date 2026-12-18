@@ -32,6 +32,14 @@ Importing only reads. Local Eml never deletes, moves or marks read anything on a
 - IMAP passwords are only saved if you turn on background sync for a profile, and then they're encrypted with a key kept in your system's secure storage (Credential Manager, the Keychain or the Linux secret service), or in a file where there is none. See [Receiving new mail](./sync#what-happens-to-your-password).
 - Server names, bucket names, usernames and access key IDs are saved as plain text, since they aren't secret.
 
+### What protects your saved logins {#what-protects-your-saved-logins}
+
+The key keeps saved passwords and sign-ins safe when only the database or a backup is copied. Local Eml's own backups never include them. It can't protect them from someone who gets your whole `.local-eml` folder and its key (on systems where the key is a file), or from a program running as you. Most mail apps have the same limit. To stay safe:
+
+- **Turn on disk encryption:** BitLocker on Windows, FileVault on macOS, LUKS on Linux. It also protects your emails, which are stored as ordinary files.
+- **Use an app password or sign-in, not your main password,** where your mail provider offers one. You can revoke it on its own without changing your password.
+- **If you think the folder was copied,** revoke the app password or sign-in ([Microsoft](https://account.live.com/consent/Manage), [Google](https://myaccount.google.com/permissions)) or change the mailbox password.
+
 ## Google user data {#google-user-data}
 
 If you sign in with a Google account to import Gmail, Local Eml asks Google for read-only access to your mail (`gmail.readonly`) and for your email address.

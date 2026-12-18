@@ -1075,6 +1075,8 @@
     "key_keychain": "已保存的 IMAP 密码用一个密钥加密，该密钥存放在系统的安全存储中：Windows 凭据管理器、macOS 钥匙串或 Linux Secret Service。",
     "key_file": "已保存的 IMAP 密码用一个密钥加密，该密钥存放在只有你的账户可以读取的文件中（keys/secret.key）。Local Eml 在此系统上找不到可用的安全存储，这在 WSL、服务器和容器中很常见。",
     "key_keychain_unavailable": "已保存的 IMAP 密码用系统安全存储中的密钥加密，但安全存储目前没有响应（可能已锁定）。解锁之前，后台同步无法登录。Local Eml 会持续重试。",
+    "key_advice": "保存的密码和登录凭据在数据库或备份被单独复制时是安全的，但拿到整个文件夹及其密钥的人，或以你的身份运行的程序，仍然可以读取它们。请开启磁盘加密（BitLocker、FileVault 或 LUKS），并尽量使用应用专用密码或登录，而不是你的主密码。",
+    "key_advice_link": "如何保护保存的登录凭据",
     "key_optout": "如果想把密钥改为存放在文件中，请用 LOCAL_EML_KEYRING=off 启动 Local Eml。该次启动时，密钥会从安全存储中移出。",
     "disk_note": "已删除的数据无法在 Local Eml 中恢复。请为需要的内容保留备份。"
   },
