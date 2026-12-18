@@ -197,8 +197,8 @@ function imapCredentials() {
 }
 
 // --- IMAP folders ---
-// Typed names (comma-separated) until Scan fetches the server's list; then
-// checkboxes. Either way the server checks every name before importing.
+// A saved account's folders (or INBOX) until Scan fetches the server's list;
+// then checkboxes. Either way the server checks every name before importing.
 const imapFolderText = ref('')
 const imapFolderList = ref<IMAPFolder[] | null>(null)
 const imapChecked = ref<string[]>([])
@@ -228,12 +228,6 @@ function showFolderList(known: IMAPFolder[], wanted: string[]) {
   imapFolderList.value = known
   imapChecked.value = known.map((f) => f.name).filter((n) => checked.has(n))
   imapMissing.value = missing
-}
-
-function useFolderText() {
-  imapFolderText.value = [...imapChecked.value, ...imapMissing.value].join(', ')
-  imapFolderList.value = null
-  imapMissing.value = []
 }
 
 const canScanImap = computed(
@@ -946,7 +940,6 @@ async function confirmImap() {
             :note="imapSyncNote"
             :scan-needs="oauthProvider ? t(oauthProvider === 'google' ? 'import.google_scan_needs' : 'import.ms_scan_needs') : undefined"
             @scan="scanImapFolders"
-            @use-text="useFolderText"
           />
         </div>
 

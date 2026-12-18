@@ -39,9 +39,9 @@ If the computer running Local Eml has no browser, for example the background ser
 
 A work or school account may show "Need admin approval". That means your organization only lets apps its IT team approved read mail. Ask them to approve Local Eml, or export a `.pst` from Outlook instead.
 
-**Folders.** Leave the folder box empty to import `INBOX` only, or type folder names separated by commas (`INBOX, Sent, Work`). To pick from a list instead, press **Scan**: Local Eml asks the server for its folders and shows them as checkboxes, with **Check all** at the top. Folders the server marks as Trash, Spam or Gmail's All Mail carry a tag, so you can leave them out. Each mailbox becomes a folder under the account in folder view.
+**Folders.** Without a scan, an import takes `INBOX` only. To choose other folders, press **Scan**: Local Eml asks the server for its folders and shows them as checkboxes, with **Check all** at the top. Folders the server marks as Trash, Spam or Gmail's All Mail carry a tag, so you can leave them out. Each mailbox becomes a folder under the account in folder view.
 
-Typed names are checked against the server before anything is downloaded. Case doesn't matter when only one folder fits (`sent` finds `Sent`), and a name that isn't on the server stops the import with the list of folders that are.
+A saved account remembers its folders. If one of them is no longer on the server, the import stops and lists the folders that are.
 
 Local Eml only reads. It downloads copies and never moves, marks or deletes anything on the server.
 
