@@ -97,8 +97,10 @@ type RekaDate = NonNullable<DateRange['start']>
 
 // Ray Tomlinson sent the first networked email in 1971. Nothing in a local
 // archive can predate that, so it makes a better floor than an arbitrary year
-// — and it keeps the year list from scrolling into antiquity.
-const FIRST_EMAIL = new CalendarDate(1971, 9, 26) as unknown as RekaDate
+// — and it keeps the year list from scrolling into antiquity. The day itself
+// was never recorded, so the floor is the start of that year. Explained in
+// docs/site/search.md#before-1971.
+const FIRST_EMAIL = new CalendarDate(1971, 1, 1) as unknown as RekaDate
 const maxDate = today(getLocalTimeZone()) as unknown as RekaDate
 
 const YEARS_PER_PAGE = 12
