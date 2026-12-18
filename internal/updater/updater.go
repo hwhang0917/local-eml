@@ -357,11 +357,19 @@ func CurrentBinary() (string, error) {
 }
 
 func httpGet(ctx context.Context, url string, timeout time.Duration) ([]byte, error) {
+	return httpGetWith(ctx, url, timeout, nil)
+}
+
+// httpGetWith is httpGet with a hook to set extra request headers.
+func httpGetWith(ctx context.Context, url string, timeout time.Duration, prep func(*http.Request)) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set("User-Agent", httpUserAgent)
+	if prep != nil {
+		prep(req)
+	}
 	client := netguard.Client(timeout)
 	res, err := client.Do(req)
 	if err != nil {

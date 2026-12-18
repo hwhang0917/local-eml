@@ -29,6 +29,51 @@ const updateCacheTTL = 10 * time.Minute
 
 var updateChecker = &updateCache{}
 
+// wingetCache remembers which release winget offers. winget only gets a new
+// version once Microsoft merges its PR in microsoft/winget-pkgs, hours or days
+// after the GitHub release, and until then `winget upgrade` finds nothing. So
+// a winget copy is offered the newest version winget has, not the newest
+// GitHub release.
+type wingetCache struct {
+	mu        sync.Mutex
+	fetchedAt time.Time
+	latest    string // the GitHub tag the cached answer was worked out for
+	release   *updater.Release
+}
+
+var wingetChecker = &wingetCache{}
+
+// Swapped out in tests.
+var (
+	wingetLatest = updater.WingetLatest
+	releaseByTag = updater.ReleaseByTag
+)
+
+// offered returns the release a winget copy can upgrade to: latest itself
+// once winget has it, or the older release winget still offers. If winget's
+// list can't be read, latest is returned, as before this check existed.
+func (c *wingetCache) offered(ctx context.Context, latest *updater.Release, force bool) *updater.Release {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if !force && c.release != nil && c.latest == latest.Tag && time.Since(c.fetchedAt) < updateCacheTTL {
+		return c.release
+	}
+	out := latest
+	tag, err := wingetLatest(ctx)
+	switch {
+	case err != nil:
+		slog.Debug("winget version check failed", slog.String("err", err.Error()))
+	case updater.IsNewer(tag, latest.Tag):
+		rel, err := releaseByTag(ctx, tag)
+		if err != nil {
+			rel = &updater.Release{Tag: tag, URL: "https://github.com/hwhang0917/local-eml/releases/tag/" + tag}
+		}
+		out = rel
+	}
+	c.fetchedAt, c.latest, c.release = time.Now(), latest.Tag, out
+	return out
+}
+
 func (c *updateCache) get(ctx context.Context, force bool) (*updater.Release, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -75,7 +120,8 @@ func (s *Server) handleUpdateCheck(w http.ResponseWriter, r *http.Request) {
 	}
 	force := r.URL.Query().Get("force") == "1"
 	rel, err := updateChecker.get(r.Context(), force)
-	if m := managedBy(); m != updater.NotManaged {
+	m := managedBy()
+	if m != updater.NotManaged {
 		status.ManagedBy = string(m)
 		status.UpdateCommand = updater.UpdateCommand(m)
 	}
@@ -83,6 +129,9 @@ func (s *Server) handleUpdateCheck(w http.ResponseWriter, r *http.Request) {
 		status.Error = err.Error()
 		writeJSON(w, http.StatusOK, status)
 		return
+	}
+	if m == updater.Winget {
+		rel = wingetChecker.offered(r.Context(), rel, force)
 	}
 	status.Latest = rel.Tag
 	status.ReleaseURL = rel.URL
