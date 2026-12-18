@@ -1405,7 +1405,7 @@
       "export": "Export",
       "rename": "Rename…",
       "delete": "Remove from library…",
-      "delete_account": "A synced account's mail comes back on the next sync. Remove the account in Settings instead.",
+      "delete_account": "Folders of a mail account (IMAP, Outlook, Gmail) can't be removed: the mail is still on the server and comes back the next time the account imports. To disconnect the account, delete it under Saved accounts on the Import page.",
       "read_done": "Everything in {name} was already read | Marked {count} email in {name} as read | Marked {count} emails in {name} as read",
       "unread_done": "Everything in {name} was already unread | Marked {count} email in {name} as unread | Marked {count} emails in {name} as unread",
       "rename_title": "Rename",

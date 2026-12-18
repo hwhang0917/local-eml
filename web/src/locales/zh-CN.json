@@ -1405,7 +1405,7 @@
       "export": "导出",
       "rename": "重命名…",
       "delete": "从邮件库移除…",
-      "delete_account": "同步账户的邮件会在下次同步时回来。请在设置中删除该账户。",
+      "delete_account": "无法删除邮件账户（IMAP、Outlook、Gmail）的文件夹：邮件仍在服务器上，下次从该账户导入时会回来。要断开该账户，请在导入页面的“已保存的账户”中删除它。",
       "read_done": "{name} 中的邮件已全部是已读 | 已将 {name} 中的 {count} 封邮件标为已读 | 已将 {name} 中的 {count} 封邮件标为已读",
       "unread_done": "{name} 中的邮件已全部是未读 | 已将 {name} 中的 {count} 封邮件标为未读 | 已将 {name} 中的 {count} 封邮件标为未读",
       "rename_title": "重命名",
