@@ -32,6 +32,19 @@ Importing only reads. Local Eml never deletes, moves or marks read anything on a
 - IMAP passwords are only saved if you turn on background sync for a profile, and then they're encrypted with a key kept in your system's secure storage (Credential Manager, the Keychain or the Linux secret service), or in a file where there is none. See [Receiving new mail](./sync#what-happens-to-your-password).
 - Server names, bucket names, usernames and access key IDs are saved as plain text, since they aren't secret.
 
+## Google user data {#google-user-data}
+
+If you sign in with a Google account to import Gmail, Local Eml asks Google for read-only access to your mail (`gmail.readonly`) and for your email address.
+
+- **What it reads:** your list of labels, and the full messages in the labels you choose to import. Your email address names the account in your library.
+- **Where it goes:** only onto your computer, into the folder above. Local Eml has no server of its own, so no Google data reaches the developer or anyone else. It never changes, sends or deletes anything in your Gmail.
+- **What it keeps:** the imported messages and label names. If you turn on background sync, it also keeps the sign-in's refresh token, encrypted like a saved password. The access token stays in memory only.
+- **What it never does:** use your data for advertising, sell it, or use it to train AI models.
+- **AI agents:** if you turn on [AI agents](./ai-agents) (off by default), the agents you connect can read your library, Gmail messages included, and send what they read to their AI provider. That happens only because you set it up.
+- **Removing it:** deleting the profile removes the stored sign-in, and **Delete all data** removes the imported messages. Revoke Local Eml's access at any time at [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
+
+Local Eml's use and transfer of information received from Google APIs adheres to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
+
 ## Temporary sessions
 
 Use this when you want to open some `.eml` files, look through them, and leave nothing behind.
