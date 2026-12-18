@@ -39,7 +39,9 @@ const { isDemo } = useSession()
 const { importRuns, clearFinished, importActive, startImport, startS3Import, startImapImport } = useImports()
 const finishedImportCount = computed(() => importRuns.value.filter((r) => r.done).length)
 
-type Provider = 'local' | 's3' | 'imap'
+// Mail accounts have a tab each: IMAP (any server, with a password),
+// Outlook (Microsoft sign-in) and Gmail (Google sign-in, experimental).
+type Provider = 'local' | 's3' | 'imap' | OAuthProvider
 const provider = ref<Provider>('local')
 
 // --- local upload ---
@@ -117,9 +119,24 @@ const oauthInfos = ref<Record<OAuthProvider, OAuthInfo>>({
 const oauthProvider = computed<OAuthProvider | null>(() => (imapAuth.value === 'password' ? null : imapAuth.value))
 const isOAuth = computed(() => oauthProvider.value !== null)
 const oauthInfo = computed(() => (oauthProvider.value ? oauthInfos.value[oauthProvider.value] : null))
-// Google shows only when this build turns the experiment on, or when the
-// selected profile already uses it.
-const googleOffered = computed(() => oauthInfos.value.google.enabled === true || imapAuth.value === 'google')
+// The Gmail tab shows only when this build turns the experiment on, or
+// when a saved profile already uses Google.
+const googleOffered = computed(
+  () => oauthInfos.value.google.enabled === true || imapProfiles.value.some((p) => p.auth === 'google'),
+)
+// How the open tab signs in, and its saved profiles.
+const tabAuth = computed<IMAPAuth>(() =>
+  provider.value === 'microsoft' || provider.value === 'google' ? provider.value : 'password',
+)
+const tabProfiles = computed(() => imapProfiles.value.filter((p) => (p.auth || 'password') === tabAuth.value))
+const tabActiveSyncCount = computed(() => tabProfiles.value.filter((p) => p.sync_enabled).length)
+const mailTitle = computed(() =>
+  provider.value === 'microsoft'
+    ? t('import.outlook_title')
+    : provider.value === 'google'
+      ? t('import.gmail_title')
+      : t('import.imap_title'),
+)
 const oauthSignedIn = computed(() => oauthLogin.value?.status === 'done')
 // The selected profile keeps a sign-in with the form's provider for sync.
 const oauthStored = computed(() => {
@@ -144,21 +161,6 @@ async function loadOAuthInfo() {
       // Older server: Microsoft stays, sign-in reports it isn't set up;
       // Google stays hidden.
     }
-  }
-}
-
-function setImapAuth(a: IMAPAuth) {
-  const wasHost = oauthInfo.value?.host
-  if (a !== imapAuth.value) {
-    oauthLogin.value = null
-    oauthAutoUsername = ''
-  }
-  imapAuth.value = a
-  if (a !== 'password') {
-    imapForm.value.host = oauthInfos.value[a].host
-    imapForm.value.port = oauthInfos.value[a].port
-  } else if (wasHost && imapForm.value.host === wasHost && !activeImapProfile.value) {
-    imapForm.value.host = ''
   }
 }
 
@@ -285,7 +287,6 @@ const imapSyncOffOpen = computed({
   },
 })
 
-const imapActiveSyncCount = computed(() => imapProfiles.value.filter((p) => p.sync_enabled).length)
 
 const activeImapProfile = computed(() =>
   imapProfiles.value.find((p) => p.id === selectedImapProfileId.value) ?? null,
@@ -415,9 +416,15 @@ function applyImapProfile(p: IMAPProfile | null) {
   imapMissing.value = []
   oauthLogin.value = null
   oauthAutoUsername = ''
-  imapAuth.value = p?.auth ?? 'password'
+  imapAuth.value = p?.auth ?? tabAuth.value
   if (!p) {
     imapForm.value = emptyImap()
+    // A Microsoft or Google mailbox is always read from its own server.
+    const prov = oauthProvider.value
+    if (prov) {
+      imapForm.value.host = oauthInfos.value[prov].host
+      imapForm.value.port = oauthInfos.value[prov].port
+    }
     return
   }
   imapForm.value = {
@@ -437,6 +444,19 @@ function selectImapProfile(p: IMAPProfile | null) {
   selectedImapProfileId.value = p?.id ?? null
   applyImapProfile(p)
 }
+
+// Switching between the mail tabs starts a new profile unless the selected
+// one belongs to the tab.
+watch(provider, (v) => {
+  if (v !== 'imap' && v !== 'microsoft' && v !== 'google') return
+  const p = activeImapProfile.value
+  if (!p || (p.auth || 'password') !== tabAuth.value) selectImapProfile(null)
+})
+// The info arrives after the page opens: fill in an empty Outlook or Gmail
+// form's server then.
+watch(oauthInfos, () => {
+  if (!activeImapProfile.value && oauthProvider.value) applyImapProfile(null)
+}, { deep: true })
 
 function onImapSyncToggle(p: IMAPProfile, enabled: boolean) {
   if (enabled) void setImapSync(p, true)
@@ -596,6 +616,28 @@ async function confirmImap() {
         >
           {{ t('import.provider_imap') }}
         </button>
+        <button
+          :class="[segmentClass(provider === 'microsoft'), isDemo && desktopOnlyClass]"
+          :aria-pressed="provider === 'microsoft'"
+          :aria-disabled="isDemo || undefined"
+          :title="isDemo ? t('app.desktop_only_hint') : undefined"
+          data-testid="provider-outlook"
+          @click="!isDemo && (provider = 'microsoft')"
+        >
+          {{ t('import.provider_outlook') }}
+        </button>
+        <button
+          v-if="googleOffered"
+          :class="[segmentClass(provider === 'google'), isDemo && desktopOnlyClass]"
+          :aria-pressed="provider === 'google'"
+          :aria-disabled="isDemo || undefined"
+          :title="isDemo ? t('app.desktop_only_hint') : undefined"
+          data-testid="provider-gmail"
+          @click="!isDemo && (provider = 'google')"
+        >
+          {{ t('import.provider_gmail') }}
+          <span class="ml-1 rounded border border-current px-1 text-[10px] font-medium uppercase tracking-wide">{{ t('import.experimental') }}</span>
+        </button>
       </div>
       <DesktopOnlyNote v-if="isDemo" />
     </div>
@@ -699,20 +741,22 @@ async function confirmImap() {
 
       <Card v-else class="p-6 space-y-4">
         <div>
-          <h3 class="text-lg font-semibold mb-1">{{ t('import.imap_title') }}</h3>
-          <p class="text-sm text-muted-foreground">{{ t('import.imap_hint') }}</p>
+          <h3 class="text-lg font-semibold mb-1">{{ mailTitle }}</h3>
+          <p class="text-sm text-muted-foreground">
+            {{ oauthProvider ? t(`import.imap_auth_${oauthProvider}_hint`) : `${t('import.imap_hint')} ${t('import.imap_auth_password_hint')}` }}
+          </p>
         </div>
 
         <section class="space-y-2" :aria-label="t('import.imap_profiles_title')">
           <div class="flex items-baseline justify-between gap-3">
             <h4 class="text-sm font-medium">{{ t('import.imap_profiles_title') }}</h4>
-            <span v-if="imapProfiles.length" class="text-xs text-muted-foreground">
-              {{ t('import.imap_profiles_active', { n: imapActiveSyncCount, total: imapProfiles.length }) }}
+            <span v-if="tabProfiles.length" class="text-xs text-muted-foreground">
+              {{ t('import.imap_profiles_active', { n: tabActiveSyncCount, total: tabProfiles.length }) }}
             </span>
           </div>
           <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <ImapProfileCard
-              v-for="p in imapProfiles"
+              v-for="p in tabProfiles"
               :key="p.id"
               :profile="p"
               :selected="p.id === selectedImapProfileId"
@@ -788,44 +832,6 @@ async function confirmImap() {
               >{{ t('import.notify_unsupported') }}</span>
             </span>
           </label>
-        </div>
-
-        <div class="space-y-1.5">
-          <span class="block text-sm">{{ t('import.imap_auth') }}</span>
-          <div class="inline-flex max-w-full flex-wrap gap-1 p-1 rounded-lg bg-muted" role="group" :aria-label="t('import.imap_auth')">
-            <button
-              type="button"
-              :class="segmentClass(!isOAuth)"
-              :aria-pressed="!isOAuth"
-              data-testid="imap-auth-password"
-              @click="setImapAuth('password')"
-            >
-              {{ t('import.imap_auth_password') }}
-            </button>
-            <button
-              type="button"
-              :class="segmentClass(imapAuth === 'microsoft')"
-              :aria-pressed="imapAuth === 'microsoft'"
-              data-testid="imap-auth-microsoft"
-              @click="setImapAuth('microsoft')"
-            >
-              {{ t('import.imap_auth_microsoft') }}
-            </button>
-            <button
-              v-if="googleOffered"
-              type="button"
-              :class="segmentClass(imapAuth === 'google')"
-              :aria-pressed="imapAuth === 'google'"
-              data-testid="imap-auth-google"
-              @click="setImapAuth('google')"
-            >
-              {{ t('import.imap_auth_google') }}
-              <span class="ml-1 rounded border border-current px-1 text-[10px] font-medium uppercase tracking-wide">{{ t('import.experimental') }}</span>
-            </button>
-          </div>
-          <p class="text-xs text-muted-foreground">
-            {{ t(`import.imap_auth_${imapAuth}_hint`) }}
-          </p>
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
