@@ -19,6 +19,10 @@ const props = defineProps<{
   confirmTitleKey: string
   confirmHintKey: string
   startKey: string
+  // The button that opens the confirm step, and the line under the buttons
+  // that says what saving the connection is for.
+  nextKey: string
+  saveHintKey: string
   busyKey: string
   busy: boolean
   start: (cfg: S3ImportConfig) => Promise<void>
@@ -192,17 +196,17 @@ const {
       </div>
     </section>
 
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
       <Button variant="outline" :disabled="!valid" @click="saveProfile">
         {{ activeProfile ? t('import.s3_profile_save') : t('import.s3_profile_save_new') }}
       </Button>
       <PromptDialog
         v-model:open="nameDialogOpen"
-        :title="t('import.profile_name_title')"
-        :description="t('import.profile_name_body')"
-        :label="t('import.profile_name_label')"
+        :title="t('import.s3_name_title')"
+        :description="t('import.s3_name_body')"
+        :label="t('import.s3_name_label')"
         :initial-value="suggestedName"
-        :confirm-label="t('import.s3_profile_save')"
+        :confirm-label="t('import.s3_profile_save_new')"
         :cancel-label="t('import.cancel')"
         :busy="saving"
         @submit="saveProfileAs"
@@ -219,7 +223,8 @@ const {
         destructive
         @confirm="deleteProfile"
       />
-      <Button class="ml-auto" :disabled="!valid" @click="review">{{ t('import.review') }}</Button>
+      <Button class="ml-auto" :disabled="!valid" data-testid="s3-next" @click="review">{{ t(nextKey) }}</Button>
     </div>
+    <p v-if="!activeProfile" class="text-xs text-muted-foreground">{{ t(saveHintKey) }}</p>
   </Card>
 </template>

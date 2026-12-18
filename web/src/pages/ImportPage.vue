@@ -696,6 +696,8 @@ async function confirmImap() {
         confirm-title-key="import.confirm_title"
         confirm-hint-key="import.s3_confirm_hint"
         start-key="import.confirm"
+        next-key="import.s3_next"
+        save-hint-key="import.s3_save_hint"
         busy-key="import.busy"
         :busy="importActive"
         :start="startS3Import"
@@ -906,17 +908,17 @@ async function confirmImap() {
           />
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <Button variant="outline" :disabled="!canSaveImapProfile" @click="saveImapProfile">
             {{ activeImapProfile ? t('import.imap_profile_save') : t('import.imap_profile_save_new') }}
           </Button>
           <PromptDialog
             v-model:open="imapNameDialogOpen"
-            :title="t('import.profile_name_title')"
-            :description="t('import.profile_name_body')"
-            :label="t('import.profile_name_label')"
+            :title="t('import.imap_name_title')"
+            :description="t('import.imap_name_body')"
+            :label="t('import.imap_name_label')"
             :initial-value="imapSuggestedName"
-            :confirm-label="t('import.imap_profile_save')"
+            :confirm-label="t('import.imap_profile_save_new')"
             :cancel-label="t('import.cancel')"
             :busy="imapSaving"
             @submit="saveImapProfileAs"
@@ -933,8 +935,9 @@ async function confirmImap() {
             destructive
             @confirm="deleteImapProfile"
           />
-          <Button class="ml-auto" :disabled="!imapValid" @click="reviewImap">{{ t('import.review') }}</Button>
+          <Button class="ml-auto" :disabled="!imapValid" data-testid="imap-next" @click="reviewImap">{{ t('import.imap_next') }}</Button>
         </div>
+        <p v-if="!activeImapProfile" class="text-xs text-muted-foreground">{{ t('import.imap_save_hint') }}</p>
       </Card>
     </NeedsNetwork>
 

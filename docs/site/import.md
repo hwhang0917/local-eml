@@ -31,7 +31,7 @@ IMAP is the standard way mail apps read a mailbox on a server. Enter the server 
 
 ### Outlook.com, Hotmail and Microsoft 365 {#microsoft}
 
-Microsoft doesn't accept a password from mail apps anymore, so a Microsoft mailbox signs in a different way. Under **Sign in with**, pick **Microsoft account**. The server is filled in for you (`outlook.office365.com`). Click **Sign in with Microsoft**, choose your account on Microsoft's page and allow Local Eml to read your mail. The form updates by itself, and your address goes in the username box.
+Microsoft doesn't accept a password from mail apps anymore, so a Microsoft mailbox signs in a different way. Open the **Outlook** tab on the Import page; it has no server or password boxes, because the server is always `outlook.office365.com`. Click **Sign in with Microsoft**, choose your account on Microsoft's page and allow Local Eml to read your mail. Your address is filled in by itself. To read a shared mailbox instead, open **Advanced** and type its address.
 
 Think of it as a valet key: Microsoft gives Local Eml a key that only reads mail over IMAP, and you never hand over your password. You can take the key back at any time under **Privacy → Apps and services** at [account.microsoft.com](https://account.microsoft.com/privacy/app-access) (for a work or school account, at [myapps.microsoft.com](https://myapps.microsoft.com)).
 
@@ -45,7 +45,7 @@ Typed names are checked against the server before anything is downloaded. Case d
 
 Local Eml only reads. It downloads copies and never moves, marks or deletes anything on the server.
 
-You can save the connection details as a **profile** so you don't have to type them again. Saved profiles show up as cards at the top of the IMAP tab, and clicking one fills in the form. The password isn't saved; you type it each time. The only exception is if you turn on background sync for that profile with the switch on its card. A Microsoft sign-in follows the same rule: without background sync you sign in again for each import. See [Receiving new mail](./sync).
+Click **Save account** to keep the connection details so you don't have to type them again. Saved accounts show up as cards at the top of the tab (IMAP accounts on the IMAP tab, Microsoft accounts on the Outlook tab), and clicking one fills in the form. The password isn't saved; you type it each time. The only exception is if you turn on background sync for that account with the switch on its card. A Microsoft sign-in follows the same rule: without background sync you sign in again for each import. See [Receiving new mail](./sync).
 
 ## S3 bucket
 
@@ -61,8 +61,8 @@ In the **S3-compatible service** box, enter the service's address as the **Endpo
 
 For MinIO and most servers you run yourself, also turn on **Path-style addressing**. It changes where the bucket name goes in the address: `nas.local:9000/mail` instead of `mail.nas.local:9000`. If a self-hosted server says the bucket doesn't exist or the connection fails, this switch is the usual fix. When the region is left empty, `us-east-1` is used, which is what most of these services expect.
 
-### Saved profiles
+### Saved connections {#saved-profiles}
 
-Everything except the secret key can be saved as a profile. Saved profiles appear as cards above the form, on both the **Import** and **Export** pages, so one profile works for both. Each card shows the bucket, prefix, region or endpoint, and whether it uses a saved access key ID or your computer's own credentials. Click a card to fill in the form, then type the secret key.
+Click **Save connection** to keep everything except the secret key. Saved connections appear as cards above the form, on both the **Import** and **Export** pages, so one connection works for both. Each card shows the bucket, prefix, region or endpoint, and whether it uses a saved access key ID or your computer's own credentials. Click a card to fill in the form, then type the secret key.
 
-Deleting a profile only forgets the saved details. Nothing in the bucket is touched.
+Deleting a saved connection only forgets the saved details. Nothing in the bucket is touched.
