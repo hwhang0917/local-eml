@@ -96,8 +96,8 @@ var Google = &Provider{
 const GoogleScopes = "https://www.googleapis.com/auth/gmail.readonly openid email"
 
 // GoogleClientID is Local Eml's Google Cloud "Desktop app" OAuth client
-// (project runfridge). It identifies the app and is not a secret.
-const GoogleClientID = "205499482054-3moektppdm92kiau9am9mqc3hl7tc9fm.apps.googleusercontent.com"
+// (project local-eml). It identifies the app and is not a secret.
+const GoogleClientID = "480276367727-g72d7o4kl6bgntn6pf1vvcc6v85s31a6.apps.googleusercontent.com"
 
 // GoogleClientSecret is that client's "secret". Google says an installed
 // app's secret can't be kept secret (it ships in every copy), but it is

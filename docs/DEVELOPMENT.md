@@ -80,7 +80,7 @@ delete). Labels are the folders (system labels named as Gmail's IMAP names them,
 `[Gmail]/All Mail`), background sync follows the History API, and there is no live push (the
 interval poll picks up new mail). It needs a Google Cloud project with the **Gmail API** turned
 on and an OAuth client of type **Desktop app**. Local Eml's own client (Google Cloud project
-`runfridge`) has its ID in `internal/mailauth/providers.go`. Its secret is never committed (GitHub
+`local-eml`) has its ID in `internal/mailauth/providers.go`. Its secret is never committed (GitHub
 push protection blocks it, and Google may disable a client whose secret shows up in public code):
 release builds bake it in with `-ldflags -X .../mailauth.GoogleClientSecret=` from the
 `GOOGLE_CLIENT_SECRET` Actions secret, `make build` does the same from
