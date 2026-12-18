@@ -1099,6 +1099,17 @@ export const api = {
     return fetch(`${API_ROOT}/api/imap/${provider}/login/${encodeURIComponent(id)}`).then(jsonOrThrow<OAuthLogin>)
   },
 
+  /** Finishes a browser sign-in from the address of the page the provider
+   *  sent the browser back to, when that page couldn't load (Local Eml on
+   *  another computer). */
+  completeOAuthLogin(provider: OAuthProvider, id: string, address: string) {
+    return fetch(`${API_ROOT}/api/imap/${provider}/login/${encodeURIComponent(id)}/complete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ address }),
+    }).then(jsonOrThrow<OAuthLogin>)
+  },
+
   cancelOAuthLogin(provider: OAuthProvider, id: string) {
     return fetch(`${API_ROOT}/api/imap/${provider}/login/${encodeURIComponent(id)}`, { method: 'DELETE' }).then(
       okOrThrow,

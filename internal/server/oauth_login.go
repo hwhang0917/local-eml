@@ -40,6 +40,9 @@ type oauthLogin struct {
 	prov    *mailauth.Provider
 	mode    string
 	authURL string
+	// Browser sign-in only: its redirect listener, which a pasted address
+	// can also finish.
+	browser *mailauth.BrowserLogin
 	// Device code sign-in only.
 	userCode  string
 	verifyURI string
@@ -242,7 +245,7 @@ func (s *Server) handleOAuthLogin(p *mailauth.Provider) http.HandlerFunc {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return
 			}
-			l.authURL = b.URL
+			l.authURL, l.browser = b.URL, b
 			go func() {
 				defer cancel()
 				defer b.Close()
@@ -269,6 +272,42 @@ func (s *Server) handleOAuthLoginStatus(p *mailauth.Provider) http.HandlerFunc {
 		if l == nil {
 			http.Error(w, "sign-in not found or expired", http.StatusNotFound)
 			return
+		}
+		writeJSON(w, http.StatusOK, l.view())
+	}
+}
+
+// handleOAuthLoginComplete finishes a browser sign-in from the address of
+// the page the provider sent the browser to, pasted by hand. That page is on
+// this computer's loopback port, which a browser on another computer (Local
+// Eml on a server) can't reach, so it fails to load; its address still
+// carries the one-time code.
+func (s *Server) handleOAuthLoginComplete(p *mailauth.Provider) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		l := s.oauthLogins.get(p, chi.URLParam(r, "id"))
+		if l == nil {
+			http.Error(w, "sign-in not found or expired", http.StatusNotFound)
+			return
+		}
+		if l.browser == nil {
+			http.Error(w, "only a browser sign-in takes an address", http.StatusBadRequest)
+			return
+		}
+		var body struct {
+			Address string `json:"address"`
+		}
+		if !decodeJSON(w, r, &body) {
+			return
+		}
+		if err := l.browser.Complete(r.Context(), body.Address); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		// The waiting goroutine records the result; give it a moment so the
+		// answer already says done.
+		deadline := time.Now().Add(2 * time.Second)
+		for l.view().Status == "pending" && time.Now().Before(deadline) {
+			time.Sleep(20 * time.Millisecond)
 		}
 		writeJSON(w, http.StatusOK, l.view())
 	}

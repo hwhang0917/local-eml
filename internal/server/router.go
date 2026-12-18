@@ -175,6 +175,7 @@ func (s *Server) Router() http.Handler {
 			api.With(offlineGuard).Post("/imap/"+p.ID+"/login", s.handleOAuthLogin(p))
 			api.Get("/imap/"+p.ID+"/login/{id}", s.handleOAuthLoginStatus(p))
 			api.Delete("/imap/"+p.ID+"/login/{id}", s.handleOAuthLoginCancel(p))
+			api.With(offlineGuard).Post("/imap/"+p.ID+"/login/{id}/complete", s.handleOAuthLoginComplete(p))
 		}
 		api.Get("/imap/sync-interval", s.handleGetSyncInterval)
 		api.Put("/imap/sync-interval", s.handlePutSyncInterval)

@@ -37,6 +37,8 @@ Think of it as a valet key: Microsoft gives Local Eml a key that only reads mail
 
 If the computer running Local Eml has no browser, for example the background service on a server, click **Use a code**. Local Eml shows a short code; open `microsoft.com/devicelogin` on your phone or any computer, type the code and sign in there.
 
+You can also sign in in your usual browser on another computer: after you allow access, the page Microsoft sends you to won't load, because it points at the computer running Local Eml. Copy that tab's whole address, open **Page didn't load? Paste its address** in Local Eml and paste it there.
+
 A work or school account may show "Need admin approval". That means your organization only lets apps its IT team approved read mail. Ask them to approve Local Eml, or export a `.pst` from Outlook instead.
 
 **Folders.** Without a scan, an import takes `INBOX` only. To choose other folders, press **Scan**: Local Eml asks the server for its folders and shows them as checkboxes, with **Check all** at the top. Folders the server marks as Trash, Spam or Gmail's All Mail carry a tag, so you can leave them out. Each mailbox becomes a folder under the account in folder view.
