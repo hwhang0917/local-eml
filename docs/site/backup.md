@@ -6,7 +6,7 @@ Local Eml may end up holding the only copy of your old mail, so it's worth keepi
 
 The **Export** page saves your whole library as one `.zip` file, or uploads it to an S3 bucket, on AWS or any of the [S3-compatible services](./import#minio-cloudflare-r2-backblaze-b2-and-others). Files that are already in the bucket are skipped, so you can run the same export again safely.
 
-The `.zip` also contains a copy of the database, minus any saved passwords. After you import the `.eml` files from it, for example on a new computer, **Settings → Backup & restore → Restore → Export file** brings back your stars, categories, settings and profiles.
+The `.zip` also contains a copy of the database, minus any saved passwords. After you import the `.eml` files from it, for example on a new computer, **Settings → Backup & restore → Restore → Export file** brings back your stars, categories, settings and saved accounts.
 
 ## Export some messages {#exporting-search-results}
 
@@ -34,7 +34,7 @@ If you've deleted mail from your mailbox after archiving it, Local Eml may hold 
 
 Backups run while Local Eml is running: all the time if you installed it as a background service, or while its window is open otherwise. A backup that was due while it was closed runs a couple of minutes after it next starts. The first backup copies everything. After that, each backup copies only new mail, so it usually takes seconds. Nothing is ever deleted from the backup folder, so mail you delete in Local Eml stays in the backup. If a backup fails, for example because the drive isn't plugged in, the card shows why and when the last good backup was, and Local Eml tries again an hour later.
 
-The folder holds an `emails` folder with one `.eml` file per message, and `local-eml.db` with your stars, categories, settings and profiles (without passwords). To restore on a new computer, go to **Settings → Backup & restore**, choose **Backup folder** under **Restore**, pick the folder, and click **Restore**. The messages come in as an import, then your stars, categories and settings are merged.
+The folder holds an `emails` folder with one `.eml` file per message, and `local-eml.db` with your stars, categories, settings and saved accounts (without passwords). To restore on a new computer, go to **Settings → Backup & restore**, choose **Backup folder** under **Restore**, pick the folder, and click **Restore**. The messages come in as an import, then your stars, categories and settings are merged.
 
 ### Encrypted backups {#encrypted-backups}
 

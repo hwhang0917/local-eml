@@ -65,7 +65,7 @@ brew upgrade local-eml               # Homebrew
 
 ## S3 导入失败并提示“not found: check the region and bucket name” {#an-s3-import-fails-with-not-found-check-the-region-and-bucket-name}
 
-Local Eml 根据存储桶和区域拼出的地址不存在。请检查配置中的区域：它必须是存储桶的 AWS 区域代码，例如 `ap-northeast-2`，而不是城市名称。然后检查存储桶名称是否有输入错误。对于兼容 S3 的服务，请改为检查端点 URL，并尝试开启**路径样式寻址**。参阅 [S3 存储桶](./import#s3-bucket)。
+Local Eml 根据存储桶和区域拼出的地址不存在。请检查已保存连接中的区域：它必须是存储桶的 AWS 区域代码，例如 `ap-northeast-2`，而不是城市名称。然后检查存储桶名称是否有输入错误。对于兼容 S3 的服务，请改为检查端点 URL，并尝试开启**路径样式寻址**。参阅 [S3 存储桶](./import#s3-bucket)。
 
 ## 查找日志文件 {#finding-the-log-file}
 

@@ -58,6 +58,14 @@ The buttons next to the search box are shortcuts for search filters. Clicking on
 - **Reset** clears the search box and the sort order.
 - **Group by conversation** shows each conversation as one row, using its newest message. Click the count to see the rest.
 
+### Why can't I pick a date before 1971? {#before-1971}
+
+Because that's when email between computers began. In 1971 Ray Tomlinson, an engineer at BBN, sent the first email from one computer to another over the ARPANET, the network that grew into the internet. The two machines sat side by side in the same room, and he picked `@` to separate the person's name from the computer's. Nobody wrote down the day. Tomlinson later said the test messages "were entirely forgettable and I have, therefore, forgotten them", so the picker starts on 1 January 1971.
+
+People were already leaving each other messages on a single shared computer before that, such as MIT's CTSS in 1965, but those never left the machine, so none of them can end up in your archive.
+
+If a message shows a date before 1971, the computer that sent it had its clock set wrong. To find those, type `before:1971` in the search box.
+
 ## Saved searches
 
 If you run the same search often, save it. Type the search, or click the filters you want, then open **Saved** (the bookmark button) and choose **Save this search**. Give it a name, such as "Receipts" for `receipt filename:pdf -from:newsletter`.

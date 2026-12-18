@@ -8,7 +8,7 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Downloads](https://img.shields.io/github/downloads/hwhang0917/local-eml/total)](https://github.com/hwhang0917/local-eml/releases)
 
-Local Eml keeps your old email on your own computer and lets you search and read it offline. You can give it `.eml` files, a folder, a `.zip`, an `.mbox` or an Outlook `.pst`, or pull mail from an IMAP account or an S3 bucket (AWS or an S3-compatible service such as MinIO, Cloudflare R2 or Backblaze B2). Your mail never leaves your machine, unless you choose to let an AI agent read it.
+Local Eml keeps your old email on your own computer and lets you search and read it offline. You can give it `.eml` files, a folder, a `.zip`, an `.mbox` or an Outlook `.pst`, or pull mail from an IMAP account (Outlook.com and Microsoft 365 just sign in with Microsoft) or an S3 bucket (AWS or an S3-compatible service such as MinIO, Cloudflare R2 or Backblaze B2). Your mail never leaves your machine, unless you choose to let an AI agent read it.
 
 It's meant for archiving. If your mailbox is full, you can copy the old messages out, keep them as ordinary `.eml` files, and still find them later.
 
@@ -29,7 +29,7 @@ It is not an email client. You can't write, send or reply to mail, and it never 
 - **Read safely.** HTML mail opens in a locked-down frame, links show where they really go, and messages that look like phishing get a warning. Hangul (HWP, HWPX), Word, Excel and PowerPoint attachments open right in the app, source code and Markdown files are shown formatted, and you can see what's inside a zip without unpacking it. You can also download any message as its original `.eml` file.
 - **Find any attachment.** The Attachments page lists every file in every message, so you can find that PDF by name, type, sender or date without remembering which email it came in. File name searches look inside zip attachments too.
 - **See who you talk to.** The Contacts page lists everyone in your archive, most mail first. Each person's page shows your conversations, the files they sent and when you were in touch, and `with:`, `from:me` or `to:me` find the same mail in a search.
-- **Keep up with new mail.** Turn on background sync for an IMAP profile and new mail arrives within seconds on servers that support IMAP IDLE, with an optional desktop notification. The password is stored encrypted, and its key sits in your system's keychain (Credential Manager, Keychain or the Linux secret service), or in a private file where there isn't one.
+- **Keep up with new mail.** Turn on background sync for a saved IMAP or Outlook account and new mail arrives within seconds on servers that support IMAP IDLE, with an optional desktop notification. The password or Microsoft sign-in is stored encrypted, and its key sits in your system's keychain (Credential Manager, Keychain or the Linux secret service), or in a private file where there isn't one.
 - **Tidy up.** Put messages in colour categories, including ones you make yourself. Select many messages (Shift-click selects a whole run) to categorize them, mark them read or unread or delete them, or delete one while you read it. Print a whole message, or save it as a PDF. Settings → Duplicates finds mail you imported twice and keeps one copy.
 - **See what you have.** The Stats page charts your mail over time, shows when mail arrives, who sends the most, and what takes up space.
 - **Take it with you.** Export everything as one `.zip`, or upload it to AWS S3 or an S3-compatible service. To hand over just some mail, export a search's results or your selection as `.eml` files, one `.mbox` or a PDF.
@@ -37,7 +37,7 @@ It is not an email client. You can't write, send or reply to mail, and it never 
 - **Back it up.** Automatic backup copies new mail into a folder on an external drive, a NAS or a synced cloud folder, daily or weekly, encrypted with a passphrase if you like ([age](https://age-encryption.org) format, so the backup opens even without Local Eml).
 - **Stay offline.** No account, no analytics, no telemetry. The app only goes online for IMAP, S3, the update check and remote images you choose to load, and [every connection is listed](https://local-eml.runfridge.dev/docs/network). Offline mode, or starting with `--offline`, blocks all of them.
 
-The app has light and dark themes (or follows your computer), and the app and the documentation are available in English, Korean, Japanese and Simplified Chinese.
+The app has light and dark themes (or follows your computer). For easier reading, a Colour vision setting adds letters and patterns where colours carry meaning, and you can pick the text size, a reading font (Atkinson Hyperlegible or OpenDyslexic) and wider spacing; see [`ACCESSIBILITY.md`](ACCESSIBILITY.md). The app and the documentation are available in English, Korean, Japanese and Simplified Chinese.
 
 ## Performance
 

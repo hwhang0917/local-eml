@@ -12,9 +12,9 @@ This downloads straight from Gmail, and can keep fetching new mail later.
 2. In Local Eml, go to **Import** and choose **IMAP**.
 3. Enter `imap.gmail.com` as the host, `993` as the port, your Gmail address as the username, and the app password.
 4. To get all your mail, set the folder to `[Gmail]/All Mail`. The name depends on your Gmail language; in Korean it's `[Gmail]/전체보관함`. To get only your inbox, leave it as `INBOX`.
-5. Save it as a profile and start the import. A large account takes a while. You can stop and continue later, and nothing is downloaded twice.
+5. Click **Save account** and start the import. A large account takes a while. You can stop and continue later, and nothing is downloaded twice.
 
-If you want new mail to keep coming in, turn on background sync for the profile. See [Receiving new mail](../sync).
+If you want new mail to keep coming in, turn on background sync for the saved account. See [Receiving new mail](../sync).
 
 ## Option B: Google Takeout
 

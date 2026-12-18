@@ -143,3 +143,26 @@ export function setMeFilter(raw: string, mode: MeFilter): string {
   const token = { '': '', from: 'from:me', to: 'to:me', not_from: '-from:me' }[mode]
   return [kept, token].filter(Boolean).join(' ')
 }
+
+// Ray Tomlinson sent the first email between two computers in 1971; the day
+// was never recorded. Keep in step with FIRST_EMAIL in DateRangePicker.vue.
+export const FIRST_EMAIL_YEAR = 1971
+
+/**
+ * True when the query's dates all lie before 1971, so nothing can match: a
+ * `before:` on or before 1 Jan 1971, or an `until:` / `on:` in 1970 or
+ * earlier. The list uses it to explain an empty result with a small joke
+ * instead of a plain "no matches".
+ */
+export function searchesBeforeEmail(raw: string): boolean {
+  return parseSearch(raw).some((c) => {
+    if (c.negate || (c.field !== 'before' && c.field !== 'until' && c.field !== 'on')) return false
+    const m = /^(\d{4})(?:-(\d{1,2})(?:-(\d{1,2}))?)?$/.exec(c.value)
+    if (!m) return false
+    const year = Number(m[1])
+    if (c.field !== 'before') return year < FIRST_EMAIL_YEAR
+    const month = m[2] ? Number(m[2]) : 1
+    const day = m[3] ? Number(m[3]) : 1
+    return year < FIRST_EMAIL_YEAR || (year === FIRST_EMAIL_YEAR && month === 1 && day === 1)
+  })
+}
