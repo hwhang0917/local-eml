@@ -32,6 +32,14 @@ Local Eml 只接受来自你自己电脑（`127.0.0.1`）的连接。你网络�
 - IMAP 密码只有在你为某个配置开启后台同步时才会保存，并且会用一个密钥加密，该密钥存放在系统的安全存储中（凭据管理器、钥匙串或 Linux Secret Service），没有安全存储时则存放在文件中。参阅[接收新邮件](./sync#what-happens-to-your-password)。
 - 服务器名称、存储桶名称、用户名和 Access Key ID 以明文保存，因为它们不是机密。
 
+### 什么在保护你保存的登录凭据 {#what-protects-your-saved-logins}
+
+当只有数据库或备份被复制时，这个密钥能保护保存的密码和登录凭据。Local Eml 自己的备份从不包含它们。但它无法防范拿到整个 `.local-eml` 文件夹及其密钥的人（在密钥存放于文件的系统上），也无法防范以你的身份运行的程序。大多数邮件应用也是如此。为了安全：
+
+- **开启磁盘加密：** Windows 用 BitLocker，macOS 用 FileVault，Linux 用 LUKS。它也会保护以普通文件形式保存的邮件。
+- **尽量使用应用专用密码或登录，而不是你的主密码。** 你可以单独撤销它，而不必修改密码。
+- **如果你认为文件夹被复制了，** 请撤销应用专用密码或登录授权（[Microsoft](https://account.live.com/consent/Manage)、[Google](https://myaccount.google.com/permissions)），或修改邮箱密码。
+
 ## Google 用户数据 {#google-user-data}
 
 如果你使用 Google 账户登录以导入 Gmail，Local Eml 会向 Google 请求只读的邮件访问权限（`gmail.readonly`）和你的邮箱地址。
