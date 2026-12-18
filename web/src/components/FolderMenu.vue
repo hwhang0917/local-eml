@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
   ChevronRight, Download, FileArchive, Mail, Mailbox, MailOpen, MoreHorizontal, Pencil, Printer, Tag, Trash2,
@@ -33,6 +34,8 @@ const props = defineProps<{
   canDelete: boolean
   /** Why delete is greyed out (a synced account), or "" when it isn't. */
   deleteBlocked?: string
+  /** Where to manage the account instead, shown under deleteBlocked. */
+  deleteLink?: string
   /** Keeps the button visible, as in the list header. */
   alwaysVisible?: boolean
   disabled?: boolean
@@ -137,6 +140,15 @@ const panel = 'z-50 min-w-52 rounded-lg border border-hairline bg-background p-1
             <span>{{ t('folders.menu.delete') }}</span>
             <span v-if="props.deleteBlocked" class="max-w-56 text-xs text-muted-foreground">{{ props.deleteBlocked }}</span>
           </span>
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="props.canDelete && props.deleteBlocked && props.deleteLink" as-child>
+          <RouterLink
+            :to="props.deleteLink"
+            :class="cn(item, 'pl-8 text-xs text-primary underline-offset-2 hover:underline')"
+            data-testid="folder-menu-account-link"
+          >
+            {{ t('folders.menu.manage_account') }}
+          </RouterLink>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenuPortal>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, nextTick, onMounted, onUnmounted, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { cn, desktopOnlyClass, fieldClass, segmentClass } from '@/lib/utils'
 import { formatBytes } from '@/lib/format'
@@ -43,6 +44,7 @@ const finishedImportCount = computed(() => importRuns.value.filter((r) => r.done
 // Outlook (Microsoft sign-in) and Gmail (Google sign-in, experimental).
 type Provider = 'local' | 's3' | 'imap' | OAuthProvider
 const provider = ref<Provider>('local')
+const route = useRoute()
 
 // --- local upload ---
 const stagedFiles = ref<File[]>([])
@@ -377,11 +379,25 @@ async function setSyncInterval(v: string | undefined) {
   }
 }
 
-onMounted(() => {
-  loadImapProfiles()
+onMounted(async () => {
   void loadOAuthInfo()
   loadSyncInterval()
+  await loadImapProfiles()
+  openFromLink()
 })
+
+// Other pages link here as /import?tab=imap|outlook|gmail|s3, with
+// &account=<id> to open one saved account (the folder menu does, for an
+// account whose folders can't be removed).
+const TAB_LINKS: Record<string, Provider> = { imap: 'imap', outlook: 'microsoft', gmail: 'google', s3: 's3', local: 'local' }
+function openFromLink() {
+  const tab = TAB_LINKS[String(route.query.tab ?? '')]
+  if (!tab) return
+  provider.value = tab
+  const id = Number(route.query.account)
+  const p = imapProfiles.value.find((x) => x.id === id)
+  if (p) void nextTick(() => selectImapProfile(p))
+}
 
 // The cards show live state the server changes on its own: the push
 // connection comes up a moment after sync is switched on, and each sync moves

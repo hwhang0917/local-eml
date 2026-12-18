@@ -8,7 +8,7 @@ import {
   ChevronDown, MailOpen, MessagesSquare, PanelLeftClose, Tag, Trash2, PanelLeftOpen, Paperclip, RotateCcw, Send, Star, UserRound, X,
 } from '@lucide/vue'
 import { TooltipContent, TooltipPortal, TooltipProvider, TooltipRoot, TooltipTrigger } from 'reka-ui'
-import { api, quarantined, type BulkAction, type Email, type EmailState, type FolderTree, type MailSource } from '@/lib/api'
+import { api, quarantined, type BulkAction, type Email, type EmailState, type FolderTree, type IMAPProfile, type MailSource } from '@/lib/api'
 import {
   displayPath, folderClause, folderNodes, isAccount, parseFolderSel, visibleNodes,
   type FolderNode, type FolderSel,
@@ -655,6 +655,29 @@ function deleteBlocked(m: MenuTarget) {
   return isAccount(m.src) ? t('folders.menu.delete_account') : ''
 }
 
+// Where an account's saved connection lives on the Import page, for the
+// link under the greyed-out delete. Saved accounts are matched by the name
+// the importer gives the source (the username, plus @host without an @).
+const savedAccounts = ref<IMAPProfile[]>([])
+onMounted(async () => {
+  try {
+    savedAccounts.value = await api.listIMAPProfiles()
+  } catch {
+    /* no link then; the note still says where to go */
+  }
+})
+const AUTH_TAB: Record<string, string> = { password: 'imap', microsoft: 'outlook', google: 'gmail' }
+function accountLink(m: MenuTarget): string {
+  if (!isAccount(m.src)) return ''
+  if (m.src.kind === 's3') return '/import?tab=s3'
+  const name = m.src.name.toLowerCase()
+  const p = savedAccounts.value.find((x) => {
+    const user = x.username.toLowerCase()
+    return name === user || name === `${user}@${x.host.toLowerCase()}`
+  })
+  return p ? `/import?tab=${AUTH_TAB[p.auth || 'password']}&account=${p.id}` : '/import?tab=imap'
+}
+
 async function afterFolderChange() {
   await Promise.all([loadList(), loadTree()])
   if (openSha.value && !items.value.some((e) => e.sha256 === openSha.value)) openEmail('')
@@ -928,7 +951,7 @@ const rowOn = 'forced-selected bg-primary/10 text-primary font-medium hover:bg-p
           <span class="absolute right-1 top-1/2 -translate-y-1/2">
             <FolderMenu
               :name="sourceTarget(v).name" :read-tracking="readTracking" :categories="assignOptions" :can-delete="canDelete"
-              :delete-blocked="deleteBlocked(sourceTarget(v))" :disabled="menuBusy"
+              :delete-blocked="deleteBlocked(sourceTarget(v))" :delete-link="accountLink(sourceTarget(v))" :disabled="menuBusy"
               :open="menuOpen(`m${sourceTarget(v).id}`)" @update:open="(o: boolean) => setMenuOpen(`m${sourceTarget(v).id}`, o)"
               v-on="menuHandlers(sourceTarget(v))"
             />
@@ -965,7 +988,7 @@ const rowOn = 'forced-selected bg-primary/10 text-primary font-medium hover:bg-p
             <span class="absolute right-1 top-1/2 -translate-y-1/2">
               <FolderMenu
                 :name="nodeTarget(v, n).name" :read-tracking="readTracking" :categories="assignOptions" :can-delete="canDelete"
-                :delete-blocked="deleteBlocked(nodeTarget(v, n))" :disabled="menuBusy"
+                :delete-blocked="deleteBlocked(nodeTarget(v, n))" :delete-link="accountLink(nodeTarget(v, n))" :disabled="menuBusy"
                 :open="menuOpen(`m${nodeTarget(v, n).id}`)" @update:open="(o: boolean) => setMenuOpen(`m${nodeTarget(v, n).id}`, o)"
                 v-on="menuHandlers(nodeTarget(v, n))"
               />
@@ -1007,7 +1030,7 @@ const rowOn = 'forced-selected bg-primary/10 text-primary font-medium hover:bg-p
               <span class="absolute right-1 top-1/2 -translate-y-1/2">
                 <FolderMenu
                   :name="sourceTarget(v).name" :read-tracking="readTracking" :categories="assignOptions" :can-delete="canDelete"
-                  :delete-blocked="deleteBlocked(sourceTarget(v))" :disabled="menuBusy"
+                  :delete-blocked="deleteBlocked(sourceTarget(v))" :delete-link="accountLink(sourceTarget(v))" :disabled="menuBusy"
                   :open="menuOpen(`m${sourceTarget(v).id}`)" @update:open="(o: boolean) => setMenuOpen(`m${sourceTarget(v).id}`, o)"
                   v-on="menuHandlers(sourceTarget(v))"
                 />
@@ -1037,7 +1060,7 @@ const rowOn = 'forced-selected bg-primary/10 text-primary font-medium hover:bg-p
                 <span class="absolute right-1 top-1/2 -translate-y-1/2">
                   <FolderMenu
                     :name="nodeTarget(v, n).name" :read-tracking="readTracking" :categories="assignOptions" :can-delete="canDelete"
-                    :delete-blocked="deleteBlocked(nodeTarget(v, n))" :disabled="menuBusy"
+                    :delete-blocked="deleteBlocked(nodeTarget(v, n))" :delete-link="accountLink(nodeTarget(v, n))" :disabled="menuBusy"
                     :open="menuOpen(`m${nodeTarget(v, n).id}`)" @update:open="(o: boolean) => setMenuOpen(`m${nodeTarget(v, n).id}`, o)"
                     v-on="menuHandlers(nodeTarget(v, n))"
                   />
@@ -1151,7 +1174,7 @@ const rowOn = 'forced-selected bg-primary/10 text-primary font-medium hover:bg-p
           <span v-if="headerTarget" class="ml-auto shrink-0">
           <FolderMenu
             :name="headerTarget.name" :read-tracking="readTracking" :categories="assignOptions" :can-delete="canDelete"
-            :delete-blocked="deleteBlocked(headerTarget)" :disabled="menuBusy" always-visible testid="folder-header-menu"
+            :delete-blocked="deleteBlocked(headerTarget)" :delete-link="accountLink(headerTarget)" :disabled="menuBusy" always-visible testid="folder-header-menu"
             :open="menuOpen('header')" @update:open="(o: boolean) => setMenuOpen('header', o)"
             v-on="menuHandlers(headerTarget)"
           />
