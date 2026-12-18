@@ -651,8 +651,10 @@ function menuHandlers(m: MenuTarget) {
     delete: () => askDelete(m),
   }
 }
+// A mail account's folders can go unless a saved account still syncs it in
+// the background, which would download the mail straight back.
 function deleteBlocked(m: MenuTarget) {
-  return isAccount(m.src) ? t('folders.menu.delete_account') : ''
+  return savedAccountFor(m)?.sync_enabled ? t('folders.menu.delete_account') : ''
 }
 
 // Where an account's saved connection lives on the Import page, for the
@@ -667,15 +669,17 @@ onMounted(async () => {
   }
 })
 const AUTH_TAB: Record<string, string> = { password: 'imap', microsoft: 'outlook', google: 'gmail' }
-function accountLink(m: MenuTarget): string {
-  if (!isAccount(m.src)) return ''
-  if (m.src.kind === 's3') return '/import?tab=s3'
+function savedAccountFor(m: MenuTarget): IMAPProfile | undefined {
+  if (m.src.kind !== 'imap') return undefined
   const name = m.src.name.toLowerCase()
-  const p = savedAccounts.value.find((x) => {
+  return savedAccounts.value.find((x) => {
     const user = x.username.toLowerCase()
     return name === user || name === `${user}@${x.host.toLowerCase()}`
   })
-  return p ? `/import?tab=${AUTH_TAB[p.auth || 'password']}&account=${p.id}` : '/import?tab=imap'
+}
+function accountLink(m: MenuTarget): string {
+  const p = savedAccountFor(m)
+  return p ? `/import?tab=${AUTH_TAB[p.auth || 'password']}&account=${p.id}` : ''
 }
 
 async function afterFolderChange() {

@@ -15,8 +15,10 @@ import (
 // ErrFolderNotFound is returned for an unknown folder id.
 var ErrFolderNotFound = errors.New("folder not found")
 
-// ErrFolderIsAccount is returned when deleting a folder of an account (IMAP,
-// S3): the next sync would bring the mail straight back.
+// ErrFolderIsAccount is returned when deleting a folder of a mail account
+// that a saved account still syncs in the background: the next sync would
+// bring the mail straight back. Turning sync off, or deleting the saved
+// account, lifts it.
 var ErrFolderIsAccount = errors.New("folders of a synced account can't be deleted")
 
 // MaxFolderLabel bounds a display name, in characters.
@@ -101,7 +103,8 @@ type FolderDeleteResult struct {
 // with the mail filed there. A message also filed in a folder that stays is
 // only unfiled from the removed ones, so deleting a PST never takes away the
 // IMAP copy of the same bytes. On a source's own folder the whole imported
-// file goes, source row included. Accounts are refused (ErrFolderIsAccount).
+// file goes, source row included. An account that background sync still
+// fetches is refused (ErrFolderIsAccount).
 //
 // The original file and any mail server are never touched; importing the
 // file again brings everything back.
@@ -112,8 +115,19 @@ func (s *Store) DeleteFolder(ctx context.Context, id int64) (FolderDeleteResult,
 		if err != nil {
 			return err
 		}
-		if f.kind == SourceIMAP || f.kind == SourceS3 {
-			return ErrFolderIsAccount
+		if f.kind == SourceIMAP {
+			// The source key is lower(username@host), as the importer names
+			// an IMAP login (Gmail and Outlook included).
+			var synced bool
+			if err := tx.QueryRowContext(ctx, `
+				SELECT EXISTS (SELECT 1 FROM imap_profiles p JOIN mail_sources m ON m.id = ?
+				  WHERE p.sync_enabled = 1 AND lower(p.username || '@' || p.host) = m.key)`,
+				f.sourceID).Scan(&synced); err != nil {
+				return err
+			}
+			if synced {
+				return ErrFolderIsAccount
+			}
 		}
 		// The doomed folders go into a temp table so the queries below can
 		// say "inside" and "outside" without repeating the path match.
