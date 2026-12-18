@@ -150,6 +150,8 @@
     "loading": "正在加载…",
     "no_emails": "没有邮件。",
     "no_matches": "没有符合搜索条件的邮件。",
+    "before_email": "除非你有月光宝盒，否则穿越不回去了。电子邮件 1971 年才诞生。",
+    "before_email_link": "为什么不能早于 1971 年？",
     "no_subject": "（无主题）",
     "has_attachments": "有附件",
     "table_caption": "邮件库。选择主题以打开邮件。",

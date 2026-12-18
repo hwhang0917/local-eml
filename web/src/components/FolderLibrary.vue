@@ -26,7 +26,8 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import PromptDialog from '@/components/ui/PromptDialog.vue'
 import FolderMenu from '@/components/FolderMenu.vue'
 import { toast } from 'vue-sonner'
-import { clauseValue, hasClause, meFilter, replaceClauses, setMeFilter, toggleClause, type MeFilter, type SearchClause } from '@/lib/searchQuery'
+import { clauseValue, hasClause, meFilter, replaceClauses, searchesBeforeEmail, setMeFilter, toggleClause, type MeFilter, type SearchClause } from '@/lib/searchQuery'
+import BeforeEmailNote from '@/components/BeforeEmailNote.vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import CategoryMenu, { type CategoryOption } from '@/components/ui/CategoryMenu.vue'
@@ -1191,7 +1192,8 @@ const rowOn = 'forced-selected bg-primary/10 text-primary font-medium hover:bg-p
       <div ref="listEl" class="min-h-0 flex-1 overflow-y-auto" data-testid="folder-list">
         <p v-if="listError" class="p-4 text-sm text-destructive">{{ listError }}</p>
         <p v-else-if="!loading && items.length === 0" class="p-6 text-center text-sm text-muted-foreground">
-          {{ fq ? t('folders.no_match') : t('folders.empty') }}
+          <BeforeEmailNote v-if="fq && searchesBeforeEmail(fq)" />
+          <template v-else>{{ fq ? t('folders.no_match') : t('folders.empty') }}</template>
         </p>
         <div
           v-for="e in items"

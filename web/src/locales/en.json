@@ -150,6 +150,8 @@
     "loading": "Loading…",
     "no_emails": "No emails.",
     "no_matches": "No emails match this search.",
+    "before_email": "Great Scott! You'd need a time machine for this. Email didn't exist before 1971.",
+    "before_email_link": "Why before 1971?",
     "no_subject": "(no subject)",
     "has_attachments": "Has attachments",
     "table_caption": "Email library. Select a subject to open the message.",

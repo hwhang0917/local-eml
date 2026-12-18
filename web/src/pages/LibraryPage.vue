@@ -31,7 +31,8 @@ import { onMailSignal } from '@/composables/useMailEvents'
 import { onUndoApplied, recordBulkCategory, recordBulkRead, undoAction } from '@/lib/undo'
 import { useSession } from '@/composables/useSession'
 import { hasModifier, isTypingTarget } from '@/lib/keys'
-import { clauseValue, hasClause, highlightTerms, meFilter, replaceClauses, setMeFilter, toggleClause, type MeFilter, type SearchClause } from '@/lib/searchQuery'
+import { clauseValue, hasClause, highlightTerms, meFilter, replaceClauses, searchesBeforeEmail, setMeFilter, toggleClause, type MeFilter, type SearchClause } from '@/lib/searchQuery'
+import BeforeEmailNote from '@/components/BeforeEmailNote.vue'
 import { buttonClass, cn } from '@/lib/utils'
 import Input from '@/components/ui/Input.vue'
 import Button from '@/components/ui/Button.vue'
@@ -1019,7 +1020,8 @@ if (!LEGACY_PARAMS.some((k) => param(k) !== '')) void load()
               <template v-if="starredOnly">{{ t('library.no_starred') }}</template>
               <template v-else-if="unreadOnly">{{ t('library.no_unread') }}</template>
               <template v-else-if="q">
-                <p>{{ t('library.no_matches') }}</p>
+                <BeforeEmailNote v-if="searchesBeforeEmail(q)" />
+                <p v-else>{{ t('library.no_matches') }}</p>
                 <Button variant="outline" size="sm" class="mt-3" @click="resetFilters">{{ t('library.reset') }}</Button>
               </template>
               <template v-else>

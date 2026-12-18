@@ -21,6 +21,7 @@ import {
   RangeCalendarRoot,
 } from 'reka-ui'
 import { weekStartsOn } from '@/lib/format'
+import { FIRST_EMAIL_YEAR } from '@/lib/searchQuery'
 import Button from '@/components/ui/Button.vue'
 
 // labelClass: how the words hide while no range is chosen (a toolbar with
@@ -100,7 +101,7 @@ type RekaDate = NonNullable<DateRange['start']>
 // — and it keeps the year list from scrolling into antiquity. The day itself
 // was never recorded, so the floor is the start of that year. Explained in
 // docs/site/search.md#before-1971.
-const FIRST_EMAIL = new CalendarDate(1971, 1, 1) as unknown as RekaDate
+const FIRST_EMAIL = new CalendarDate(FIRST_EMAIL_YEAR, 1, 1) as unknown as RekaDate
 const maxDate = today(getLocalTimeZone()) as unknown as RekaDate
 
 const YEARS_PER_PAGE = 12
