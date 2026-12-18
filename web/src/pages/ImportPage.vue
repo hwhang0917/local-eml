@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, nextTick, onMounted, onUnmounted, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { cn, desktopOnlyClass, fieldClass, segmentClass } from '@/lib/utils'
 import { formatBytes } from '@/lib/format'
@@ -45,6 +45,7 @@ const finishedImportCount = computed(() => importRuns.value.filter((r) => r.done
 type Provider = 'local' | 's3' | 'imap' | OAuthProvider
 const provider = ref<Provider>('local')
 const route = useRoute()
+const router = useRouter()
 
 // --- local upload ---
 const stagedFiles = ref<File[]>([])
@@ -241,6 +242,15 @@ const canScanImap = computed(
     imapForm.value.username.trim().length > 0 &&
     imapHasCredential.value,
 )
+
+// Signing in is all the Outlook and Gmail forms ask for, so once it
+// finishes the address goes in (unless a shared mailbox was typed under
+// Advanced) and the folder list is fetched right away.
+watch(oauthSignedIn, (done) => {
+  if (!done || !isOAuth.value) return
+  if (!imapForm.value.username.trim() && oauthLogin.value?.email) imapForm.value.username = oauthLogin.value.email
+  void scanImapFolders()
+})
 
 async function scanImapFolders() {
   if (!canScanImap.value) return
@@ -467,7 +477,22 @@ function selectImapProfile(p: IMAPProfile | null) {
 watch(provider, (v) => {
   if (v !== 'imap' && v !== 'microsoft' && v !== 'google') return
   const p = activeImapProfile.value
-  if (!p || (p.auth || 'password') !== tabAuth.value) selectImapProfile(null)
+  if (p && (p.auth || 'password') === tabAuth.value) return
+  // Outlook and Gmail open on the first saved account, which is usually the
+  // only one and already signed in, instead of a fresh sign-in.
+  const first = v !== 'imap' ? tabProfiles.value[0] : undefined
+  selectImapProfile(first ?? null)
+})
+
+// The open tab and account live in the address (?tab=…&account=…), so a
+// refresh comes back to the same place.
+const TAB_NAMES: Partial<Record<Provider, string>> = { s3: 's3', imap: 'imap', microsoft: 'outlook', google: 'gmail' }
+watch([provider, selectedImapProfileId], ([v, id]) => {
+  const tab = TAB_NAMES[v]
+  const mail = v === 'imap' || v === 'microsoft' || v === 'google'
+  // Always replace: comparing with route.query would read it before an
+  // earlier replace has landed, and drop this one.
+  void router.replace({ query: { ...route.query, tab: tab ?? undefined, account: mail && id != null ? String(id) : undefined } })
 })
 // The info arrives after the page opens: fill in an empty Outlook or Gmail
 // form's server then.
