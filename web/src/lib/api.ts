@@ -506,6 +506,17 @@ export interface IMAPProfile {
   push?: PushState
 }
 
+/** How revoking a deleted account's access went. */
+export interface IMAPRevokeResult {
+  /**
+   * revoked; failed (offline, no network, or refused); shared (another
+   * saved account signs in as the same login, so access was kept);
+   * no_token (nothing stored to revoke with); unsupported.
+   */
+  revoke: 'revoked' | 'failed' | 'shared' | 'no_token' | 'unsupported'
+  error?: string
+}
+
 export interface S3Profile {
   id: number
   name: string
@@ -1075,6 +1086,17 @@ export const api = {
 
   deleteIMAPProfile(id: number) {
     return fetch(`${API_ROOT}/api/imap/profiles/${id}`, { method: 'DELETE' }).then(okOrThrow)
+  },
+
+  /**
+   * Deletes a saved account after asking its provider (Google) to end
+   * Local Eml's access. The account is deleted whatever the provider says;
+   * the reply tells how the revoke went.
+   */
+  deleteIMAPProfileAndRevoke(id: number) {
+    return fetch(`${API_ROOT}/api/imap/profiles/${id}?revoke=1`, { method: 'DELETE' }).then(
+      jsonOrThrow<IMAPRevokeResult>,
+    )
   },
 
   getIMAPSyncInterval() {

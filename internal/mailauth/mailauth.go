@@ -49,6 +49,10 @@ type Provider struct {
 	Name string
 
 	authURL, tokenURL, deviceURL string
+	// revokeURL ends a grant from the app's side (RFC 7009). Empty when the
+	// provider has none: Microsoft only lets the user remove an app's
+	// access themselves (ManageAccessURLs).
+	revokeURL string
 
 	// Scopes asked for.
 	Scopes string
@@ -415,13 +419,53 @@ func emailFromIDToken(idToken string) string {
 }
 
 // SetEndpointForTest points every request of p at a fake server (paths
-// /authorize, /token and /devicecode) and returns a function that undoes
+// /authorize, /token, /devicecode and /revoke) and returns a function that undoes
 // it. Tests only.
 func (p *Provider) SetEndpointForTest(u string) (restore func()) {
-	a, t, d := p.authURL, p.tokenURL, p.deviceURL
+	a, t, d, rv := p.authURL, p.tokenURL, p.deviceURL, p.revokeURL
 	p.authURL, p.tokenURL = u+"/authorize", u+"/token"
 	if d != "" {
 		p.deviceURL = u + "/devicecode"
 	}
-	return func() { p.authURL, p.tokenURL, p.deviceURL = a, t, d }
+	if rv != "" {
+		p.revokeURL = u + "/revoke"
+	}
+	return func() { p.authURL, p.tokenURL, p.deviceURL, p.revokeURL = a, t, d, rv }
+}
+
+// ErrNoRevoke is returned by Revoke for a provider that has no revoke
+// endpoint.
+var ErrNoRevoke = errors.New("this provider can't remove an app's access from the app")
+
+// CanRevoke reports whether Revoke can end this provider's grants.
+func (p *Provider) CanRevoke() bool { return p.revokeURL != "" }
+
+// Revoke asks the provider to end the grant behind token, a refresh token
+// (RFC 7009). For Google that removes Local Eml's access to the whole
+// Google account: every refresh token it issued to this app for that
+// account stops working, on every computer.
+func (p *Provider) Revoke(ctx context.Context, token string) error {
+	if !p.CanRevoke() {
+		return ErrNoRevoke
+	}
+	form := url.Values{"token": {token}}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, p.revokeURL, strings.NewReader(form.Encode()))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusOK {
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<16))
+		return nil
+	}
+	oe := Error{Provider: p.Name}
+	if json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&oe) == nil && oe.Code != "" {
+		return &oe
+	}
+	return fmt.Errorf("%s: revoke: %s", p.label(), resp.Status)
 }

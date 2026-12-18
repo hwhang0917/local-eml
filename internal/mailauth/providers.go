@@ -73,6 +73,7 @@ var Google = &Provider{
 	Name:                "google",
 	authURL:             "https://accounts.google.com/o/oauth2/v2/auth",
 	tokenURL:            "https://oauth2.googleapis.com/token",
+	revokeURL:           "https://oauth2.googleapis.com/revoke",
 	Scopes:              GoogleScopes,
 	defaultClientID:     GoogleClientID,
 	clientIDEnv:         "LOCAL_EML_GOOGLE_CLIENT_ID",
