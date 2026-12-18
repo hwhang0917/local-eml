@@ -167,6 +167,15 @@ func TestBrowserSignIn(t *testing.T) {
 	if resp.StatusCode != http.StatusOK || !strings.Contains(string(page), "로그인했습니다") {
 		t.Fatalf("callback %d: %s", resp.StatusCode, page)
 	}
+	// The tab names the app and shows its icon, and the CSP lets that inline
+	// icon load.
+	if !strings.Contains(string(page), "<title>로그인했습니다 · Local Eml</title>") ||
+		!strings.Contains(string(page), `<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBOR`) {
+		t.Fatalf("title or icon missing: %s", page)
+	}
+	if csp := resp.Header.Get("Content-Security-Policy"); !strings.Contains(csp, "img-src data:") {
+		t.Fatalf("CSP %q blocks the icon", csp)
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	tok, err := b.Wait(ctx)

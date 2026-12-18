@@ -2,6 +2,8 @@ package mailauth
 
 import (
 	"context"
+	_ "embed"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"html"
@@ -214,8 +216,19 @@ func pageLang(accept string) string {
 	return "en"
 }
 
+// faviconPNG is the app's 32×32 tab icon (a copy of web/public/favicon.png).
+// It goes inline as a data: address, so the tab shows the app icon without
+// a second request to this short-lived server.
+//
+//go:embed favicon.png
+var faviconPNG []byte
+
+var faviconLink = `<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,` +
+	base64.StdEncoding.EncodeToString(faviconPNG) + `">`
+
 // pageStyle styles the redirect page. It is self-contained:
-// the CSP allows inline styles only, so no fonts, images or scripts load.
+// the CSP allows inline styles and the inline favicon only, so no fonts,
+// remote images or scripts load.
 const pageStyle = `<style>
 :root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--fg:#111827;--muted:#6b7280;--line:#e5e7eb}
 @media (prefers-color-scheme:dark){:root{--bg:#0b0d10;--card:#16191e;--fg:#f3f4f6;--muted:#9ca3af;--line:#262a31}}
@@ -250,14 +263,14 @@ func writePage(w http.ResponseWriter, lang string, ok bool, detail string) {
 		extra = `<p class="detail">` + html.EscapeString(detail) + `</p>`
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src data:")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	if !ok {
 		w.WriteHeader(http.StatusBadRequest)
 	}
 	_, _ = fmt.Fprintf(w, `<!doctype html><html lang="%s"><head><meta charset="utf-8">`+
-		`<meta name="viewport" content="width=device-width,initial-scale=1"><title>%s · Local Eml</title>%s</head>`+
+		`<meta name="viewport" content="width=device-width,initial-scale=1"><title>%s · Local Eml</title>%s%s</head>`+
 		`<body><main class="%s"><div class="mark">%s</div><h1>%s</h1><p>%s</p>%s<footer>Local Eml</footer></main></body></html>`,
-		lang, html.EscapeString(heading), pageStyle, class, icon, html.EscapeString(heading), html.EscapeString(line), extra)
+		lang, html.EscapeString(heading), faviconLink, pageStyle, class, icon, html.EscapeString(heading), html.EscapeString(line), extra)
 }
