@@ -8,13 +8,6 @@ import {
   ChevronRight,
   Download,
   ExternalLink,
-  File,
-  FileArchive,
-  FileImage,
-  FilePlay,
-  FileSpreadsheet,
-  FileText,
-  FileType,
   Lock,
   Mail,
   RotateCcw,
@@ -28,11 +21,20 @@ import {
   type AttachmentListParams,
   type ZipFile,
 } from '@/lib/api'
-import { previewKind } from '@/lib/attachmentPreview'
-import { startDownload } from '@/lib/download'
+import { KIND_ICONS } from '@/lib/attachmentKinds'
 import { splitPath } from '@/lib/zipPreview'
 import Highlight from '@/components/ui/Highlight.vue'
-import { dateFormat, formatBytes, formatDate, formatDateAbsolute, formatDateCompact, senderName } from '@/lib/format'
+import {
+  attachmentName,
+  dateFormat,
+  formatBytes,
+  formatDate,
+  formatDateAbsolute,
+  formatDateCompact,
+  isoFromSeconds,
+  senderName,
+} from '@/lib/format'
+import { useAttachmentOpener } from '@/composables/useAttachmentOpener'
 import { onMailSignal } from '@/composables/useMailEvents'
 import { atLeastLg, atLeastMd, atLeastSm, atLeastXl } from '@/composables/useWidth'
 import { PAGE_SIZES, useListQuery } from '@/composables/useListQuery'
@@ -154,24 +156,6 @@ function resetFilters() {
 const pageInfo = computed(() => pageLabel(items.value.length, total.value))
 const kindTotal = computed(() => ATTACHMENT_KINDS.reduce((sum, k) => sum + (kindCounts.value[k] ?? 0), 0))
 
-const KIND_ICONS: Record<AttachmentKind, unknown> = {
-  image: FileImage,
-  pdf: FileType,
-  document: FileText,
-  spreadsheet: FileSpreadsheet,
-  archive: FileArchive,
-  media: FilePlay,
-  other: File,
-}
-
-function displayName(a: AttachmentItem) {
-  return a.filename || t('viewer.attachment_fallback', { index: a.index })
-}
-
-function isoDate(secs: number) {
-  return secs > 0 ? new Date(secs * 1000).toISOString() : ''
-}
-
 // Mirrors the server's inlineSafe: only these open in a browser tab. The
 // server enforces it anyway; this decides whether to offer "Open" at all.
 function canOpen(a: AttachmentItem) {
@@ -193,23 +177,9 @@ function emailRoute(a: AttachmentItem) {
 // Clicking a file name always stays on this page: a file we can render opens
 // in the preview modal, anything else asks before downloading. The row's
 // icons keep their direct jobs (open in a tab, download, go to the email).
-const previewing = ref<AttachmentItem | null>(null)
-const previewOpen = ref(false)
-const confirming = ref<AttachmentItem | null>(null)
-const confirmOpen = ref(false)
-function openAttachment(a: AttachmentItem) {
-  if (previewKind(a)) {
-    previewing.value = a
-    previewOpen.value = true
-  } else {
-    confirming.value = a
-    confirmOpen.value = true
-  }
-}
-function download(a: AttachmentItem) {
-  startDownload(downloadURL(a), a.filename).catch((err) =>
-    toast.error(t('download.failed'), { description: String(err) }))
-}
+const {
+  previewing, previewOpen, confirming, confirmOpen, open: openAttachment, download,
+} = useAttachmentOpener()
 
 // --- zips open like threads: a count badge expands the files inside ---
 
@@ -420,19 +390,19 @@ const colCount = computed(() => (stacked.value ? 2 : 4) + Number(atLeastMd.value
                 </button>
                 <button
                   type="button"
-                  :title="displayName(a)"
+                  :title="attachmentName(a)"
                   aria-haspopup="dialog"
                   class="min-w-0 truncate rounded-xs text-left font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   @click="openAttachment(a)"
-                >{{ displayName(a) }}</button>
+                >{{ attachmentName(a) }}</button>
               </span>
               <!-- Below sm: the date and sender columns, on a small line. -->
               <span v-if="stacked" class="mt-0.5 flex min-w-0 items-center gap-1.5 pl-6 text-xs text-muted-foreground">
                 <time
                   class="shrink-0"
-                  :datetime="isoDate(a.sent_at) || undefined"
-                  :title="formatDateAbsolute(isoDate(a.sent_at))"
-                >{{ formatDateCompact(isoDate(a.sent_at)) }}</time>
+                  :datetime="isoFromSeconds(a.sent_at) || undefined"
+                  :title="formatDateAbsolute(isoFromSeconds(a.sent_at))"
+                >{{ formatDateCompact(isoFromSeconds(a.sent_at)) }}</time>
                 <span aria-hidden="true">·</span>
                 <span class="min-w-0 truncate" :title="a.email_from"><ContactLink :header="a.email_from">{{ senderName(a.email_from) }}</ContactLink></span>
               </span>
@@ -444,9 +414,9 @@ const colCount = computed(() => (stacked.value ? 2 : 4) + Number(atLeastMd.value
             <template v-if="!stacked">
               <td class="px-3 py-2 whitespace-nowrap text-muted-foreground">
                 <time
-                  :datetime="isoDate(a.sent_at) || undefined"
-                  :title="dateFormat === 'relative' ? formatDateAbsolute(isoDate(a.sent_at)) : undefined"
-                >{{ formatDate(isoDate(a.sent_at)) }}</time>
+                  :datetime="isoFromSeconds(a.sent_at) || undefined"
+                  :title="dateFormat === 'relative' ? formatDateAbsolute(isoFromSeconds(a.sent_at)) : undefined"
+                >{{ formatDate(isoFromSeconds(a.sent_at)) }}</time>
               </td>
               <td class="px-3 py-2 truncate" :title="a.email_from"><ContactLink :header="a.email_from">{{ senderName(a.email_from) }}</ContactLink></td>
             </template>
@@ -466,7 +436,7 @@ const colCount = computed(() => (stacked.value ? 2 : 4) + Number(atLeastMd.value
                   target="_blank"
                   rel="noopener"
                   :title="t('attachments.open')"
-                  :aria-label="t('attachments.open_named', { name: displayName(a) })"
+                  :aria-label="t('attachments.open_named', { name: attachmentName(a) })"
                   class="inline-flex h-7 w-7 items-center justify-center rounded-sm text-muted-foreground
                     hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
@@ -476,7 +446,7 @@ const colCount = computed(() => (stacked.value ? 2 : 4) + Number(atLeastMd.value
                 <a
                   :href="downloadURL(a)"
                   :title="t('viewer.download')"
-                  :aria-label="t('attachments.download_named', { name: displayName(a) })"
+                  :aria-label="t('attachments.download_named', { name: attachmentName(a) })"
                   class="inline-flex h-7 w-7 items-center justify-center rounded-sm text-muted-foreground
                     hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
@@ -557,12 +527,12 @@ const colCount = computed(() => (stacked.value ? 2 : 4) + Number(atLeastMd.value
     <AttachmentPreviewDialog
       v-model:open="previewOpen"
       :attachment="previewing"
-      :name="previewing ? displayName(previewing) : ''"
+      :name="previewing ? attachmentName(previewing) : ''"
     />
     <ConfirmDialog
       v-model:open="confirmOpen"
       :title="t('attachments.download_confirm.title')"
-      :description="confirming ? t('attachments.download_confirm.body', { name: displayName(confirming), size: formatBytes(confirming.size) }) : ''"
+      :description="confirming ? t('attachments.download_confirm.body', { name: attachmentName(confirming), size: formatBytes(confirming.size) }) : ''"
       :confirm-label="t('viewer.download')"
       :cancel-label="t('attachments.download_confirm.cancel')"
       @confirm="confirming && download(confirming)"

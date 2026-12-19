@@ -85,6 +85,11 @@ export function formatDateAbsolute(iso: string | undefined): string {
   return dateFormatter(i18n.global.locale.value, ABSOLUTE_LONG).format(d)
 }
 
+/** Unix seconds as an ISO string; '' for 0 (no date), so formatters show nothing. */
+export function isoFromSeconds(secs: number): string {
+  return secs > 0 ? new Date(secs * 1000).toISOString() : ''
+}
+
 /** Unix seconds (the IMAP profile's last_synced_at) in the long absolute form. */
 export function formatEpoch(ts: number): string {
   return dateFormatter(i18n.global.locale.value, ABSOLUTE_LONG).format(new Date(ts * 1000))
