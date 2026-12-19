@@ -558,6 +558,21 @@ func mergeAndRemove(ctx context.Context, imp *importer.Importer, dir string) err
 	return tempsession.Remove(dir)
 }
 
+// storeOptions picks how the database is opened. The in-browser web app
+// needs every write on disk and cannot memory-map; elsewhere the memory map
+// follows the env var, then the saved preference.
+func storeOptions(demo demoMode, pref prefs.Prefs) (opts []store.Option, mmapOn, mmapFromEnv bool) {
+	mmapOn, mmapFromEnv = mmapChoice(os.Getenv(mmapEnv), pref)
+	if demo.webApp {
+		return []store.Option{store.FullSync(), store.NoMmap()}, false, mmapFromEnv
+	}
+	if !mmapOn {
+		slog.Info("database memory map off", "set_by_env", mmapFromEnv)
+		return []store.Option{store.NoMmap()}, false, mmapFromEnv
+	}
+	return nil, true, mmapFromEnv
+}
+
 // run serves on p until shutdown. Its defers close the database and the log,
 // which serve relies on before deleting a temporary folder.
 func run(p paths.Paths, prefsFile string, opts serveOptions) int {
@@ -587,19 +602,11 @@ func run(p paths.Paths, prefsFile string, opts serveOptions) int {
 	defer cancel()
 
 	demo := demoFromEnv()
-	var storeOpts []store.Option
 	pref, err := prefs.Load(prefsFile)
 	if err != nil {
 		slog.Warn("ignoring unreadable prefs", "file", prefsFile, "err", err)
 	}
-	mmapOn, mmapFromEnv := mmapChoice(os.Getenv(mmapEnv), pref)
-	if demo.webApp {
-		storeOpts = append(storeOpts, store.FullSync(), store.NoMmap())
-		mmapOn = false
-	} else if !mmapOn {
-		slog.Info("database memory map off", "set_by_env", mmapFromEnv)
-		storeOpts = append(storeOpts, store.NoMmap())
-	}
+	storeOpts, mmapOn, mmapFromEnv := storeOptions(demo, pref)
 	st, err := store.Open(ctx, p.DBFile(), storeOpts...)
 	if err != nil {
 		slog.Error("open store", "err", err)
