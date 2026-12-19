@@ -28,6 +28,7 @@ import { pageTitle } from '@/lib/app'
 import { KIND_ICONS } from '@/lib/attachmentKinds'
 import { attachmentName, formatBytes, formatDate, formatDateAbsolute, isoFromSeconds, senderName } from '@/lib/format'
 import { useAttachmentOpener } from '@/composables/useAttachmentOpener'
+import { TYPING_DEBOUNCE_MS } from '@/composables/useListQuery'
 import { NO_CATEGORY, parseCategoryValue, useCategories } from '@/composables/useCategories'
 import { useSelectionExport, type ExportFormat } from '@/composables/useSelectionExport'
 import { onMailSignal } from '@/composables/useMailEvents'
@@ -47,7 +48,6 @@ import VolumeChart from '@/components/charts/VolumeChart.vue'
 
 const THREAD_PAGE = 20
 const FILE_PAGE = 12
-const TYPING_DEBOUNCE_MS = 250
 
 const route = useRoute()
 const router = useRouter()

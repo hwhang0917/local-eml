@@ -22,7 +22,6 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 // Everyone in the archive, most mail first: who fills it up, and a way in to
 // each person's page.
 
-const TYPING_DEBOUNCE_MS = 250
 type SortCol = NonNullable<ContactListParams['sort']>
 type Order = NonNullable<ContactListParams['order']>
 
@@ -35,7 +34,9 @@ const me = ref<string[]>([])
 const meGuessed = ref(false)
 const loading = ref(false)
 const loadError = ref('')
-const { param, pushQuery, offset, limit, goPrevPage, goNextPage, setPageSize, pageLabel } = useListQuery('contacts-page-size')
+const {
+  param, pushQuery, offset, limit, goPrevPage, goNextPage, setPageSize, pageLabel, typedFilter, sortBy,
+} = useListQuery('contacts-page-size')
 
 const q = computed(() => param('q'))
 const starredOnly = computed(() => param('starred') === '1')
@@ -43,14 +44,7 @@ const writtenTo = computed(() => param('written') === '1')
 const sort = computed<SortCol>(() => param('sort', 'count') as SortCol)
 const order = computed<Order>(() => param('order', sort.value === 'name' ? 'asc' : 'desc') as Order)
 
-const searchInput = ref(q.value)
-const pushSearch = useDebounceFn((v: string) => pushQuery({ q: v || undefined, offset: undefined }), TYPING_DEBOUNCE_MS)
-watch(searchInput, (v) => {
-  if (v !== q.value) pushSearch(v)
-})
-watch(q, (v) => {
-  if (v !== searchInput.value) searchInput.value = v
-})
+const searchInput = typedFilter('q')
 
 const params = computed<ContactListParams>(() => ({
   q: q.value || undefined,
@@ -90,8 +84,7 @@ const stopMailSignal = onMailSignal(() => void refreshSoon())
 onUnmounted(stopMailSignal)
 
 function setSort(col: SortCol) {
-  if (sort.value === col) pushQuery({ sort: col, order: order.value === 'asc' ? 'desc' : 'asc', offset: undefined })
-  else pushQuery({ sort: col, order: col === 'name' ? 'asc' : 'desc', offset: undefined })
+  sortBy(col, col === 'name' ? 'asc' : 'desc', { sort: sort.value, order: order.value })
 }
 
 async function toggleStar(c: Contact) {

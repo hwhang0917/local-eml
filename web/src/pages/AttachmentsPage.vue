@@ -49,7 +49,6 @@ import PageNav from '@/components/ui/PageNav.vue'
 import SortHeader from '@/components/ui/SortHeader.vue'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 
-const TYPING_DEBOUNCE_MS = 250
 const ALL_KINDS = 'all'
 
 type SortCol = NonNullable<AttachmentListParams['sort']>
@@ -65,7 +64,7 @@ const kindCounts = ref<Partial<Record<AttachmentKind, number>>>({})
 const loading = ref(false)
 const loadError = ref('')
 const {
-  param, pushQuery, offset, limit, goPrevPage, goNextPage, setPageSize, setDateRange, pageLabel,
+  param, pushQuery, offset, limit, goPrevPage, goNextPage, setPageSize, setDateRange, pageLabel, typedFilter, sortBy,
 } = useListQuery('attachments-page-size')
 
 const q = computed(() => param('q'))
@@ -79,21 +78,8 @@ const to = computed(() => param('to'))
 const sort = computed<SortCol>(() => param('sort', 'date') as SortCol)
 const order = computed<Order>(() => param('order', 'desc') as Order)
 
-// Typed filters update the URL after a pause; an outside change to the URL
-// (back button, reset) flows back into the box.
-function typedFilter(key: 'q' | 'sender', current: () => string) {
-  const input = ref(current())
-  const push = useDebounceFn((v: string) => pushQuery({ [key]: v || undefined, offset: undefined }), TYPING_DEBOUNCE_MS)
-  watch(input, (v) => {
-    if (v !== current()) push(v)
-  })
-  watch(current, (v) => {
-    if (v !== input.value) input.value = v
-  })
-  return input
-}
-const nameInput = typedFilter('q', () => q.value)
-const senderInput = typedFilter('sender', () => sender.value)
+const nameInput = typedFilter('q')
+const senderInput = typedFilter('sender')
 
 const params = computed<AttachmentListParams>(() => ({
   q: q.value || undefined,
@@ -136,10 +122,10 @@ const refreshSoon = useDebounceFn(() => load(true), 400)
 const stopMailSignal = onMailSignal(() => void refreshSoon())
 onUnmounted(stopMailSignal)
 
+// Names read naturally A→Z; everything else starts biggest/newest first.
+const ALPHABETICAL_COLUMNS: readonly SortCol[] = ['name', 'type', 'sender']
 function setSort(col: SortCol) {
-  if (sort.value === col) pushQuery({ sort: col, order: order.value === 'asc' ? 'desc' : 'asc', offset: undefined })
-  // Names read naturally A→Z; everything else starts biggest/newest first.
-  else pushQuery({ sort: col, order: col === 'name' || col === 'type' || col === 'sender' ? 'asc' : 'desc', offset: undefined })
+  sortBy(col, ALPHABETICAL_COLUMNS.includes(col) ? 'asc' : 'desc', { sort: sort.value, order: order.value })
 }
 function setKind(v: unknown) {
   const k = String(v ?? '')
