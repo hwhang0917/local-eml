@@ -7,13 +7,6 @@ import { useDebounceFn, useStorage } from '@vueuse/core'
 import {
   ArrowLeft,
   ChevronDown,
-  File,
-  FileArchive,
-  FileImage,
-  FilePlay,
-  FileSpreadsheet,
-  FileText,
-  FileType,
   Library,
   Paperclip,
   Search,
@@ -27,15 +20,15 @@ import {
   api,
   withClause,
   type AttachmentItem,
-  type AttachmentKind,
   type ContactDetail,
   type Email,
 } from '@/lib/api'
 import { contactRoute } from '@/lib/contacts'
 import { pageTitle } from '@/lib/app'
-import { previewKind } from '@/lib/attachmentPreview'
-import { startDownload } from '@/lib/download'
-import { formatBytes, formatDate, formatDateAbsolute, senderName } from '@/lib/format'
+import { KIND_ICONS } from '@/lib/attachmentKinds'
+import { attachmentName, formatBytes, formatDate, formatDateAbsolute, isoFromSeconds, senderName } from '@/lib/format'
+import { useAttachmentOpener } from '@/composables/useAttachmentOpener'
+import { TYPING_DEBOUNCE_MS } from '@/composables/useListQuery'
 import { NO_CATEGORY, parseCategoryValue, useCategories } from '@/composables/useCategories'
 import { useSelectionExport, type ExportFormat } from '@/composables/useSelectionExport'
 import { onMailSignal } from '@/composables/useMailEvents'
@@ -55,7 +48,6 @@ import VolumeChart from '@/components/charts/VolumeChart.vue'
 
 const THREAD_PAGE = 20
 const FILE_PAGE = 12
-const TYPING_DEBOUNCE_MS = 250
 
 const route = useRoute()
 const router = useRouter()
@@ -149,35 +141,7 @@ async function loadFiles() {
   }
 }
 
-const KIND_ICONS: Record<AttachmentKind, unknown> = {
-  image: FileImage,
-  pdf: FileType,
-  document: FileText,
-  spreadsheet: FileSpreadsheet,
-  archive: FileArchive,
-  media: FilePlay,
-  other: File,
-}
-const fileName = (a: AttachmentItem) => a.filename || t('viewer.attachment_fallback', { index: a.index })
-const isoDate = (secs: number) => (secs > 0 ? new Date(secs * 1000).toISOString() : '')
-
-const previewing = ref<AttachmentItem | null>(null)
-const previewOpen = ref(false)
-const confirming = ref<AttachmentItem | null>(null)
-const confirmOpen = ref(false)
-function openFile(a: AttachmentItem) {
-  if (previewKind(a)) {
-    previewing.value = a
-    previewOpen.value = true
-  } else {
-    confirming.value = a
-    confirmOpen.value = true
-  }
-}
-function download(a: AttachmentItem) {
-  startDownload(api.attachmentURL(a.email_sha256, a.index), a.filename).catch((err) =>
-    toast.error(t('download.failed'), { description: String(err) }))
-}
+const { previewing, previewOpen, confirming, confirmOpen, open: openFile, download } = useAttachmentOpener()
 
 // --- page lifecycle ---------------------------------------------------------
 
@@ -543,10 +507,10 @@ function back() {
                 @click="openFile(a)"
               >
                 <component :is="KIND_ICONS[a.kind]" class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span class="min-w-0 flex-1 truncate" :title="fileName(a)">{{ fileName(a) }}</span>
+                <span class="min-w-0 flex-1 truncate" :title="attachmentName(a)">{{ attachmentName(a) }}</span>
                 <span class="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">{{ formatBytes(a.size) }}</span>
-                <time class="hidden min-w-20 shrink-0 whitespace-nowrap text-right text-xs text-muted-foreground sm:block" :datetime="isoDate(a.sent_at)">
-                  {{ formatDay(isoDate(a.sent_at)) }}
+                <time class="hidden min-w-20 shrink-0 whitespace-nowrap text-right text-xs text-muted-foreground sm:block" :datetime="isoFromSeconds(a.sent_at)">
+                  {{ formatDay(isoFromSeconds(a.sent_at)) }}
                 </time>
               </button>
             </li>
@@ -556,11 +520,11 @@ function back() {
     </template>
     <p v-else class="text-sm text-muted-foreground">{{ t('library.loading') }}</p>
 
-    <AttachmentPreviewDialog v-model:open="previewOpen" :attachment="previewing" :name="previewing ? fileName(previewing) : ''" />
+    <AttachmentPreviewDialog v-model:open="previewOpen" :attachment="previewing" :name="previewing ? attachmentName(previewing) : ''" />
     <ConfirmDialog
       v-model:open="confirmOpen"
       :title="t('attachments.download_confirm.title')"
-      :description="confirming ? t('attachments.download_confirm.body', { name: fileName(confirming), size: formatBytes(confirming.size) }) : ''"
+      :description="confirming ? t('attachments.download_confirm.body', { name: attachmentName(confirming), size: formatBytes(confirming.size) }) : ''"
       :confirm-label="t('viewer.download')"
       :cancel-label="t('attachments.download_confirm.cancel')"
       @confirm="confirming && download(confirming)"

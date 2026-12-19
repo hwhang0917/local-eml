@@ -28,6 +28,7 @@ import FolderMenu from '@/components/FolderMenu.vue'
 import { toast } from 'vue-sonner'
 import { clauseValue, hasClause, meFilter, replaceClauses, searchesBeforeEmail, setMeFilter, toggleClause, type MeFilter, type SearchClause } from '@/lib/searchQuery'
 import BeforeEmailNote from '@/components/BeforeEmailNote.vue'
+import { TYPING_DEBOUNCE_MS } from '@/composables/useListQuery'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import CategoryMenu, { type CategoryOption } from '@/components/ui/CategoryMenu.vue'
@@ -46,7 +47,6 @@ import CategoryDot from '@/components/ui/CategoryDot.vue'
 // and the open email (?m=), so Back from the full page returns here.
 
 const PAGE = 100
-const SEARCH_DEBOUNCE_MS = 250
 
 const { t } = useI18n()
 const route = useRoute()
@@ -276,7 +276,7 @@ let lastPushed: string | null = null
 const pushSearch = useDebounceFn((v: string) => {
   lastPushed = v
   router.replace({ query: { ...route.query, fq: v || undefined, m: undefined } })
-}, SEARCH_DEBOUNCE_MS)
+}, TYPING_DEBOUNCE_MS)
 watch(searchInput, (v) => {
   if (v !== lastPushed) pushSearch(v)
 })

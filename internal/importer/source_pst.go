@@ -139,7 +139,29 @@ func (s *pstSource) Close() error {
 // mail where the sender is just a display name.
 func writePstEML(w io.Writer, m *pst.Message) error {
 	p := m.Properties.(*properties.Message)
+	h := pstHeader(p)
 
+	// Boundaries are derived from the message id rather than random so the
+	// same message rebuilds to the same bytes and the hash-based dedup holds
+	// across re-imports of one archive.
+	boundary := fmt.Sprintf("=_local-eml-pst-%d-", m.Identifier)
+	h.SetContentType("multipart/mixed", map[string]string{"boundary": boundary + "mixed"})
+	mw, err := message.CreateWriter(w, h.Header)
+	if err != nil {
+		return fmt.Errorf("write eml header: %w", err)
+	}
+	if err := writePstBodies(mw, m, p, boundary+"alt"); err != nil {
+		return err
+	}
+	if err := writePstAttachments(mw, m); err != nil {
+		return err
+	}
+	return mw.Close()
+}
+
+// pstHeader starts from the transport headers and fills each one they lack
+// from the MAPI properties.
+func pstHeader(p *properties.Message) mail.Header {
 	var h mail.Header
 	transport := parseTransportHeaders(p.GetTransportMessageHeaders())
 	// Sorted so the rebuilt bytes are stable; map order would defeat dedup.
@@ -157,40 +179,48 @@ func writePstEML(w io.Writer, m *pst.Message) error {
 	if !h.Has("From") {
 		setNameAddr(&h, "From", p.GetSentRepresentingName(), p.GetSentRepresentingEmailAddress())
 	}
-	if !h.Has("To") && p.GetDisplayTo() != "" {
-		h.SetText("To", p.GetDisplayTo())
-	}
-	if !h.Has("Cc") && p.GetDisplayCc() != "" {
-		h.SetText("Cc", p.GetDisplayCc())
-	}
+	setTextIfMissing(&h, "To", p.GetDisplayTo())
+	setTextIfMissing(&h, "Cc", p.GetDisplayCc())
 	if !h.Has("Date") {
-		if ns := p.GetClientSubmitTime(); ns != 0 {
-			h.SetDate(time.Unix(0, ns))
-		} else if ns := p.GetMessageDeliveryTime(); ns != 0 {
-			h.SetDate(time.Unix(0, ns))
+		if sent := pstSentTime(p); !sent.IsZero() {
+			h.SetDate(sent)
 		}
 	}
-	if !h.Has("Message-Id") && p.GetInternetMessageId() != "" {
-		h.Set("Message-Id", p.GetInternetMessageId())
-	}
-	if !h.Has("In-Reply-To") && p.GetInReplyToId() != "" {
-		h.Set("In-Reply-To", p.GetInReplyToId())
-	}
-	if !h.Has("References") && p.GetInternetReferences() != "" {
-		h.Set("References", p.GetInternetReferences())
-	}
+	setIfMissing(&h, "Message-Id", p.GetInternetMessageId())
+	setIfMissing(&h, "In-Reply-To", p.GetInReplyToId())
+	setIfMissing(&h, "References", p.GetInternetReferences())
+	return h
+}
 
-	// Boundaries are derived from the message id rather than random so the
-	// same message rebuilds to the same bytes and the hash-based dedup holds
-	// across re-imports of one archive.
-	boundary := fmt.Sprintf("=_local-eml-pst-%d-", m.Identifier)
-	h.SetContentType("multipart/mixed", map[string]string{"boundary": boundary + "mixed"})
-	mw, err := message.CreateWriter(w, h.Header)
-	if err != nil {
-		return fmt.Errorf("write eml header: %w", err)
+// pstSentTime prefers the time the sender submitted the message, then the
+// time it was delivered; zero when the PST has neither.
+func pstSentTime(p *properties.Message) time.Time {
+	for _, ns := range []int64{p.GetClientSubmitTime(), p.GetMessageDeliveryTime()} {
+		if ns != 0 {
+			return time.Unix(0, ns)
+		}
 	}
+	return time.Time{}
+}
+
+func setIfMissing(h *mail.Header, key, value string) {
+	if !h.Has(key) && value != "" {
+		h.Set(key, value)
+	}
+}
+
+func setTextIfMissing(h *mail.Header, key, value string) {
+	if !h.Has(key) && value != "" {
+		h.SetText(key, value)
+	}
+}
+
+// writePstBodies writes the text and HTML bodies as one
+// multipart/alternative part. A message with no HTML always gets a text
+// part, even an empty one.
+func writePstBodies(mw *message.Writer, m *pst.Message, p *properties.Message, boundary string) error {
 	var alt message.Header
-	alt.SetContentType("multipart/alternative", map[string]string{"boundary": boundary + "alt"})
+	alt.SetContentType("multipart/alternative", map[string]string{"boundary": boundary})
 	aw, err := mw.CreatePart(alt)
 	if err != nil {
 		return err
@@ -208,25 +238,26 @@ func writePstEML(w io.Writer, m *pst.Message) error {
 			return err
 		}
 	}
-	if err := aw.Close(); err != nil {
-		return err
-	}
+	return aw.Close()
+}
 
-	if has, _ := m.HasAttachments(); has {
-		it, err := m.GetAttachmentIterator()
-		if err != nil {
-			return fmt.Errorf("read pst attachments: %w", err)
-		}
-		for it.Next() {
-			if err := writeAttachment(mw, it.Value()); err != nil {
-				return err
-			}
-		}
-		if err := it.Err(); err != nil {
-			return fmt.Errorf("read pst attachments: %w", err)
+func writePstAttachments(mw *message.Writer, m *pst.Message) error {
+	if has, _ := m.HasAttachments(); !has {
+		return nil
+	}
+	it, err := m.GetAttachmentIterator()
+	if err != nil {
+		return fmt.Errorf("read pst attachments: %w", err)
+	}
+	for it.Next() {
+		if err := writeAttachment(mw, it.Value()); err != nil {
+			return err
 		}
 	}
-	return mw.Close()
+	if err := it.Err(); err != nil {
+		return fmt.Errorf("read pst attachments: %w", err)
+	}
+	return nil
 }
 
 // MAPI property ids for the HTML body and the message's internet code page.
@@ -234,6 +265,9 @@ const (
 	pidTagHTML           = 0x1013
 	pidTagInternetCodepg = 0x3FDE
 )
+
+// utf8CodePage is the Windows code page id for UTF-8.
+const utf8CodePage = 65001
 
 // pstHTMLBody returns the HTML body. go-pst only maps PidTagHtml when it is
 // stored as a Unicode string, but Outlook usually stores it as binary bytes
@@ -268,7 +302,7 @@ func decodePstBytes(m *pst.Message, r pst.PropertyReader, raw []byte) string {
 			cpid = int(v)
 		}
 	}
-	if cpid != 0 && cpid != 65001 {
+	if cpid != 0 && cpid != utf8CodePage {
 		if s, err := r.DecodeString8(raw, cpid); err == nil {
 			return s
 		}

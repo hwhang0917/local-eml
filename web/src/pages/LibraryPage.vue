@@ -20,7 +20,7 @@ import {
 import { api, type BulkAction, type Email, type EmailListParams, type PartInfo } from '@/lib/api'
 import { attachmentName, dateFormat, formatBytes, formatDate, formatDateAbsolute, formatDateCompact, riskFor, senderName, shortSHA } from '@/lib/format'
 import { useDebounceFn, useEventListener, useStorage } from '@vueuse/core'
-import { PAGE_SIZES, useListQuery } from '@/composables/useListQuery'
+import { PAGE_SIZES, TYPING_DEBOUNCE_MS, useListQuery } from '@/composables/useListQuery'
 import { atLeastMd, atLeastSm } from '@/composables/useWidth'
 import { useTour } from '@/composables/useTour'
 import { ANY_CATEGORY, NO_CATEGORY, parseCategoryValue, useCategories } from '@/composables/useCategories'
@@ -53,7 +53,6 @@ import PageNav from '@/components/ui/PageNav.vue'
 import SortHeader from '@/components/ui/SortHeader.vue'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 
-const SEARCH_DEBOUNCE_MS = 250
 
 type SortCol = 'sent_at' | 'from_addr' | 'subject' | 'size_bytes'
 type Order = NonNullable<EmailListParams['order']>
@@ -61,7 +60,7 @@ type Order = NonNullable<EmailListParams['order']>
 const router = useRouter()
 const route = useRoute()
 const {
-  param, pushQuery, offset, limit, goPrevPage, goNextPage, setPageSize, pageLabel,
+  param, pushQuery, offset, limit, goPrevPage, goNextPage, setPageSize, pageLabel, sortBy,
 } = useListQuery('library-page-size')
 const { t } = useI18n()
 
@@ -128,7 +127,7 @@ let lastPushedQ: string | null = null
 const debouncedPushSearch = useDebounceFn((val: string) => {
   lastPushedQ = val
   pushQuery({ q: val || undefined, offset: undefined })
-}, SEARCH_DEBOUNCE_MS)
+}, TYPING_DEBOUNCE_MS)
 watch(searchInput, (val) => debouncedPushSearch(val))
 watch(q, (val) => {
   if (val === lastPushedQ) return
@@ -358,8 +357,7 @@ function rememberPosition(rowIndex: number) {
 }
 
 function setSort(col: SortCol) {
-  if (sort.value === col) pushQuery({ sort: col, order: order.value === 'asc' ? 'desc' : 'asc', offset: undefined })
-  else pushQuery({ sort: col, order: 'desc', offset: undefined })
+  sortBy(col, 'desc', { sort: sort.value, order: order.value })
 }
 
 const canPrevPage = computed(() => offset.value > 0)
