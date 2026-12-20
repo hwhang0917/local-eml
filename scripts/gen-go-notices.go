@@ -9,7 +9,9 @@
 //
 //	go run scripts/gen-go-notices.go
 //
-// CI runs it with -check and fails when the committed file is stale.
+// CI runs it with -check and warns when the committed file is stale; the
+// release workflow regenerates it before building, so releases never ship a
+// stale list.
 package main
 
 import (
