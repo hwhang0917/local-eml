@@ -102,6 +102,11 @@ func TestRepairTiming(t *testing.T) {
 		// The common case: one repair due, as after a secret rule update.
 		resets = []string{`UPDATE emails SET secret_scan = NULL`}
 	}
+	if os.Getenv("LOCAL_EML_REPAIR_BENCH_ONLY") == "fold" {
+		// After the update that added accent folding (store/fold.go).
+		resets = []string{`UPDATE emails SET fold_indexed = NULL`,
+			`INSERT INTO emails_fts_fold(emails_fts_fold) VALUES('delete-all')`}
+	}
 	for _, q := range resets {
 		if _, err := st.DB.ExecContext(ctx, q); err != nil {
 			t.Fatal(err)

@@ -262,11 +262,9 @@ func (b *condBuilder) addPlainTerm(c searchClause) {
 		b.addChosung(c, true)
 		return
 	}
-	m := withCJK(ftsMatch(ftsPhrase(c.value, c.phrase)), c.value, "",
-		"subject", "from_addr", "to_addrs", "body_text")
-	m.extra = `id IN (SELECT email_id FROM attachments WHERE filename LIKE ? ESCAPE '\')
-				OR id IN (SELECT email_id FROM zip_entries WHERE name LIKE ? ESCAPE '\')`
-	m.extraArgs = []any{likeContains(c.value), likeContains(c.value)}
+	m := withFold(withCJK(ftsMatch(ftsPhrase(c.value, c.phrase)), c.value, "",
+		"subject", "from_addr", "to_addrs", "body_text"), c.value, "", c.phrase)
+	m.extra, m.extraArgs = fileNameMatch(c.value)
 	b.soundMatch(&m, c)
 	b.addText(c.negate, m)
 }
@@ -280,21 +278,22 @@ func (b *condBuilder) addFromOrSubject(c searchClause) {
 	if c.field == "subject" {
 		col = "subject"
 	}
-	b.addText(c.negate, withCJK(ftsMatch(col+" : "+ftsPhrase(c.value, c.phrase)), c.value, col, col))
+	b.addText(c.negate, withFold(withCJK(ftsMatch(col+" : "+ftsPhrase(c.value, c.phrase)),
+		c.value, col, col), c.value, col, c.phrase))
 }
 
 // addTo also covers Cc, like Gmail. Cc isn't in the FTS index, so it's a
 // substring match on the stored JSON list.
 func (b *condBuilder) addTo(c searchClause) {
 	q, l := "to_addrs : "+ftsPhrase(c.value, c.phrase), likeContains(c.value)
-	b.addText(c.negate, withCJK(textMatch{
+	b.addText(c.negate, withFold(withCJK(textMatch{
 		cond: `(id IN (SELECT rowid FROM emails_fts WHERE emails_fts MATCH ?)
 				OR cc_addrs LIKE ? ESCAPE '\')`,
 		args: []any{q, l},
 		maskedRowids: `SELECT rowid FROM emails_fts_masked WHERE emails_fts_masked MATCH ?
 				UNION SELECT rowid FROM emails_fts_masked WHERE cc_addrs LIKE ? ESCAPE '\'`,
 		maskedArgs: []any{q, l},
-	}, c.value, "to_addrs", "to_addrs"))
+	}, c.value, "to_addrs", "to_addrs"), c.value, "to_addrs", c.phrase))
 }
 
 func (b *condBuilder) addCc(c searchClause) {
@@ -314,9 +313,17 @@ func (b *condBuilder) addFilename(c searchClause) {
 		b.add(c.negate, "("+fileSoundMatch("chosung")+")", ch, ch)
 		return
 	}
-	b.add(c.negate, `(id IN (SELECT email_id FROM attachments WHERE filename LIKE ? ESCAPE '\')
-				OR id IN (SELECT email_id FROM zip_entries WHERE name LIKE ? ESCAPE '\'))`,
-		likeContains(c.value), likeContains(c.value))
+	cond, args := fileNameMatch(c.value)
+	b.add(c.negate, "("+cond+")", args...)
+}
+
+// fileNameMatch matches messages with an attachment or zip entry whose name
+// contains term with case and accents folded (Café.pdf for cafe, MÜLLER.pdf
+// for müller). A name the backfill hasn't folded yet is matched as typed,
+// case-insensitive for A–Z only, as LIKE is.
+func fileNameMatch(term string) (string, []any) {
+	f, l := likeContains(fold(term)), likeContains(term)
+	return fileFoldMatch, []any{f, l, f, l}
 }
 
 // addWith takes a whole address, or @domain for everyone there. It reads the

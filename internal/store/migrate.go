@@ -42,6 +42,12 @@ func migrationSteps() []migrationStep {
 		// has to index.
 		execSQL(cjkFTSSchema),
 		addColumn("emails", "cjk_indexed", "INTEGER"),
+		// fold_indexed: 1 once the row's accent-folded words are in
+		// emails_fts_fold (see fold.go); NULL for rows the startup repair
+		// still has to index. name_fold: a file name folded the same way, for
+		// the LIKE match on names; NULL until BackfillFileFolds reaches it.
+		execSQL(foldFTSSchema),
+		addColumn("emails", "fold_indexed", "INTEGER"),
 		// reading_text: pinyin of subject + sender for by:sound (readings.go);
 		// NULL until BackfillReadings reaches rows from before it existed.
 		addColumn("emails", "reading_text", "TEXT"),
@@ -79,6 +85,7 @@ func migrationSteps() []migrationStep {
 		// File names searched by sound (file_readings.go): 초성, pinyin and,
 		// with the Japanese pack, Japanese readings. NULL until written.
 		addColumns([]string{"attachments", "zip_entries"}, []string{"chosung", "reading", "reading_ja"}, "TEXT"),
+		addColumns([]string{"attachments", "zip_entries"}, []string{"name_fold"}, "TEXT"),
 		execSQL(`CREATE INDEX IF NOT EXISTS idx_attachments_kind ON attachments(kind, size_bytes)`),
 		// The stats page reads (sent_at, size_bytes) for every dated message
 		// and the five largest by size; those two indexes let it skip the

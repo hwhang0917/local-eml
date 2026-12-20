@@ -238,8 +238,8 @@ func insertAttachments(ctx context.Context, tx *sql.Tx, emailID int64, atts []At
 	}
 	stmt, err := tx.PrepareContext(ctx, `
 		INSERT OR REPLACE INTO attachments (email_id, idx, filename, content_type, size_bytes, kind,
-			chosung, reading)
-		VALUES (?,?,?,?,?,?,?,?)`)
+			chosung, reading, name_fold)
+		VALUES (?,?,?,?,?,?,?,?,?)`)
 	if err != nil {
 		return err
 	}
@@ -247,7 +247,7 @@ func insertAttachments(ctx context.Context, tx *sql.Tx, emailID int64, atts []At
 	for _, a := range atts {
 		ch, rd := fileReadings(a.Filename)
 		if _, err := stmt.ExecContext(ctx, emailID, a.Index, a.Filename,
-			strings.ToLower(a.ContentType), a.Size, AttachmentKind(a.ContentType, a.Filename), ch, rd); err != nil {
+			strings.ToLower(a.ContentType), a.Size, AttachmentKind(a.ContentType, a.Filename), ch, rd, fold(a.Filename)); err != nil {
 			return err
 		}
 		if a.Zip != nil {
@@ -278,15 +278,15 @@ func setZipEntries(ctx context.Context, tx *sql.Tx, emailID int64, idx int, z *Z
 		return nil
 	}
 	stmt, err := tx.PrepareContext(ctx, `
-		INSERT INTO zip_entries (email_id, att_idx, pos, name, size_bytes, encrypted, chosung, reading)
-		VALUES (?,?,?,?,?,?,?,?)`)
+		INSERT INTO zip_entries (email_id, att_idx, pos, name, size_bytes, encrypted, chosung, reading, name_fold)
+		VALUES (?,?,?,?,?,?,?,?,?)`)
 	if err != nil {
 		return err
 	}
 	defer stmt.Close()
 	for i, e := range z.Entries {
 		ch, rd := fileReadings(e.Name)
-		if _, err := stmt.ExecContext(ctx, emailID, idx, i, e.Name, e.Size, e.Encrypted, ch, rd); err != nil {
+		if _, err := stmt.ExecContext(ctx, emailID, idx, i, e.Name, e.Size, e.Encrypted, ch, rd, fold(e.Name)); err != nil {
 			return err
 		}
 	}
