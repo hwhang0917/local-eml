@@ -1448,7 +1448,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-github.com/go-chi/chi/v5 v5.2.5
+github.com/go-chi/chi/v5 v5.4.0
 --------------------------------------------------------------------------------
 LICENSE
 
@@ -2848,7 +2848,7 @@ rights granted to you under this License for this implementation of Go
 shall terminate as of the date such litigation is filed.
 
 ================================================================================
-google.golang.org/protobuf v1.30.0
+google.golang.org/protobuf v1.33.0
 --------------------------------------------------------------------------------
 LICENSE
 
