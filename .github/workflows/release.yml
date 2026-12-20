@@ -29,6 +29,17 @@ jobs:
       - name: Sync VERSION
         run: make sync-version
 
+      # Dependabot bumps go.mod without regenerating the Go license list, and
+      # CI only warns about that, so the release rebuilds it here: the shipped
+      # binary always lists the modules it was actually built with.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache: true
+
+      - name: Regenerate Go license notices
+        run: go run scripts/gen-go-notices.go
+
       - name: Install web deps
         working-directory: web
         run: npm ci
