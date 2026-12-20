@@ -47,6 +47,8 @@ Open an issue and describe the problem you are trying to solve, not only the sol
 6. Use [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): message`, for example `feat(import): outlook .pst archives` or `fix(viewer): keep scroll position on thread switch`.
 7. Keep PRs focused. A refactor and a feature are two PRs.
 
+Using an AI coding agent? It should read [AGENTS.md](AGENTS.md), which lists the same rules as guardrails.
+
 Do not commit `web/dist/` output or `VERSION` bumps; releases are cut by the maintainer.
 
 ## Adding a language
