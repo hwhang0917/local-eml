@@ -363,3 +363,20 @@ html[lang="ja"] .bubble { word-break: auto-phrase; }
 }
 html[lang="ko"] .agent-lead { word-break: keep-all; }
 html[lang="ja"] .agent-lead { word-break: auto-phrase; }
+
+/* Three proof points under the hero pitch: what makes Local Eml different, in one line each. */
+.proof {
+  list-style: none; padding: 0; margin: 40px auto 0; max-width: 980px;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; text-align: left;
+}
+.proof li { display: flex; gap: 12px; align-items: flex-start; padding: 16px 18px; border: 1px solid var(--hairline); border-radius: 12px; background: var(--tile); }
+.proof svg { flex-shrink: 0; color: var(--primary); margin-top: 2px; }
+.proof b { display: block; font-size: 16px; line-height: 1.35; }
+.proof span { display: block; margin-top: 4px; color: var(--muted); font-size: 15px; line-height: 1.5; }
+.proof a { text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; white-space: nowrap; }
+.proof code { white-space: nowrap; font-family: inherit; font-weight: 600; }
+html[lang="ko"] .proof { word-break: keep-all; }
+html[lang="ja"] .proof { word-break: auto-phrase; }
+@media (max-width: 820px) {
+  .proof { grid-template-columns: 1fr; max-width: 520px; gap: 10px; }
+}

@@ -8,13 +8,17 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Downloads](https://img.shields.io/github/downloads/hwhang0917/local-eml/total)](https://github.com/hwhang0917/local-eml/releases)
 
-Local Eml keeps your old email on your own computer and lets you search and read it offline. You can give it `.eml` files, a folder, a `.zip`, an `.mbox` or an Outlook `.pst`, or pull mail from an IMAP account (Outlook.com and Microsoft 365 just sign in with Microsoft) or an S3 bucket (AWS or an S3-compatible service such as MinIO, Cloudflare R2 or Backblaze B2). Your mail never leaves your machine, unless you choose to let an AI agent read it.
+**Open and search old Outlook `.pst`, Gmail and `.eml` mail without Outlook, fully offline.**
 
-It's meant for archiving. If your mailbox is full, you can copy the old messages out, keep them as ordinary `.eml` files, and still find them later.
+Local Eml is a free desktop app that gathers your old mail into one archive on your own computer, so you can search and read it years later without the program it came from.
 
-It is not an email client. You can't write, send or reply to mail, and it never changes anything in your mailbox: IMAP access is read-only. It runs on desktop computers only, and only your own computer can connect to it.
+- **Search Korean, Chinese and Japanese the way you type them.** 초성 (`ㅎㄱ` finds 한국), pinyin (`bj` finds 北京) and Japanese readings (`tokyo` finds 東京), on top of ordinary full-text search.
+- **Read-only by design.** It never changes your mailbox. IMAP import only reads, and a test on every build fails if it ever sends a command that writes ([how to check](https://local-eml.runfridge.dev/docs/read-only)).
+- **Free and open source.** GPL-3.0. No account, no paid tier, no telemetry.
 
 ![The Local Eml library](docs/intro/img/en/library.webp)
+
+It's an archive, not an email client: you can't write, send or reply. If your mailbox is full, copy the old messages out, keep them as ordinary `.eml` files, and still find them later. It runs on desktop computers only, and only your own computer can connect to it.
 
 **Try it without installing.** Both of these run the real app inside your browser. They need a recent Chrome or Edge and download about 30 MB, and nothing is uploaded.
 
@@ -23,6 +27,7 @@ It is not an email client. You can't write, send or reply to mail, and it never 
 
 ## What you can do
 
+- **Bring in mail from anywhere.** `.eml` files, a folder, a `.zip`, an `.mbox` (Google Takeout, Thunderbird) or an Outlook `.pst`, or pull mail from an IMAP account (Outlook.com and Microsoft 365 just sign in with Microsoft) or an S3 bucket (AWS or an S3-compatible service such as MinIO, Cloudflare R2 or Backblaze B2). Your mail never leaves your machine, unless you choose to let an AI agent read it.
 - **Search all your mail at once.** Sender, recipients, subject, body and attachment names, with filters like `from:alice`, `has:attachment` or `after:2019`. Korean, Japanese and Chinese work out of the box, and you can also search them by sound: 초성 for Korean (`ㅎㄱ` finds 한국), pinyin for Chinese (`bj` finds 北京), and readings for Japanese (`tokyo` finds 東京, with an optional dictionary download). Save the searches you use often.
 - **Browse by folder, if you like.** Folder view puts accounts and folders on the left, the folder's mail in the middle and the open email on the right, like a desktop mail app. Folders follow where the mail came from: the IMAP folders you import, or the folders inside a `.pst`, `.mbox` or `.zip`.
 - **Read old mail without telling anyone.** Many emails hide a tiny image that tells the sender when you open them, and it keeps working for years. Local Eml blocks remote images by default, and remote styles, fonts and scripts can't load either, so trackers stay silent, even in emails from years ago. Pictures sent inside the email still show, and you can load the rest when you want them.

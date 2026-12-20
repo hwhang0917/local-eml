@@ -6,8 +6,8 @@
   <!-- Site ownership checks. Keep these outside the seo block: the deploy rewrites it. -->
   <meta name="naver-site-verification" content="fb18cafe8b753d915c84125b0b90c55d915fa7e7" />
   <!-- seo:start (written by scripts/build-intro.mjs) -->
-  <title>Local Eml — free, open-source EML viewer for Windows, macOS and Linux</title>
-  <meta name="description" content="Open .eml, .mbox and .pst files offline with a free, open-source EML viewer. Search your old mail, keep it as plain files on your own disk. No account, no cloud, and your mail never leaves your machine." />
+  <title>Local Eml — open and search old .pst, Gmail and .eml mail without Outlook</title>
+  <meta name="description" content="Open and search old Outlook .pst, Gmail Takeout, .mbox and .eml mail without Outlook, fully offline. Free and open source, read-only, with Korean 초성, Chinese pinyin and Japanese reading search. For Windows, macOS and Linux." />
   <link rel="canonical" href="https://local-eml.runfridge.dev/" />
   <link rel="alternate" hreflang="en" href="https://local-eml.runfridge.dev/" />
   <link rel="alternate" hreflang="ko" href="https://local-eml.runfridge.dev/ko/" />
@@ -17,8 +17,8 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Local Eml" />
   <meta property="og:url" content="https://local-eml.runfridge.dev/" />
-  <meta property="og:title" content="Local Eml — free, open-source EML viewer" />
-  <meta property="og:description" content="Open .eml, .mbox and .pst files offline with a free, open-source EML viewer. Search your old mail, keep it as plain files on your own disk. No account, no cloud, and your mail never leaves your machine." />
+  <meta property="og:title" content="Local Eml — open and search old mail without Outlook, offline" />
+  <meta property="og:description" content="Open and search old Outlook .pst, Gmail Takeout, .mbox and .eml mail without Outlook, fully offline. Free and open source, read-only, with Korean 초성, Chinese pinyin and Japanese reading search. For Windows, macOS and Linux." />
   <meta property="og:locale" content="en_US" />
   <meta property="og:locale:alternate" content="ko_KR" />
   <meta property="og:locale:alternate" content="ja_JP" />
@@ -26,10 +26,10 @@
   <meta property="og:image" content="https://local-eml.runfridge.dev/img/og/en.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Local Eml — free, open-source EML viewer" />
+  <meta property="og:image:alt" content="Local Eml — open and search old mail without Outlook, offline" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Local Eml — free, open-source EML viewer" />
-  <meta name="twitter:description" content="Open .eml, .mbox and .pst files offline with a free, open-source EML viewer. Search your old mail, keep it as plain files on your own disk. No account, no cloud, and your mail never leaves your machine." />
+  <meta name="twitter:title" content="Local Eml — open and search old mail without Outlook, offline" />
+  <meta name="twitter:description" content="Open and search old Outlook .pst, Gmail Takeout, .mbox and .eml mail without Outlook, fully offline. Free and open source, read-only, with Korean 초성, Chinese pinyin and Japanese reading search. For Windows, macOS and Linux." />
   <meta name="twitter:image" content="https://local-eml.runfridge.dev/img/og/en.jpg" />
   <script type="application/ld+json">
   {
@@ -38,7 +38,7 @@
     "name": "Local Eml",
     "applicationCategory": "UtilitiesApplication",
     "operatingSystem": "Windows, macOS, Linux",
-    "description": "Open .eml, .mbox and .pst files offline with a free, open-source EML viewer. Search your old mail, keep it as plain files on your own disk. No account, no cloud, and your mail never leaves your machine.",
+    "description": "Open and search old Outlook .pst, Gmail Takeout, .mbox and .eml mail without Outlook, fully offline. Free and open source, read-only, with Korean 초성, Chinese pinyin and Japanese reading search. For Windows, macOS and Linux.",
     "inLanguage": "en",
     "url": "https://local-eml.runfridge.dev/",
     "downloadUrl": "https://github.com/hwhang0917/local-eml/releases/latest",
@@ -105,9 +105,9 @@
 
   <main>
     <section class="hero">
-      <p class="eyebrow" data-i18n="hero.eyebrow">Free, open-source EML viewer</p>
-      <h1 data-i18n="hero.title"><span class="line">Open your old mail.</span><span class="line">Keep it on your own disk.</span></h1>
-      <p class="lead" data-i18n="hero.lead">Read and search your <code>.eml</code>, <code>.mbox</code> and <code>.pst</code> files on Windows, macOS and Linux. One file to run, no account, and your mail never leaves your machine.</p>
+      <p class="eyebrow" data-i18n="hero.eyebrow">Free, open-source EML and PST viewer</p>
+      <h1 data-i18n="hero.title"><span class="line">Open and search old mail.</span><span class="line">No Outlook, no internet.</span></h1>
+      <p class="lead" data-i18n="hero.lead">Outlook <code>.pst</code> files, Gmail Takeout exports, <code>.mbox</code> and folders of <code>.eml</code> become one archive on your own computer that you can search. One file to run, no account, and your mail never leaves your machine.</p>
       <div class="cta">
         <a class="btn primary" id="dl-primary" href="https://github.com/hwhang0917/local-eml/releases/latest">
           <span data-i18n="hero.download">Download</span> <span id="dl-os"></span>
@@ -122,6 +122,20 @@
         <span aria-hidden="true">·</span>
         <span data-i18n="hero.badges">Windows · macOS · Linux · GPL-3.0</span>
       </p>
+      <ul class="proof">
+        <li>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+          <div><b data-i18n="proof.cjk.t">Search Korean, Chinese and Japanese by sound</b><span data-i18n="proof.cjk.c"><code>ㅎㄱ</code> finds 한국, <code>bj</code> finds 北京, <code>tokyo</code> finds 東京.</span></div>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+          <div><b data-i18n="proof.ro.t">Read-only by design</b><span data-i18n="proof.ro.c">It never changes your mailbox. A test on every build fails if an import tries to write. <a href="docs/read-only">How to check</a></span></div>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>
+          <div><b data-i18n="proof.free.t">Free and open source</b><span data-i18n="proof.free.c">GPL-3.0. No account, no paid tier, no telemetry.</span></div>
+        </li>
+      </ul>
       <figure class="frame hero-shot">
         <img id="hero-img" src="img/en/library.webp" alt="" width="1440" height="900" />
       </figure>
