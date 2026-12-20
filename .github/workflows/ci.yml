@@ -142,11 +142,51 @@ jobs:
         working-directory: web
         run: npm run build
 
+  # Decides whether the layout job below needs to run. It only looks at the
+  # UI, so a change that touches none of web/ (Go code, go.mod bumps from
+  # Dependabot) skips it. web/third-party/go-notices.txt is left out too: a
+  # Go bump regenerates it, and it is plain text on the licenses page.
+  # Reads the file list from the API, so no checkout is needed.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      web: ${{ steps.filter.outputs.web }}
+    steps:
+      - id: filter
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = pull_request ]; then
+            files=$(gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[].filename')
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
+            # compare lists at most 300 files; past that, run to be safe.
+            files=$(gh api "repos/$REPO/compare/$BEFORE...$AFTER" --jq 'if (.files|length) >= 300 then "web/" else .files[].filename end')
+          else
+            files=web/
+          fi
+          printf '%s\n' "$files"
+          if printf '%s\n' "$files" | grep -v '^web/third-party/go-notices\.txt$' | grep -qE '^(web/|\.github/workflows/ci\.yml$)'; then
+            echo web=true >> "$GITHUB_OUTPUT"
+          else
+            echo web=false >> "$GITHUB_OUTPUT"
+          fi
+
   # Renders every page in English, Korean, Japanese and Chinese at widths from
   # 360px up (normal and largest text size) and fails when a label breaks
   # inside a word ("다운로" / "드"), a button wraps, or the page scrolls
   # sideways. See web/e2e/check.ts.
   layout:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
