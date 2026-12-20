@@ -46,9 +46,10 @@ const (
 	repairZips
 	repairSecretScan
 	repairCJK
+	repairFold
 
 	repairAll = repairAttachmentCount | repairThreadID | repairRisk |
-		repairAttachmentList | repairZips | repairSecretScan | repairCJK
+		repairAttachmentList | repairZips | repairSecretScan | repairCJK | repairFold
 )
 
 // RepairCounts says how many rows (zips, for Zips) each repair changed.
@@ -60,11 +61,12 @@ type RepairCounts struct {
 	Zips             int // zip file lists read
 	SecretScans      int // scanned for secrets
 	CJK              int // Chinese/Japanese text indexed
+	Fold             int // accent-folded words indexed
 }
 
 // Total is the number of changes across all repairs.
 func (c RepairCounts) Total() int {
-	return c.AttachmentCounts + c.ThreadIDs + c.Risk + c.AttachmentLists + c.Zips + c.SecretScans + c.CJK
+	return c.AttachmentCounts + c.ThreadIDs + c.Risk + c.AttachmentLists + c.Zips + c.SecretScans + c.CJK + c.Fold
 }
 
 // Repair runs every startup repair that has work to do, parsing each blob
@@ -122,6 +124,14 @@ func (im *Importer) BackfillSecretScan(ctx context.Context) (int, error) {
 func (im *Importer) BackfillCJK(ctx context.Context) (int, error) {
 	c, err := im.repair(ctx, repairCJK)
 	return c.CJK, err
+}
+
+// BackfillFold indexes the accent-folded words of rows imported before the
+// fold index existed (see store/fold.go). An unreadable blob is skipped and
+// tried again on the next start.
+func (im *Importer) BackfillFold(ctx context.Context) (int, error) {
+	c, err := im.repair(ctx, repairFold)
+	return c.Fold, err
 }
 
 // repairParse is parser.Parse, swappable so tests can count parses.
@@ -242,6 +252,11 @@ func (im *Importer) repairsDue(ctx context.Context, kinds repairKind) ([]*repair
 
 	if kinds&repairCJK != 0 {
 		if err := addRows(repairCJK, im.Store.ListEmailsMissingCJK); err != nil {
+			return nil, 0, err
+		}
+	}
+	if kinds&repairFold != 0 {
+		if err := addRows(repairFold, im.Store.ListEmailsMissingFold); err != nil {
 			return nil, 0, err
 		}
 	}
@@ -377,6 +392,12 @@ func (im *Importer) applyRepair(ctx context.Context, r *repairRow, c *RepairCoun
 			return err
 		}
 		c.CJK++
+	}
+	if r.kinds&repairFold != 0 {
+		if err := st.SetFoldIndex(ctx, r.id, p.BodyText); err != nil {
+			return err
+		}
+		c.Fold++
 	}
 	return nil
 }

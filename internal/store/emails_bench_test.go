@@ -149,6 +149,8 @@ func BenchmarkListEmails(b *testing.B) {
 		{"fts_selective", ListOptions{Query: "zebra"}},
 		{"fts_common_word", ListOptions{Query: "invoice"}},
 		{"fts_korean", ListOptions{Query: "청구서"}},
+		{"fts_folded", ListOptions{Query: "strasse"}},
+		{"fts_folded_cyrillic", ListOptions{Query: "елка"}},
 		{"chosung_like", ListOptions{Query: "ㅊㄱㅅ"}},
 		{"cjk_chinese_mid", ListOptions{Query: "预算"}},
 		{"cjk_japanese_mid", ListOptions{Query: "見積"}},

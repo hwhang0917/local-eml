@@ -4,7 +4,7 @@ The search box at the top of the **Library** finds anything in your archive. Thi
 
 ## Search
 
-The search box looks through the sender, recipients, subject, body and attachment file names of every message. When you type several words, a message has to contain all of them, in any field. Korean, Chinese and Japanese text work too, without any setup; see [CJK search](#cjk-search) for what else you can do with them.
+The search box looks through the sender, recipients, subject, body and attachment file names of every message. When you type several words, a message has to contain all of them, in any field. Korean, Chinese and Japanese text work too, without any setup; see [CJK search](#cjk-search) for what else you can do with them. Case and accents don't matter either: `cafe` finds Café, `strasse` finds Straße, `lodz` finds Łódź, `елка` finds ёлка and `καλημερα` finds Καλημέρα. The same goes for attachment names.
 
 ![Search results](https://local-eml.runfridge.dev/img/en/search.webp)
 

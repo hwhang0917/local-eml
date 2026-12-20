@@ -854,6 +854,13 @@ func runBackfills(ctx context.Context, imp *importer.Importer) {
 	} else if n > 0 {
 		slog.Info("file name reading backfill done", "rows", n, "took", time.Since(fstart).Round(time.Millisecond))
 	}
+	// And their accent-folded form, for cafe finding Café.pdf.
+	nstart := time.Now()
+	if n, err := imp.Store.BackfillFileFolds(ctx); err != nil && !errors.Is(err, context.Canceled) {
+		slog.Warn("file name fold backfill", "err", err)
+	} else if n > 0 {
+		slog.Info("file name fold backfill done", "rows", n, "took", time.Since(nstart).Round(time.Millisecond))
+	}
 	start := time.Now()
 	c, err := imp.Repair(ctx)
 	switch {
@@ -868,6 +875,7 @@ func runBackfills(ctx context.Context, imp *importer.Importer) {
 			"zips", c.Zips,
 			"secret_scans", c.SecretScans,
 			"cjk_indexed", c.CJK,
+			"fold_indexed", c.Fold,
 			"took", time.Since(start).Round(time.Millisecond))
 	}
 }
