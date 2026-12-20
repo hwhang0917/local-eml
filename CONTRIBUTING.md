@@ -2,6 +2,8 @@
 
 Issues and pull requests are both welcome. This page explains what makes them easy to act on.
 
+Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## Reporting a bug
 
 Open a [GitHub issue](https://github.com/hwhang0917/local-eml/issues/new) with:
