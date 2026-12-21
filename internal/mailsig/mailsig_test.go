@@ -25,6 +25,8 @@ type pki struct {
 	inter   *x509.Certificate
 	leaf    *x509.Certificate
 	leafKey *ecdsa.PrivateKey
+	// interKey signs certificates under inter.
+	interKey *ecdsa.PrivateKey
 }
 
 var serial int64
@@ -81,7 +83,7 @@ func newPKI(t *testing.T, addr string, notBefore time.Time) *pki {
 		KeyUsage:       x509.KeyUsageDigitalSignature,
 		ExtKeyUsage:    []x509.ExtKeyUsage{x509.ExtKeyUsageEmailProtection},
 	}, inter, &leafKey.PublicKey, interKey)
-	return &pki{root: root, inter: inter, leaf: leaf, leafKey: leafKey}
+	return &pki{root: root, inter: inter, leaf: leaf, leafKey: leafKey, interKey: interKey}
 }
 
 // trust makes VerifySMIME trust p's root for the rest of the test.
@@ -269,9 +271,12 @@ func replaceSignature(t *testing.T, raw, der []byte) []byte {
 	return append(out, raw[j:]...)
 }
 
-// SHA-1 signatures are refused, as Thunderbird refuses them: that is "can't
-// check", not "tampered with".
-func TestVerifySMIMESHA1NotChecked(t *testing.T) {
+// SHA-1 signatures are checked and, when they match, count as verified
+// with a warning: SHA-1 collisions can be bought, but most mail signed
+// before ~2017 used it.
+func TestVerifySMIMESHA1VerifiedButWeak(t *testing.T) {
+	p := newPKI(t, "old@example.com", time.Now().Add(-24*time.Hour))
+	p.trust(t)
 	k, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
 		t.Fatal(err)
@@ -281,13 +286,14 @@ func TestVerifySMIMESHA1NotChecked(t *testing.T) {
 		EmailAddresses: []string{"old@example.com"},
 		NotBefore:      time.Now().Add(-time.Hour),
 		NotAfter:       time.Now().Add(time.Hour),
-	}, nil, &k.PublicKey, k)
+		ExtKeyUsage:    []x509.ExtKeyUsage{x509.ExtKeyUsageEmailProtection},
+	}, p.inter, &k.PublicKey, p.interKey)
 	sd, err := pkcs7.NewSignedData([]byte(signedPart))
 	if err != nil {
 		t.Fatal(err)
 	}
 	sd.SetDigestAlgorithm(pkcs7.OIDDigestAlgorithmSHA1)
-	if err := sd.AddSigner(leaf, k, pkcs7.SignerInfoConfig{}); err != nil {
+	if err := sd.AddSignerChain(leaf, k, []*x509.Certificate{p.inter}, pkcs7.SignerInfoConfig{}); err != nil {
 		t.Fatal(err)
 	}
 	sd.Detach()
@@ -295,11 +301,15 @@ func TestVerifySMIMESHA1NotChecked(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := newPKI(t, "old@example.com", time.Now())
 	raw := replaceSignature(t, detachedMessage(t, p, "old@example.com"), der)
 	r := VerifySMIME(raw, "old@example.com", time.Time{})
-	if r.Status != StatusNotChecked || r.Reason != ReasonOldAlgorithm {
-		t.Fatalf("status %s/%s, want not_checked/old_algorithm", r.Status, r.Reason)
+	if r.Status != StatusVerified || !r.WeakAlgorithm {
+		t.Fatalf("status %s/%s weak=%v, want verified and weak", r.Status, r.Reason, r.WeakAlgorithm)
+	}
+	// Tampering is still caught.
+	r = VerifySMIME(bytes.Replace(raw, []byte("Quarterly"), []byte("Quarterlx"), 1), "old@example.com", time.Time{})
+	if r.Status != StatusInvalid || r.Reason != ReasonChanged {
+		t.Fatalf("tampered: status %s/%s, want invalid/changed", r.Status, r.Reason)
 	}
 }
 

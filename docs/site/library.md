@@ -24,7 +24,9 @@ When a message is signed, a line under its details says so, and the list shows a
 
 - **S/MIME** signatures are checked on your computer, against the certificate that comes inside the message and a built-in copy of the list of certificate authorities Mozilla trusts for email. Nothing is sent anywhere, so there's no check for revoked certificates. A green **Signature verified** means the message is exactly what the sender signed and a recognised authority vouched for their certificate when they signed it, so mail from a certificate that has since expired still verifies. The line also says who signed and warns when the certificate belongs to a different address than the one in **From**.
 - If the message was changed after it was signed, the line turns red. If the signature is intact but nobody recognised vouches for the certificate (one the sender made themselves, a company's own authority, or an authority that has since been retired), it says the certificate can't be vouched for.
-- Signatures made with SHA-1, DSA or a short key aren't checked, because they can be forged today. Thunderbird refuses them too.
+- Signatures made with SHA-1, which most mail used until about 2017, are checked and can show as verified, but in amber with a note that the check isn't fully safe: since 2020 SHA-1 signatures can be forged with enough computing money. Hover the **?** for the details. Thunderbird refuses these outright. Signatures made with MD5, DSA or a key that's too short aren't checked at all.
+
+Old certificate chains that were themselves signed with SHA-1 can't be followed, so such mail shows the certificate as not vouched for.
 - **PGP** signatures, both PGP/MIME and the inline `BEGIN PGP SIGNED MESSAGE` kind, are recognised but not checked: that needs the sender's public key, which the message doesn't carry.
 
 Encrypted mail can't be read in Local Eml.
