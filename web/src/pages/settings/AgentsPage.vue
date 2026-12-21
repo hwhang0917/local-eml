@@ -143,6 +143,7 @@ const prompts: { key: string; tools: string[] }[] = [
   { key: 'hwp', tools: ['list_attachments', 'read_attachment'] },
   { key: 'timeline', tools: ['search_emails', 'read_email'] },
   { key: 'person', tools: ['list_contacts', 'search_emails'] },
+  { key: 'fuzzy', tools: ['find_person', 'search_emails'] },
 ]
 
 // legacy: falls back to execCommand when the Clipboard API is unavailable.

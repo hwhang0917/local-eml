@@ -27,6 +27,7 @@ Local Eml自体はこれまでどおり何も外部に送りません。しか�
 | `read_attachment` | PDF、Word（`.docx`）、Excel（`.xlsx`）、PowerPoint（`.pptx`）、ハングル（`.hwp`、`.hwpx`）、OpenDocument、HTML、テキストファイルの内容を読む |
 | `list_contacts` | やり取りの多い順にアーカイブ内の人を一覧にする |
 | `get_contact` | 一人の履歴：名前、アドレス、メール数、最初と最新のメール、月ごとのメール数 |
+| `find_person` | 名前がうろ覚えの人を探す：愛称、似た響きの綴り、タイプミスでも見つかります |
 
 エージェントはメールの削除、変更、スター付け、移動、送信は**できません**。[迷惑メールやフィッシング](./spam-phishing)としてマークしたメールは引き続き検索に表示されず、添付ファイルも読めません。
 
@@ -126,6 +127,7 @@ URLはLocal Emlが使っているポートに基づきます。7878が使用中�
 | 人事チームから届いた最新の.hwpか.docxの添付ファイルを探して、中にある日付と締め切りをすべて抜き出して。 | `list_attachments`, `read_attachment` |
 | 引っ越し業者から最後に連絡があったのはいつ？敷金（保証金）について何と言っていた？ | `search_emails`, `read_email` |
 | いちばん多くメールをやり取りしているのは誰？上位3人が最後に送ってきたメールはそれぞれどんな内容だった？ | `list_contacts`, `search_emails` |
+| 1995年ごろ、Thomasだったか Tomasだったか、名前をはっきり覚えていない人からのメールを探して。 | `find_person`, `search_emails` |
 
 ## エージェントの接続を解除する {#disconnecting-an-agent}
 

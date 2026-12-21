@@ -27,6 +27,7 @@ Local Eml 자체는 여전히 아무것도 외부로 보내지 않습니다. 하
 | `read_attachment` | PDF, Word(`.docx`), Excel(`.xlsx`), PowerPoint(`.pptx`), 한글(`.hwp`, `.hwpx`), OpenDocument, HTML, 텍스트 파일의 내용 읽기 |
 | `list_contacts` | 주고받은 메일이 많은 순으로 보관함의 사람들 나열 |
 | `get_contact` | 한 사람의 기록: 이름, 주소, 메일 수, 첫 메일과 최근 메일, 월별 메일 수 |
+| `find_person` | 이름이 어렴풋한 사람 찾기: 애칭, 비슷하게 들리는 철자, 오타도 찾아냅니다 |
 
 에이전트는 메일을 삭제하거나 수정, 별표, 이동, 발송할 수 **없습니다**. [스팸·피싱](./spam-phishing)으로 표시한 메일은 검색에서 계속 숨겨지고, 첨부파일도 읽을 수 없습니다.
 
@@ -126,6 +127,7 @@ URL은 Local Eml이 쓰는 포트 기준입니다. 7878 포트가 사용 중이�
 | 인사팀이 보낸 가장 최근 .hwp나 .docx 첨부파일을 찾아서 안에 있는 날짜와 마감일을 모두 뽑아 줘. | `list_attachments`, `read_attachment` |
 | 이삿짐 업체에서 마지막으로 연락 온 게 언제고, 보증금에 대해 뭐라고 했어? | `search_emails`, `read_email` |
 | 메일을 가장 많이 주고받는 사람은 누구고, 상위 세 명이 마지막으로 보낸 메일은 각각 무슨 내용이었어? | `list_contacts`, `search_emails` |
+| 1995년쯤 Thomas였나 Tomas였나, 이름이 정확히 기억나지 않는 사람에게서 온 메일을 찾아줘. | `find_person`, `search_emails` |
 
 ## 에이전트 연결 해제하기 {#disconnecting-an-agent}
 
