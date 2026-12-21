@@ -25,6 +25,7 @@ import (
 //	from:me  to:me  cc:me  with:me          the user's own addresses
 //	has:attachment                          messages with attachments
 //	is:starred  is:unread  is:read          message state
+//	is:signed                               PGP or S/MIME signed mail
 //	category:red  category:Work  category:none
 //	                                        a category by colour or name
 //	after:  before:  on:  until:            YYYY, YYYY-MM or YYYY-MM-DD
@@ -357,6 +358,10 @@ func (b *condBuilder) addIs(c searchClause) {
 		b.add(c.negate, `(read = 0)`)
 	case "read":
 		b.add(c.negate, `(read = 1)`)
+	case "signed":
+		// signature is NULL until the startup repair reaches the row; such
+		// a row counts as unsigned for now, both ways round.
+		b.add(c.negate, `(IFNULL(signature, '') <> '')`)
 	}
 }
 

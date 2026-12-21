@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useDebounceFn, useEventListener, useStorage } from '@vueuse/core'
 import {
   Archive, ChevronRight, FileArchive, FileText, Folder, FolderOpen, HardDrive, Inbox, Layers, Mail,
-  ChevronDown, MailOpen, MessagesSquare, PanelLeftClose, Tag, Trash2, PanelLeftOpen, Paperclip, RotateCcw, Send, Star, UserRound, X,
+  ChevronDown, MailOpen, MessagesSquare, PanelLeftClose, Tag, Trash2, PanelLeftOpen, Paperclip, RotateCcw, Send, Signature, Star, UserRound, X,
 } from '@lucide/vue'
 import { TooltipContent, TooltipPortal, TooltipProvider, TooltipRoot, TooltipTrigger } from 'reka-ui'
 import { api, quarantined, type BulkAction, type Email, type EmailState, type FolderTree, type IMAPProfile, type MailSource } from '@/lib/api'
@@ -1232,6 +1232,15 @@ const rowOn = 'forced-selected bg-primary/10 text-primary font-medium hover:bg-p
             </span>
             <span v-if="(e.thread_count ?? 1) > 1" class="shrink-0 rounded-full border px-1.5 text-xs tabular-nums text-muted-foreground">{{ e.thread_count }}</span>
             <Paperclip v-if="e.has_attachments" class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            <span
+              v-if="e.signature"
+              role="img"
+              :aria-label="t(`library.signed_${e.signature.replace('-', '_')}`)"
+              :title="t(`library.signed_${e.signature.replace('-', '_')}`)"
+              class="inline-flex shrink-0 text-muted-foreground"
+            >
+              <Signature class="h-3.5 w-3.5" />
+            </span>
             <component
               :is="flagIcon(e.flag)"
               v-if="quarantined(e.flag)"

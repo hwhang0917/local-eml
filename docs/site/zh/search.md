@@ -38,6 +38,7 @@ receipt from:amazon filename:pdf after:2019 before:2020
 | `folder:inbox` / `folder:sent` | 位于任意账户或文件的收件箱或已发送文件夹中；`folder:none` 表示不在任何文件夹中的邮件（未整理）。文件夹视图会用到它 |
 | `folder:<名称>` | 位于任意账户或文件中该名称的文件夹，例如 `folder:收据` 或 `folder:"Sent Items"`。重命名过的文件夹用新名称查找；也可以用完整路径（`folder:Takeout/邮件/已加星标`）或文件名 |
 | `is:unread` / `is:read` | 你还没有打开过 / 已经打开过（需要开启[已读跟踪](./settings)） |
+| `is:signed` | 用 PGP 或 S/MIME 签名的邮件 |
 | `by:sound` | 普通词语同时按读音匹配（中文拼音：`bj by:sound` 能找到 北京；装有日语词典时，`tokyo by:sound` 能找到 東京） |
 | `category:red` | 属于该分类。使用颜色或你起的名称；`category:none` 查找没有分类的邮件 |
 | `after:2019-03` | 在该日期当天或之后发送 |

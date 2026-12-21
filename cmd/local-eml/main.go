@@ -876,6 +876,7 @@ func runBackfills(ctx context.Context, imp *importer.Importer) {
 			"secret_scans", c.SecretScans,
 			"cjk_indexed", c.CJK,
 			"fold_indexed", c.Fold,
+			"signatures", c.Signatures,
 			"took", time.Since(start).Round(time.Millisecond))
 	}
 }

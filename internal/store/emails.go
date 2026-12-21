@@ -34,6 +34,9 @@ type Email struct {
 	Flag string `json:"flag"`
 	// Risk lists phishing findings (see internal/risk); nil until assessed.
 	Risk []risk.Reason `json:"risk"`
+	// Signature is "pgp", "pgp-inline" or "smime" for signed mail (see
+	// internal/mailsig); empty when unsigned or not looked at yet.
+	Signature string `json:"signature,omitempty"`
 	// ThreadCount is only populated by grouped listings: how many messages the
 	// row's conversation holds (1 for a singleton).
 	ThreadCount int `json:"thread_count,omitempty"`
@@ -76,11 +79,12 @@ func (s *Store) InsertEmail(ctx context.Context, e EmailRow) (int64, error) {
 	_, err = tx.ExecContext(ctx, `
 		INSERT INTO emails (id, sha256, filename, subject, from_addr, to_addrs, cc_addrs,
 			message_id, thread_id, sent_at, received_at, size_bytes, has_attachments,
-			attachment_count, imported_at, chosung_text, reading_text, risk)
-		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+			attachment_count, imported_at, chosung_text, reading_text, risk, signature)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		id, e.SHA256, e.Filename, e.Subject, e.FromAddr, string(to), string(cc),
 		e.MessageID, nullIfEmpty(e.ThreadID), unixOrZero(e.SentAt), unixOrZero(e.ReceivedAt),
 		e.SizeBytes, e.HasAttachments, e.AttachmentCount, time.Now().Unix(), chosung, reading, riskJSON(e.Risk),
+		e.Signature,
 	)
 	if err != nil {
 		if isUniqueViolation(err) {
@@ -245,6 +249,19 @@ func (s *Store) ListEmailsMissingRisk(ctx context.Context) ([]BackfillRow, error
 	return s.listBackfillRows(ctx, `risk IS NULL`)
 }
 
+// ListEmailsMissingSignature returns rows imported before signed mail was
+// recognised.
+func (s *Store) ListEmailsMissingSignature(ctx context.Context) ([]BackfillRow, error) {
+	return s.listBackfillRows(ctx, `signature IS NULL`)
+}
+
+// SetEmailSignature records the kind of signature a row carries ("" for
+// none), so the startup repair doesn't look at it again.
+func (s *Store) SetEmailSignature(ctx context.Context, id int64, kind string) error {
+	_, err := s.DB.ExecContext(ctx, `UPDATE emails SET signature = ? WHERE id = ?`, kind, id)
+	return err
+}
+
 func (s *Store) listBackfillRows(ctx context.Context, where string) ([]BackfillRow, error) {
 	return queryAll(ctx, s.DB, func(rs rowScanner) (BackfillRow, error) {
 		var r BackfillRow
@@ -340,7 +357,8 @@ func ClampPageSize(limit int) int {
 // emailCols is the projection scanEmail expects, in order.
 const emailCols = `id, sha256, filename, subject, from_addr, to_addrs, cc_addrs,
 	message_id, COALESCE(thread_id, '') AS thread_id, sent_at, received_at, size_bytes,
-	has_attachments, attachment_count, imported_at, starred, category_id, flag, risk, read`
+	has_attachments, attachment_count, imported_at, starred, category_id, flag, risk, read,
+	COALESCE(signature, '') AS signature`
 
 func (s *Store) ListEmails(ctx context.Context, opts ListOptions) ([]Email, int, error) {
 	opts.Limit = ClampPageSize(opts.Limit)
@@ -596,7 +614,8 @@ func scanEmail(rs rowScanner) (*Email, error) {
 	var riskJSON sql.NullString
 	err := rs.Scan(&e.ID, &e.SHA256, &e.Filename, &e.Subject, &e.FromAddr,
 		&to, &cc, &e.MessageID, &e.ThreadID, &sentAt, &recvAt, &e.SizeBytes,
-		&hasAtt, &e.AttachmentCount, &importedAt, &starred, &categoryID, &e.Flag, &riskJSON, &read)
+		&hasAtt, &e.AttachmentCount, &importedAt, &starred, &categoryID, &e.Flag, &riskJSON, &read,
+		&e.Signature)
 	if err != nil {
 		return nil, err
 	}

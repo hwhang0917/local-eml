@@ -58,7 +58,7 @@ consonants like ㄱㅇ also match). Operators can be combined:
 from:alice  to:bob  cc:carol  subject:invoice  filename:report.pdf  has:attachment
 with:alice@example.com (that exact address in From, To or Cc)  with:@example.com (anyone there)
 from:me  to:me  with:me (the user's own addresses)
-is:starred  is:unread  is:read  after:2024-01  before:2024-06-30  on:2024-03-15
+is:starred  is:unread  is:read  is:signed  after:2024-01  before:2024-06-30  on:2024-03-15
 larger:5M  smaller:100K  "exact phrase"  -excluded (negates a word or operator).
 Results are newest first by default. An empty query lists everything.`
 

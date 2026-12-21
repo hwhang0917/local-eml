@@ -120,6 +120,10 @@ const dataFiles: [string, string][] = [
     'OpenCC TSCharacters.txt (Apache-2.0), https://github.com/BYVoid/OpenCC: traditional to simplified Chinese characters',
     'internal/pinyin/data/LICENSE-OpenCC',
   ],
+  [
+    'Mozilla NSS certdata.txt (MPL-2.0), https://github.com/mozilla-firefox/firefox/tree/main/security/nss/lib/ckfw/builtins: certificate authorities trusted for email, for S/MIME signature checks (internal/mailsig/data/smime-roots.pem is the Source Code Form)',
+    'internal/mailsig/data/LICENSE-nss-certdata',
+  ],
 ]
 
 // Data the app downloads only when asked (Settings → Search). Its notices

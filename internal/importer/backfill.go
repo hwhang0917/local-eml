@@ -36,7 +36,7 @@ const (
 )
 
 // repairKind is one repair, as a bit so a row can need several.
-type repairKind uint8
+type repairKind uint16
 
 const (
 	repairAttachmentCount repairKind = 1 << iota
@@ -47,9 +47,11 @@ const (
 	repairSecretScan
 	repairCJK
 	repairFold
+	repairSignature
 
 	repairAll = repairAttachmentCount | repairThreadID | repairRisk |
-		repairAttachmentList | repairZips | repairSecretScan | repairCJK | repairFold
+		repairAttachmentList | repairZips | repairSecretScan | repairCJK | repairFold |
+		repairSignature
 )
 
 // RepairCounts says how many rows (zips, for Zips) each repair changed.
@@ -62,11 +64,13 @@ type RepairCounts struct {
 	SecretScans      int // scanned for secrets
 	CJK              int // Chinese/Japanese text indexed
 	Fold             int // accent-folded words indexed
+	Signatures       int // looked at for a PGP or S/MIME signature
 }
 
 // Total is the number of changes across all repairs.
 func (c RepairCounts) Total() int {
-	return c.AttachmentCounts + c.ThreadIDs + c.Risk + c.AttachmentLists + c.Zips + c.SecretScans + c.CJK + c.Fold
+	return c.AttachmentCounts + c.ThreadIDs + c.Risk + c.AttachmentLists + c.Zips + c.SecretScans + c.CJK + c.Fold +
+		c.Signatures
 }
 
 // Repair runs every startup repair that has work to do, parsing each blob
@@ -132,6 +136,14 @@ func (im *Importer) BackfillCJK(ctx context.Context) (int, error) {
 func (im *Importer) BackfillFold(ctx context.Context) (int, error) {
 	c, err := im.repair(ctx, repairFold)
 	return c.Fold, err
+}
+
+// BackfillSignatures records which rows imported before signed mail was
+// recognised carry a PGP or S/MIME signature. An unreadable blob is skipped
+// and tried again on the next start.
+func (im *Importer) BackfillSignatures(ctx context.Context) (int, error) {
+	c, err := im.repair(ctx, repairSignature)
+	return c.Signatures, err
 }
 
 // repairParse is parser.Parse, swappable so tests can count parses.
@@ -257,6 +269,11 @@ func (im *Importer) repairsDue(ctx context.Context, kinds repairKind) ([]*repair
 	}
 	if kinds&repairFold != 0 {
 		if err := addRows(repairFold, im.Store.ListEmailsMissingFold); err != nil {
+			return nil, 0, err
+		}
+	}
+	if kinds&repairSignature != 0 {
+		if err := addRows(repairSignature, im.Store.ListEmailsMissingSignature); err != nil {
 			return nil, 0, err
 		}
 	}
@@ -398,6 +415,12 @@ func (im *Importer) applyRepair(ctx context.Context, r *repairRow, c *RepairCoun
 			return err
 		}
 		c.Fold++
+	}
+	if r.kinds&repairSignature != 0 {
+		if err := st.SetEmailSignature(ctx, r.id, p.Signature); err != nil {
+			return err
+		}
+		c.Signatures++
 	}
 	return nil
 }

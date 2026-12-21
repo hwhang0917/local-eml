@@ -36,6 +36,7 @@
 | `folder:inbox` / `folder:sent` | 어느 계정이나 파일이든 받은편지함 또는 보낸편지함에 있는 메일. `folder:none`은 폴더가 없는 메일(미분류). 폴더 보기가 이 필터를 씁니다 |
 | `folder:<이름>` | 어느 계정이나 파일이든 그 이름의 폴더에 있는 메일. 예: `folder:별표`, `folder:"Sent Items"`. 이름을 바꾼 폴더는 새 이름으로 찾고, 전체 경로(`folder:Takeout/메일/별표`)나 파일 이름도 됩니다 |
 | `is:unread` / `is:read` | 읽지 않은 / 읽은 메일 ([읽음 표시](./settings)를 켜야 합니다) |
+| `is:signed` | PGP나 S/MIME으로 서명된 메일 |
 | `by:sound` | 단어를 발음으로도 찾기 (중국어 병음: `bj by:sound`로 北京을 찾음. 일본어 사전이 있으면 `tokyo by:sound`로 東京을 찾음) |
 | `category:red` | 그 분류에 속한 메일. 색 이름이나 직접 붙인 이름을 씁니다. `category:none`은 분류가 없는 메일입니다 |
 | `after:2019-03` | 그 날짜부터 보낸 메일 (당일 포함) |

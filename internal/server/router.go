@@ -149,6 +149,7 @@ func (s *Server) Router() http.Handler {
 		api.Get("/emails/{sha}/thread", s.handleEmailThread)
 		api.Get("/emails/{sha}/raw", s.handleEmailRaw)
 		api.Get("/emails/{sha}/parts", s.handleEmailParts)
+		api.Get("/emails/{sha}/signature", s.handleEmailSignature)
 		api.Get("/emails/{sha}/text", s.handleEmailText)
 		api.Get("/emails/{sha}/html", s.handleEmailHTML)
 		api.Get("/emails/{sha}/cid/{cid}", s.handleEmailCID)

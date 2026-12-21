@@ -10,6 +10,7 @@ import (
 
 	"github.com/jhillyerd/enmime"
 
+	"github.com/hwhang0917/local-eml/internal/mailsig"
 	"github.com/hwhang0917/local-eml/internal/risk"
 	"github.com/hwhang0917/local-eml/internal/ziplist"
 )
@@ -29,6 +30,9 @@ type Parsed struct {
 	Attachments []Attachment
 	// Risk is the phishing heuristics' findings; empty (not nil) when clean.
 	Risk []risk.Reason
+	// Signature is the kind of signature the message carries (one of the
+	// mailsig.Kind constants), or "" when it is unsigned.
+	Signature string
 }
 
 // Attachment is the metadata of one attachment part.
@@ -104,6 +108,7 @@ func Parse(r io.Reader) (*Parsed, error) {
 	}
 	p.BodyText = strings.TrimSpace(extractBodyText(env))
 	p.Risk = risk.Assess(env)
+	p.Signature = mailsig.Detect(env)
 	return p, nil
 }
 

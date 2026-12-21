@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"mime"
 	"net/http"
+	"net/mail"
 	"net/url"
 	"os"
 	"strconv"
@@ -18,6 +19,7 @@ import (
 
 	"github.com/hwhang0917/local-eml/internal/exporter"
 	"github.com/hwhang0917/local-eml/internal/importer"
+	"github.com/hwhang0917/local-eml/internal/mailsig"
 	"github.com/hwhang0917/local-eml/internal/netguard"
 	"github.com/hwhang0917/local-eml/internal/parser"
 	"github.com/hwhang0917/local-eml/internal/sanitize"
@@ -208,12 +210,51 @@ func (s *Server) parseBlobMetadata(sha string) (*store.Email, error) {
 		SizeBytes:       size,
 		HasAttachments:  parsed.AttachmentCount > 0,
 		AttachmentCount: parsed.AttachmentCount,
+		Signature:       parsed.Signature,
 	}, nil
 }
 
 // handleDeleteEmail clears a row whose message file has gone missing. It
 // refuses while the file is still there: this is a repair for dangling
 // metadata, not a way to delete mail.
+// handleEmailSignature checks the message's signature. S/MIME is verified
+// offline against the certificate inside the mail and the bundled list of
+// email certificate authorities; PGP is only reported as signed. It re-reads
+// the blob instead of trusting the stored kind, so an unindexed message gets
+// an answer too.
+func (s *Server) handleEmailSignature(w http.ResponseWriter, r *http.Request) {
+	sha, ok := shaParam(w, r)
+	if !ok {
+		return
+	}
+	env, err := s.openEnvelope(sha)
+	if err != nil {
+		httpEnvErr(w, err)
+		return
+	}
+	kind := mailsig.Detect(env)
+	switch kind {
+	case "":
+		writeJSON(w, http.StatusOK, map[string]any{"kind": ""})
+		return
+	case mailsig.KindPGP, mailsig.KindPGPInline:
+		writeJSON(w, http.StatusOK, &mailsig.Result{Kind: kind, Status: mailsig.StatusNotChecked, Reason: mailsig.ReasonPGP})
+		return
+	}
+	raw, err := os.ReadFile(s.Importer.Paths.BlobFor(sha))
+	if err != nil {
+		http.Error(w, "not found", http.StatusNotFound)
+		return
+	}
+	var sent time.Time
+	if dh := env.GetHeader("Date"); dh != "" {
+		if t, err := mail.ParseDate(dh); err == nil {
+			sent = t
+		}
+	}
+	writeJSON(w, http.StatusOK, mailsig.VerifySMIME(raw, env.GetHeader("From"), sent))
+}
+
 func (s *Server) handleDeleteEmail(w http.ResponseWriter, r *http.Request) {
 	sha, ok := shaParam(w, r)
 	if !ok {
