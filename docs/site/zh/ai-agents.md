@@ -27,6 +27,7 @@ Local Eml 本身仍然不会向任何地方发送任何内容。但智能体读�
 | `read_attachment` | 读取 PDF、Word（`.docx`）、Excel（`.xlsx`）、PowerPoint（`.pptx`）、Hangul（`.hwp`、`.hwpx`）、OpenDocument、HTML 或文本文件中的文字 |
 | `list_contacts` | 按邮件往来的数量列出归档中的联系人 |
 | `get_contact` | 某个人的往来记录：姓名、地址、数量、最早和最近的邮件、每月邮件数 |
+| `find_person` | 查找名字记不太清的人：昵称、读音相近的拼写和错别字也能找到 |
 
 智能体**不能**删除、更改、加星标、移动或发送任何内容。你标记为[垃圾邮件或钓鱼邮件](./spam-phishing)的邮件不会出现在搜索中，其附件也无法读取。
 
@@ -126,6 +127,7 @@ URL 使用的是 Local Eml 当前所在的端口。如果因为 7878 被占用�
 | 找到人事部门最新发来的 .hwp 或 .docx 附件，提取其中所有的日期和截止时间。 | `list_attachments`、`read_attachment` |
 | 搬家公司上一次联系我是什么时候？关于押金他们是怎么说的？ | `search_emails`、`read_email` |
 | 我和谁的邮件往来最多？排名前三的人最近一次分别给我写了什么？ | `list_contacts`、`search_emails` |
+| 帮我找 1995 年前后一位 Thomas 还是 Tomas 先生发来的邮件，我记不清他的名字了。 | `find_person`、`search_emails` |
 
 ## 断开智能体的连接 {#disconnecting-an-agent}
 

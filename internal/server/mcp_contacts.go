@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -165,4 +166,72 @@ func (s *Server) mcpGetContact(ctx context.Context, in getContactIn) (getContact
 func localOffsetMinutes() int {
 	_, off := time.Now().Zone()
 	return off / 60
+}
+
+const findPersonHelp = `Find someone whose name the user only half remembers. Give every spelling they mention
+in name ("Thomas? Tomas", "Tom Mueller / Müller"); titles like Mr. are ignored. Matches display
+names and the address, and also counts nicknames (Tom for Thomas), names that sound alike
+(Tomas, Tomasz), small typos and part of a word (mueller in tmueller). Best matches first; why
+says how each one matched. With after and/or before, only people with mail in that period are
+listed and in_period counts it; if nobody fits then, outside_period is true and the matches are
+from other times. A remembered year is often off by one, so widen it a year each side. Then read
+the mail with search_emails and the search_query of the person you pick.`
+
+type findPersonIn struct {
+	Name   string `json:"name" jsonschema:"the name or names to try, e.g. Thomas? Tomas"`
+	After  string `json:"after,omitempty" jsonschema:"had mail on or after this, YYYY, YYYY-MM or YYYY-MM-DD"`
+	Before string `json:"before,omitempty" jsonschema:"had mail before this, YYYY, YYYY-MM or YYYY-MM-DD; after 1995 with before 1996 is 1995 only"`
+	Limit  int    `json:"limit,omitempty" jsonschema:"most people to return, 1 to 50, default 20"`
+}
+
+type mcpPerson struct {
+	mcpContact
+	Score       float64 `json:"score" jsonschema:"0 to 1; 1 means every word matched exactly"`
+	Why         string  `json:"why" jsonschema:"which of their words matched which guess, and how"`
+	InPeriod    int     `json:"in_period,omitempty" jsonschema:"their messages in the period asked for"`
+	SearchQuery string  `json:"search_query" jsonschema:"pass to search_emails to list every message with this person"`
+}
+
+type findPersonOut struct {
+	People        []mcpPerson `json:"people"`
+	OutsidePeriod bool        `json:"outside_period,omitempty" jsonschema:"nobody who fits the name has mail in the period; these are from other times"`
+	SecretsMasked int         `json:"secrets_masked,omitempty"`
+}
+
+func (s *Server) mcpFindPerson(ctx context.Context, in findPersonIn) (findPersonOut, error) {
+	opts := store.FindPeopleOptions{Name: in.Name, Limit: mcpPage(in.Limit)}
+	if v := strings.TrimSpace(in.After); v != "" {
+		start, _, ok := store.PeriodBounds(v, time.Local)
+		if !ok {
+			return findPersonOut{}, fmt.Errorf("after must be YYYY, YYYY-MM or YYYY-MM-DD")
+		}
+		opts.From = start
+	}
+	if v := strings.TrimSpace(in.Before); v != "" {
+		start, _, ok := store.PeriodBounds(v, time.Local)
+		if !ok {
+			return findPersonOut{}, fmt.Errorf("before must be YYYY, YYYY-MM or YYYY-MM-DD")
+		}
+		opts.To = start
+	}
+	res, err := s.Store.FindPeople(ctx, opts)
+	if errors.Is(err, store.ErrNoGuess) {
+		return findPersonOut{}, fmt.Errorf("name must have at least one word to look for")
+	}
+	if err != nil {
+		return findPersonOut{}, err
+	}
+	m := s.mcpMasker()
+	out := findPersonOut{People: make([]mcpPerson, 0, len(res.Matches)), OutsidePeriod: res.OutsidePeriod}
+	for _, p := range res.Matches {
+		out.People = append(out.People, mcpPerson{
+			mcpContact:  toMCPContact(p.Contact, m),
+			Score:       math.Round(p.Score*100) / 100,
+			Why:         m.str(p.Why),
+			InPeriod:    p.InPeriod,
+			SearchQuery: "with:" + p.Address,
+		})
+	}
+	out.SecretsMasked = m.n
+	return out, nil
 }

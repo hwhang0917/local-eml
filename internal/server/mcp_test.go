@@ -342,6 +342,40 @@ func TestMCPFlaggedMail(t *testing.T) {
 	}
 }
 
+func TestMCPFindPerson(t *testing.T) {
+	s, ts, _ := newMCPServer(t)
+	cs := connectMCP(t, ts, setMCP(t, s, true).Token)
+
+	// "Landlord" is the display name; a typo still finds it, and the
+	// phishing sender who used the same name stays hidden.
+	var out findPersonOut
+	if msg := call(t, cs, "find_person", map[string]any{"name": "Mr. Landlrod? Landlady?"}, &out); msg != "" {
+		t.Fatal(msg)
+	}
+	if len(out.People) != 1 || out.People[0].Address != "landlord@example.com" ||
+		out.People[0].SearchQuery != "with:landlord@example.com" || !strings.Contains(out.People[0].Why, "landlrod") {
+		t.Fatalf("find_person: %+v", out)
+	}
+	if msg := call(t, cs, "find_person", map[string]any{"name": "landlord", "after": "2026-03", "before": "2026-04"}, &out); msg != "" {
+		t.Fatal(msg)
+	}
+	if len(out.People) != 1 || out.People[0].InPeriod != 1 || out.OutsidePeriod {
+		t.Errorf("in March 2026: %+v", out)
+	}
+	if msg := call(t, cs, "find_person", map[string]any{"name": "landlord", "after": "2001", "before": "2002"}, &out); msg != "" {
+		t.Fatal(msg)
+	}
+	if !out.OutsidePeriod || len(out.People) != 1 {
+		t.Errorf("in 2001: %+v", out)
+	}
+	if msg := call(t, cs, "find_person", map[string]any{"name": "landlord", "after": "last spring"}, &out); !strings.Contains(msg, "after must be") {
+		t.Errorf("bad date: %q", msg)
+	}
+	if msg := call(t, cs, "find_person", map[string]any{"name": "?"}, &out); !strings.Contains(msg, "at least one word") {
+		t.Errorf("empty name: %q", msg)
+	}
+}
+
 func TestMCPContacts(t *testing.T) {
 	s, ts, sha := newMCPServer(t)
 	cs := connectMCP(t, ts, setMCP(t, s, true).Token)

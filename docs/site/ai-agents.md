@@ -27,6 +27,7 @@ Agents get read-only tools:
 | `read_attachment` | Reads the text of a PDF, Word (`.docx`), Excel (`.xlsx`), PowerPoint (`.pptx`), Hangul (`.hwp`, `.hwpx`), OpenDocument, HTML or text file |
 | `list_contacts` | Lists the people in your archive by how much mail you share |
 | `get_contact` | One person's history: names, addresses, counts, first and latest email, mail per month |
+| `find_person` | Finds someone whose name you only half remember; nicknames, sound-alike spellings and typos still match |
 
 Agents **can't** delete, change, star, move or send anything. Mail you flagged as [spam or phishing](./spam-phishing) stays hidden from search, and its attachments can't be read.
 
@@ -126,6 +127,7 @@ Once an agent is connected, try one of these. Change the names and dates to matc
 | Find the latest .hwp or .docx attachment from the HR team and pull out every date and deadline in it. | `list_attachments`, `read_attachment` |
 | When did I last hear from the moving company, and what did they say about the deposit? | `search_emails`, `read_email` |
 | Who do I email the most, and what was the latest thing each of the top three wrote to me about? | `list_contacts`, `search_emails` |
+| Find the email from Mr. Thomas, or was it Tomas? I don't remember his name exactly. It was around 1995. | `find_person`, `search_emails` |
 
 ## Disconnecting an agent
 
