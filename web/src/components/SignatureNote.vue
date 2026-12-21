@@ -5,7 +5,7 @@
 // certificate authorities, so it never goes online.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ShieldAlert, ShieldCheck, ShieldQuestionMark, ShieldX } from '@lucide/vue'
+import { CircleHelp, ShieldAlert, ShieldCheck, ShieldQuestionMark, ShieldX } from '@lucide/vue'
 import { api, type SignatureCheck, type SignatureKind } from '@/lib/api'
 import { formatDateAbsolute } from '@/lib/format'
 
@@ -36,7 +36,7 @@ const state = computed(() => {
   }
   switch (c.status) {
     case 'verified':
-      return c.address_mismatch
+      return c.address_mismatch || c.weak_algorithm
         ? { tone: 'warn' as Tone, icon: ShieldAlert, title: t('viewer.signature.verified') }
         : { tone: 'good' as Tone, icon: ShieldCheck, title: t('viewer.signature.verified') }
     case 'untrusted':
@@ -101,6 +101,19 @@ const toneClass: Record<Tone, string> = {
     <div class="min-w-0">
       <p class="font-medium">{{ state.title }}</p>
       <p v-for="(d, i) in details" :key="i" class="break-words text-xs opacity-90">{{ d }}</p>
+      <p v-if="check?.weak_algorithm" class="break-words text-xs opacity-90" data-testid="signature-weak">
+        {{ t('viewer.signature.weak_note') }}
+        <!-- Focusable so keyboard users can reach the explanation too. -->
+        <span
+          role="img"
+          tabindex="0"
+          :title="t('viewer.signature.weak_help')"
+          :aria-label="t('viewer.signature.weak_help')"
+          class="ml-0.5 inline-flex cursor-help align-middle"
+        >
+          <CircleHelp class="h-3.5 w-3.5" aria-hidden="true" />
+        </span>
+      </p>
     </div>
   </div>
 </template>

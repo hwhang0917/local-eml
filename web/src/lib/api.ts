@@ -34,6 +34,8 @@ export interface SignatureCheck {
   signed_at?: string
   /** The certificate names addresses and From isn't one of them. */
   address_mismatch?: boolean
+  /** Verified, but signed with SHA-1, which can be forged today. */
+  weak_algorithm?: boolean
 }
 
 export interface Email {

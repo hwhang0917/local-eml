@@ -326,6 +326,8 @@
       "signed_on": "signed {date}",
       "address_mismatch": "The certificate belongs to {emails}, not to the From address.",
       "offline_note": "Checked on this computer, using the certificate inside the message and a built-in list of certificate authorities. Nothing is sent anywhere.",
+      "weak_note": "Made with SHA-1, an old algorithm, so this check isn't fully safe.",
+      "weak_help": "SHA-1 is the hash most mail clients used to sign mail until about 2017. Since 2020, anyone with a few tens of thousands of dollars of computing can make two different messages share one SHA-1 signature, so a match no longer proves the message is exactly what was signed. Ordinary old mail is almost certainly fine; be careful only if a lot depends on this one message. Thunderbird refuses these signatures outright.",
       "reason": {
         "changed": "The text or attachments differ from what the sender signed.",
         "bad_signature": "The signature doesn't belong to this message or its certificate.",
@@ -335,7 +337,7 @@
         "wrong_usage": "The certificate isn't meant for signing email.",
         "no_certificate": "The signer's certificate isn't included in the message.",
         "malformed": "The signature data is damaged or incomplete.",
-        "old_algorithm": "It uses SHA-1, DSA or a short key, which can be forged today. Thunderbird refuses these too.",
+        "old_algorithm": "It uses MD5, DSA or a key that's too short, which can be forged today.",
         "pgp": "Checking a PGP signature needs the sender's public key, which the message doesn't include."
       }
     },

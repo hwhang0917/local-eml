@@ -70,6 +70,11 @@ type Result struct {
 	// and the From address isn't one of them: someone signed, but not
 	// necessarily the person the mail claims to be from.
 	AddressMismatch bool `json:"address_mismatch,omitempty"`
+	// WeakAlgorithm is true when the signature checked out but was made
+	// with SHA-1. Collisions for SHA-1 can be bought, so a match proves
+	// less than it used to; the viewer still counts it as verified, with a
+	// warning. Old mail signed before ~2017 mostly looks like this.
+	WeakAlgorithm bool `json:"weak_algorithm,omitempty"`
 }
 
 // Signer is the readable part of the signing certificate.
@@ -166,7 +171,8 @@ func VerifySMIME(raw []byte, from string, sent time.Time) (res *Result) {
 		res.SignedAt = &signedAt
 	}
 
-	if weakDigest(p7) {
+	strength := digestStrength(p7)
+	if strength == digestBroken {
 		res.Status, res.Reason = StatusNotChecked, ReasonOldAlgorithm
 		return res
 	}
@@ -174,6 +180,8 @@ func VerifySMIME(raw []byte, from string, sent time.Time) (res *Result) {
 		res.Status, res.Reason = signatureFailure(err)
 		return res
 	}
+	// Only a signature that matched is worth the warning.
+	res.WeakAlgorithm = strength == digestWeak
 
 	at := sent
 	if res.SignedAt != nil {
@@ -190,16 +198,30 @@ func VerifySMIME(raw []byte, from string, sent time.Time) (res *Result) {
 	return res
 }
 
-// weakDigest is true when a signer hashed with SHA-1 (or MD5). Go would
-// still check such a signature, but SHA-1 collisions can be bought, so a
-// match proves little; Thunderbird has refused them since 2022.
-func weakDigest(p7 *pkcs7.PKCS7) bool {
+type strength int
+
+const (
+	digestStrong strength = iota
+	// digestWeak is SHA-1: still checked, and a match counts as verified
+	// with a warning (Thunderbird refuses these since 2022; the person
+	// chose to see old mail as verified instead).
+	digestWeak
+	// digestBroken is MD5: not checked at all.
+	digestBroken
+)
+
+// digestStrength is the weakest hash any signer used.
+func digestStrength(p7 *pkcs7.PKCS7) strength {
+	worst := digestStrong
 	for _, s := range p7.Signers {
-		if a := s.DigestAlgorithm.Algorithm; a.Equal(pkcs7.OIDDigestAlgorithmSHA1) || a.Equal(oidMD5) {
-			return true
+		switch a := s.DigestAlgorithm.Algorithm; {
+		case a.Equal(oidMD5):
+			return digestBroken
+		case a.Equal(pkcs7.OIDDigestAlgorithmSHA1):
+			worst = digestWeak
 		}
 	}
-	return false
+	return worst
 }
 
 var oidMD5 = asn1.ObjectIdentifier{1, 2, 840, 113549, 2, 5}
