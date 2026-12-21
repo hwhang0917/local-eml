@@ -10,6 +10,32 @@ export interface RiskReason {
   detail?: string
 }
 
+export type SignatureKind = 'pgp' | 'pgp-inline' | 'smime'
+
+/**
+ * The viewer's signature check. S/MIME is verified offline against the
+ * certificate inside the mail; PGP is only reported (status not_checked).
+ */
+export interface SignatureCheck {
+  /** '' when the message isn't signed. */
+  kind: SignatureKind | ''
+  status?: 'verified' | 'untrusted' | 'invalid' | 'unreadable' | 'not_checked'
+  /** Why it didn't verify: changed, bad_signature, unknown_issuer, self_signed, expired,
+   *  wrong_usage, no_certificate, malformed, old_algorithm, pgp. */
+  reason?: string
+  signer?: {
+    name?: string
+    emails?: string[]
+    org?: string
+    issuer?: string
+    not_before: string
+    not_after: string
+  }
+  signed_at?: string
+  /** The certificate names addresses and From isn't one of them. */
+  address_mismatch?: boolean
+}
+
 export interface Email {
   id: number
   sha256: string
@@ -36,6 +62,8 @@ export interface Email {
   flag: EmailFlag
   /** Phishing heuristics' findings; empty when clean, null when not yet assessed. */
   risk: RiskReason[] | null
+  /** Set when the message carries a PGP or S/MIME signature. */
+  signature?: SignatureKind
   /** Row exists but its .eml is gone from disk. */
   blob_missing?: boolean
   /** .eml is on disk but no row exists; metadata was parsed from the file. */
@@ -981,6 +1009,10 @@ export const api = {
   indexEmail(sha: string) {
     return fetch(`${API_ROOT}/api/emails/${sha}/index`, { method: 'POST' })
       .then(jsonOrThrow<{ sha256: string; email_id: number; duplicate: boolean }>)
+  },
+
+  getSignature(sha: string) {
+    return fetch(`${API_ROOT}/api/emails/${sha}/signature`).then(jsonOrThrow<SignatureCheck>)
   },
 
   getParts(sha: string) {

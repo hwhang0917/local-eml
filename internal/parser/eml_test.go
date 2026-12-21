@@ -98,3 +98,19 @@ func TestThreadID(t *testing.T) {
 		}
 	}
 }
+
+func TestParseRecordsSignature(t *testing.T) {
+	for _, tc := range []struct{ raw, want string }{
+		{"Subject: plain\r\n\r\nhello\r\n", ""},
+		{"Subject: inline\r\n\r\n-----BEGIN PGP SIGNED MESSAGE-----\r\nHash: SHA256\r\n\r\nhi\r\n" +
+			"-----BEGIN PGP SIGNATURE-----\r\n\r\niQEz\r\n-----END PGP SIGNATURE-----\r\n", "pgp-inline"},
+	} {
+		p, err := Parse(strings.NewReader(tc.raw))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if p.Signature != tc.want {
+			t.Errorf("Signature = %q, want %q", p.Signature, tc.want)
+		}
+	}
+}

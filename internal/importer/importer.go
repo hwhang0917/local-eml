@@ -257,6 +257,7 @@ func emailRow(sha, originalName string, size int64, parsed *parser.Parsed) store
 			HasAttachments:  parsed.AttachmentCount > 0,
 			AttachmentCount: parsed.AttachmentCount,
 			Risk:            parsed.Risk,
+			Signature:       parsed.Signature,
 		},
 		BodyText:    parsed.BodyText,
 		Attachments: attachmentMeta(parsed),

@@ -3,7 +3,7 @@ import { ref, watch, onBeforeUpdate, onMounted, onUnmounted, computed } from 'vu
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
-import { Check, ChevronDown, ChevronRight, Columns3, Tag, CornerDownRight, Mail, MailOpen, MessagesSquare, Paperclip, RotateCcw, Star, Trash2, TriangleAlert, UserRound, X } from '@lucide/vue'
+import { Check, ChevronDown, ChevronRight, Columns3, Tag, CornerDownRight, Mail, MailOpen, MessagesSquare, Paperclip, RotateCcw, Signature, Star, Trash2, TriangleAlert, UserRound, X } from '@lucide/vue'
 import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
@@ -1186,6 +1186,16 @@ if (!LEGACY_PARAMS.some((k) => param(k) !== '')) void load()
                 class="mr-1.5 inline-flex align-middle text-amber-600 dark:text-amber-400"
               >
                 <TriangleAlert class="h-3.5 w-3.5" />
+              </span>
+              <span
+                v-if="e.signature"
+                role="img"
+                :aria-label="t(`library.signed_${e.signature.replace('-', '_')}`)"
+                :title="t(`library.signed_${e.signature.replace('-', '_')}`)"
+                class="mr-1.5 inline-flex align-middle text-muted-foreground"
+                data-testid="row-signed"
+              >
+                <Signature class="h-3.5 w-3.5" />
               </span>
               <RouterLink
                 :ref="(el) => setRowLink(el, i)"

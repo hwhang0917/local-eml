@@ -24,6 +24,7 @@ const ROWS: Row[] = [
   { example: 'has:attachment', key: 'has_attachment', insert: 'has:attachment' },
   { example: 'is:starred', key: 'is_starred', insert: 'is:starred' },
   { example: 'is:unread', key: 'is_unread', insert: 'is:unread' },
+  { example: 'is:signed', key: 'is_signed', insert: 'is:signed' },
   { example: 'category:red', key: 'category', insert: 'category:' },
   { example: 'folder:inbox', key: 'folder', insert: 'folder:' },
   { example: 'after:2019-03', key: 'after', insert: 'after:' },

@@ -31,6 +31,7 @@ import CategoryMenu, { type CategoryOption } from '@/components/ui/CategoryMenu.
 import Card from '@/components/ui/Card.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import AttachmentPreview from '@/components/AttachmentPreview.vue'
+import SignatureNote from '@/components/SignatureNote.vue'
 import { previewKind } from '@/lib/attachmentPreview'
 import { atLeastSm } from '@/composables/useWidth'
 
@@ -732,6 +733,12 @@ function togglePreview(a: PartInfo) {
           <span class="min-w-0 truncate">{{ t('folders.other_copy') }} <span class="font-medium">{{ c.label }}</span></span>
         </button>
       </div>
+      <SignatureNote
+        v-if="email.signature && !email.blob_missing"
+        :sha="email.sha256"
+        :kind="email.signature"
+        class="mt-3"
+      />
     </Card>
 
     <Card v-if="thread.length > 1" class="p-4">

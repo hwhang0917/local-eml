@@ -67,6 +67,11 @@ func migrationSteps() []migrationStep {
 		// risk: JSON array of phishing findings. NULL means "not assessed yet"
 		// so the startup backfill can find pre-existing rows; '[]' means clean.
 		addColumn("emails", "risk", "TEXT"),
+		// signature: the kind of signature the message carries (see
+		// internal/mailsig), '' when unsigned, NULL until the startup repair
+		// has looked. The partial index serves is:signed.
+		addColumn("emails", "signature", "TEXT"),
+		execSQL(`CREATE INDEX IF NOT EXISTS idx_emails_signed ON emails(signature) WHERE signature <> ''`),
 		// SQLite only permits ADD COLUMN with a REFERENCES clause when the
 		// default is NULL, which it is here.
 		addColumn("emails", "category_id", "INTEGER REFERENCES categories(id) ON DELETE SET NULL"),

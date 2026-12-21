@@ -28,6 +28,7 @@ require (
 	github.com/mooijtech/go-pst/v6 v6.0.2
 	github.com/mozillazg/go-pinyin v0.21.0
 	github.com/richardlehane/mscfb v1.0.10
+	github.com/smallstep/pkcs7 v0.3.0
 	github.com/wailsapp/wails/v3 v3.1.0
 	github.com/zalando/go-keyring v0.2.8
 	golang.org/x/net v0.62.0
