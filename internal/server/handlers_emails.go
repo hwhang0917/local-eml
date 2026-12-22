@@ -523,11 +523,23 @@ func (s *Server) handleEmailAttachment(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	disposition := "attachment"
 	// Inline rendering is opt-in and only for types a browser can display but
-	// never execute in our origin. Anything else (HTML, SVG with scripts, …)
-	// stays a download no matter what the query says.
-	if mt := mediaType(p.ContentType); r.URL.Query().Get("inline") == "1" && inlineSafe(mt) {
-		disposition = "inline"
-		w.Header().Set("Content-Security-Policy", inlineCSP(mt))
+	// never execute in our origin. Anything else (HTML, …) stays a download no
+	// matter what the query says.
+	if r.URL.Query().Get("inline") == "1" {
+		mt := mediaType(p.ContentType)
+		switch {
+		case isSVG(mt, filename):
+			// An SVG can carry scripts and remote references. The viewer only
+			// uses it as an <img>, where neither works; sandboxCSP does the
+			// same when the URL is opened directly. Browsers draw an <img> SVG
+			// only under its exact type, which senders often get wrong.
+			disposition = "inline"
+			w.Header().Set("Content-Type", "image/svg+xml")
+			w.Header().Set("Content-Security-Policy", sandboxCSP)
+		case inlineSafe(mt):
+			disposition = "inline"
+			w.Header().Set("Content-Security-Policy", inlineCSP(mt))
+		}
 	}
 	// FormatMediaType RFC 2231-encodes non-ASCII names (filename*=utf-8''…);
 	// writing raw UTF-8 into the header made browsers save Korean filenames
@@ -566,9 +578,17 @@ func contentID(p *enmime.Part) string {
 	return strings.Trim(p.Header.Get("Content-ID"), "<>")
 }
 
+// isSVG reports whether an attachment is an SVG, by its type or, when the
+// sender gave no useful type, by its name (isSVG in attachmentPreview.ts).
+func isSVG(mt, filename string) bool {
+	return mt == "image/svg+xml" || mt == "image/svg" ||
+		(mt == "application/octet-stream" && strings.HasSuffix(strings.ToLower(filename), ".svg"))
+}
+
+// inlineSafe reports whether a type can be served inline as the sender
+// declared it. SVG can't: handleEmailAttachment has a case of its own for it.
 func inlineSafe(mt string) bool {
 	if strings.HasPrefix(mt, "image/") {
-		// SVG executes scripts when navigated to directly — never inline it.
 		return !strings.Contains(mt, "svg")
 	}
 	return strings.HasPrefix(mt, "audio/") || strings.HasPrefix(mt, "video/") ||

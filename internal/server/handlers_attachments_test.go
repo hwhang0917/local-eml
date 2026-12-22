@@ -1,6 +1,7 @@
 package server
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -78,6 +79,59 @@ func TestAttachmentInlineOnlyForSafeTypes(t *testing.T) {
 	}
 	if !strings.HasPrefix(d, "inline") {
 		t.Errorf("pdf disposition = %q, want inline", d)
+	}
+}
+
+// An SVG may be shown, but only locked down: opened directly it must not run
+// its scripts or load anything, and it must never lose that header.
+func TestAttachmentInlineSVGIsSandboxed(t *testing.T) {
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>`
+	parts := []struct {
+		contentType, filename string
+		inline                bool
+	}{
+		{"image/svg+xml", "logo.svg", true},
+		{"IMAGE/SVG+XML; charset=utf-8", "logo.svg", true},
+		{"image/svg", "logo.svg", true},
+		{"application/octet-stream", "Logo.SVG", true},
+		{"application/octet-stream", "logo.svg.html", false},
+		{"text/html", "logo.svg", false},
+	}
+	var b strings.Builder
+	b.WriteString("From: a@example.com\nSubject: svg\nMIME-Version: 1.0\nContent-Type: multipart/mixed; boundary=\"B\"\n\n--B\nContent-Type: text/plain\n\nhi\n")
+	for _, p := range parts {
+		b.WriteString("--B\nContent-Type: " + p.contentType + "\nContent-Disposition: attachment; filename=\"" + p.filename + "\"\n\n" + svg + "\n")
+	}
+	b.WriteString("--B--\n")
+	paths := newTestPaths(t)
+	sha := strings.Repeat("c", 64)
+	writeBlobAs(t, paths, sha, b.String())
+	s := &Server{Importer: &importer.Importer{Paths: paths}, Token: testToken}
+
+	for i, p := range parts {
+		url := fmt.Sprintf("/api/emails/%s/attachments/%d", sha, i)
+		if d := doJSON(t, s, http.MethodGet, url, "").Header().Get("Content-Disposition"); !strings.HasPrefix(d, "attachment") {
+			t.Errorf("%s %s: default disposition = %q, want attachment", p.contentType, p.filename, d)
+		}
+		h := doJSON(t, s, http.MethodGet, url+"?inline=1", "").Header()
+		if !p.inline {
+			if d := h.Get("Content-Disposition"); !strings.HasPrefix(d, "attachment") {
+				t.Errorf("%s %s: disposition = %q, want attachment", p.contentType, p.filename, d)
+			}
+			continue
+		}
+		if d := h.Get("Content-Disposition"); !strings.HasPrefix(d, "inline") {
+			t.Errorf("%s %s: disposition = %q, want inline", p.contentType, p.filename, d)
+		}
+		if ct := h.Get("Content-Type"); ct != "image/svg+xml" {
+			t.Errorf("%s %s: type = %q", p.contentType, p.filename, ct)
+		}
+		if csp := h.Get("Content-Security-Policy"); csp != "default-src 'none'; sandbox" {
+			t.Errorf("%s %s: CSP = %q", p.contentType, p.filename, csp)
+		}
+		if h.Get("X-Content-Type-Options") != "nosniff" {
+			t.Errorf("%s %s: nosniff missing", p.contentType, p.filename)
+		}
 	}
 }
 

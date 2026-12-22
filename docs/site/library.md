@@ -10,6 +10,8 @@ HTML email is shown in a locked-down frame so scripts in the email can't run. Im
 
 Images, PDFs, audio, video, text, Hangul (HWP, HWPX), Word (DOCX), Excel (XLSX, XLS) and PowerPoint (PPTX) attachments can be previewed. Zip files show the list of files inside, even when the zip is password-protected. Source code files are shown with syntax highlighting and line numbers, and Markdown files are shown formatted, with a switch to see the source. Other attachments are downloaded when you click them.
 
+Every image, SVG included, opens in a viewer where you can zoom (buttons, **+** and **-**, pinch, **Ctrl** and the wheel, or a double-click), drag to move around, and turn it with **R**. The background button (**B**) switches between a checkerboard, light and dark, so transparent images are easy to see. None of this changes the file. An SVG is only ever drawn as a picture: scripts inside it don't run and it can't load anything from the internet.
+
 ![Reading a message](https://local-eml.runfridge.dev/img/en/viewer.webp)
 
 The buttons at the top right of a message, from left to right, set its category, mark it as spam or phishing, star it, mark it read or unread (when read tracking is on), download it, print it and delete it.

@@ -357,6 +357,20 @@
       "sheet_truncated": "正在显示 {totalRows} × {totalCols} 中的前 {rows} 行和 {cols} 列。下载文件可查看全部内容。",
       "disclaimer": "仅供预览。版式、字体和格式可能与在对应应用（Hangul、Word、Excel、PowerPoint 等）中打开时不同。"
     },
+    "image_preview": {
+      "toolbar": "图片工具",
+      "stage": "图片。放大后可用方向键移动。",
+      "zoom_in": "放大",
+      "zoom_out": "缩小",
+      "actual_size": "实际大小",
+      "fit": "适合窗口",
+      "rotate_left": "向左旋转",
+      "rotate_right": "向右旋转",
+      "background_checker": "背景：棋盘格",
+      "background_light": "背景：浅色",
+      "background_dark": "背景：深色",
+      "failed": "无法在此处显示这张图片。请下载后用其他应用打开。"
+    },
     "code_preview": {
       "loading": "正在打开文件…",
       "failed": "无法预览此文件。请下载后用对应的应用打开。",

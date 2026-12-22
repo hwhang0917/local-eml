@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { api } from '@/lib/api'
-import { previewKind, type PreviewableAttachment } from '@/lib/attachmentPreview'
+import { isSVG, previewKind, type PreviewableAttachment } from '@/lib/attachmentPreview'
 import type { DocPreviewKind } from '@/lib/docPreview'
 import DocumentPreview from '@/components/DocumentPreview.vue'
+import ImagePreview from '@/components/ImagePreview.vue'
 import ZipPreview from '@/components/ZipPreview.vue'
 import CodePreview from '@/components/CodePreview.vue'
 import { codePreview } from '@/lib/codePreview'
@@ -14,7 +15,12 @@ import { codePreview } from '@/lib/codePreview'
 //
 // Height: renderers size themselves with --preview-h (default 70vh), so a
 // container that knows its own height (the modal) can set it instead.
-const props = defineProps<{ sha: string; attachment: PreviewableAttachment & { index: number } }>()
+const props = defineProps<{
+  sha: string
+  attachment: PreviewableAttachment & { index: number }
+  /** Shown on its own in a dialog, not in the middle of a page. */
+  standalone?: boolean
+}>()
 
 const kind = computed(() => previewKind(props.attachment))
 const code = computed(() => codePreview(props.attachment.filename, props.attachment.content_type, props.attachment.size))
@@ -34,8 +40,8 @@ watch(
 </script>
 
 <template>
-  <img v-if="kind === 'image'" :src="url" :alt="attachment.filename"
-    class="mx-auto block max-h-[var(--preview-h,70vh)] max-w-full rounded-md border" />
+  <ImagePreview v-if="kind === 'image'" :key="url" :src="url" :download-url="api.attachmentURL(sha, attachment.index)"
+    :name="attachment.filename" :vector="isSVG(attachment)" :standalone="standalone" />
   <iframe v-else-if="kind === 'pdf'" :src="url" :title="attachment.filename"
     class="block h-[var(--preview-h,70vh)] w-full rounded-md border"></iframe>
   <audio v-else-if="kind === 'audio'" controls :src="url" class="w-full"></audio>
