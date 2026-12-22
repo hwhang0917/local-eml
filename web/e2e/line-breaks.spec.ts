@@ -82,6 +82,13 @@ const TARGETS: Target[] = [
       await page.getByRole('tab').last().click()
     },
   },
+  ...[0, 3].map((index) => ({
+    name: index === 0 ? 'image viewer' : 'image viewer, unsupported image',
+    path: () => `/email/${process.env.LAYOUT_IMAGE_EMAIL}?tab=attachments&att=${index}`,
+    prepare: async (page: Page) => {
+      await (index === 0 ? page.getByTestId('image-preview') : page.getByRole('alert')).waitFor()
+    },
+  })),
   { name: 'attachments', path: '/attachments' },
   { name: 'contacts', path: '/contacts' },
   { name: 'contact', path: '/contacts/person?address=minjun.kim%40example.co.kr' },

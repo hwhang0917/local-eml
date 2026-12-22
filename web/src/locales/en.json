@@ -357,6 +357,20 @@
       "sheet_truncated": "Showing the first {rows} rows and {cols} columns of {totalRows} × {totalCols}. Download the file to see everything.",
       "disclaimer": "Preview only. Layout, fonts and formatting may look different from opening the file in its own app (Hangul, Word, Excel, PowerPoint…)."
     },
+    "image_preview": {
+      "toolbar": "Image tools",
+      "stage": "Image. Use the arrow keys to move around when zoomed in.",
+      "zoom_in": "Zoom in",
+      "zoom_out": "Zoom out",
+      "actual_size": "Actual size",
+      "fit": "Fit to window",
+      "rotate_left": "Rotate left",
+      "rotate_right": "Rotate right",
+      "background_checker": "Background: checkerboard",
+      "background_light": "Background: light",
+      "background_dark": "Background: dark",
+      "failed": "This image can't be shown here. Download it to open it in another app."
+    },
     "code_preview": {
       "loading": "Opening the file…",
       "failed": "This file couldn't be previewed. Download it to open it in its own app.",

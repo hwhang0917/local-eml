@@ -873,21 +873,21 @@ function togglePreview(a: PartInfo) {
     <Card v-else-if="tab === 'attachments'" role="tabpanel" class="p-4">
       <ul v-if="parts && parts.attachments.length" class="divide-y">
         <li v-for="a in parts.attachments" :key="a.index" class="py-2">
-          <div class="flex items-center gap-3">
-            <span class="font-medium flex-1">{{ attachmentName(a) }}</span>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span class="min-w-0 flex-1 basis-40 font-medium [overflow-wrap:anywhere]">{{ attachmentName(a) }}</span>
             <span class="text-xs text-muted-foreground">{{ a.content_type }}</span>
             <span class="text-xs text-muted-foreground">{{ formatBytes(a.size) }}</span>
             <button
               v-if="previewKind(a)"
               type="button"
               :aria-expanded="previewIdx === a.index"
-              class="text-sm underline"
+              class="whitespace-nowrap text-sm underline"
               @click="togglePreview(a)"
             >
               {{ previewIdx === a.index ? t('viewer.preview_hide') : t('viewer.preview') }}
             </button>
             <a :href="api.attachmentURL(email.sha256, a.index)" target="_blank"
-              class="text-sm underline">{{ t('viewer.download') }}</a>
+              class="whitespace-nowrap text-sm underline">{{ t('viewer.download') }}</a>
           </div>
           <div v-if="previewIdx === a.index" class="mt-3">
             <AttachmentPreview :sha="email.sha256" :attachment="a" />

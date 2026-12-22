@@ -7,7 +7,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { seedEmails } from './seed'
+import { imageEmail, seedEmails } from './seed'
 
 function freePort(): Promise<number> {
   return new Promise((ok, fail) => {
@@ -50,7 +50,7 @@ export default async function globalSetup() {
   const token = execFileSync(bin, ['token'], { env }).toString().trim()
   const auth = { Authorization: `Bearer ${token}` }
 
-  const emails = seedEmails()
+  const emails = [...seedEmails(), imageEmail()]
   const form = new FormData()
   for (const e of emails) form.append('file', new Blob([e.body], { type: 'message/rfc822' }), e.name)
   const res = await fetch(`${base}/api/imports`, { method: 'POST', body: form, headers: auth })
@@ -67,6 +67,9 @@ export default async function globalSetup() {
   process.env.LAYOUT_TOKEN = token
   // An email with an attachment, for the viewer page.
   process.env.LAYOUT_EMAIL = list.find((e) => /Project files/.test(e.subject))?.sha256 ?? list[0].sha256
+
+  // One with image attachments, for the image viewer.
+  process.env.LAYOUT_IMAGE_EMAIL = list.find((e) => e.subject === 'Logo files')?.sha256
 
   return async () => {
     server.kill()

@@ -357,6 +357,20 @@
       "sheet_truncated": "全{totalRows}行 × {totalCols}列のうち、最初の{rows}行・{cols}列を表示しています。すべてを見るにはファイルをダウンロードしてください。",
       "disclaimer": "プレビューです。レイアウト、フォント、書式は、本来のアプリ（Hangul、Word、Excel、PowerPoint など）で開いた場合と異なって見えることがあります。"
     },
+    "image_preview": {
+      "toolbar": "画像ツール",
+      "stage": "画像。拡大中は矢印キーで移動できます。",
+      "zoom_in": "拡大",
+      "zoom_out": "縮小",
+      "actual_size": "実際のサイズ",
+      "fit": "ウィンドウに合わせる",
+      "rotate_left": "左に回転",
+      "rotate_right": "右に回転",
+      "background_checker": "背景：市松模様",
+      "background_light": "背景：明るい",
+      "background_dark": "背景：暗い",
+      "failed": "この画像はここでは表示できません。ダウンロードして別のアプリで開いてください。"
+    },
     "code_preview": {
       "loading": "ファイルを開いています…",
       "failed": "このファイルはプレビューできません。ダウンロードして対応するアプリで開いてください。",

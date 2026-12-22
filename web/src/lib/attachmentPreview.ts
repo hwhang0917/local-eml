@@ -17,10 +17,22 @@ export interface PreviewableAttachment {
   size: number
 }
 
+function typeAndExt(a: PreviewableAttachment): [ct: string, ext: string] {
+  return [
+    (a.content_type ?? '').toLowerCase().split(';')[0].trim(),
+    (a.filename ?? '').toLowerCase().split('.').pop() ?? '',
+  ]
+}
+
+/** An SVG by its type, or by its name when the sender gave no useful type (isSVG on the server). */
+export function isSVG(a: PreviewableAttachment): boolean {
+  const [ct, ext] = typeAndExt(a)
+  return ct === 'image/svg+xml' || ct === 'image/svg' || (ct === 'application/octet-stream' && ext === 'svg')
+}
+
 export function previewKind(a: PreviewableAttachment): PreviewKind | null {
-  const ct = (a.content_type ?? '').toLowerCase().split(';')[0].trim()
-  const ext = (a.filename ?? '').toLowerCase().split('.').pop() ?? ''
-  if (ct.startsWith('image/')) return ct.includes('svg') ? null : 'image'
+  const [ct, ext] = typeAndExt(a)
+  if (ct.startsWith('image/') || isSVG(a)) return 'image'
   // Browsers ignore Content-Disposition on subresources, so extension-guessed
   // images render even when the sender said application/octet-stream.
   if (ct === 'application/octet-stream' && ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'].includes(ext)) return 'image'

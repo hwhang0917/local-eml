@@ -98,3 +98,50 @@ export function seedEmails(count = 36): { name: string; body: string }[] {
   }
   return out
 }
+
+// Where the hostile SVG below points; the image viewer test listens here.
+export const TRAP_PORT = 47913
+const trap = `http://127.0.0.1:${TRAP_PORT}`
+
+const hostileSVG = `<?xml-stylesheet href="${trap}/sheet.css"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" onload="fetch('${trap}/onload')">
+<style>@import url(${trap}/import.css);</style>
+<script>fetch('${trap}/script')</script><script href="${trap}/script.js"/>
+<rect width="200" height="200" fill="#00aa00"/><circle cx="300" cy="100" r="80" fill="#0000ff"/>
+<image href="${trap}/image.png" width="9" height="9"/>
+</svg>`
+
+/** An old email (last in the list) with images: SVGs, a PNG and one no browser can draw. */
+export function imageEmail(): { name: string; body: string } {
+  const files: [string, string, string][] = [
+    ['logo.svg', 'image/svg+xml', Buffer.from(hostileSVG).toString('base64')],
+    ['unlabelled.svg', 'application/octet-stream', Buffer.from(hostileSVG).toString('base64')],
+    ['pixel.png', 'image/png', png],
+    ['photo.heic', 'image/heic', Buffer.from('not an image').toString('base64')],
+  ]
+  const body = [
+    'From: Alex Kim <alex@example.com>',
+    'To: Jamie Park <jamie@example.com>',
+    'Subject: Logo files',
+    'Date: Thu, 01 Oct 2026 09:00:00 +0000',
+    'Message-ID: <seed-images@example.com>',
+    'MIME-Version: 1.0',
+    'Content-Type: multipart/mixed; boundary="img"',
+    '',
+    '--img',
+    'Content-Type: text/plain; charset=utf-8',
+    '',
+    'Logos attached.',
+    ...files.flatMap(([name, type, data]) => [
+      '--img',
+      `Content-Type: ${type}`,
+      `Content-Disposition: attachment; filename="${name}"`,
+      'Content-Transfer-Encoding: base64',
+      '',
+      data,
+    ]),
+    '--img--',
+    '',
+  ].join('\r\n')
+  return { name: 'images.eml', body }
+}
