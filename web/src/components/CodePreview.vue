@@ -11,7 +11,7 @@ import { TOKEN_CSS, ensureTokenStyles } from '@/lib/codeTheme'
 import { dialogClass } from '@/lib/utils'
 import Button from '@/components/ui/Button.vue'
 
-const props = defineProps<{ sha: string; index: number; preview: CodePreview }>()
+const props = defineProps<{ src: string; preview: CodePreview }>()
 const { t, n, locale } = useI18n()
 
 type Renderer = typeof import('@/lib/sourceRender')
@@ -29,7 +29,7 @@ async function load() {
   mode.value = 'rendered'
   try {
     const [bytes, mod] = await Promise.all([
-      api.getAttachmentBytes(props.sha, props.index),
+      api.getFileBytes(props.src),
       import('@/lib/sourceRender'),
     ])
     if (gen !== generation) return
@@ -166,7 +166,7 @@ async function renderMarkdown() {
 
 watch([status, mode], () => void renderMarkdown(), { flush: 'post' })
 // Last, so the immediate first load sees every binding above initialized.
-watch(() => [props.sha, props.index], () => void load(), { immediate: true })
+watch(() => props.src, () => void load(), { immediate: true })
 onBeforeUnmount(() => { generation++ })
 </script>
 

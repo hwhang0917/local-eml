@@ -77,7 +77,7 @@ export function startDownload(url: string, name?: string): Promise<unknown> {
   return Promise.resolve()
 }
 
-const DOWNLOAD_PATH = /\/api\/(emails\/[^/]+\/(attachments\/\d+|raw)|exports\/)/
+const DOWNLOAD_PATH = /\/api\/(emails\/[^/]+\/(attachments\/\d+(\/entries\/\d+)?|raw)|exports\/)/
 
 /**
  * In the web version, turns clicks on links that download from the server

@@ -10,7 +10,7 @@ import { SheetPreview, type SheetData } from '@/lib/sheetPreview'
 // Renders HWP/HWPX, DOCX, PPTX and spreadsheet attachments entirely in the browser.
 // Nothing leaves the machine: the bytes come from our own API and each
 // renderer is a lazily loaded chunk bundled into the app.
-const props = defineProps<{ sha: string; index: number; kind: DocPreviewKind }>()
+const props = defineProps<{ src: string; kind: DocPreviewKind }>()
 const { t, n } = useI18n()
 
 const status = ref<'loading' | 'ready' | 'error'>('loading')
@@ -24,7 +24,7 @@ async function load() {
   freeSheets()
   freePptx()
   try {
-    const bytes = await api.getAttachmentBytes(props.sha, props.index)
+    const bytes = await api.getFileBytes(props.src)
     if (gen !== generation) return
     if (props.kind === 'hwp') await openHwp(bytes, gen)
     else if (props.kind === 'docx') await openDocx(bytes, gen)
@@ -282,7 +282,7 @@ const sheet = computed(() => {
 })
 
 // Last, so the immediate first load sees every binding above initialized.
-watch(() => [props.sha, props.index, props.kind], () => void load(), { immediate: true })
+watch(() => [props.src, props.kind], () => void load(), { immediate: true })
 onBeforeUnmount(() => {
   generation++
   freeHwp()

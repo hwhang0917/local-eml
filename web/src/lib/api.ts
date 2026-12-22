@@ -264,6 +264,8 @@ export interface AttachmentItem {
 /** A file inside a zip, as the attachment browser's search returns it. */
 export interface ZipFile {
   name: string
+  /** Position among the zip's files: the pos of zipEntryURL. */
+  pos: number
   size: number
   encrypted: boolean
 }
@@ -274,6 +276,10 @@ export interface ZipEntry extends ZipFile {
   compressed_size: number
   /** Wall-clock time stored in the archive ("2024-03-05T14:30:00", no zone). */
   modified?: string
+  /** Guessed from the name; absent for folders. */
+  content_type?: string
+  /** False when locked, too large or compressed in a way the server can't read. */
+  openable: boolean
 }
 
 export interface ZipListing {
@@ -1027,6 +1033,10 @@ export const api = {
   attachmentURL: (sha: string, idx: number, inline = false) =>
     `${API_ROOT}/api/emails/${sha}/attachments/${idx}${inline ? '?inline=1' : ''}`,
 
+  /** One file inside a zip attachment, served like an attachment of its own. */
+  zipEntryURL: (sha: string, idx: number, pos: number, inline = false) =>
+    `${API_ROOT}/api/emails/${sha}/attachments/${idx}/entries/${pos}${inline ? '?inline=1' : ''}`,
+
   getText(sha: string) {
     return fetch(`${API_ROOT}/api/emails/${sha}/text`).then(textOrThrow)
   },
@@ -1050,8 +1060,9 @@ export const api = {
     return res
   },
 
-  getAttachmentText(sha: string, idx: number) {
-    return fetch(api.attachmentURL(sha, idx, true)).then(textOrThrow)
+  /** The file at an attachmentURL or zipEntryURL, as text. */
+  getFileText(url: string) {
+    return fetch(url).then(textOrThrow)
   },
 
   /** A zip attachment's file list. Rejects with status 422 when unreadable. */
@@ -1059,8 +1070,9 @@ export const api = {
     return fetch(`${API_ROOT}/api/emails/${sha}/attachments/${idx}/entries`).then(jsonOrThrow<ZipListing>)
   },
 
-  async getAttachmentBytes(sha: string, idx: number): Promise<Uint8Array> {
-    const res = await fetch(api.attachmentURL(sha, idx))
+  /** The file at an attachmentURL or zipEntryURL, as bytes. */
+  async getFileBytes(url: string): Promise<Uint8Array> {
+    const res = await fetch(url)
     await okOrThrow(res)
     return new Uint8Array(await res.arrayBuffer())
   },

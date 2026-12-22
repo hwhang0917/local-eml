@@ -32,9 +32,12 @@ type ZipMeta struct {
 // ZipEntry is one file inside a zip attachment. Folders aren't stored: their
 // files carry the full path.
 type ZipEntry struct {
-	Name      string `json:"name"`
-	Size      int64  `json:"size"`
-	Encrypted bool   `json:"encrypted"`
+	Name string `json:"name"`
+	// Pos is the file's position among the zip's files (ziplist.Entry.Pos).
+	// Only read back: it is written from the order of ZipMeta.Entries.
+	Pos       int   `json:"pos"`
+	Size      int64 `json:"size"`
+	Encrypted bool  `json:"encrypted"`
 }
 
 // Attachment is one row of the attachment browser: the part plus enough of
@@ -545,9 +548,9 @@ func (s *Store) matchZipEntries(ctx context.Context, emailID int64, idx int, nam
 	}
 	m, err := queryAll(ctx, s.DB, func(rs rowScanner) (ZipEntry, error) {
 		var e ZipEntry
-		err := rs.Scan(&e.Name, &e.Size, &e.Encrypted)
+		err := rs.Scan(&e.Name, &e.Pos, &e.Size, &e.Encrypted)
 		return e, err
-	}, `SELECT name, size_bytes, encrypted FROM zip_entries
+	}, `SELECT name, pos, size_bytes, encrypted FROM zip_entries
 		WHERE email_id = ? AND att_idx = ? AND name LIKE ? ESCAPE '\' ORDER BY pos LIMIT ?`,
 		emailID, idx, pattern, MaxEntryMatches)
 	return m, total, err

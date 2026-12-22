@@ -15,11 +15,14 @@ export function useAttachmentOpener() {
   const { t } = useI18n()
   const previewing = ref<AttachmentItem | null>(null)
   const previewOpen = ref(false)
+  // For a zip: the file inside it to open right away.
+  const previewEntry = ref<number>()
   const confirming = ref<AttachmentItem | null>(null)
   const confirmOpen = ref(false)
 
-  function open(a: AttachmentItem) {
+  function open(a: AttachmentItem, entry?: number) {
     if (previewKind(a)) {
+      previewEntry.value = entry
       previewing.value = a
       previewOpen.value = true
     } else {
@@ -33,5 +36,5 @@ export function useAttachmentOpener() {
       toast.error(t('download.failed'), { description: String(err) }))
   }
 
-  return { previewing, previewOpen, confirming, confirmOpen, open, download }
+  return { previewing, previewOpen, previewEntry, confirming, confirmOpen, open, download }
 }
