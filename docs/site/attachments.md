@@ -29,9 +29,11 @@ PDF, Hangul, Word, Excel (XLSX, ODS), PowerPoint and HTML files also have a **Re
 
 ## Files inside a zip
 
-A zip file shows a small count next to its name, like a conversation in the library. Click it to list the files inside, with their folders and sizes, right under the zip. Nothing is unpacked: Local Eml only reads the zip's table of contents.
+A zip file shows a small count next to its name, like a conversation in the library. Click it to list the files inside, with their folders and sizes, right under the zip. To make this list, Local Eml only reads the zip's table of contents.
 
 Password-protected zips list the same way, with a lock next to each locked file. You can see what's inside, but opening a file still needs the password, so download the zip and open it in your archive app. A zip whose list can't be read, because it is damaged or not really a zip, has no count.
+
+Click a file in the list to open it, the same as an attachment of its own, or use its download button to save just that file. In the preview, the arrow at the top goes back to the list. The file is unpacked in memory, never to disk. A zip inside a zip can only be downloaded, and for a file over 50 MB you need to download the whole zip.
 
 Clicking a zip's name previews its full file list.
 

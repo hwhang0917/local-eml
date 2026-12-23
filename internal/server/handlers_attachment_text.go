@@ -3,9 +3,6 @@ package server
 import (
 	"errors"
 	"net/http"
-	"strconv"
-
-	"github.com/go-chi/chi/v5"
 
 	"github.com/hwhang0917/local-eml/internal/textextract"
 )
@@ -29,29 +26,15 @@ type attachmentText struct {
 // 415 for a type without a reader, 423 for a password-protected file, 413 for
 // one too large to read, and 422 for a damaged one.
 func (s *Server) handleAttachmentText(w http.ResponseWriter, r *http.Request) {
-	sha, ok := shaParam(w, r)
+	p, _, ok := s.attachmentParam(w, r)
 	if !ok {
 		return
 	}
-	idx, err := strconv.Atoi(chi.URLParam(r, "idx"))
-	if err != nil {
-		http.Error(w, "invalid index", http.StatusBadRequest)
-		return
-	}
-	if s.refuseIfFlagged(w, r, sha) {
-		return
-	}
-	env, err := s.openEnvelope(sha)
-	if err != nil {
-		httpEnvErr(w, err)
-		return
-	}
-	if idx < 0 || idx >= len(env.Attachments) {
-		http.Error(w, "out of range", http.StatusNotFound)
-		return
-	}
-	p := env.Attachments[idx]
-	sections, truncated, err := textextract.Sections(p.FileName, p.ContentType, p.Content)
+	writeFileText(w, p.FileName, p.ContentType, p.Content)
+}
+
+func writeFileText(w http.ResponseWriter, name, contentType string, content []byte) {
+	sections, truncated, err := textextract.Sections(name, contentType, content)
 	switch {
 	case errors.Is(err, textextract.ErrUnsupported):
 		http.Error(w, err.Error(), http.StatusUnsupportedMediaType)

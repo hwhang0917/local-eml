@@ -19,7 +19,12 @@ import AttachmentPreview from '@/components/AttachmentPreview.vue'
 
 // The attachment browser's preview: the same renderers as the email viewer's
 // attachment tab, in a modal that can grow to fill the window.
-const props = defineProps<{ attachment: AttachmentItem | null; name: string }>()
+const props = defineProps<{
+  attachment: AttachmentItem | null
+  name: string
+  /** For a zip: the pos of a file inside it to open right away. */
+  openEntry?: number
+}>()
 const open = defineModel<boolean>('open', { required: true })
 const { t } = useI18n()
 
@@ -105,7 +110,7 @@ const iconButton = `inline-flex h-8 w-8 shrink-0 items-center justify-center rou
           </DialogClose>
         </header>
         <div class="min-h-0 flex-1 overflow-auto p-4">
-          <AttachmentPreview :key="`${attachment.email_sha256}/${attachment.index}`" :sha="attachment.email_sha256" :attachment="attachment" standalone />
+          <AttachmentPreview :key="`${attachment.email_sha256}/${attachment.index}`" :sha="attachment.email_sha256" :attachment="attachment" :open-entry="openEntry" standalone />
         </div>
       </DialogContent>
     </DialogPortal>

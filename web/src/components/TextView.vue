@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { Info } from '@lucide/vue'
 import { api, ApiError, type AttachmentText, type TextSection } from '@/lib/api'
 
-const props = defineProps<{ sha: string; index: number; name?: string }>()
+const props = defineProps<{ src: string; name?: string }>()
 const { t, n } = useI18n()
 const id = useId()
 
@@ -22,7 +22,7 @@ async function load() {
   status.value = 'loading'
   content.value = null
   try {
-    const got = await api.readAttachmentText(props.sha, props.index, mine.signal)
+    const got = await api.readFileText(props.src, mine.signal)
     if (mine.signal.aborted) return
     content.value = got
     status.value = got.sections.some((s) => s.text || s.rows?.length) ? 'ready' : 'empty'
@@ -62,7 +62,7 @@ function language(text: string): 'ko' | 'ja' | undefined {
   return undefined
 }
 
-watch(() => [props.sha, props.index], () => void load(), { immediate: true })
+watch(() => props.src, () => void load(), { immediate: true })
 onBeforeUnmount(() => request?.abort())
 </script>
 

@@ -409,6 +409,8 @@
       "truncated": "This is only the first part of a long file. Download it to read the rest."
     },
     "zip_preview": {
+      "back": "Back to the file list",
+      "cant_open": "Files without a download button are larger than {max} or packed in a way Local Eml can't read. Download the zip to open them.",
       "loading": "Reading the file list…",
       "summary": "{count} file · {size} | {count} files · {size}",
       "filter": "Filter files…",

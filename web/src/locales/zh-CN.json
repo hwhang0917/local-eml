@@ -409,6 +409,8 @@
       "truncated": "仅显示长文件的开头部分。请下载文件阅读其余内容。"
     },
     "zip_preview": {
+      "back": "返回文件列表",
+      "cant_open": "没有下载按钮的文件大于 {max}，或采用了 Local Eml 无法读取的压缩方式。请下载该 zip 后打开。",
       "loading": "正在读取文件列表…",
       "summary": "{count} 个文件 · {size}",
       "filter": "筛选文件…",

@@ -493,40 +493,58 @@ func (s *Server) handleEmailCID(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleEmailAttachment(w http.ResponseWriter, r *http.Request) {
-	sha, ok := shaParam(w, r)
+	p, idx, ok := s.attachmentParam(w, r)
 	if !ok {
 		return
 	}
-	idx, err := strconv.Atoi(chi.URLParam(r, "idx"))
-	if err != nil {
-		http.Error(w, "invalid index", http.StatusBadRequest)
-		return
-	}
-	if s.refuseIfFlagged(w, r, sha) {
-		return
-	}
-	env, err := s.openEnvelope(sha)
-	if err != nil {
-		httpEnvErr(w, err)
-		return
-	}
-	if idx < 0 || idx >= len(env.Attachments) {
-		http.Error(w, "out of range", http.StatusNotFound)
-		return
-	}
-	p := env.Attachments[idx]
 	filename := p.FileName
 	if filename == "" {
 		filename = fmt.Sprintf("attachment-%d", idx)
 	}
-	w.Header().Set("Content-Type", p.ContentType)
+	setFileHeaders(w, r, p.ContentType, filename)
+	_, _ = w.Write(p.Content)
+}
+
+// attachmentParam finds the attachment the {sha} and {idx} URL parameters
+// name. When it can't, or the message is flagged, it has already answered the
+// request and ok is false.
+func (s *Server) attachmentParam(w http.ResponseWriter, r *http.Request) (p *enmime.Part, idx int, ok bool) {
+	sha, ok := shaParam(w, r)
+	if !ok {
+		return nil, 0, false
+	}
+	idx, err := strconv.Atoi(chi.URLParam(r, "idx"))
+	if err != nil {
+		http.Error(w, "invalid index", http.StatusBadRequest)
+		return nil, 0, false
+	}
+	if s.refuseIfFlagged(w, r, sha) {
+		return nil, 0, false
+	}
+	env, err := s.openEnvelope(sha)
+	if err != nil {
+		httpEnvErr(w, err)
+		return nil, 0, false
+	}
+	if idx < 0 || idx >= len(env.Attachments) {
+		http.Error(w, "out of range", http.StatusNotFound)
+		return nil, 0, false
+	}
+	return env.Attachments[idx], idx, true
+}
+
+// setFileHeaders sets the headers for serving a file that came by mail: an
+// attachment, or a file inside a zip attachment. It is a download unless the
+// query asks for inline and the type is safe to show.
+func setFileHeaders(w http.ResponseWriter, r *http.Request, contentType, filename string) {
+	w.Header().Set("Content-Type", contentType)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	disposition := "attachment"
 	// Inline rendering is opt-in and only for types a browser can display but
 	// never execute in our origin. Anything else (HTML, …) stays a download no
 	// matter what the query says.
 	if r.URL.Query().Get("inline") == "1" {
-		mt := mediaType(p.ContentType)
+		mt := mediaType(contentType)
 		switch {
 		case isSVG(mt, filename):
 			// An SVG can carry scripts and remote references. The viewer only
@@ -546,7 +564,6 @@ func (s *Server) handleEmailAttachment(w http.ResponseWriter, r *http.Request) {
 	// as Latin-1 mojibake.
 	w.Header().Set("Content-Disposition",
 		mime.FormatMediaType(disposition, map[string]string{"filename": filename}))
-	_, _ = w.Write(p.Content)
 }
 
 // sandboxCSP makes a part inert when navigated to directly, without breaking
@@ -586,7 +603,7 @@ func isSVG(mt, filename string) bool {
 }
 
 // inlineSafe reports whether a type can be served inline as the sender
-// declared it. SVG can't: handleEmailAttachment has a case of its own for it.
+// declared it. SVG can't: setFileHeaders has a case of its own for it.
 func inlineSafe(mt string) bool {
 	if strings.HasPrefix(mt, "image/") {
 		return !strings.Contains(mt, "svg")

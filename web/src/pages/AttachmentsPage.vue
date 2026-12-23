@@ -22,7 +22,8 @@ import {
   type ZipFile,
 } from '@/lib/api'
 import { KIND_ICONS } from '@/lib/attachmentKinds'
-import { splitPath } from '@/lib/zipPreview'
+import { canOpenEntry, splitPath } from '@/lib/zipPreview'
+import { zipEntryPreviewKind } from '@/lib/attachmentPreview'
 import Highlight from '@/components/ui/Highlight.vue'
 import {
   attachmentName,
@@ -164,7 +165,7 @@ function emailRoute(a: AttachmentItem) {
 // in the preview modal, anything else asks before downloading. The row's
 // icons keep their direct jobs (open in a tab, download, go to the email).
 const {
-  previewing, previewOpen, confirming, confirmOpen, open: openAttachment, download,
+  previewing, previewOpen, previewEntry, confirming, confirmOpen, open: openAttachment, download,
 } = useAttachmentOpener()
 
 // --- zips open like threads: a count badge expands the files inside ---
@@ -210,6 +211,9 @@ function moreZipMatches(a: AttachmentItem) {
 function moreZipFiles(a: AttachmentItem) {
   const open = expandedZips.value.get(rowKey(a))
   return open?.status === 'ready' ? open.total - open.files.length : 0
+}
+function canPreviewEntry(f: ZipFile) {
+  return canOpenEntry(f) && zipEntryPreviewKind(f) !== null
 }
 // A new page or search starts with every zip collapsed.
 watch(items, () => expandedZips.value.clear())
@@ -459,7 +463,7 @@ const colCount = computed(() => (stacked.value ? 2 : 4) + Number(atLeastMd.value
           </tr>
           <tr
             v-for="f in zipRows(a)"
-            :key="`${rowKey(a)}:${f.name}`"
+            :key="`${rowKey(a)}:${f.pos}`"
             class="border-t bg-muted/20"
           >
             <td class="py-1.5 pl-12 pr-3">
@@ -470,15 +474,31 @@ const colCount = computed(() => (stacked.value ? 2 : 4) + Number(atLeastMd.value
                   role="img"
                   :aria-label="t('viewer.zip_preview.locked_file')"
                 />
-                <span class="truncate">
+                <component
+                  :is="canPreviewEntry(f) ? 'button' : 'span'"
+                  v-bind="canPreviewEntry(f) ? { type: 'button', 'aria-haspopup': 'dialog', onClick: () => openAttachment(a, f.pos) } : {}"
+                  class="truncate rounded-xs text-left"
+                  :class="canPreviewEntry(f) && 'hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'"
+                >
                   <span class="text-muted-foreground"><Highlight :text="splitPath(f.name).dir" :query="q" /></span>
                   <Highlight :text="splitPath(f.name).base" :query="q" />
-                </span>
+                </component>
               </span>
             </td>
             <td v-if="atLeastLg" class="px-3 py-1.5"></td>
             <td v-if="atLeastMd" class="px-3 py-1.5 text-right whitespace-nowrap tabular-nums text-muted-foreground">{{ formatBytes(f.size) }}</td>
-            <td :colspan="colCount - 1 - Number(atLeastLg) - Number(atLeastMd)" class="px-3 py-1.5"></td>
+            <td :colspan="colCount - 1 - Number(atLeastLg) - Number(atLeastMd)" class="px-3 py-1.5">
+              <a
+                v-if="canOpenEntry(f)"
+                :href="api.zipEntryURL(a.email_sha256, a.index, f.pos)"
+                :title="t('viewer.download')"
+                :aria-label="t('attachments.download_named', { name: splitPath(f.name).base })"
+                class="ml-auto mr-8 flex h-6 w-7 items-center justify-center rounded-sm text-muted-foreground
+                  hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Download class="h-4 w-4" />
+              </a>
+            </td>
           </tr>
           <tr v-if="moreZipMatches(a) > 0" class="bg-muted/20">
             <td :colspan="colCount" class="py-1.5 pl-12 pr-3">
@@ -514,6 +534,7 @@ const colCount = computed(() => (stacked.value ? 2 : 4) + Number(atLeastMd.value
       v-model:open="previewOpen"
       :attachment="previewing"
       :name="previewing ? attachmentName(previewing) : ''"
+      :open-entry="previewEntry"
     />
     <ConfirmDialog
       v-model:open="confirmOpen"

@@ -1,5 +1,5 @@
 import { docPreviewKind, type DocPreviewKind } from '@/lib/docPreview'
-import { isZip } from '@/lib/zipPreview'
+import { isZip, splitPath } from '@/lib/zipPreview'
 import { codePreview, type CodePreviewKind } from '@/lib/codePreview'
 
 // Which in-app preview an attachment gets, if any. The email viewer's
@@ -17,6 +17,13 @@ export interface PreviewableAttachment {
   size: number
 }
 
+/** A file inside a zip, as the server lists it. */
+export interface PreviewableEntry {
+  name: string
+  content_type?: string
+  size: number
+}
+
 function typeAndExt(a: PreviewableAttachment): [ct: string, ext: string] {
   return [
     (a.content_type ?? '').toLowerCase().split(';')[0].trim(),
@@ -28,6 +35,17 @@ function typeAndExt(a: PreviewableAttachment): [ct: string, ext: string] {
 export function isSVG(a: PreviewableAttachment): boolean {
   const [ct, ext] = typeAndExt(a)
   return ct === 'image/svg+xml' || ct === 'image/svg' || (ct === 'application/octet-stream' && ext === 'svg')
+}
+
+/** The preview for a file inside a zip. A zip in a zip isn't opened further. */
+export function zipEntryPreviewKind(f: PreviewableEntry): PreviewKind | null {
+  const kind = previewKind(asAttachment(f))
+  return kind === 'zip' ? null : kind
+}
+
+/** A zip's file described the way an attachment is, by its base name. */
+export function asAttachment(f: PreviewableEntry): PreviewableAttachment & { filename: string } {
+  return { filename: splitPath(f.name).base, content_type: f.content_type ?? 'application/octet-stream', size: f.size }
 }
 
 // Documents the server can pull the words out of, for "Read as text". Mirrors

@@ -1,12 +1,11 @@
 // Package ziplist reads the table of contents of a zip archive: entry names,
-// sizes, dates and whether each entry is password-protected. Nothing is
-// extracted or decompressed; only the central directory at the end of the
-// file is parsed.
+// sizes, dates and whether each entry is password-protected. Listing extracts
+// nothing; only the central directory at the end of the file is parsed. Open
+// decompresses a single file, in memory and up to a limit.
 package ziplist
 
 import (
 	"archive/zip"
-	"bytes"
 	"encoding/binary"
 	"errors"
 	"hash/crc32"
@@ -29,7 +28,10 @@ const MaxEntries = 5000
 var ErrNotZip = errors.New("ziplist: not a readable zip archive")
 
 type Entry struct {
-	Name           string `json:"name"`
+	Name string `json:"name"`
+	// Pos is the file's position among the archive's files, not counting
+	// folders: what Open takes, since names can repeat. 0 for folders.
+	Pos            int    `json:"pos"`
 	Dir            bool   `json:"dir"`
 	Size           uint64 `json:"size"`
 	CompressedSize uint64 `json:"compressed_size"`
@@ -38,6 +40,10 @@ type Entry struct {
 	// shown as the sender's machine recorded it. Empty when unset.
 	Modified  string `json:"modified,omitempty"`
 	Encrypted bool   `json:"encrypted"`
+	// ContentType is guessed from the name, as a zip records none.
+	ContentType string `json:"content_type,omitempty"`
+	// Openable says Open can be expected to read this file.
+	Openable bool `json:"openable"`
 }
 
 type Listing struct {
@@ -53,20 +59,17 @@ type Listing struct {
 
 // List parses the archive's central directory.
 func List(data []byte) (*Listing, error) {
-	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
-	// Names like "../x" are fine to show: nothing is written to disk.
-	if err != nil && !errors.Is(err, zip.ErrInsecurePath) {
-		return nil, ErrNotZip
-	}
-	if zr == nil {
-		return nil, ErrNotZip
+	zr, err := newReader(data)
+	if err != nil {
+		return nil, err
 	}
 	dec := legacyDecoder(zr.File)
 	out := &Listing{Entries: []Entry{}}
 	for _, f := range zr.File {
 		name := entryName(f, dec)
-		dir := strings.HasSuffix(name, "/") || f.FileInfo().IsDir()
-		enc := f.Flags&0x1 != 0
+		dir := isDir(f)
+		enc := f.Flags&flagEncrypted != 0
+		pos := out.Files
 		if dir {
 			out.Dirs++
 		} else {
@@ -86,6 +89,11 @@ func List(data []byte) (*Listing, error) {
 			Size:           f.UncompressedSize64,
 			CompressedSize: f.CompressedSize64,
 			Encrypted:      enc && !dir,
+		}
+		if !dir {
+			e.Pos = pos
+			e.ContentType = TypeByName(name)
+			e.Openable = openErr(f) == nil
 		}
 		// 1980-01-01 is DOS time zero: what archivers write when they have
 		// no date at all.
