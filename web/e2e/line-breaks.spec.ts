@@ -9,7 +9,7 @@ const LOCALES = ['en', 'ko', 'ja', 'zh-CN'] as const
 const WIDTHS = [360, 400, 440, 480, 520, 560, 600, 640, 680, 720, 768, 820, 900, 1024, 1280]
 const HEIGHT = 800
 
-// Settings > General > Text size. The default (md) runs every width; the
+// Settings > Accessibility > Text size. The default (md) runs every width; the
 // largest (xl) needs the most room, so it runs too, on fewer widths.
 const TEXT_SIZES: { size: string; widths: number[] }[] = [
   { size: 'md', widths: WIDTHS },
@@ -105,6 +105,7 @@ const TARGETS: Target[] = [
   { name: 'stats', path: '/stats' },
   ...[
     'general',
+    'accessibility',
     'reading',
     'search',
     'categories',

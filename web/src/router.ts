@@ -21,6 +21,7 @@ const routes = [
     children: [
       { path: '', redirect: { name: 'settings-general' } },
       { path: 'general', name: 'settings-general', component: () => import('@/pages/settings/GeneralPage.vue'), meta: { titleKey: 'settings.section.general' } },
+      { path: 'accessibility', name: 'settings-accessibility', component: () => import('@/pages/settings/AccessibilityPage.vue'), meta: { titleKey: 'settings.section.accessibility' } },
       { path: 'reading', name: 'settings-reading', component: () => import('@/pages/settings/ReadingPage.vue'), meta: { titleKey: 'settings.section.reading' } },
       { path: 'search', name: 'settings-search', component: () => import('@/pages/settings/SearchPage.vue'), meta: { titleKey: 'settings.section.search' } },
       { path: 'categories', name: 'settings-categories', component: () => import('@/pages/settings/CategoriesPage.vue'), meta: { titleKey: 'settings.section.categories' } },

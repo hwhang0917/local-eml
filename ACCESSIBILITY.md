@@ -7,15 +7,15 @@ This page says what we aim for, what we've checked, what is still missing, and h
 ## What we aim for
 
 - **Target:** we work toward [WCAG 2.2 Level AA](https://www.w3.org/TR/WCAG22/). This is a goal that guides our work, not a claim that the app has been verified to meet it.
-- **Keyboard:** everything works without a mouse, with a visible focus ring and a sensible Tab order. The Library has its own keys (`j`/`k` to move, `Enter` to open, `?` for the full list), and a "Skip to main content" link is the first Tab stop on every page. Shortcuts that are a single letter, number or symbol can be turned off under **Settings → General**, so voice control or an accidental key press doesn't trigger them.
+- **Keyboard:** everything works without a mouse, with a visible focus ring and a sensible Tab order. The Library has its own keys (`j`/`k` to move, `Enter` to open, `?` for the full list), and a "Skip to main content" link is the first Tab stop on every page. Shortcuts that are a single letter, number or symbol can be turned off under **Settings → Accessibility**, so voice control or an accidental key press doesn't trigger them.
 - **Screen readers:** pages have one main heading and named landmarks, icon buttons have names, toggles announce whether they're on, and moving to another page puts focus on its heading.
 - **Seeing the screen:** text and buttons meet contrast in both light and dark themes, colour is never the only cue, and the app reflows at 200% and 400% zoom without sideways scrolling.
-- **Reading aids**, under **Settings → General**:
+- **Reading aids**, under **Settings → Accessibility**:
   - **Text size** XS to XL, applied to HTML emails too.
-  - **Theme** System, Light or Dark.
   - **Colour vision** for red–green or blue–yellow colour blindness.
   - **Font** Atkinson Hyperlegible or OpenDyslexic, which some people with dyslexia or low vision find easier to read.
   - **Spacing: Wide** for more room between letters, words and lines.
+- **Theme:** System, Light or Dark, under **Settings → General**.
 - **Your system settings:** "reduce motion" turns animations off, and Windows High Contrast keeps selected rows and active buttons visible.
 - **Languages:** the app is in English, Korean, Japanese and Simplified Chinese, and tells assistive technology which language each page is in so it is read with the right voice.
 

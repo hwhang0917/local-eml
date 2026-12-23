@@ -725,6 +725,7 @@
       "duplicates": "중복 메일",
       "agents": "AI 에이전트",
       "general": "일반",
+      "accessibility": "접근성",
       "maintenance": "점검",
       "search": "검색"
     },
@@ -1075,7 +1076,7 @@
     "single_key": "한 글자 단축키",
     "single_key_help": "s로 별표를 달고 x로 메일을 체크하는 것처럼 키 하나만 눌러 바로 실행합니다. 키를 실수로 누르는 일이 잦거나, 말소리가 키 입력으로 바뀔 수 있는 음성 제어를 쓴다면 꺼 두세요. 방향키, Enter, Esc, Ctrl이나 ⌘를 함께 누르는 단축키는 그대로 쓸 수 있습니다.",
     "show_all": "전체 단축키 보기",
-    "single_key_off": "한 글자 단축키가 꺼져 있습니다. 설정 → 일반에서 켤 수 있습니다."
+    "single_key_off": "한 글자 단축키가 꺼져 있습니다. 설정 → 접근성에서 켤 수 있습니다."
   },
   "restore": {
     "title": "복원",
@@ -1578,7 +1579,11 @@
   },
   "general": {
     "language_title": "언어 및 날짜",
-    "saved_note": "이 페이지의 설정은 이 브라우저에 저장됩니다."
+    "saved_note": "이 페이지의 설정은 이 브라우저에 저장됩니다.",
+    "accessibility_note": "글자 크기, 글꼴, 색각 모드, 한 글자 단축키는 {link} 메뉴에 있습니다."
+  },
+  "accessibility": {
+    "text_title": "글자"
   },
   "folder_picker": {
     "browse": "찾아보기…",

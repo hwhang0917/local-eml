@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 
-// Settings → General → Single-key shortcuts (WCAG 2.1.4): turned off, no
+// Settings → Accessibility → Single-key shortcuts (WCAG 2.1.4): turned off, no
 // letter, digit or symbol acts on its own; arrows, Esc and Ctrl keys still do.
 test.use({ viewport: { width: 1280, height: 900 }, locale: 'en' })
 
@@ -20,7 +20,7 @@ const focusInMain = (page: Page) =>
   page.evaluate(() => !!document.activeElement?.closest('tbody'))
 
 test('the switch turns ? off, and the list stays reachable from Settings', async ({ page }) => {
-  await go(page, '/settings/general')
+  await go(page, '/settings/accessibility')
   const box = page.getByRole('checkbox', { name: 'Single-key shortcuts' })
   await expect(box).toBeChecked()
   await page.keyboard.press('?')

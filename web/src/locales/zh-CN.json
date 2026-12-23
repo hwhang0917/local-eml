@@ -725,6 +725,7 @@
       "duplicates": "重复邮件",
       "agents": "AI 智能体",
       "general": "通用",
+      "accessibility": "无障碍",
       "maintenance": "维护",
       "search": "搜索"
     },
@@ -1075,7 +1076,7 @@
     "single_key": "单键快捷键",
     "single_key_help": "只按一个键就执行操作，例如按 s 加星标、按 x 勾选邮件。如果经常误按按键，或使用语音控制（说出的话可能会触发快捷键），可以关闭此项。方向键、Enter、Esc 以及带 Ctrl 或 ⌘ 的快捷键仍然可用。",
     "show_all": "查看全部快捷键",
-    "single_key_off": "单键快捷键已关闭。可在“设置 → 通用”中打开。"
+    "single_key_off": "单键快捷键已关闭。可在“设置 → 无障碍”中打开。"
   },
   "restore": {
     "title": "恢复",
@@ -1578,7 +1579,11 @@
   },
   "general": {
     "language_title": "语言和日期",
-    "saved_note": "此页面上的设置保存在这个浏览器中。"
+    "saved_note": "此页面上的设置保存在这个浏览器中。",
+    "accessibility_note": "文字大小、字体、色觉模式和单键快捷键在“{link}”中。"
+  },
+  "accessibility": {
+    "text_title": "文字"
   },
   "folder_picker": {
     "browse": "浏览…",

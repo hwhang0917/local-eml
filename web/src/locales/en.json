@@ -725,6 +725,7 @@
       "duplicates": "Duplicates",
       "agents": "AI agents",
       "general": "General",
+      "accessibility": "Accessibility",
       "maintenance": "Maintenance",
       "search": "Search"
     },
@@ -1075,7 +1076,7 @@
     "single_key": "Single-key shortcuts",
     "single_key_help": "Act on a single key press, such as s to star or x to tick an email. Turn this off if keys get pressed by accident, or if you use voice control, where spoken words can trigger them. Arrow keys, Enter, Esc and shortcuts with Ctrl or ⌘ keep working.",
     "show_all": "See all shortcuts",
-    "single_key_off": "Single-key shortcuts are off. You can turn them on in Settings → General."
+    "single_key_off": "Single-key shortcuts are off. You can turn them on in Settings → Accessibility."
   },
   "restore": {
     "title": "Restore",
@@ -1578,7 +1579,11 @@
   },
   "general": {
     "language_title": "Language and dates",
-    "saved_note": "Settings on this page are saved in this browser."
+    "saved_note": "Settings on this page are saved in this browser.",
+    "accessibility_note": "Text size, fonts, colour vision and single-key shortcuts are under {link}."
+  },
+  "accessibility": {
+    "text_title": "Text"
   },
   "folder_picker": {
     "browse": "Browse…",

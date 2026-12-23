@@ -23,6 +23,7 @@ const groups = computed(() => [
     label: t('settings.group.preferences'),
     items: [
       { name: 'settings-general', label: t('settings.section.general') },
+      { name: 'settings-accessibility', label: t('settings.section.accessibility') },
       { name: 'settings-reading', label: t('settings.section.reading') },
       { name: 'settings-search', label: t('settings.section.search') },
       { name: 'settings-categories', label: t('settings.section.categories') },
