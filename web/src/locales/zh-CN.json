@@ -938,8 +938,8 @@
       "cancel": "取消"
     },
     "preview": {
-      "fullscreen": "全屏 (F)",
-      "exit_fullscreen": "退出全屏 (F)",
+      "fullscreen": "全屏",
+      "exit_fullscreen": "退出全屏",
       "close": "关闭预览"
     }
   },
@@ -1051,7 +1051,12 @@
     "undo": "撤销上一次星标、已读或分类更改",
     "redo": "重做（也可用 Ctrl + Y）",
     "help": "显示此帮助",
-    "close": "关闭"
+    "close": "关闭",
+    "settings_title": "键盘",
+    "single_key": "单键快捷键",
+    "single_key_help": "只按一个键就执行操作，例如按 s 加星标、按 x 勾选邮件。如果经常误按按键，或使用语音控制（说出的话可能会触发快捷键），可以关闭此项。方向键、Enter、Esc 以及带 Ctrl 或 ⌘ 的快捷键仍然可用。",
+    "show_all": "查看全部快捷键",
+    "single_key_off": "单键快捷键已关闭。可在“设置 → 通用”中打开。"
   },
   "restore": {
     "title": "恢复",
