@@ -13,7 +13,7 @@ import {
   ZOOM_STEP, clampPan, fitScale, panRoom, quarterTurn, scaleLimits, zoomTo,
   type Point, type Size, type View,
 } from '@/lib/imageView'
-import { hasModifier, isTypingTarget } from '@/lib/keys'
+import { ignoreShortcut, keyHint } from '@/lib/keys'
 import { buttonClass } from '@/lib/utils'
 
 const props = defineProps<{
@@ -186,7 +186,7 @@ function runKey(key: string): boolean {
 }
 // Capture, so a key used here doesn't also reach the page's own shortcuts.
 useEventListener(window, 'keydown', (e: KeyboardEvent) => {
-  if (failed.value || hasModifier(e) || isTypingTarget(e)) return
+  if (failed.value || ignoreShortcut(e)) return
   if (!props.standalone && !root.value?.contains(e.target as Node)) return
   if (!runKey(e.key)) return
   e.preventDefault()
@@ -221,33 +221,33 @@ const tool = `inline-flex h-8 min-w-8 shrink-0 items-center justify-center round
     data-testid="image-preview">
     <div role="toolbar" :aria-label="t('viewer.image_preview.toolbar')"
       class="flex shrink-0 flex-wrap items-center justify-center gap-1 border-b px-2 py-1">
-      <button type="button" :class="tool" :disabled="!canZoomOut" :title="`${t('viewer.image_preview.zoom_out')} (-)`"
+      <button type="button" :class="tool" :disabled="!canZoomOut" :title="t('viewer.image_preview.zoom_out') + keyHint('-')"
         :aria-label="t('viewer.image_preview.zoom_out')" @click="zoom(view.scale / ZOOM_STEP)">
         <ZoomOut class="h-4 w-4" />
       </button>
-      <button type="button" :class="[tool, 'w-14 text-xs tabular-nums']" :title="`${t('viewer.image_preview.actual_size')} (1)`"
+      <button type="button" :class="[tool, 'w-14 text-xs tabular-nums']" :title="t('viewer.image_preview.actual_size') + keyHint('1')"
         :aria-label="`${percent}. ${t('viewer.image_preview.actual_size')}`" data-testid="image-zoom" @click="zoom(1)">
         {{ percent }}
       </button>
-      <button type="button" :class="tool" :disabled="!canZoomIn" :title="`${t('viewer.image_preview.zoom_in')} (+)`"
+      <button type="button" :class="tool" :disabled="!canZoomIn" :title="t('viewer.image_preview.zoom_in') + keyHint('+')"
         :aria-label="t('viewer.image_preview.zoom_in')" @click="zoom(view.scale * ZOOM_STEP)">
         <ZoomIn class="h-4 w-4" />
       </button>
-      <button type="button" :class="tool" :title="`${t('viewer.image_preview.fit')} (0)`"
+      <button type="button" :class="tool" :title="t('viewer.image_preview.fit') + keyHint('0')"
         :aria-label="t('viewer.image_preview.fit')" :aria-pressed="fitted" @click="showFit">
         <Scan class="h-4 w-4" />
       </button>
       <span class="mx-1 h-5 w-px bg-border" aria-hidden="true"></span>
-      <button type="button" :class="tool" :title="`${t('viewer.image_preview.rotate_left')} (Shift+R)`"
+      <button type="button" :class="tool" :title="t('viewer.image_preview.rotate_left') + keyHint('Shift+R')"
         :aria-label="t('viewer.image_preview.rotate_left')" @click="rotate(false)">
         <RotateCcw class="h-4 w-4" />
       </button>
-      <button type="button" :class="tool" :title="`${t('viewer.image_preview.rotate_right')} (R)`"
+      <button type="button" :class="tool" :title="t('viewer.image_preview.rotate_right') + keyHint('R')"
         :aria-label="t('viewer.image_preview.rotate_right')" @click="rotate(true)">
         <RotateCw class="h-4 w-4" />
       </button>
       <span class="mx-1 h-5 w-px bg-border" aria-hidden="true"></span>
-      <button type="button" :class="tool" :title="`${backgroundLabel} (B)`" :aria-label="backgroundLabel"
+      <button type="button" :class="tool" :title="backgroundLabel + keyHint('B')" :aria-label="backgroundLabel"
         data-testid="image-background" @click="nextBackground">
         <component :is="backgroundIcon" class="h-4 w-4" />
       </button>

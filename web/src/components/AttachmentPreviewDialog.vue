@@ -14,7 +14,7 @@ import {
 import { Download, Mail, Maximize2, Minimize2, X } from '@lucide/vue'
 import { api, type AttachmentItem } from '@/lib/api'
 import { formatBytes, senderName } from '@/lib/format'
-import { hasModifier, isTypingTarget } from '@/lib/keys'
+import { ignoreShortcut, keyHint } from '@/lib/keys'
 import AttachmentPreview from '@/components/AttachmentPreview.vue'
 
 // The attachment browser's preview: the same renderers as the email viewer's
@@ -33,7 +33,7 @@ const emailRoute = computed(() => props.attachment
   : '')
 
 function onKeydown(e: KeyboardEvent) {
-  if (e.key !== 'f' || hasModifier(e) || isTypingTarget(e)) return
+  if (e.key !== 'f' || ignoreShortcut(e)) return
   e.preventDefault()
   fullscreen.value = !fullscreen.value
 }
@@ -75,7 +75,7 @@ const iconButton = `inline-flex h-8 w-8 shrink-0 items-center justify-center rou
           <button
             type="button"
             :class="iconButton"
-            :title="fullscreen ? t('attachments.preview.exit_fullscreen') : t('attachments.preview.fullscreen')"
+            :title="(fullscreen ? t('attachments.preview.exit_fullscreen') : t('attachments.preview.fullscreen')) + keyHint('F')"
             :aria-label="fullscreen ? t('attachments.preview.exit_fullscreen') : t('attachments.preview.fullscreen')"
             :aria-pressed="fullscreen"
             @click="fullscreen = !fullscreen"
