@@ -1,5 +1,6 @@
-// Package textextract turns an attachment into plain text, so an AI agent
-// connected over MCP can read a PDF or a Word file without downloading it.
+// Package textextract turns an attachment into plain text: for the "Read as
+// text" view, which screen readers can follow where a drawn page can't, and
+// for AI agents connected over MCP.
 // Everything here is pure Go and works offline: the bytes never leave the
 // process. It reads text only; layout, images and formulas are dropped.
 package textextract
@@ -102,45 +103,97 @@ func Supported(filename, contentType string) bool {
 	return detect(filename, contentType) != fmtNone
 }
 
-// Extract returns the text of an attachment. It never panics: the PDF and
+// Section is one part of a document: a page, a slide, a sheet, or the whole
+// of a file that has no such parts.
+type Section struct {
+	Kind   string `json:"kind,omitempty"`   // KindPage, KindSlide, KindSheet or ""
+	Number int    `json:"number,omitempty"` // from 1, for the kinds above
+	Name   string `json:"name,omitempty"`   // a sheet's name
+	Text   string `json:"text,omitempty"`
+	// Rows holds a sheet's cells, in place of Text. Blank rows are left out.
+	Rows [][]string `json:"rows,omitempty"`
+}
+
+// Section kinds.
+const (
+	KindPage  = "page"
+	KindSlide = "slide"
+	KindSheet = "sheet"
+)
+
+// Extract returns the text of an attachment as one string, with a heading
+// line before each page, slide or sheet.
+func Extract(filename, contentType string, data []byte) (string, error) {
+	sections, truncated, err := Sections(filename, contentType, data)
+	if err != nil {
+		return "", err
+	}
+	var b strings.Builder
+	for _, s := range sections {
+		switch s.Kind {
+		case KindPage:
+			fmt.Fprintf(&b, "--- Page %d ---\n", s.Number)
+		case KindSlide:
+			fmt.Fprintf(&b, "--- Slide %d ---\n", s.Number)
+		case KindSheet:
+			fmt.Fprintf(&b, "--- Sheet: %s ---\n", s.Name)
+		}
+		b.WriteString(s.Text)
+		for _, row := range s.Rows {
+			b.WriteString(strings.Join(row, "\t"))
+			b.WriteByte('\n')
+		}
+		b.WriteString("\n\n")
+	}
+	if truncated {
+		b.WriteString("[The rest of this file was too large to read.]")
+	}
+	return tidy(b.String()), nil
+}
+
+// Sections returns the text of an attachment part by part. truncated means
+// the file was too large to read to the end. It never panics: the PDF and
 // HWP parsers run on untrusted bytes, so a crash in one becomes an error.
-func Extract(filename, contentType string, data []byte) (text string, err error) {
+func Sections(filename, contentType string, data []byte) (out []Section, truncated bool, err error) {
 	f := detect(filename, contentType)
 	if f == fmtNone {
-		return "", ErrUnsupported
+		return nil, false, ErrUnsupported
 	}
 	if len(data) > MaxInput {
-		return "", fmt.Errorf("file is larger than %d MB", MaxInput>>20)
+		return nil, false, ErrTooLarge
 	}
 	defer func() {
 		if r := recover(); r != nil {
-			text, err = "", fmt.Errorf("could not read %s: %v", f, r)
+			out, truncated, err = nil, false, fmt.Errorf("could not read %s: %v", f, r)
 		}
 	}()
+	var text string
 	switch f {
+	case fmtPDF:
+		return pdfSections(data)
+	case fmtPPTX:
+		out, err = pptxSections(data)
+		return out, false, err
+	case fmtXLSX:
+		out, err = xlsxSections(data)
+		return out, false, err
 	case fmtText:
 		text = decodeText(data)
 	case fmtHTML:
 		text, err = htmlText(decodeText(data))
 	case fmtDOCX:
 		text, err = docxText(data)
-	case fmtXLSX:
-		text, err = xlsxText(data)
-	case fmtPPTX:
-		text, err = pptxText(data)
 	case fmtHWPX:
 		text, err = hwpxText(data)
 	case fmtODF:
 		text, err = odfText(data)
 	case fmtHWP:
 		text, err = hwpText(data)
-	case fmtPDF:
-		text, err = pdfText(data)
 	}
 	if err != nil {
-		return "", err
+		return nil, false, err
 	}
-	return tidy(text), nil
+	return []Section{{Text: tidy(text)}}, false, nil
 }
 
 // decodeText reads bytes as UTF-8, falling back to EUC-KR (CP949): Korean

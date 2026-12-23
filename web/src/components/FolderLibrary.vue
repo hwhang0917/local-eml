@@ -14,7 +14,7 @@ import {
   type FolderNode, type FolderSel,
 } from '@/lib/folders'
 import { formatDateCompact, senderFullName } from '@/lib/format'
-import { hasModifier, isTypingTarget } from '@/lib/keys'
+import { ignoreShortcut } from '@/lib/keys'
 import { cn } from '@/lib/utils'
 import { useReadTracking } from '@/composables/useReadTracking'
 import { ANY_CATEGORY, NO_CATEGORY, parseCategoryValue, useCategories } from '@/composables/useCategories'
@@ -466,7 +466,7 @@ function step(delta: number) {
   void nextTick(() => listEl.value?.querySelector(`[data-sha="${target.sha256}"]`)?.scrollIntoView({ block: 'nearest' }))
 }
 useEventListener(window, 'keydown', (e: KeyboardEvent) => {
-  if (hasModifier(e) || isTypingTarget(e)) return
+  if (ignoreShortcut(e)) return
   if (e.key === '/') {
     e.preventDefault()
     searchInputEl()?.focus()

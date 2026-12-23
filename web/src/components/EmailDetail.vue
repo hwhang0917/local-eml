@@ -11,7 +11,7 @@ import { useEmailActions } from '@/composables/useEmailActions'
 import { useReadTracking } from '@/composables/useReadTracking'
 import { useListContext, type Neighbors } from '@/composables/useListContext'
 import { useSession } from '@/composables/useSession'
-import { hasModifier, isTypingTarget } from '@/lib/keys'
+import { ignoreShortcut } from '@/lib/keys'
 import { pageTitle } from '@/lib/app'
 import { folderLabel } from '@/lib/folders'
 import { joinRecipients } from '@/lib/contacts'
@@ -276,7 +276,7 @@ function onKeydown(e: KeyboardEvent) {
     void printEmail()
     return
   }
-  if (props.embedded || hasModifier(e) || isTypingTarget(e)) return
+  if (props.embedded || ignoreShortcut(e)) return
   // u (as in Gmail) or Esc goes back to the library. Esc belongs to an open
   // dialog, menu or full-screen preview first: those close, the page stays.
   if (e.key === 'u' || (e.key === 'Escape' && !e.defaultPrevented && !overlayOpen())) {

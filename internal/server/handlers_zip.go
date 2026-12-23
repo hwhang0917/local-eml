@@ -32,28 +32,8 @@ func (s *Server) handleZipEntries(w http.ResponseWriter, r *http.Request) {
 // headers as an attachment of its own. {pos} is the pos of the listing. The
 // file is decompressed straight into the response, never to disk.
 func (s *Server) handleZipEntry(w http.ResponseWriter, r *http.Request) {
-	pos, err := strconv.Atoi(chi.URLParam(r, "pos"))
-	if err != nil {
-		http.Error(w, "invalid position", http.StatusBadRequest)
-		return
-	}
-	p, _, ok := s.attachmentParam(w, r)
+	f, ok := s.openZipEntry(w, r)
 	if !ok {
-		return
-	}
-	f, err := ziplist.Open(p.Content, pos)
-	switch {
-	case errors.Is(err, ziplist.ErrNoFile):
-		http.Error(w, "no such file in the zip", http.StatusNotFound)
-		return
-	case errors.Is(err, ziplist.ErrEncrypted):
-		http.Error(w, "the file is password-protected", http.StatusForbidden)
-		return
-	case errors.Is(err, ziplist.ErrTooLarge):
-		http.Error(w, "the file is too large to unpack here", http.StatusRequestEntityTooLarge)
-		return
-	case err != nil:
-		http.Error(w, "the file can't be unpacked", http.StatusUnprocessableEntity)
 		return
 	}
 	defer f.Close()
@@ -63,4 +43,45 @@ func (s *Server) handleZipEntry(w http.ResponseWriter, r *http.Request) {
 		// browser report a failure instead of keeping a cut-off file.
 		panic(http.ErrAbortHandler)
 	}
+}
+
+// handleZipEntryText is handleAttachmentText for a file inside a zip.
+func (s *Server) handleZipEntryText(w http.ResponseWriter, r *http.Request) {
+	f, ok := s.openZipEntry(w, r)
+	if !ok {
+		return
+	}
+	defer f.Close()
+	content, err := io.ReadAll(f)
+	if err != nil {
+		http.Error(w, "the file can't be unpacked", http.StatusUnprocessableEntity)
+		return
+	}
+	writeFileText(w, f.Name, f.ContentType, content)
+}
+
+// openZipEntry opens the file the {sha}, {idx} and {pos} URL parameters name.
+// When it can't, it has already answered the request and ok is false.
+func (s *Server) openZipEntry(w http.ResponseWriter, r *http.Request) (f *ziplist.File, ok bool) {
+	pos, err := strconv.Atoi(chi.URLParam(r, "pos"))
+	if err != nil {
+		http.Error(w, "invalid position", http.StatusBadRequest)
+		return nil, false
+	}
+	p, _, ok := s.attachmentParam(w, r)
+	if !ok {
+		return nil, false
+	}
+	f, err = ziplist.Open(p.Content, pos)
+	switch {
+	case errors.Is(err, ziplist.ErrNoFile):
+		http.Error(w, "no such file in the zip", http.StatusNotFound)
+	case errors.Is(err, ziplist.ErrEncrypted):
+		http.Error(w, "the file is password-protected", http.StatusLocked)
+	case errors.Is(err, ziplist.ErrTooLarge):
+		http.Error(w, "the file is too large to unpack here", http.StatusRequestEntityTooLarge)
+	case err != nil:
+		http.Error(w, "the file can't be unpacked", http.StatusUnprocessableEntity)
+	}
+	return f, err == nil
 }

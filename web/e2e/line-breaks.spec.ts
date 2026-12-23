@@ -89,6 +89,22 @@ const TARGETS: Target[] = [
       await (index === 0 ? page.getByTestId('image-preview') : page.getByRole('alert')).waitFor()
     },
   })),
+  ...[0, 2].map((index) => ({
+    name: index === 0 ? 'read as text' : 'read as text, broken file',
+    path: () => `/email/${process.env.LAYOUT_DOCUMENT_EMAIL}?tab=attachments&att=${index}`,
+    storage: { 'attachment-read-as-text': 'true' },
+    prepare: async (page: Page) => {
+      await (index === 0 ? page.getByRole('heading', { level: 2, name: /1/ }).first() : page.getByRole('status').getByText(/\S/).first()).waitFor()
+    },
+  })),
+  ...['zip file list', 'file inside a zip'].map((name, i) => ({
+    name,
+    path: () => `/email/${process.env.LAYOUT_DOCUMENT_EMAIL}?tab=attachments&att=3`,
+    prepare: async (page: Page) => {
+      await page.getByTestId('zip-preview').getByRole('button').first().waitFor()
+      if (i === 1) await page.getByRole('button', { name: 'src/hello.py' }).click()
+    },
+  })),
   { name: 'attachments', path: '/attachments' },
   { name: 'contacts', path: '/contacts' },
   { name: 'contact', path: '/contacts/person?address=minjun.kim%40example.co.kr' },

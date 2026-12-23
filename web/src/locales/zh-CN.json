@@ -389,7 +389,28 @@
       "image_blocked": "[图片未加载]",
       "image_blocked_alt": "[图片未加载：{alt}]"
     },
+    "read_as_text": {
+      "button": "以文本阅读",
+      "loading": "正在读取文本…",
+      "ready": "文本已就绪。",
+      "region": "{name} 的文本",
+      "region_unnamed": "附件的文本",
+      "note": "仅显示文字：不包含图片、版式和公式，多栏内容可能会混在一起。要查看原貌，请下载文件。",
+      "page": "第 {number} 页",
+      "slide": "幻灯片 {number}",
+      "sheet": "工作表：{name}",
+      "page_empty": "此页没有文本，可能是扫描件或图片。",
+      "slide_empty": "此幻灯片没有文本。",
+      "sheet_empty": "此工作表为空。",
+      "empty": "未在此文件中找到文本。扫描件或只含图片的文件无法以文本阅读。",
+      "locked": "此文件受密码保护，无法读取文本。请下载后用密码打开。",
+      "too_large": "此文件太大，无法以文本阅读。请下载后用相应的应用打开。",
+      "failed": "无法读取此文件的文本，文件可能已损坏。请下载后用相应的应用打开。",
+      "truncated": "仅显示长文件的开头部分。请下载文件阅读其余内容。"
+    },
     "zip_preview": {
+      "back": "返回文件列表",
+      "cant_open": "没有下载按钮的文件大于 {max}，或采用了 Local Eml 无法读取的压缩方式。请下载该 zip 后打开。",
       "loading": "正在读取文件列表…",
       "summary": "{count} 个文件 · {size}",
       "filter": "筛选文件…",
@@ -938,8 +959,8 @@
       "cancel": "取消"
     },
     "preview": {
-      "fullscreen": "全屏 (F)",
-      "exit_fullscreen": "退出全屏 (F)",
+      "fullscreen": "全屏",
+      "exit_fullscreen": "退出全屏",
       "close": "关闭预览"
     }
   },
@@ -1051,7 +1072,12 @@
     "undo": "撤销上一次星标、已读或分类更改",
     "redo": "重做（也可用 Ctrl + Y）",
     "help": "显示此帮助",
-    "close": "关闭"
+    "close": "关闭",
+    "settings_title": "键盘",
+    "single_key": "单键快捷键",
+    "single_key_help": "只按一个键就执行操作，例如按 s 加星标、按 x 勾选邮件。如果经常误按按键，或使用语音控制（说出的话可能会触发快捷键），可以关闭此项。方向键、Enter、Esc 以及带 Ctrl 或 ⌘ 的快捷键仍然可用。",
+    "show_all": "查看全部快捷键",
+    "single_key_off": "单键快捷键已关闭。可在“设置 → 通用”中打开。"
   },
   "restore": {
     "title": "恢复",

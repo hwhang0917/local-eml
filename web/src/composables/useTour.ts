@@ -1,4 +1,5 @@
 import { useStorage } from '@vueuse/core'
+import { singleKeyShortcuts } from '@/lib/keys'
 import { useI18n } from 'vue-i18n'
 
 const seen = useStorage('tour-seen', false)
@@ -53,7 +54,8 @@ export function useTour() {
       // then how to get the tour back. 'shortcuts' has no element on purpose:
       // keyboard keys live nowhere on screen, so driver.js shows it as a
       // centered popover.
-      steps: STEPS.map(
+      // There is nothing to teach there while single-key shortcuts are off.
+      steps: STEPS.filter((key) => key !== 'shortcuts' || singleKeyShortcuts.value).map(
         (key) => ({
           ...(key === 'shortcuts' ? {} : { element: target(key) }),
           popover: { title: t(`tour.${key}.title`), description: t(`tour.${key}.body`) },

@@ -30,7 +30,7 @@ import { useListContext } from '@/composables/useListContext'
 import { onMailSignal } from '@/composables/useMailEvents'
 import { onUndoApplied, recordBulkCategory, recordBulkRead, undoAction } from '@/lib/undo'
 import { useSession } from '@/composables/useSession'
-import { hasModifier, isTypingTarget } from '@/lib/keys'
+import { hasModifier, ignoreShortcut, isTypingTarget } from '@/lib/keys'
 import { clauseValue, hasClause, highlightTerms, meFilter, replaceClauses, searchesBeforeEmail, setMeFilter, toggleClause, type MeFilter, type SearchClause } from '@/lib/searchQuery'
 import BeforeEmailNote from '@/components/BeforeEmailNote.vue'
 import { buttonClass, cn } from '@/lib/utils'
@@ -296,7 +296,7 @@ function onKeydown(e: KeyboardEvent) {
     }
     return
   }
-  if (isTypingTarget(e)) return
+  if (ignoreShortcut(e)) return
   switch (e.key) {
     case 'j':
     case 'k': {

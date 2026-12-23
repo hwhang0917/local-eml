@@ -120,7 +120,7 @@ func TestZipEntryHandler(t *testing.T) {
 			t.Errorf("%s: CSP %q", c.path, h.Get("Content-Security-Policy"))
 		}
 	}
-	for path, want := range map[string]int{"3": http.StatusForbidden, "9": http.StatusNotFound, "x": http.StatusBadRequest} {
+	for path, want := range map[string]int{"3": http.StatusLocked, "0/text": http.StatusUnprocessableEntity, "3/text": http.StatusLocked, "4/text": http.StatusUnprocessableEntity, "9": http.StatusNotFound, "x": http.StatusBadRequest} {
 		if rec := doJSON(t, s, http.MethodGet, base+path, ""); rec.Code != want {
 			t.Errorf("%s: status %d, want %d", path, rec.Code, want)
 		}

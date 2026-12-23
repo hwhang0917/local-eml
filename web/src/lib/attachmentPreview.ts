@@ -9,7 +9,7 @@ import { codePreview, type CodePreviewKind } from '@/lib/codePreview'
 // Larger plain-text attachments are a download, not a preview.
 export const TEXT_PREVIEW_MAX_BYTES = 512 * 1024
 
-export type PreviewKind = 'image' | 'pdf' | 'audio' | 'video' | 'text' | 'zip' | DocPreviewKind | CodePreviewKind
+export type PreviewKind = 'image' | 'pdf' | 'audio' | 'video' | 'text' | 'zip' | 'readable' | DocPreviewKind | CodePreviewKind
 
 export interface PreviewableAttachment {
   filename?: string
@@ -48,6 +48,34 @@ export function asAttachment(f: PreviewableEntry): PreviewableAttachment & { fil
   return { filename: splitPath(f.name).base, content_type: f.content_type ?? 'application/octet-stream', size: f.size }
 }
 
+// Documents the server can pull the words out of, for "Read as text". Mirrors
+// textextract.detect in Go, minus the types that already preview as text: the
+// extension wins, then the type. The old binary .doc, .xls and .ppt have no
+// text reader.
+const READABLE_EXT = new Set([
+  'pdf', 'docx', 'docm', 'dotx', 'xlsx', 'xlsm', 'xltx', 'pptx', 'pptm', 'ppsx',
+  'hwp', 'hwpx', 'odt', 'ods', 'odp', 'html', 'htm',
+])
+const READABLE_TYPES = new Set([
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/vnd.hancom.hwpx', 'application/x-hwp', 'application/haansofthwp', 'application/vnd.hancom.hwp',
+  'application/vnd.oasis.opendocument.text', 'application/vnd.oasis.opendocument.spreadsheet',
+  'application/vnd.oasis.opendocument.presentation',
+  'text/html', 'application/xhtml+xml',
+])
+// textextract.MaxInput
+const READABLE_MAX_BYTES = 64 * 1024 * 1024
+
+/** Whether "Read as text" can show the words of this attachment. */
+export function canReadAsText(a: PreviewableAttachment): boolean {
+  if (a.size > READABLE_MAX_BYTES) return false
+  const [ct, ext] = typeAndExt(a)
+  return READABLE_EXT.has(ext) || READABLE_TYPES.has(ct)
+}
+
 export function previewKind(a: PreviewableAttachment): PreviewKind | null {
   const [ct, ext] = typeAndExt(a)
   if (ct.startsWith('image/') || isSVG(a)) return 'image'
@@ -63,5 +91,8 @@ export function previewKind(a: PreviewableAttachment): PreviewKind | null {
   const code = codePreview(a.filename, ct, a.size)
   if (code) return code.kind
   if (ct === 'text/plain' && a.size <= TEXT_PREVIEW_MAX_BYTES) return 'text'
+  // Nothing draws it, but its words can still be read (OpenDocument text, a
+  // PDF sent without its type).
+  if (canReadAsText(a)) return 'readable'
   return null
 }

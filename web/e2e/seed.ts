@@ -1,3 +1,8 @@
+import { readFileSync } from 'node:fs'
+import { crc32 } from 'node:zlib'
+import { join } from 'node:path'
+import * as XLSX from 'xlsx'
+
 // A small, fixed mailbox for the layout tests: English, Korean, Japanese and Chinese
 // senders and subjects, with attachments of the kinds the UI labels
 // differently (PDF, HWP, Office, image, text). Everything is generated here so
@@ -144,4 +149,82 @@ export function imageEmail(): { name: string; body: string } {
     '',
   ].join('\r\n')
   return { name: 'images.eml', body }
+}
+
+/** A zip archive of uncompressed files; a locked one is only marked as encrypted. */
+function zip(files: { name: string; data: Buffer; locked?: boolean }[]): Buffer {
+  const local: Buffer[] = []
+  const central: Buffer[] = []
+  let offset = 0
+  for (const f of files) {
+    const name = Buffer.from(f.name)
+    // From the version needed up to the name length: the same in both records.
+    const common = Buffer.alloc(26)
+    common.writeUInt16LE(20, 0)
+    common.writeUInt16LE(0x800 | (f.locked ? 1 : 0), 2) // UTF-8 names
+    common.writeUInt16LE(((2026 - 1980) << 9) | (9 << 5) | 1, 8)
+    common.writeUInt32LE(crc32(f.data), 10)
+    common.writeUInt32LE(f.data.length, 14)
+    common.writeUInt32LE(f.data.length, 18)
+    common.writeUInt16LE(name.length, 22)
+    const at = Buffer.alloc(4)
+    at.writeUInt32LE(offset)
+    local.push(Buffer.from('PK\x03\x04'), common, name, f.data)
+    central.push(Buffer.from('PK\x01\x02\x14\x00'), common, Buffer.alloc(10), at, name)
+    offset += 30 + name.length + f.data.length
+  }
+  const directory = Buffer.concat(central)
+  const end = Buffer.alloc(22)
+  end.write('PK\x05\x06')
+  end.writeUInt16LE(files.length, 8)
+  end.writeUInt16LE(files.length, 10)
+  end.writeUInt32LE(directory.length, 12)
+  end.writeUInt32LE(offset, 16)
+  return Buffer.concat([...local, directory, end])
+}
+
+/** An old email with documents for "Read as text": a Korean PDF, a workbook and a broken PDF; and a zip. */
+export function documentEmail(): { name: string; body: string } {
+  const book = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([['Item', 'Cost'], ['Rent', 1200]]), 'Budget')
+  const pdf = readFileSync(join(import.meta.dirname, '../../internal/textextract/testdata/korean.pdf'))
+  const files: [string, string, string][] = [
+    ['lease.pdf', 'application/pdf', pdf.toString('base64')],
+    ['budget.xlsx', 'application/octet-stream', XLSX.write(book, { type: 'base64', bookType: 'xlsx' })],
+    ['broken.pdf', 'application/pdf', Buffer.from('nope').toString('base64')],
+    ['project.zip', 'application/zip', zip([
+      { name: '계약/lease.pdf', data: pdf },
+      { name: 'images/logo.svg', data: Buffer.from(hostileSVG) },
+      { name: 'src/hello.py', data: Buffer.from('print("hello from the zip")\n') },
+      { name: 'budget.xlsx', data: XLSX.write(book, { type: 'buffer', bookType: 'xlsx' }) },
+      { name: 'secret.txt', data: Buffer.from('?'), locked: true },
+      { name: 'data.bin', data: Buffer.from([0, 1, 2]) },
+      { name: 'inner.zip', data: zip([{ name: 'a.txt', data: Buffer.from('a') }]) },
+    ]).toString('base64')],
+  ]
+  const body = [
+    'From: Alex Kim <alex@example.com>',
+    'To: Jamie Park <jamie@example.com>',
+    'Subject: Lease documents',
+    'Date: Wed, 30 Sep 2026 09:00:00 +0000',
+    'Message-ID: <seed-documents@example.com>',
+    'MIME-Version: 1.0',
+    'Content-Type: multipart/mixed; boundary="doc"',
+    '',
+    '--doc',
+    'Content-Type: text/plain; charset=utf-8',
+    '',
+    'Documents attached.',
+    ...files.flatMap(([name, type, data]) => [
+      '--doc',
+      `Content-Type: ${type}`,
+      `Content-Disposition: attachment; filename="${name}"`,
+      'Content-Transfer-Encoding: base64',
+      '',
+      ...(data.match(/.{1,76}/g) ?? []),
+    ]),
+    '--doc--',
+    '',
+  ].join('\r\n')
+  return { name: 'documents.eml', body }
 }

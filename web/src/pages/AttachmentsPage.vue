@@ -384,7 +384,7 @@ const colCount = computed(() => (stacked.value ? 2 : 4) + Number(atLeastMd.value
                   aria-haspopup="dialog"
                   class="min-w-0 truncate rounded-xs text-left font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   @click="openAttachment(a)"
-                >{{ attachmentName(a) }}</button>
+                ><Highlight :text="attachmentName(a)" :query="q" /></button>
               </span>
               <!-- Below sm: the date and sender columns, on a small line. -->
               <span v-if="stacked" class="mt-0.5 flex min-w-0 items-center gap-1.5 pl-6 text-xs text-muted-foreground">
@@ -394,7 +394,7 @@ const colCount = computed(() => (stacked.value ? 2 : 4) + Number(atLeastMd.value
                   :title="formatDateAbsolute(isoFromSeconds(a.sent_at))"
                 >{{ formatDateCompact(isoFromSeconds(a.sent_at)) }}</time>
                 <span aria-hidden="true">·</span>
-                <span class="min-w-0 truncate" :title="a.email_from"><ContactLink :header="a.email_from">{{ senderName(a.email_from) }}</ContactLink></span>
+                <span class="min-w-0 truncate" :title="a.email_from"><ContactLink :header="a.email_from"><Highlight :text="senderName(a.email_from)" :query="sender" /></ContactLink></span>
               </span>
             </td>
             <td v-if="atLeastLg" class="px-3 py-2 truncate text-muted-foreground" :title="a.content_type">
@@ -408,7 +408,7 @@ const colCount = computed(() => (stacked.value ? 2 : 4) + Number(atLeastMd.value
                   :title="dateFormat === 'relative' ? formatDateAbsolute(isoFromSeconds(a.sent_at)) : undefined"
                 >{{ formatDate(isoFromSeconds(a.sent_at)) }}</time>
               </td>
-              <td class="px-3 py-2 truncate" :title="a.email_from"><ContactLink :header="a.email_from">{{ senderName(a.email_from) }}</ContactLink></td>
+              <td class="px-3 py-2 truncate" :title="a.email_from"><ContactLink :header="a.email_from"><Highlight :text="senderName(a.email_from)" :query="sender" /></ContactLink></td>
             </template>
             <td v-if="atLeastXl" class="px-3 py-2 truncate">
               <RouterLink

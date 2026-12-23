@@ -268,6 +268,8 @@ export interface ZipFile {
   pos: number
   size: number
   encrypted: boolean
+  /** Guessed from the name; absent for folders. */
+  content_type?: string
 }
 
 /** One entry of a zip's table of contents. */
@@ -276,8 +278,6 @@ export interface ZipEntry extends ZipFile {
   compressed_size: number
   /** Wall-clock time stored in the archive ("2024-03-05T14:30:00", no zone). */
   modified?: string
-  /** Guessed from the name; absent for folders. */
-  content_type?: string
   /** False when locked, too large or compressed in a way the server can't read. */
   openable: boolean
 }
@@ -290,6 +290,24 @@ export interface ZipListing {
   /** Password-protected files. */
   encrypted: number
   /** More entries exist than were returned. */
+  truncated: boolean
+}
+
+/** One part of an attachment read as text: a page, a slide, a sheet, or the whole file. */
+export interface TextSection {
+  kind?: 'page' | 'slide' | 'sheet'
+  number?: number
+  /** A sheet's name. */
+  name?: string
+  /** Missing when the page has no text, as in a scan. */
+  text?: string
+  /** A sheet's cells, instead of text. */
+  rows?: string[][]
+}
+
+export interface AttachmentText {
+  sections: TextSection[]
+  /** The file holds more than the sections show. */
   truncated: boolean
 }
 
@@ -1068,6 +1086,15 @@ export const api = {
   /** A zip attachment's file list. Rejects with status 422 when unreadable. */
   getZipEntries(sha: string, idx: number) {
     return fetch(`${API_ROOT}/api/emails/${sha}/attachments/${idx}/entries`).then(jsonOrThrow<ZipListing>)
+  },
+
+  /**
+   * The words of the PDF, Office or Hangul file at an attachmentURL or
+   * zipEntryURL. Rejects with status 423
+   * when it is password-protected and 413 when it is too large to read.
+   */
+  readFileText(url: string, signal?: AbortSignal) {
+    return fetch(`${url}/text`, { signal }).then(jsonOrThrow<AttachmentText>)
   },
 
   /** The file at an attachmentURL or zipEntryURL, as bytes. */

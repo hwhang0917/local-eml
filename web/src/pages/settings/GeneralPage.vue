@@ -9,9 +9,11 @@ import { MAIL_LAYOUTS, mailLayout } from '@/lib/mailLayout'
 import { THEMES, theme } from '@/lib/theme'
 import { FONT_FAMILY, READING_FONTS, READING_SPACINGS, loadReadingFont, readingFont, readingSpacing } from '@/lib/readingFont'
 import { COLOR_VISIONS, colorVision, type ColorVision } from '@/lib/colorVision'
+import { shortcutsHelpOpen, singleKeyShortcuts } from '@/lib/keys'
 import { CATEGORY_COLORS } from '@/lib/categories'
 import CategoryDot from '@/components/ui/CategoryDot.vue'
 import Swatch from '@/components/charts/Swatch.vue'
+import Button from '@/components/ui/Button.vue'
 import Card from '@/components/ui/Card.vue'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
@@ -339,6 +341,24 @@ const sample: Record<TextSize, string> = {
         * {{ t('appearance.layout_unsorted_note') }}
       </p>
     </div>
+  </Card>
+
+  <Card class="p-4 sm:p-6 space-y-4" data-testid="settings-keyboard">
+    <h2 class="text-lg font-semibold">{{ t('shortcuts.settings_title') }}</h2>
+    <label class="flex items-start gap-2 text-sm">
+      <input
+        v-model="singleKeyShortcuts"
+        type="checkbox"
+        class="mt-1"
+        aria-describedby="single-key-help"
+        aria-labelledby="single-key-label"
+      />
+      <span>
+        <span id="single-key-label">{{ t('shortcuts.single_key') }}</span>
+        <span id="single-key-help" class="block max-w-2xl text-xs text-muted-foreground">{{ t('shortcuts.single_key_help') }}</span>
+      </span>
+    </label>
+    <Button variant="outline" size="sm" @click="shortcutsHelpOpen = true">{{ t('shortcuts.show_all') }}</Button>
   </Card>
 
   <p class="text-xs text-muted-foreground">{{ t('general.saved_note') }}</p>

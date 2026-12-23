@@ -389,7 +389,28 @@
       "image_blocked": "[image not loaded]",
       "image_blocked_alt": "[image not loaded: {alt}]"
     },
+    "read_as_text": {
+      "button": "Read as text",
+      "loading": "Reading the text…",
+      "ready": "The text is ready.",
+      "region": "Text of {name}",
+      "region_unnamed": "Text of the attachment",
+      "note": "Words only: pictures, layout and formulas are left out, and columns may run together. Download the file to see the original.",
+      "page": "Page {number}",
+      "slide": "Slide {number}",
+      "sheet": "Sheet: {name}",
+      "page_empty": "No text on this page. It may be a scan or a picture.",
+      "slide_empty": "No text on this slide.",
+      "sheet_empty": "This sheet is empty.",
+      "empty": "No text was found in this file. It may be a scan or hold only pictures, which can't be read as text.",
+      "locked": "This file is password-protected, so its text can't be read. Download it and open it with the password.",
+      "too_large": "This file is too large to read as text. Download it to open it in its own app.",
+      "failed": "The text of this file couldn't be read. It may be damaged. Download it to open it in its own app.",
+      "truncated": "This is only the first part of a long file. Download it to read the rest."
+    },
     "zip_preview": {
+      "back": "Back to the file list",
+      "cant_open": "Files without a download button are larger than {max} or packed in a way Local Eml can't read. Download the zip to open them.",
       "loading": "Reading the file list…",
       "summary": "{count} file · {size} | {count} files · {size}",
       "filter": "Filter files…",
@@ -938,8 +959,8 @@
       "cancel": "Cancel"
     },
     "preview": {
-      "fullscreen": "Full screen (F)",
-      "exit_fullscreen": "Exit full screen (F)",
+      "fullscreen": "Full screen",
+      "exit_fullscreen": "Exit full screen",
       "close": "Close preview"
     }
   },
@@ -1051,7 +1072,12 @@
     "undo": "Undo the last star, read or category change",
     "redo": "Redo it (Ctrl + Y also works)",
     "help": "Show this help",
-    "close": "Close"
+    "close": "Close",
+    "settings_title": "Keyboard",
+    "single_key": "Single-key shortcuts",
+    "single_key_help": "Act on a single key press, such as s to star or x to tick an email. Turn this off if keys get pressed by accident, or if you use voice control, where spoken words can trigger them. Arrow keys, Enter, Esc and shortcuts with Ctrl or ⌘ keep working.",
+    "show_all": "See all shortcuts",
+    "single_key_off": "Single-key shortcuts are off. You can turn them on in Settings → General."
   },
   "restore": {
     "title": "Restore",
