@@ -25,6 +25,8 @@ Each row has up to three buttons:
 
 Clicking the file name opens a preview right on this page for anything Local Eml can show: images, PDFs, audio, video, text, Hangul, Word, Excel and PowerPoint files, source code with syntax highlighting, formatted Markdown, and zip file lists. The full-screen button (or the **F** key) makes the preview fill the window, and Local Eml remembers that choice for the next file. For any other file, it asks whether to download it.
 
+PDF, Hangul, Word, Excel (XLSX, ODS), PowerPoint and HTML files also have a **Read as text** button. It shows only the words, with a heading for each page, slide or sheet, which is easier to follow with a screen reader than the drawn page. Local Eml remembers this choice too. Scanned pages are pictures, so they have no text to read, and pages set in columns may come out mixed together. Older DOC, XLS and PPT files aren't supported.
+
 ## Files inside a zip
 
 A zip file shows a small count next to its name, like a conversation in the library. Click it to list the files inside, with their folders and sizes, right under the zip. Nothing is unpacked: Local Eml only reads the zip's table of contents.

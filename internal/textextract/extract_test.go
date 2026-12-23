@@ -146,6 +146,93 @@ func TestPDF(t *testing.T) {
 	}
 }
 
+// korean.pdf is printed from Chromium, which starts a new text object for
+// every Korean word and draws its bold heading with a Type 3 font. Reading it
+// has to give back whole lines, not one word per line.
+func TestPDFKoreanLines(t *testing.T) {
+	data, err := os.ReadFile("testdata/korean.pdf")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, truncated, err := Sections("korean.pdf", "", data)
+	if err != nil || truncated || len(got) != 2 {
+		t.Fatalf("sections = %+v, truncated %v, err %v", got, truncated, err)
+	}
+	for _, want := range []string{
+		"임대차 계약서\n\n임대인과 임차인은 아래와 같이 계약을 체결한다. 보증금은 1,200,000원이며, 매월 말일에 차임을 지급하기로 한다.\n",
+		"Item Cost\nRent 1200\n",
+	} {
+		if !strings.Contains(got[0].Text, want) {
+			t.Errorf("page 1 is missing %q:\n%s", want, got[0].Text)
+		}
+	}
+	if want := "第二页 会議の議事録 Second page text with café."; got[1].Kind != KindPage || got[1].Number != 2 || got[1].Text != want {
+		t.Errorf("page 2 = %+v, want %q", got[1], want)
+	}
+}
+
+// pdfOf builds a PDF from its objects, numbered from 1. Object 1 is the root.
+func pdfOf(objs ...string) []byte {
+	var b strings.Builder
+	b.WriteString("%PDF-1.4\n")
+	offs := make([]int, len(objs))
+	for i, o := range objs {
+		offs[i] = b.Len()
+		fmt.Fprintf(&b, "%d 0 obj\n%s\nendobj\n", i+1, o)
+	}
+	xref := b.Len()
+	fmt.Fprintf(&b, "xref\n0 %d\n0000000000 65535 f \n", len(objs)+1)
+	for _, o := range offs {
+		fmt.Fprintf(&b, "%010d 00000 n \n", o)
+	}
+	fmt.Fprintf(&b, "trailer\n<</Size %d /Root 1 0 R>>\nstartxref\n%d\n%%%%EOF\n", len(objs)+1, xref)
+	return []byte(b.String())
+}
+
+func pdfStream(dict, body string) string {
+	return fmt.Sprintf("<<%s /Length %d>>\nstream\n%s\nendstream", dict, len(body), body)
+}
+
+// A scan has pages but no text; a form holds text the page only refers to; and
+// a font without widths falls back to the standard ones.
+func TestPDFPagesFormsAndScans(t *testing.T) {
+	data := pdfOf(
+		"<</Type /Catalog /Pages 2 0 R>>",
+		"<</Type /Pages /Count 2000000000 /Kids [3 0 R 4 0 R]>>",
+		"<</Type /Page /Parent 2 0 R /Contents 5 0 R>>",
+		"<</Type /Page /Parent 2 0 R /Contents 6 0 R /Resources <</Font <</F1 7 0 R>> /XObject <</X1 8 0 R>>>>>>",
+		pdfStream("", "0 0 100 100 re f"),
+		pdfStream("", "BT /F1 10 Tf 50 700 Td (Hello) Tj ( will) Tj [(wi) 20 (de) -400 (gap)] TJ 0 -12 Td (next) Tj ET /X1 Do"),
+		"<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>",
+		pdfStream("/Type /XObject /Subtype /Form /Resources <</Font <</F1 7 0 R>> /XObject <</X1 8 0 R>>>>", "BT /F1 10 Tf 50 600 Td (in a form) Tj ET /X1 Do"),
+	)
+	got, _, err := Sections("a.pdf", "", data)
+	if err != nil || len(got) != 2 {
+		t.Fatalf("sections = %+v, err %v", got, err)
+	}
+	if got[0].Text != "" || got[0].Number != 1 {
+		t.Errorf("scanned page = %+v", got[0])
+	}
+	if want := "Hello willwide gap\nnext\n\nin a form"; !strings.HasPrefix(got[1].Text, want) {
+		t.Errorf("page 2 = %q, want %q", got[1].Text, want)
+	}
+}
+
+// One cell in the last column of every row must not make rows of 16,384 cells.
+func TestXLSXPaddingIsCapped(t *testing.T) {
+	var rows strings.Builder
+	for range 1000 {
+		rows.WriteString(`<row><c r="XFD1"><v>1</v></c></row>`)
+	}
+	book := zipOf(t, map[string]string{
+		"xl/workbook.xml":          `<workbook><sheets><sheet name="S"/></sheets></workbook>`,
+		"xl/worksheets/sheet1.xml": `<worksheet><sheetData>` + rows.String() + `</sheetData></worksheet>`,
+	})
+	if _, err := Extract("wide.xlsx", "", book); !errors.Is(err, ErrTooLarge) {
+		t.Errorf("err = %v, want ErrTooLarge", err)
+	}
+}
+
 func TestUnsupportedAndBroken(t *testing.T) {
 	if _, err := Extract("photo.jpg", "image/jpeg", []byte{0xff, 0xd8}); !errors.Is(err, ErrUnsupported) {
 		t.Errorf("jpg: %v", err)

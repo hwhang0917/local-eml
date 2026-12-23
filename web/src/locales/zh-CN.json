@@ -389,6 +389,25 @@
       "image_blocked": "[图片未加载]",
       "image_blocked_alt": "[图片未加载：{alt}]"
     },
+    "read_as_text": {
+      "button": "以文本阅读",
+      "loading": "正在读取文本…",
+      "ready": "文本已就绪。",
+      "region": "{name} 的文本",
+      "region_unnamed": "附件的文本",
+      "note": "仅显示文字：不包含图片、版式和公式，多栏内容可能会混在一起。要查看原貌，请下载文件。",
+      "page": "第 {number} 页",
+      "slide": "幻灯片 {number}",
+      "sheet": "工作表：{name}",
+      "page_empty": "此页没有文本，可能是扫描件或图片。",
+      "slide_empty": "此幻灯片没有文本。",
+      "sheet_empty": "此工作表为空。",
+      "empty": "未在此文件中找到文本。扫描件或只含图片的文件无法以文本阅读。",
+      "locked": "此文件受密码保护，无法读取文本。请下载后用密码打开。",
+      "too_large": "此文件太大，无法以文本阅读。请下载后用相应的应用打开。",
+      "failed": "无法读取此文件的文本，文件可能已损坏。请下载后用相应的应用打开。",
+      "truncated": "仅显示长文件的开头部分。请下载文件阅读其余内容。"
+    },
     "zip_preview": {
       "loading": "正在读取文件列表…",
       "summary": "{count} 个文件 · {size}",

@@ -32,7 +32,7 @@ As of December 2026 (v0.21), using:
 
 - **Not yet tested with a real screen reader by ear.** The structure is checked by tools, but nobody has yet worked through the app with NVDA, JAWS, VoiceOver or Orca. Reports from people who use them are especially welcome.
 - **HTML emails are as accessible as their senders made them.** Local Eml shows each email as it was sent: images without alt text, tiny grey text or layout tables come from the sender. Text size, font and spacing settings do reach HTML emails, and the **Plain text** tab often reads better with a screen reader.
-- **Attachment previews** (PDF, Word, PowerPoint, Excel, HWP) are drawn by third-party viewers and may be hard to use with assistive technology. Downloading the file and opening it in your usual app always works.
+- **Attachment previews** (PDF, Word, PowerPoint, Excel, HWP) are drawn by third-party viewers and may be hard to use with assistive technology. **Read as text**, above the preview, shows the words instead, with a heading for each page, slide or sheet. It can't read scanned pages, text inside pictures, or the older DOC, XLS and PPT formats. Downloading the file and opening it in your usual app always works.
 - **The documentation site** (`/docs/`) uses VitePress's default theme and hasn't had its own audit.
 - **Phones** are blocked on purpose. Local Eml is a desktop app, and a narrow desktop window is supported.
 

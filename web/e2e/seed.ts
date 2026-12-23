@@ -1,3 +1,7 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import * as XLSX from 'xlsx'
+
 // A small, fixed mailbox for the layout tests: English, Korean, Japanese and Chinese
 // senders and subjects, with attachments of the kinds the UI labels
 // differently (PDF, HWP, Office, image, text). Everything is generated here so
@@ -144,4 +148,41 @@ export function imageEmail(): { name: string; body: string } {
     '',
   ].join('\r\n')
   return { name: 'images.eml', body }
+}
+
+/** An old email with documents for "Read as text": a Korean PDF, a workbook and a broken PDF. */
+export function documentEmail(): { name: string; body: string } {
+  const book = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([['Item', 'Cost'], ['Rent', 1200]]), 'Budget')
+  const pdf = readFileSync(join(import.meta.dirname, '../../internal/textextract/testdata/korean.pdf'))
+  const files: [string, string, string][] = [
+    ['lease.pdf', 'application/pdf', pdf.toString('base64')],
+    ['budget.xlsx', 'application/octet-stream', XLSX.write(book, { type: 'base64', bookType: 'xlsx' })],
+    ['broken.pdf', 'application/pdf', Buffer.from('nope').toString('base64')],
+  ]
+  const body = [
+    'From: Alex Kim <alex@example.com>',
+    'To: Jamie Park <jamie@example.com>',
+    'Subject: Lease documents',
+    'Date: Wed, 30 Sep 2026 09:00:00 +0000',
+    'Message-ID: <seed-documents@example.com>',
+    'MIME-Version: 1.0',
+    'Content-Type: multipart/mixed; boundary="doc"',
+    '',
+    '--doc',
+    'Content-Type: text/plain; charset=utf-8',
+    '',
+    'Documents attached.',
+    ...files.flatMap(([name, type, data]) => [
+      '--doc',
+      `Content-Type: ${type}`,
+      `Content-Disposition: attachment; filename="${name}"`,
+      'Content-Transfer-Encoding: base64',
+      '',
+      ...(data.match(/.{1,76}/g) ?? []),
+    ]),
+    '--doc--',
+    '',
+  ].join('\r\n')
+  return { name: 'documents.eml', body }
 }

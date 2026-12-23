@@ -389,6 +389,25 @@
       "image_blocked": "[image not loaded]",
       "image_blocked_alt": "[image not loaded: {alt}]"
     },
+    "read_as_text": {
+      "button": "Read as text",
+      "loading": "Reading the text…",
+      "ready": "The text is ready.",
+      "region": "Text of {name}",
+      "region_unnamed": "Text of the attachment",
+      "note": "Words only: pictures, layout and formulas are left out, and columns may run together. Download the file to see the original.",
+      "page": "Page {number}",
+      "slide": "Slide {number}",
+      "sheet": "Sheet: {name}",
+      "page_empty": "No text on this page. It may be a scan or a picture.",
+      "slide_empty": "No text on this slide.",
+      "sheet_empty": "This sheet is empty.",
+      "empty": "No text was found in this file. It may be a scan or hold only pictures, which can't be read as text.",
+      "locked": "This file is password-protected, so its text can't be read. Download it and open it with the password.",
+      "too_large": "This file is too large to read as text. Download it to open it in its own app.",
+      "failed": "The text of this file couldn't be read. It may be damaged. Download it to open it in its own app.",
+      "truncated": "This is only the first part of a long file. Download it to read the rest."
+    },
     "zip_preview": {
       "loading": "Reading the file list…",
       "summary": "{count} file · {size} | {count} files · {size}",
