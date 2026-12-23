@@ -287,6 +287,24 @@ export interface ZipListing {
   truncated: boolean
 }
 
+/** One part of an attachment read as text: a page, a slide, a sheet, or the whole file. */
+export interface TextSection {
+  kind?: 'page' | 'slide' | 'sheet'
+  number?: number
+  /** A sheet's name. */
+  name?: string
+  /** Missing when the page has no text, as in a scan. */
+  text?: string
+  /** A sheet's cells, instead of text. */
+  rows?: string[][]
+}
+
+export interface AttachmentText {
+  sections: TextSection[]
+  /** The file holds more than the sections show. */
+  truncated: boolean
+}
+
 export interface AttachmentListParams {
   /** Matches anywhere in the file name. */
   q?: string
@@ -1057,6 +1075,14 @@ export const api = {
   /** A zip attachment's file list. Rejects with status 422 when unreadable. */
   getZipEntries(sha: string, idx: number) {
     return fetch(`${API_ROOT}/api/emails/${sha}/attachments/${idx}/entries`).then(jsonOrThrow<ZipListing>)
+  },
+
+  /**
+   * The words of a PDF, Office or Hangul attachment. Rejects with status 423
+   * when it is password-protected and 413 when it is too large to read.
+   */
+  readAttachmentText(sha: string, idx: number, signal?: AbortSignal) {
+    return fetch(`${API_ROOT}/api/emails/${sha}/attachments/${idx}/text`, { signal }).then(jsonOrThrow<AttachmentText>)
   },
 
   async getAttachmentBytes(sha: string, idx: number): Promise<Uint8Array> {

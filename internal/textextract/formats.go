@@ -15,7 +15,6 @@ import (
 	"strings"
 	"unicode/utf16"
 
-	"github.com/ledongthuc/pdf"
 	"github.com/richardlehane/mscfb"
 	"golang.org/x/net/html"
 )
@@ -163,24 +162,24 @@ func docxText(data []byte) (string, error) {
 
 var slideRe = regexp.MustCompile(`^ppt/slides/slide\d+\.xml$`)
 
-func pptxText(data []byte) (string, error) {
+func pptxSections(data []byte) ([]Section, error) {
 	zr, err := openZip(data)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	var b strings.Builder
+	var out []Section
 	for i, name := range members(zr, slideRe) {
 		raw, err := readMember(zr, name)
 		if err != nil {
-			return "", err
+			return nil, err
 		}
 		t, err := xmlText(raw, "t", wordPara)
 		if err != nil {
-			return "", err
+			return nil, err
 		}
-		fmt.Fprintf(&b, "--- Slide %d ---\n%s\n\n", i+1, t)
+		out = append(out, Section{Kind: KindSlide, Number: i + 1, Text: tidy(t)})
 	}
-	return b.String(), nil
+	return out, nil
 }
 
 var hwpxSectionRe = regexp.MustCompile(`^Contents/section\d+\.xml$`)
@@ -220,36 +219,37 @@ func odfText(data []byte) (string, error) {
 	return xmlText(content, "", odfPara)
 }
 
-// xlsxText prints each sheet as tab-separated rows under its name.
-func xlsxText(data []byte) (string, error) {
+// xlsxSections reads each sheet as rows of cells.
+func xlsxSections(data []byte) ([]Section, error) {
 	zr, err := openZip(data)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	shared, err := xlsxShared(zr)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	sheets, err := xlsxSheets(zr)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	var b strings.Builder
+	var out []Section
+	pad := maxPadding
 	for _, sh := range sheets {
 		raw, err := readMember(zr, sh.path)
 		if errors.Is(err, ErrTooLarge) {
-			return "", err
+			return nil, err
 		}
 		if err != nil {
 			continue // a dangling relationship; skip that sheet
 		}
-		fmt.Fprintf(&b, "--- Sheet: %s ---\n", sh.name)
-		if err := xlsxRows(raw, shared, &b); err != nil {
-			return "", err
+		rows, err := xlsxRows(raw, shared, &pad)
+		if err != nil {
+			return nil, err
 		}
-		b.WriteByte('\n')
+		out = append(out, Section{Kind: KindSheet, Number: len(out) + 1, Name: sh.name, Rows: rows})
 	}
-	return b.String(), nil
+	return out, nil
 }
 
 func xlsxShared(zr *docZip) ([]string, error) {
@@ -324,7 +324,14 @@ func xlsxSheets(zr *docZip) ([]xlsxSheet, error) {
 	return out, nil
 }
 
-func xlsxRows(raw []byte, shared []string, b *strings.Builder) error {
+// maxPadding caps the empty cells added to keep a workbook's columns aligned.
+// A cell only names its column, so a tiny row can ask for 16,000 of them.
+const maxPadding = 5_000_000
+
+// cellSpaces keeps a cell on one line and in its own column.
+var cellSpaces = strings.NewReplacer("\r\n", " ", "\n", " ", "\t", " ")
+
+func xlsxRows(raw []byte, shared []string, pad *int) ([][]string, error) {
 	var ws struct {
 		Rows []struct {
 			Cells []struct {
@@ -341,8 +348,9 @@ func xlsxRows(raw []byte, shared []string, b *strings.Builder) error {
 		} `xml:"sheetData>row"`
 	}
 	if err := xml.Unmarshal(raw, &ws); err != nil {
-		return fmt.Errorf("not a valid worksheet: %w", err)
+		return nil, fmt.Errorf("not a valid worksheet: %w", err)
 	}
+	var out [][]string
 	for _, row := range ws.Rows {
 		var cells []string
 		for _, c := range row.Cells {
@@ -363,19 +371,21 @@ func xlsxRows(raw []byte, shared []string, b *strings.Builder) error {
 			// Keep columns aligned across gaps: B1 after an empty A1 stays
 			// in the second column.
 			if col := colIndex(c.Ref); col > len(cells) {
+				if *pad -= col - len(cells); *pad < 0 {
+					return nil, ErrTooLarge
+				}
 				for len(cells) < col {
 					cells = append(cells, "")
 				}
 			}
-			cells = append(cells, strings.ReplaceAll(v, "\n", " "))
+			cells = append(cells, cellSpaces.Replace(v))
 		}
 		if strings.TrimSpace(strings.Join(cells, "")) == "" {
 			continue
 		}
-		b.WriteString(strings.Join(cells, "\t"))
-		b.WriteByte('\n')
+		out = append(out, cells)
 	}
-	return nil
+	return out, nil
 }
 
 // colIndex turns the letters of a cell reference into a 0-based column; a
@@ -451,36 +461,6 @@ func htmlText(s string) (string, error) {
 			}
 		}
 	}
-}
-
-func pdfText(data []byte) (string, error) {
-	r, err := pdf.NewReader(bytes.NewReader(data), int64(len(data)))
-	if err != nil {
-		if strings.Contains(err.Error(), "encrypt") {
-			return "", ErrProtected
-		}
-		return "", fmt.Errorf("not a valid PDF: %w", err)
-	}
-	var b strings.Builder
-	fonts := map[string]*pdf.Font{}
-	for i := 1; i <= r.NumPage(); i++ {
-		p := r.Page(i)
-		if p.V.IsNull() {
-			continue
-		}
-		for _, name := range p.Fonts() {
-			if _, ok := fonts[name]; !ok {
-				f := p.Font(name)
-				fonts[name] = &f
-			}
-		}
-		t, err := p.GetPlainText(fonts)
-		if err != nil {
-			continue // one unreadable page shouldn't hide the rest
-		}
-		fmt.Fprintf(&b, "--- Page %d ---\n%s\n\n", i, t)
-	}
-	return b.String(), nil
 }
 
 // HWP 5.0 is an OLE compound file. Paragraph text sits in BodyText/SectionN

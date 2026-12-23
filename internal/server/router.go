@@ -155,6 +155,7 @@ func (s *Server) Router() http.Handler {
 		api.Get("/emails/{sha}/cid/{cid}", s.handleEmailCID)
 		api.Get("/emails/{sha}/attachments/{idx}", s.handleEmailAttachment)
 		api.Get("/emails/{sha}/attachments/{idx}/entries", s.handleZipEntries)
+		api.Get("/emails/{sha}/attachments/{idx}/text", s.handleAttachmentText)
 		api.Delete("/emails/{sha}", s.handleDeleteEmail)
 		api.Post("/emails/{sha}/index", s.handleIndexEmail)
 		api.Put("/emails/{sha}/star", s.handleStarEmail)
