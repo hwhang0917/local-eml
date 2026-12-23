@@ -957,8 +957,8 @@
       "cancel": "취소"
     },
     "preview": {
-      "fullscreen": "전체 화면 (F)",
-      "exit_fullscreen": "전체 화면 종료 (F)",
+      "fullscreen": "전체 화면",
+      "exit_fullscreen": "전체 화면 종료",
       "close": "미리보기 닫기"
     }
   },
@@ -1070,7 +1070,12 @@
     "undo": "마지막 별표·읽음·분류 변경 실행 취소",
     "redo": "다시 실행 (Ctrl + Y도 동일)",
     "help": "이 도움말 보기",
-    "close": "닫기"
+    "close": "닫기",
+    "settings_title": "키보드",
+    "single_key": "한 글자 단축키",
+    "single_key_help": "s로 별표를 달고 x로 메일을 체크하는 것처럼 키 하나만 눌러 바로 실행합니다. 키를 실수로 누르는 일이 잦거나, 말소리가 키 입력으로 바뀔 수 있는 음성 제어를 쓴다면 꺼 두세요. 방향키, Enter, Esc, Ctrl이나 ⌘를 함께 누르는 단축키는 그대로 쓸 수 있습니다.",
+    "show_all": "전체 단축키 보기",
+    "single_key_off": "한 글자 단축키가 꺼져 있습니다. 설정 → 일반에서 켤 수 있습니다."
   },
   "restore": {
     "title": "복원",

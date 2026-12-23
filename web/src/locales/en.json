@@ -957,8 +957,8 @@
       "cancel": "Cancel"
     },
     "preview": {
-      "fullscreen": "Full screen (F)",
-      "exit_fullscreen": "Exit full screen (F)",
+      "fullscreen": "Full screen",
+      "exit_fullscreen": "Exit full screen",
       "close": "Close preview"
     }
   },
@@ -1070,7 +1070,12 @@
     "undo": "Undo the last star, read or category change",
     "redo": "Redo it (Ctrl + Y also works)",
     "help": "Show this help",
-    "close": "Close"
+    "close": "Close",
+    "settings_title": "Keyboard",
+    "single_key": "Single-key shortcuts",
+    "single_key_help": "Act on a single key press, such as s to star or x to tick an email. Turn this off if keys get pressed by accident, or if you use voice control, where spoken words can trigger them. Arrow keys, Enter, Esc and shortcuts with Ctrl or ⌘ keep working.",
+    "show_all": "See all shortcuts",
+    "single_key_off": "Single-key shortcuts are off. You can turn them on in Settings → General."
   },
   "restore": {
     "title": "Restore",
