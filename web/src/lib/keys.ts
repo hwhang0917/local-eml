@@ -25,7 +25,7 @@ export function hasModifier(e: KeyboardEvent): boolean {
 }
 
 /**
- * Settings → General → Single-key shortcuts. Speech input types what it hears,
+ * Settings → Accessibility → Single-key shortcuts. Speech input types what it hears,
  * and a shaky hand hits keys by accident, so shortcuts made of one character
  * can be turned off (WCAG 2.1.4). Arrows, Enter, Esc and Ctrl/Cmd shortcuts
  * are not affected.

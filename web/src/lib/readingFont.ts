@@ -2,7 +2,7 @@ import { useStorage } from '@vueuse/core'
 import { watchEffect } from 'vue'
 
 /**
- * Reading aids for Settings → General → Appearance.
+ * Reading aids for Settings → Accessibility → Text.
  *
  * Font: the Latin typeface. Atkinson Hyperlegible (Braille Institute) keeps
  * look-alike letters apart (I l 1, O 0, b d); OpenDyslexic gives letters
