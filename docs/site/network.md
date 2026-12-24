@@ -24,7 +24,7 @@ This is the complete list. Each one goes through a single gate in the code, and 
 | S3 import and export | Your bucket's endpoint: AWS, or the MinIO, R2 or B2 address you entered | When you start an S3 import or export |
 | AWS sign-in | AWS SSO or the cloud instance's metadata address | Only for a saved S3 connection without an access key, if your AWS configuration tells the AWS SDK to sign in that way |
 | Update check | `api.github.com` | When the app opens and every 6 hours while it stays open (turn off with **Tell me when a new version is out** in **Settings → About**), when you open **Settings → About**, or when you click **Check for updates**. GitHub is asked at most every 10 minutes. A copy installed with winget also reads the list of versions winget has (the `microsoft/winget-pkgs` repository on the same host), so it only offers a version `winget upgrade` can install |
-| Update download | `github.com` release files | When you click **Update now** |
+| Update download | `github.com` release files, and the file's signed build attestation from `api.github.com` | When you click **Update now** |
 | Japanese dictionary | `raw.githubusercontent.com` (the kagome-dict project) | When you click **Download** under Japanese readings in **Settings → Search**, once |
 | Remote images | The sites that host the pictures in a message | Only after you tick **Load remote images** on that message, or print it with the box ticked |
 

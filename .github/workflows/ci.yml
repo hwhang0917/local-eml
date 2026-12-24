@@ -75,6 +75,13 @@ jobs:
       - name: go test
         run: go test ./... -race -count=1 -covermode=atomic -coverprofile=coverage.out
 
+      # The updater's hand-written Sigstore verifier (internal/updater/sigstore.go)
+      # checked against sigstore-go on real and tampered release attestations.
+      # A module of its own, so sigstore-go stays out of local-eml's go.mod.
+      - name: Update signature check matches sigstore-go
+        working-directory: internal/updater/sigstoreoracle
+        run: go test ./... -count=1
+
       # Writes a shields.io endpoint file; the coverage-badge job publishes it
       # on main so the README badge needs no third-party coverage service.
       - name: Coverage summary

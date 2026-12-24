@@ -110,6 +110,8 @@ gh attestation verify local-eml-linux-amd64 --repo hwhang0917/local-eml
 
 各リリースにはすべてのファイルのチェックサムを記載した`SHA256SUMS`ファイルも含まれています。
 
+アプリ内のアップデートも同じ証明の確認を自動で行います。アップデートをダウンロードする前にそのファイルの署名付き証明を取得し、このプロジェクトのリリースワークフローがそのバージョン用にビルドしたファイルである場合にだけインストールします。確認に失敗した場合は何もインストールしません。
+
 Linux版とWindows版には、プログラムを`.zip`にまとめたファイル（例: `local-eml-windows-amd64.zip`）もあります。ライセンス（`LICENSE.txt`）、含まれるオープンソース部品のライセンス（`THIRD_PARTY_NOTICES.txt`）、そのバージョンのソースコードへのリンクを記した`README.txt`が一緒に入っています。Local Emlを他の人に渡すときはこちらを使ってください。macOSアプリは同じファイルを**Local Eml.app/Contents/Resources**に収めており、どのコピーでも`local-eml license`で表示できます。
 
 ## アンインストール

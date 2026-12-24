@@ -106,12 +106,16 @@ source code is available from that repository.
 
 Part 1: Web interface (npm packages bundled into the app)
 Part 2: Go modules compiled into the local-eml binary
-Part 3: Data files embedded in the local-eml binary
+Part 3: Data files and adapted code embedded in the local-eml binary
 `
 
 // Word lists the Go binary embeds from its own source tree, which no module
 // listing sees: [title, license file under the repository root].
 const dataFiles: [string, string][] = [
+  [
+    'Sigstore trusted root and sigstore-go (Apache-2.0), https://github.com/sigstore/root-signing and https://github.com/sigstore/sigstore-go: trusted_root.json embedded for checking update signatures, and verification logic adapted into internal/updater/sigstore.go',
+    'internal/updater/LICENSE-sigstore',
+  ],
   [
     'phrase-pinyin-data 0.20.1 pinyin.txt (MIT), https://github.com/mozillazg/phrase-pinyin-data: Chinese word readings for pinyin search',
     'internal/pinyin/data/LICENSE-phrase-pinyin-data',
@@ -160,7 +164,7 @@ export function thirdPartyNotices(): Plugin {
       this.emitFile({
         type: 'asset',
         fileName: 'THIRD_PARTY_NOTICES.txt',
-        source: `${header}\n\n${'#'.repeat(80)}\nPart 1: Web interface\n${'#'.repeat(80)}\n${web}\n\n${'#'.repeat(80)}\nPart 2: ${go}\n\n${'#'.repeat(80)}\nPart 3: Data files embedded in the local-eml binary\n${'#'.repeat(80)}\n${data}\n\n${'#'.repeat(80)}\nPart 4: Data files downloaded on request\n${'#'.repeat(80)}\n${downloaded}\n`,
+        source: `${header}\n\n${'#'.repeat(80)}\nPart 1: Web interface\n${'#'.repeat(80)}\n${web}\n\n${'#'.repeat(80)}\nPart 2: ${go}\n\n${'#'.repeat(80)}\nPart 3: Data files and adapted code embedded in the local-eml binary\n${'#'.repeat(80)}\n${data}\n\n${'#'.repeat(80)}\nPart 4: Data files downloaded on request\n${'#'.repeat(80)}\n${downloaded}\n`,
       })
       this.emitFile({
         type: 'asset',

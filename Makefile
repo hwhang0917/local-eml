@@ -102,6 +102,7 @@ run:
 
 test:
 	CGO_ENABLED=1 go test ./... -race -count=1
+	cd internal/updater/sigstoreoracle && go test ./... -count=1
 
 # Renders every page in en/ko/ja/zh at window widths from 360px up and fails on
 # labels that break inside a word ("다운로" / "드"), wrapped buttons and

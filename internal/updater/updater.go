@@ -1,7 +1,9 @@
 // Package updater checks GitHub for newer Local Eml releases and replaces the
-// running binary in place. The replacement is verified against the release's
-// SHA256SUMS file before being swapped over the live executable. On Linux and
-// macOS the swap uses os.Rename, which is atomic even while the binary is
+// running binary in place. Before an update is downloaded, its SHA-256 from the
+// release's SHA256SUMS file must appear in a Sigstore-signed build provenance
+// statement from release.yml for that tag (attest.go); the download is then
+// checked against that SHA-256 before being swapped over the live executable.
+// On Linux and macOS the swap uses os.Rename, which is atomic even while the binary is
 // mapped — the kernel keeps the old inode alive for the running process and
 // the next launch picks up the new file. On Windows the live binary can't be
 // overwritten while open, so we rename the old one aside first.
