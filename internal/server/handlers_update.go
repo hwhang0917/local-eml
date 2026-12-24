@@ -256,6 +256,16 @@ func (s *Server) installUpdate(ctx context.Context) {
 		fail("no checksum for " + binAsset.Name)
 		return
 	}
+	// SHA256SUMS comes from the same release, so on its own it can't tell a
+	// genuine build from a swapped one. Check the Sigstore-signed provenance
+	// that release.yml made for this digest before downloading anything;
+	// Download then makes sure the file matches the digest.
+	if err := updater.VerifyProvenance(ctx, rel.Tag, binAsset.Name, expectedSHA); err != nil {
+		slog.Warn("update refused: build provenance check failed",
+			slog.String("tag", rel.Tag), slog.Any("err", err))
+		fail("this update could not be verified as an official build, so it was not installed: " + err.Error())
+		return
+	}
 
 	currentPath, err := updater.CurrentBinary()
 	if err != nil {

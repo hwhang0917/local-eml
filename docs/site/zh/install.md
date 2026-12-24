@@ -110,6 +110,8 @@ gh attestation verify local-eml-linux-amd64 --repo hwhang0917/local-eml
 
 每个版本还包含一个 `SHA256SUMS` 文件，列出其中所有文件的校验和。
 
+应用内更新会自动做同样的证明检查。下载更新之前，它会获取该文件的签名证明，只有确认是本项目的发布工作流为该版本构建的文件时才会安装。检查失败时不会安装任何东西。
+
 对于 Linux 和 Windows，每个程序还有一个 `.zip`（例如 `local-eml-windows-amd64.zip`），其中除了程序本身，还有它的许可证（`LICENSE.txt`）、所含开源组件的许可证（`THIRD_PARTY_NOTICES.txt`），以及一个链接到该版本源代码的 `README.txt`。把 Local Eml 转交给别人时请使用它。macOS 应用把同样的文件放在 **Local Eml.app/Contents/Resources** 中，任何副本都可以用 `local-eml license` 把它们打印出来。
 
 ## 卸载 {#uninstall}
