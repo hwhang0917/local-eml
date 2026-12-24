@@ -100,7 +100,17 @@ The [demo and the web version](./web-version) run the real app in a Chrome or Ed
 
 For copies a package manager installed, the in-app updater is turned off and tells you which command to use. If you also ran `local-eml install`, run it again after updating so the service picks up the new version.
 
-## Checking a download
+### If the app can't check an update {#update-not-checked}
+
+Sigstore, the service that signs the release files, changes its keys and formats now and then. A copy of Local Eml from before such a change can't read the new signatures. It then says that it is too old to check the update and installs nothing. The copy you have keeps working.
+
+To get past this, update once with the [install script](#install-script) or a [package manager](#package-managers). The new version can check signatures again.
+
+The install script compares the file with `SHA256SUMS` but doesn't check its signature. To check the signature first, download the file from the [releases page](https://github.com/hwhang0917/local-eml/releases/latest) and run the `gh` command under [Checking a download](#checking-a-download).
+
+If the message says that the update **could not be verified as an official build**, don't install that version by other means. Please [report it privately](https://github.com/hwhang0917/local-eml/security).
+
+## Checking a download {#checking-a-download}
 
 You can confirm that a file really came from this project's release process. Each release file has a [build provenance attestation](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations), which you can check with the GitHub CLI:
 

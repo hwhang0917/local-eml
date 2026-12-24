@@ -100,7 +100,17 @@ https://local-eml.runfridge.dev/SKILL.md を読んで、このコンピュータ
 
 パッケージマネージャーでインストールした場合、アプリ内のアップデート機能はオフになり、代わりに使うコマンドが表示されます。`local-eml install`も実行している場合は、アップデート後にもう一度実行して、サービスが新しいバージョンで動くようにしてください。
 
-## ダウンロードしたファイルの確認
+### アプリがアップデートを確認できないとき {#update-not-checked}
+
+リリースファイルに署名するサービスのSigstoreは、ときどき鍵や形式を変更します。変更前のLocal Emlは新しい署名を読み取れません。その場合、アプリはバージョンが古くてアップデートを確認できないと表示し、何もインストールしません。使用中のバージョンはそのまま動きます。
+
+このときは、[インストールスクリプト](#install-script)か[パッケージマネージャー](#package-managers)で一度だけアップデートしてください。新しいバージョンでは、また署名を確認できます。
+
+インストールスクリプトはファイルを`SHA256SUMS`と照合しますが、署名は確認しません。先に署名を確認するには、[リリースページ](https://github.com/hwhang0917/local-eml/releases/latest)からファイルをダウンロードし、[ダウンロードしたファイルの確認](#checking-a-download)の`gh`コマンドを実行してください。
+
+アップデートが**公式ビルドとして確認できなかった**（could not be verified as an official build）と表示された場合は、そのバージョンをほかの方法でもインストールせず、[非公開で報告](https://github.com/hwhang0917/local-eml/security)してください。
+
+## ダウンロードしたファイルの確認 {#checking-a-download}
 
 ダウンロードしたファイルが本当にこのプロジェクトのリリース工程で作られたものかどうかを確認できます。各リリースファイルには[ビルドの来歴証明（attestation）](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations)が付いており、GitHub CLIで検証できます。
 

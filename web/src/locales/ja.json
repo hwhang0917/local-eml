@@ -768,6 +768,8 @@
     "update_confirm": "Local Eml {from}を{to}に置き換えます。ダウンロードしたファイルは先にリリースのSHA-256チェックサムで検証されます。サーバーが再起動し、起動し直すとこのページも自動的に再読み込みされます。",
     "update_cancel": "あとで",
     "update_install_error": "アップデートをインストールできませんでした",
+    "update_unreadable": "このバージョンは古いため、アップデートの署名を確認できず、インストールしませんでした。今回はインストールスクリプトかパッケージマネージャーでアップデートしてください。",
+    "update_unreadable_help": "安全にアップデートする方法",
     "update_retry": "もう一度試す",
     "update_progress": {
       "label": "{to} にアップデート中",

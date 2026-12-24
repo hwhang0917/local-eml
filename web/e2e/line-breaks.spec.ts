@@ -134,6 +134,15 @@ const TARGETS: Target[] = [
       await page.getByTestId('update-banner').waitFor()
     },
   },
+  {
+    name: 'settings about update unreadable',
+    path: '/settings/about',
+    polls: true,
+    setup: fakeUpdate({ phase: 'failed', code: 'unreadable_signature', to: 'v0.21.0', received: 0, size: 31_457_280, error: 'x' }),
+    prepare: async (page: Page) => {
+      await page.getByTestId('update-help').waitFor()
+    },
+  },
   ...['downloading', 'verifying', 'restarting', 'failed'].map((phase) => ({
     name: `settings about update ${phase}`,
     path: '/settings/about',

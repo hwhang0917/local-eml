@@ -27,7 +27,8 @@ import (
 // require that:
 //
 //   - the certificate chains to Sigstore's public-good root (embedded below),
-//     and the signature was logged in Rekor while the certificate was valid;
+//     and the signature was made while the certificate was valid and is
+//     recorded in Rekor;
 //   - the certificate was issued to a GitHub-hosted run of release.yml in
 //     hwhang0917/local-eml (pinned by repository and owner id as well as by
 //     name, so a re-created repository of the same name doesn't pass) for
@@ -58,11 +59,11 @@ const (
 // (Copyright The Sigstore Authors, Apache-2.0; see THIRD_PARTY_NOTICES.txt).
 // The checks themselves are in sigstore.go.
 //
-// Two things would stop in-app updates with a clear error until the app is
-// updated by other means (install script, package manager) and this code is
-// refreshed: Sigstore rotating to a key that isn't in this file, and GitHub's
-// attestations moving to Rekor v2, which sigstore.go doesn't read yet (the
-// file already lists the Rekor v2 key). Both are announced well ahead.
+// If Sigstore moves to a key that isn't in this file, or to a format
+// sigstore.go doesn't know, copies already installed can't check new releases:
+// VerifyProvenance returns ErrUnreadable, and the About page says how to update
+// by other means. So refresh this file and sigstore.go ahead of such a change,
+// which Sigstore announces.
 //
 //go:embed sigstore_trusted_root.json
 var sigstoreTrustedRoot []byte
@@ -71,8 +72,14 @@ var trustedRoot = sync.OnceValues(func() (*sigstoreRoot, error) {
 	return parseTrustedRoot(sigstoreTrustedRoot)
 })
 
-// ErrNoProvenance means no attestation for the file passed the checks.
+// ErrNoProvenance means the file has no provenance, or provenance that fails
+// the checks: treat it as not genuine.
 var ErrNoProvenance = errors.New("no valid build provenance")
+
+// ErrUnreadable means the file has provenance, but only of a kind this version
+// can't check (see errUnreadable). It may well be genuine; a newer version
+// could tell.
+var ErrUnreadable = errors.New("this version is too old to check the build provenance")
 
 // VerifyProvenance checks that the release asset name with SHA-256 sha256Hex
 // was built by release.yml in this repository for tag, using the signed
@@ -89,6 +96,9 @@ func VerifyProvenance(ctx context.Context, tag, name, sha256Hex string) error {
 			r.Header.Set("Accept", "application/vnd.github+json")
 			r.Header.Set("X-GitHub-Api-Version", "2022-11-28")
 		})
+	if errors.Is(err, errNotFound) {
+		return fmt.Errorf("%w: GitHub has no attestation for this file", ErrNoProvenance)
+	}
 	if err != nil {
 		return fmt.Errorf("fetch attestations: %w", err)
 	}
@@ -102,7 +112,8 @@ func VerifyProvenance(ctx context.Context, tag, name, sha256Hex string) error {
 func verifyAttestations(body []byte, tag, name string, digest []byte) error {
 	var resp struct {
 		Attestations []struct {
-			Bundle json.RawMessage `json:"bundle"`
+			Initiator string          `json:"initiator"`
+			Bundle    json.RawMessage `json:"bundle"`
 		} `json:"attestations"`
 	}
 	if err := json.Unmarshal(body, &resp); err != nil {
@@ -118,12 +129,26 @@ func verifyAttestations(body []byte, tag, name string, digest []byte) error {
 	// A file can carry several attestations (GitHub adds its own release
 	// attestation, for one); any one that passes is enough.
 	var errs []error
+	ours, unread := 0, 0
 	for i, a := range resp.Attestations {
 		err := verifyBundle(a.Bundle, tr, tag, name, digest)
 		if err == nil {
 			return nil
 		}
 		errs = append(errs, fmt.Errorf("attestation %d: %w", i+1, err))
+		// GitHub's release attestation is signed by GitHub's own CA, which is
+		// never readable here. Counting it would turn a release without any
+		// provenance from release.yml into one that is merely unreadable.
+		if a.Initiator == "github" {
+			continue
+		}
+		ours++
+		if errors.Is(err, errUnreadable) {
+			unread++
+		}
+	}
+	if ours > 0 && unread == ours {
+		return fmt.Errorf("%w: %w", ErrUnreadable, errors.Join(errs...))
 	}
 	return fmt.Errorf("%w: %w", ErrNoProvenance, errors.Join(errs...))
 }

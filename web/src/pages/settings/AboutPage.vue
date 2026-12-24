@@ -10,6 +10,7 @@ import { API_ROOT, UNKERNEL } from '@/lib/base'
 import { formatDateAbsolute } from '@/lib/format'
 import { useSession } from '@/composables/useSession'
 import { useUpdate } from '@/composables/useUpdate'
+import type { UpdateProgress } from '@/lib/api'
 import Switch from '@/components/ui/Switch.vue'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
@@ -45,10 +46,15 @@ function onInstallFailed(err: string) {
   toast.error(t('settings.update_install_error'), { description: err })
 }
 
+function failureText(p: UpdateProgress) {
+  if (p.code === 'unreadable_signature') return t('settings.update_unreadable')
+  return t('settings.update_progress.failed', { err: p.error ?? '' })
+}
+
 async function installUpdate() {
   if (!update.value?.has_update || !update.value.can_install) return
   try {
-    await install(onInstallFailed)
+    await install((p) => onInstallFailed(failureText(p)))
   } catch (e) {
     onInstallFailed(String(e))
   }
@@ -70,12 +76,15 @@ const progressView = computed(() => {
       label = t('settings.update_progress.downloading', { got: mb(p.received), size: mb(p.size), pct })
       break
     case 'failed':
-      label = t('settings.update_progress.failed', { err: p.error ?? '' })
+      label = failureText(p)
       break
     default:
       label = t(`settings.update_progress.${phase}`)
   }
-  return { phase, pct, determinate, label, to: p.to || update.value?.latest || '' }
+  const help = phase === 'failed' && p.code === 'unreadable_signature'
+    ? docsUrl(locale.value) + 'install#update-not-checked'
+    : ''
+  return { phase, pct, determinate, label, help, to: p.to || update.value?.latest || '' }
 })
 
 const autoCheck = computed({
@@ -264,6 +273,16 @@ const latestLabel = computed(() => {
             >
               {{ progressView.label }}
             </p>
+            <a
+              v-if="progressView.help"
+              :href="progressView.help"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-block text-xs underline underline-offset-2 break-keep"
+              data-testid="update-help"
+            >
+              {{ t('settings.update_unreadable_help') }}
+            </a>
           </div>
           <ConfirmDialog
             v-model:open="confirmOpen"

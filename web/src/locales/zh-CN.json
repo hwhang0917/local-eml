@@ -768,6 +768,8 @@
     "update_confirm": "Local Eml {from} 将被替换为 {to}。下载的文件会先用该版本的 SHA-256 校验和进行验证。服务器会重启，恢复后此页面会自动重新加载。",
     "update_cancel": "暂不",
     "update_install_error": "无法安装更新",
+    "update_unreadable": "当前版本太旧，无法校验此更新的签名，因此没有安装。这一次请用安装脚本或包管理器更新。",
+    "update_unreadable_help": "如何安全地更新",
     "update_retry": "重试",
     "update_progress": {
       "label": "正在更新到 {to}",

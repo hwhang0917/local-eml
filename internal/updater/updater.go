@@ -362,6 +362,8 @@ func httpGet(ctx context.Context, url string, timeout time.Duration) ([]byte, er
 	return httpGetWith(ctx, url, timeout, nil)
 }
 
+var errNotFound = errors.New("404 Not Found")
+
 // httpGetWith is httpGet with a hook to set extra request headers.
 func httpGetWith(ctx context.Context, url string, timeout time.Duration, prep func(*http.Request)) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
@@ -378,6 +380,9 @@ func httpGetWith(ctx context.Context, url string, timeout time.Duration, prep fu
 		return nil, err
 	}
 	defer res.Body.Close()
+	if res.StatusCode == http.StatusNotFound {
+		return nil, fmt.Errorf("GET %s: %w", url, errNotFound)
+	}
 	if res.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("GET %s: %s", url, res.Status)
 	}

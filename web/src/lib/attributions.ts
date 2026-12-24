@@ -57,5 +57,7 @@ export const attributions: Attribution[] = [
   { name: 'ledongthuc/pdf', url: 'https://github.com/ledongthuc/pdf', license: 'BSD-3-Clause' },
   { name: 'mscfb', url: 'https://github.com/richardlehane/mscfb', license: 'Apache-2.0' },
   { name: 'sigstore-go (adapted code)', url: 'https://github.com/sigstore/sigstore-go', license: 'Apache-2.0' },
+  { name: 'Sigstore rekor-tiles (adapted code)', url: 'https://github.com/sigstore/rekor-tiles', license: 'Apache-2.0' },
+  { name: 'Sigstore timestamp-authority (adapted code)', url: 'https://github.com/sigstore/timestamp-authority', license: 'Apache-2.0' },
   { name: 'Sigstore trusted root', url: 'https://github.com/sigstore/root-signing', license: 'Apache-2.0' },
 ]

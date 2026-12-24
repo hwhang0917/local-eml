@@ -1,4 +1,4 @@
-Local Eml uses two pieces of the Sigstore project, both licensed under
+Local Eml uses these pieces of the Sigstore project, all licensed under
 the Apache License, Version 2.0 (full text below):
 
 1. sigstore_trusted_root.json, copied unchanged from
@@ -8,10 +8,19 @@ the Apache License, Version 2.0 (full text below):
 
 2. internal/updater/sigstore.go, which adapts verification logic from sigstore-go v1.3.0,
    https://github.com/sigstore/sigstore-go (pkg/verify/tlog.go, pkg/verify/sct.go,
-   pkg/tlog/entry.go, pkg/verify/signature.go). Copyright 2023 The Sigstore Authors.
-   Changes: rewritten on the Go standard library for the one bundle type
-   Local Eml checks (DSSE + Fulcio certificate + Rekor v1). sigstore-go is used
-   unmodified in this package's tests only.
+   pkg/tlog/entry.go, pkg/verify/signature.go), Copyright 2023 The Sigstore Authors;
+   from rekor-tiles, https://github.com/sigstore/rekor-tiles (pkg/verify, pkg/note,
+   pkg/types/hashedrekord), Copyright 2025 The Sigstore Authors; and from
+   timestamp-authority, https://github.com/sigstore/timestamp-authority
+   (pkg/verification), Copyright 2022 The Sigstore Authors.
+   Changes: rewritten without their dependencies for the one bundle type
+   Local Eml checks (DSSE envelope + Fulcio certificate, logged in Rekor v1 or v2).
+   sigstore-go is used unmodified in this package's tests only.
+
+3. internal/updater/testdata/rekor-v2/, copied unchanged from
+   https://github.com/sigstore/sigstore-conformance v0.0.29
+   (test/assets/bundle-verify/rekor2-dsse-happy-path). Used in tests only, not
+   part of the program. Copyright The Sigstore Authors.
 
 --------------------------------------------------------------------------------
 

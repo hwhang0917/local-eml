@@ -100,7 +100,17 @@ https://local-eml.runfridge.dev/SKILL.md 를 읽고 이 컴퓨터에 Local Eml�
 
 패키지 관리자로 설치했다면 앱 안의 업데이트 기능은 꺼지고, 대신 쓸 명령을 알려 줍니다. `local-eml install`도 실행해 두었다면, 업데이트 뒤 한 번 더 실행해 서비스가 새 버전으로 돌게 하세요.
 
-## 내려받은 파일 확인하기
+### 앱이 업데이트를 확인하지 못할 때 {#update-not-checked}
+
+릴리스 파일에 서명하는 서비스인 Sigstore는 이따금 키와 형식을 바꿉니다. 그 전에 나온 Local Eml은 새 서명을 읽지 못합니다. 이때 앱은 버전이 오래되어 업데이트를 확인할 수 없다고 알리고 아무것도 설치하지 않습니다. 쓰던 버전은 그대로 잘 동작합니다.
+
+이럴 때는 [설치 스크립트](#install-script)나 [패키지 관리자](#package-managers)로 한 번만 업데이트하세요. 새 버전은 다시 서명을 확인할 수 있습니다.
+
+설치 스크립트는 파일을 `SHA256SUMS`와 대조하지만 서명은 확인하지 않습니다. 서명부터 확인하려면 [릴리스 페이지](https://github.com/hwhang0917/local-eml/releases/latest)에서 파일을 내려받아 [내려받은 파일 확인하기](#checking-a-download)의 `gh` 명령을 실행하세요.
+
+메시지에 업데이트가 **공식 빌드로 확인되지 않았다**(could not be verified as an official build)고 나오면 그 버전을 다른 방법으로도 설치하지 말고 [비공개로 알려 주세요](https://github.com/hwhang0917/local-eml/security).
+
+## 내려받은 파일 확인하기 {#checking-a-download}
 
 내려받은 파일이 정말 이 프로젝트의 릴리스 과정에서 만들어졌는지 확인할 수 있습니다. 릴리스 파일마다 [빌드 출처 증명(attestation)](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations)이 붙어 있어서 GitHub CLI로 검사하면 됩니다.
 
