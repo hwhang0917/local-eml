@@ -148,8 +148,56 @@ func TestVerifyAttestationsRejectsGitHubReleaseAttestationAlone(t *testing.T) {
 		t.Fatalf("fixture has %d GitHub release attestations, want 1", len(only))
 	}
 	body, _ := json.Marshal(map[string]any{"attestations": only})
-	if err := verifyAttestations(body, "v0.23.0", "local-eml-linux-amd64", mustHex(t, v0230LinuxAMD64)); err == nil {
+	err := verifyAttestations(body, "v0.23.0", "local-eml-linux-amd64", mustHex(t, v0230LinuxAMD64))
+	if err == nil {
 		t.Fatal("GitHub release attestation alone accepted")
+	}
+	// Someone who swaps a release file can't get provenance for it, but
+	// GitHub's own attestation still turns up. That is a missing provenance,
+	// not a format we can't read, or the app would suggest installing it by
+	// other means.
+	if errors.Is(err, ErrUnreadable) || !errors.Is(err, ErrNoProvenance) {
+		t.Fatalf("want ErrNoProvenance only, got %v", err)
+	}
+}
+
+// Provenance in an unknown format, or signed through keys we don't have, is
+// reported apart from provenance that fails the checks.
+func TestVerifyAttestationsUnreadable(t *testing.T) {
+	const v03 = "sigstore.bundle.v0.3+json"
+	future := strings.ReplaceAll(string(loadAttestations(t)), v03, "sigstore.bundle.v9+json")
+	if future == string(loadAttestations(t)) {
+		t.Fatal("fixture has no v0.3 bundles")
+	}
+	digest := mustHex(t, v0230LinuxAMD64)
+	err := verifyAttestations([]byte(future), "v0.23.0", "local-eml-linux-amd64", digest)
+	if !errors.Is(err, ErrUnreadable) || errors.Is(err, ErrNoProvenance) {
+		t.Fatalf("newer format: want ErrUnreadable only, got %v", err)
+	}
+
+	// One that can be read and fails the checks outweighs one that can't.
+	var a, b struct {
+		Attestations []json.RawMessage `json:"attestations"`
+	}
+	if err := errors.Join(json.Unmarshal([]byte(future), &a), json.Unmarshal(loadAttestations(t), &b)); err != nil {
+		t.Fatal(err)
+	}
+	a.Attestations = append(a.Attestations, b.Attestations...)
+	mixed, _ := json.Marshal(a)
+	err = verifyAttestations(mixed, "v0.24.0", "local-eml-linux-amd64", digest)
+	if errors.Is(err, ErrUnreadable) || !errors.Is(err, ErrNoProvenance) {
+		t.Fatalf("mixed: want ErrNoProvenance only, got %v", err)
+	}
+}
+
+func TestVerifyProvenanceNotFound(t *testing.T) {
+	srv := httptest.NewServer(http.NotFoundHandler())
+	defer srv.Close()
+	old := attestationsAPI
+	attestationsAPI = srv.URL + "/"
+	defer func() { attestationsAPI = old }()
+	if err := VerifyProvenance(context.Background(), "v0.23.0", "x", v0230LinuxAMD64); !errors.Is(err, ErrNoProvenance) {
+		t.Fatalf("404: got %v", err)
 	}
 }
 

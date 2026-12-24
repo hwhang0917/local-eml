@@ -768,6 +768,8 @@
     "update_confirm": "Local Eml {from} will be replaced with {to}. The download is verified against the release's SHA-256 checksums first. The server restarts and this page reloads by itself once it's back.",
     "update_cancel": "Not now",
     "update_install_error": "Couldn't install update",
+    "update_unreadable": "This version is too old to check the update's signature, so nothing was installed. Update with the install script or a package manager this time.",
+    "update_unreadable_help": "How to update safely",
     "update_retry": "Try again",
     "update_progress": {
       "label": "Updating to {to}",

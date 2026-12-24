@@ -511,6 +511,8 @@ export interface UpdateProgress {
   received: number
   size: number
   error?: string
+  /** Set for a failure the app explains itself: this version can't check the update's signature. */
+  code?: 'unreadable_signature'
 }
 
 /** How the new-version banner behaves; kept on the server. */

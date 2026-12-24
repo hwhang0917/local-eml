@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -81,5 +82,23 @@ func TestWingetOffered(t *testing.T) {
 	c.offered(context.Background(), &updater.Release{Tag: "v0.23.0"}, false)
 	if calls != 2 {
 		t.Errorf("winget list fetched %d times, want 2", calls)
+	}
+}
+
+// Only an update this version can't read may point to another way to install
+// it; one that fails the check must not.
+func TestProvenanceFailure(t *testing.T) {
+	for _, c := range []struct {
+		err       error
+		code, msg string
+	}{
+		{fmt.Errorf("%w: x", updater.ErrUnreadable), codeUnreadable, "too old"},
+		{fmt.Errorf("%w: x", updater.ErrNoProvenance), "", "could not be verified as an official build"},
+		{errors.New("fetch attestations: timeout"), "", "could not check this update's signature"},
+	} {
+		code, msg := provenanceFailure(c.err)
+		if code != c.code || !strings.Contains(msg, c.msg) {
+			t.Errorf("%v: got %q %q", c.err, code, msg)
+		}
 	}
 }

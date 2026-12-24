@@ -169,7 +169,7 @@ func loadFixtureBundles(t *testing.T) []fixtureBundle {
 
 func agree(t *testing.T, label string, otr root.TrustedMaterial, raw []byte, tag, asset string, digest []byte) bool {
 	t.Helper()
-	mine := updater.CheckBundle(raw, tag, asset, digest)
+	mine := updater.CheckBundle(raw, updater.TrustedRootJSON(), tag, asset, digest)
 	ref := oracleVerify(raw, otr, tag, asset, digest)
 	switch {
 	case mine == nil && ref != nil:
@@ -241,11 +241,101 @@ func TestSigstoreMatchesReferenceOnTamperedBundles(t *testing.T) {
 	}
 }
 
+// Sigstore's own Rekor v2 sample, a GitHub Actions build like ours in another
+// repository, and a bundle made for a local-eml release: as they are, then with
+// every string and number changed.
+func TestRekorV2MatchesReferenceOnTamperedBundles(t *testing.T) {
+	read := func(name string) []byte {
+		b, err := os.ReadFile("../testdata/rekor-v2/" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}
+	ours, oursRoot := virtualBundle(flaw{size: 7, index: 3})
+	for _, c := range []struct {
+		name          string
+		raw, rootJSON []byte
+	}{
+		{"sigstore sample", read("bundle.sigstore.json"), read("trusted_root.json")},
+		{"local-eml release", ours, oursRoot},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			tr, err := root.NewTrustedRootFromJSON(c.rootJSON)
+			if err != nil {
+				t.Fatal(err)
+			}
+			check := func(raw []byte) (mine, ref error) {
+				_, _, mine = updater.CheckSignature(raw, c.rootJSON)
+				return mine, oracleSignature(raw, tr)
+			}
+			if mine, ref := check(c.raw); mine != nil || ref != nil {
+				t.Fatalf("untouched bundle rejected\n  ours:        %v\n  sigstore-go: %v", mine, ref)
+			}
+			var doc any
+			if err := json.Unmarshal(c.raw, &doc); err != nil {
+				t.Fatal(err)
+			}
+			n := 0
+			for _, m := range mutations(doc, "") {
+				n++
+				raw, err := json.Marshal(m.doc)
+				if err != nil {
+					t.Fatal(err)
+				}
+				mine, ref := check(raw)
+				switch {
+				case mine == nil && ref != nil && !strings.Contains(m.label, ".kindVersion."):
+					t.Errorf("%s: we accept what sigstore-go rejects: %v", m.label, ref)
+				case mine == nil && !unsignedField(doc, m.label):
+					t.Errorf("%s: tampered bundle accepted", m.label)
+				case mine != nil && ref == nil && !stricterV2(m.label):
+					t.Errorf("%s: we reject what sigstore-go accepts: %v", m.label, mine)
+				}
+			}
+			t.Logf("%d tampered bundles checked", n)
+			if n < 40 {
+				t.Fatalf("only %d mutations", n)
+			}
+		})
+	}
+}
+
+// oracleSignature is CheckSignature done by sigstore-go: any signer, any file.
+func oracleSignature(raw []byte, tr root.TrustedMaterial) error {
+	var b bundle.Bundle
+	if err := b.UnmarshalJSON(raw); err != nil {
+		return err
+	}
+	v, err := verify.NewVerifier(tr,
+		verify.WithTransparencyLog(1),
+		verify.WithSignedCertificateTimestamps(1),
+		verify.WithObserverTimestamps(1),
+	)
+	if err != nil {
+		return err
+	}
+	_, err = v.Verify(&b, verify.NewPolicy(verify.WithoutArtifactUnsafe(), verify.WithoutIdentitiesUnsafe()))
+	return err
+}
+
+// stricterV2 lists what sigstore-go ignores in a Rekor v2 entry because it
+// works the values out from the rest of the bundle: the copy of the logged body
+// and the inclusion proof's size, root and index. We want them to match.
+func stricterV2(label string) bool {
+	for _, f := range []string{"canonicalizedBody", "inclusionProof.treeSize", "inclusionProof.rootHash", "inclusionProof.logIndex"} {
+		if strings.Contains(label, ".tlogEntries[0]."+f) {
+			return true
+		}
+	}
+	return false
+}
+
 // unsignedField reports whether a mutation touched a part of the bundle that
 // no signature covers, so both verifiers rightly ignore it: the kindVersion
 // label (the signed body carries the real kind) and the signer name on the
 // checkpoint's signature line (the key hint and signature identify the
-// signer).
+// signer), and witness signatures.
 func unsignedField(doc any, label string) bool {
 	if strings.Contains(label, ".kindVersion.") {
 		return true
@@ -263,7 +353,10 @@ func unsignedField(doc any, label string) bool {
 	note := ip["checkpoint"].(map[string]any)["envelope"].(string)
 	start := strings.Index(note, "\n\n— ") + len("\n\n— ")
 	end := start + strings.Index(note[start:], " ")
-	return pos >= start && pos < end
+	// Lines after the log's own are by outside witnesses. Neither verifier
+	// asks for any.
+	log := start + strings.Index(note[start:], "\n")
+	return pos >= start && pos < end || pos > log && pos < len(note)-1
 }
 
 type mutation struct {

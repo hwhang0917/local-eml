@@ -113,7 +113,7 @@ Part 3: Data files and adapted code embedded in the local-eml binary
 // listing sees: [title, license file under the repository root].
 const dataFiles: [string, string][] = [
   [
-    'Sigstore trusted root and sigstore-go (Apache-2.0), https://github.com/sigstore/root-signing and https://github.com/sigstore/sigstore-go: trusted_root.json embedded for checking update signatures, and verification logic adapted into internal/updater/sigstore.go',
+    'Sigstore trusted root, sigstore-go, rekor-tiles and timestamp-authority (Apache-2.0), https://github.com/sigstore/root-signing, https://github.com/sigstore/sigstore-go, https://github.com/sigstore/rekor-tiles and https://github.com/sigstore/timestamp-authority: trusted_root.json embedded for checking update signatures, and verification logic adapted into internal/updater/sigstore.go',
     'internal/updater/LICENSE-sigstore',
   ],
   [

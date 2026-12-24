@@ -100,6 +100,16 @@ local-eml install
 
 对于通过包管理器安装的副本，应用内的更新功能是关闭的，并会告诉你该用哪条命令。如果你还运行过 `local-eml install`，更新后请再运行一次，让服务使用新版本。
 
+### 应用无法校验更新时 {#update-not-checked}
+
+为发布文件签名的服务 Sigstore 偶尔会更换密钥和格式。在此之前发布的 Local Eml 读不懂新的签名。这时应用会提示版本太旧、无法校验更新，并且不会安装任何东西。你现有的版本可以继续正常使用。
+
+遇到这种情况，请用[安装脚本](#install-script)或[包管理器](#package-managers)更新一次。新版本又能校验签名了。
+
+安装脚本会把文件与 `SHA256SUMS` 核对，但不校验签名。如果想先校验签名，请从[发布页面](https://github.com/hwhang0917/local-eml/releases/latest)下载文件，再运行[校验下载的文件](#checking-a-download)中的 `gh` 命令。
+
+如果提示说更新**无法确认为官方构建**（could not be verified as an official build），请不要用其他方式安装该版本，并[私下报告](https://github.com/hwhang0917/local-eml/security)。
+
 ## 校验下载的文件 {#checking-a-download}
 
 你可以确认某个文件确实出自本项目的发布流程。每个发布文件都带有[构建来源证明](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations)，可以用 GitHub CLI 检查：

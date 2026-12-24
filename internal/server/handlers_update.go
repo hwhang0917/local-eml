@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"os"
@@ -162,6 +163,26 @@ type updateProgress struct {
 	Received int64  `json:"received"`
 	Size     int64  `json:"size"`
 	Error    string `json:"error,omitempty"`
+	// Code names a failure the About page explains in its own words.
+	Code string `json:"code,omitempty"`
+}
+
+// codeUnreadable: this version can't check the update's signature. It isn't
+// known to be bad, so the About page says how to update without the updater.
+const codeUnreadable = "unreadable_signature"
+
+// provenanceFailure words a failed provenance check for updateProgress. Only
+// an update that can't be read gets a code: one that failed the check must
+// never come with a hint to install it another way.
+func provenanceFailure(err error) (code, msg string) {
+	switch {
+	case errors.Is(err, updater.ErrUnreadable):
+		return codeUnreadable, err.Error()
+	case errors.Is(err, updater.ErrNoProvenance):
+		return "", "this update could not be verified as an official build, so it was not installed: " + err.Error()
+	default:
+		return "", "could not check this update's signature, so it was not installed: " + err.Error()
+	}
 }
 
 type updateRun struct {
@@ -263,7 +284,9 @@ func (s *Server) installUpdate(ctx context.Context) {
 	if err := updater.VerifyProvenance(ctx, rel.Tag, binAsset.Name, expectedSHA); err != nil {
 		slog.Warn("update refused: build provenance check failed",
 			slog.String("tag", rel.Tag), slog.Any("err", err))
-		fail("this update could not be verified as an official build, so it was not installed: " + err.Error())
+		code, msg := provenanceFailure(err)
+		installer.set(func(p *updateProgress) { p.Code = code })
+		fail(msg)
 		return
 	}
 

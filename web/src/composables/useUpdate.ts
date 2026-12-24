@@ -49,7 +49,7 @@ function stopPolling() {
 
 // Polls the install until it fails or the server goes down to restart. A
 // reload in the middle picks it back up through start().
-async function poll(onFail?: (err: string) => void) {
+async function poll(onFail?: (p: UpdateProgress) => void) {
   stopPolling()
   try {
     const p = await api.updateProgress()
@@ -62,7 +62,7 @@ async function poll(onFail?: (err: string) => void) {
       return
     }
     if (p.phase === 'failed') {
-      onFail?.(p.error ?? '')
+      onFail?.(p)
       return
     }
     if (p.phase === 'idle') return
@@ -78,8 +78,8 @@ async function poll(onFail?: (err: string) => void) {
   pollTimer = window.setTimeout(() => poll(onFail), POLL_MS)
 }
 
-/** Starts the install; onFail gets the server's error if it fails later. */
-async function install(onFail?: (err: string) => void) {
+/** Starts the install; onFail gets the final progress if it fails later. */
+async function install(onFail?: (p: UpdateProgress) => void) {
   restarting.value = false
   progress.value = await api.installUpdate()
   void poll(onFail)

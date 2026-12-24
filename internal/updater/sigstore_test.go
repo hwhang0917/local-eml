@@ -58,8 +58,8 @@ func TestVerifySigstoreBundleReal(t *testing.T) {
 	if !vb.leaf.Equal(cert) {
 		t.Fatal("wrong leaf")
 	}
-	if vb.timestamp.Before(cert.NotBefore) || vb.timestamp.After(cert.NotAfter) {
-		t.Fatalf("timestamp %v outside certificate life", vb.timestamp)
+	if len(vb.times) != 1 || vb.times[0].Before(cert.NotBefore) || vb.times[0].After(cert.NotAfter) {
+		t.Fatalf("signing times %v, want one inside the certificate's life", vb.times)
 	}
 	if err := checkReleaseIdentity(vb.leaf, "v0.23.0"); err != nil {
 		t.Fatal(err)
