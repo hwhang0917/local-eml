@@ -59,7 +59,7 @@ func TestVerifyAttestationsRejects(t *testing.T) {
 		want                     string // in the error
 	}{
 		// A swapped binary: its digest isn't in the signed statement.
-		{"different file", "v0.23.0", "local-eml-linux-amd64", other, body, "artifact digest does not match"},
+		{"different file", "v0.23.0", "local-eml-linux-amd64", other, body, "does not list local-eml-linux-amd64 with this digest"},
 		// Signed for v0.23.0, offered as another version.
 		{"wrong tag", "v0.24.0", "local-eml-linux-amd64", v0230LinuxAMD64, body, "release.yml@refs/tags/v0.24.0"},
 		// Another platform's genuine binary offered under this asset name.
@@ -86,11 +86,11 @@ func TestVerifyAttestationsRejects(t *testing.T) {
 func TestVerifyAttestationsRejectsTampering(t *testing.T) {
 	body := string(loadAttestations(t))
 	for field, want := range map[string]string{
-		`"payload":"`:              "payload hash",                 // the signed statement
-		`"sig":"`:                  "signature does not match",     // the DSSE signature
-		`"rawBytes":"`:             "certificate does not match",   // the Fulcio certificate
-		`"signedEntryTimestamp":"`: "not enough verified log",      // Rekor's promise
-		`"rootHash":"`:             "does not match expected root", // Rekor's inclusion proof
+		`"payload":"`:              "payload hash does not match",                  // the signed statement
+		`"sig":"`:                  "entry signature does not match",               // the DSSE signature
+		`"rawBytes":"`:             "entry certificate does not match",             // the Fulcio certificate
+		`"signedEntryTimestamp":"`: "signed entry timestamp does not verify",       // Rekor's promise
+		`"rootHash":"`:             "inclusion proof does not match the root hash", // Rekor's inclusion proof
 	} {
 		t.Run(field, func(t *testing.T) {
 			tampered := flipAfterEach(body, field)

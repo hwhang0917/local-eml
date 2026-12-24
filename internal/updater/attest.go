@@ -2,6 +2,7 @@ package updater
 
 import (
 	"context"
+	"crypto/x509"
 	_ "embed"
 	"encoding/hex"
 	"encoding/json"
@@ -11,11 +12,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/sigstore/sigstore-go/pkg/bundle"
-	"github.com/sigstore/sigstore-go/pkg/fulcio/certificate"
-	"github.com/sigstore/sigstore-go/pkg/root"
-	"github.com/sigstore/sigstore-go/pkg/verify"
 )
 
 // Build provenance check.
@@ -57,18 +53,22 @@ const (
 )
 
 // sigstoreTrustedRoot is Sigstore's public-good trusted root (Fulcio CAs,
-// Rekor and CT log keys, timestamp authority), copied from
-// https://github.com/sigstore/root-signing/blob/main/targets/trusted_root.json.
-// It already lists the Rekor v2 log, so bundles written after Sigstore moves
-// to it still verify. If Sigstore ever rotates a key that isn't in here,
-// in-app updates stop with a clear error until this file is refreshed; the
-// install script and package managers keep working meanwhile.
+// Rekor and CT log keys, timestamp authority), copied unchanged from
+// https://github.com/sigstore/root-signing/blob/main/targets/trusted_root.json
+// (Copyright The Sigstore Authors, Apache-2.0; see THIRD_PARTY_NOTICES.txt).
+// The checks themselves are in sigstore.go.
+//
+// Two things would stop in-app updates with a clear error until the app is
+// updated by other means (install script, package manager) and this code is
+// refreshed: Sigstore rotating to a key that isn't in this file, and GitHub's
+// attestations moving to Rekor v2, which sigstore.go doesn't read yet (the
+// file already lists the Rekor v2 key). Both are announced well ahead.
 //
 //go:embed sigstore_trusted_root.json
 var sigstoreTrustedRoot []byte
 
-var trustedRoot = sync.OnceValues(func() (*root.TrustedRoot, error) {
-	return root.NewTrustedRootFromJSON(sigstoreTrustedRoot)
+var trustedRoot = sync.OnceValues(func() (*sigstoreRoot, error) {
+	return parseTrustedRoot(sigstoreTrustedRoot)
 })
 
 // ErrNoProvenance means no attestation for the file passed the checks.
@@ -128,66 +128,69 @@ func verifyAttestations(body []byte, tag, name string, digest []byte) error {
 	return fmt.Errorf("%w: %w", ErrNoProvenance, errors.Join(errs...))
 }
 
-// releaseIdentity is the certificate a genuine release build carries.
-func releaseIdentity(tag string) (verify.CertificateIdentity, error) {
+// checkReleaseIdentity checks that a verified certificate was issued to a
+// GitHub-hosted run of release.yml in this repository for tag.
+func checkReleaseIdentity(cert *x509.Certificate, tag string) error {
 	ref := "refs/tags/" + tag
 	signer := repoURI + "/" + workflowPath + "@" + ref
-	san, err := verify.NewSANMatcher(signer, "")
-	if err != nil {
-		return verify.CertificateIdentity{}, err
+	if len(cert.URIs) != 1 || cert.URIs[0].String() != signer {
+		got := make([]string, len(cert.URIs))
+		for i, u := range cert.URIs {
+			got[i] = u.String()
+		}
+		return fmt.Errorf("certificate is for %v, want %s", got, signer)
 	}
-	issuer, err := verify.NewIssuerMatcher(actionsIssuer, "")
-	if err != nil {
-		return verify.CertificateIdentity{}, err
+	want := []struct {
+		oid   int
+		name  string
+		value string
+	}{
+		{8, "OIDC issuer", actionsIssuer},
+		{9, "build signer", signer},
+		{11, "runner", "github-hosted"},
+		{12, "source repository", repoURI},
+		{14, "source ref", ref},
+		{15, "repository id", repoID},
+		{16, "repository owner", repoOwnerURI},
+		{17, "repository owner id", repoOwnerID},
 	}
-	return verify.NewCertificateIdentity(san, issuer, certificate.Extensions{
-		BuildSignerURI:                  signer,
-		RunnerEnvironment:               "github-hosted",
-		SourceRepositoryURI:             repoURI,
-		SourceRepositoryRef:             ref,
-		SourceRepositoryIdentifier:      repoID,
-		SourceRepositoryOwnerURI:        repoOwnerURI,
-		SourceRepositoryOwnerIdentifier: repoOwnerID,
-	})
+	for _, w := range want {
+		got, ok := fulcioExtension(cert, w.oid)
+		if !ok || got != w.value {
+			return fmt.Errorf("certificate %s is %q, want %q", w.name, got, w.value)
+		}
+	}
+	return nil
 }
 
-func verifyBundle(raw json.RawMessage, tr root.TrustedMaterial, tag, name string, digest []byte) error {
+func verifyBundle(raw json.RawMessage, tr *sigstoreRoot, tag, name string, digest []byte) error {
 	if tag == "" {
 		return errors.New("no release tag to check against")
 	}
-	var b bundle.Bundle
-	if err := b.UnmarshalJSON(raw); err != nil {
-		return fmt.Errorf("parse bundle: %w", err)
-	}
-	// One Rekor entry, an SCT from the CT log, and a trusted time (Rekor's
-	// integration time or a timestamp authority's) inside the certificate's
-	// ten-minute life. These are the defaults `gh attestation verify` uses
-	// for public repositories.
-	v, err := verify.NewVerifier(tr,
-		verify.WithTransparencyLog(1),
-		verify.WithSignedCertificateTimestamps(1),
-		verify.WithObserverTimestamps(1),
-	)
+	vb, err := verifySigstoreBundle(raw, tr)
 	if err != nil {
 		return err
 	}
-	id, err := releaseIdentity(tag)
-	if err != nil {
+	if err := checkReleaseIdentity(vb.leaf, tag); err != nil {
 		return err
 	}
-	res, err := v.Verify(&b, verify.NewPolicy(
-		verify.WithArtifactDigest("sha256", digest),
-		verify.WithCertificateIdentity(id),
-	))
-	if err != nil {
-		return err
+	var st struct {
+		Type          string `json:"_type"`
+		PredicateType string `json:"predicateType"`
+		Subject       []struct {
+			Name   string            `json:"name"`
+			Digest map[string]string `json:"digest"`
+		} `json:"subject"`
 	}
-	if res.Statement == nil || res.Statement.GetPredicateType() != slsaV1 {
+	if err := json.Unmarshal(vb.payload, &st); err != nil {
+		return fmt.Errorf("parse statement: %w", err)
+	}
+	if st.Type != "https://in-toto.io/Statement/v1" || st.PredicateType != slsaV1 {
 		return errors.New("attestation is not SLSA provenance")
 	}
 	want := hex.EncodeToString(digest)
-	for _, sub := range res.Statement.GetSubject() {
-		if sub.GetName() == name && strings.EqualFold(sub.GetDigest()["sha256"], want) {
+	for _, sub := range st.Subject {
+		if sub.Name == name && strings.EqualFold(sub.Digest["sha256"], want) {
 			return nil
 		}
 	}
