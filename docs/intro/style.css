@@ -210,9 +210,11 @@ html[lang="ko"] .card p { word-break: keep-all; }
 .pane > .sub { margin-top: 24px; }
 
 /* The in-browser demo and web version need a computer (see
-   demo/unkernel/site/demo/boot.js), so phones and tablets don't get the links. */
+   demo/unkernel/site/demo/boot.js), so phones and tablets don't get the links.
+   Match by class, not href: the language copies (/ko/, /ja/, /zh/) link to
+   "../demo/" and "../app/". */
 @media (hover: none) and (pointer: coarse) {
-  a[href^="demo/"], a[href^="app/"], .browser-only { display: none; }
+  .browser-only { display: none; }
   /* Desktop only: on touch-first devices, say so in place of the download button. */
   #dl-primary { display: none; }
   .phone-note { display: block; }
