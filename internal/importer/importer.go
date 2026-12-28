@@ -33,7 +33,10 @@ var ErrMessageTooLarge = fmt.Errorf("message exceeds %d MiB", MaxMessageBytes>>2
 type Result struct {
 	SHA256    string `json:"sha256"`
 	Duplicate bool   `json:"duplicate"`
-	EmailID   int64  `json:"email_id,omitempty"`
+	// Blocked says the message was left out: it was deleted earlier with
+	// "don't bring back" (store.EmailBlocked).
+	Blocked bool  `json:"blocked,omitempty"`
+	EmailID int64 `json:"email_id,omitempty"`
 }
 
 func (im *Importer) ImportReader(ctx context.Context, r io.Reader, originalName string) (*Result, error) {
@@ -97,11 +100,22 @@ func (sp spooled) discard() {
 	}
 }
 
-// prepared is a parsed message ready for commit. A duplicate carries only
-// its hash.
+// known reports whether a message needs no import: it is already in the
+// library, or blocked from it.
+func (im *Importer) known(ctx context.Context, sha string) (duplicate, blocked bool, err error) {
+	if duplicate, err = im.Store.EmailExists(ctx, sha); err != nil || duplicate {
+		return duplicate, false, err
+	}
+	blocked, err = im.Store.EmailBlocked(ctx, sha)
+	return false, blocked, err
+}
+
+// prepared is a parsed message ready for commit. A duplicate or blocked one
+// carries only its hash.
 type prepared struct {
 	sha       string
 	duplicate bool
+	blocked   bool
 	row       store.EmailRow
 	// spool is a flushed copy of the message that commit moves to the blob
 	// path; empty when the caller has already put the blob in place.
@@ -124,16 +138,16 @@ func (pr prepared) discard() {
 // race for the same blob path.
 func (im *Importer) prepare(ctx context.Context, sp spooled, originalName string) (pr prepared, err error) {
 	defer func() {
-		if err != nil || pr.duplicate {
+		if err != nil || pr.duplicate || pr.blocked {
 			sp.discard()
 		}
 	}()
-	exists, err := im.Store.EmailExists(ctx, sp.sha)
+	duplicate, blocked, err := im.known(ctx, sp.sha)
 	if err != nil {
 		return prepared{}, fmt.Errorf("dup check: %w", err)
 	}
-	if exists {
-		return prepared{sha: sp.sha, duplicate: true}, nil
+	if duplicate || blocked {
+		return prepared{sha: sp.sha, duplicate: duplicate, blocked: blocked}, nil
 	}
 	f, err := os.Open(sp.path)
 	if err != nil {
@@ -156,8 +170,8 @@ func (im *Importer) prepare(ctx context.Context, sp spooled, originalName string
 // always consumes pr. Not safe to run concurrently.
 func (im *Importer) commit(ctx context.Context, pr prepared) (*Result, error) {
 	defer pr.discard() // a no-op once renamed
-	if pr.duplicate {
-		return &Result{SHA256: pr.sha, Duplicate: true}, nil
+	if pr.duplicate || pr.blocked {
+		return &Result{SHA256: pr.sha, Duplicate: pr.duplicate, Blocked: pr.blocked}, nil
 	}
 	if pr.spool != "" {
 		blobPath := im.Paths.BlobFor(pr.sha)
@@ -209,12 +223,12 @@ func (im *Importer) ImportFile(ctx context.Context, srcPath, originalName string
 		return nil, fmt.Errorf("hash: %w", err)
 	}
 
-	exists, err := im.Store.EmailExists(ctx, sum)
+	duplicate, blocked, err := im.known(ctx, sum)
 	if err != nil {
 		return nil, fmt.Errorf("dup check: %w", err)
 	}
-	if exists {
-		return &Result{SHA256: sum, Duplicate: true}, nil
+	if duplicate || blocked {
+		return &Result{SHA256: sum, Duplicate: duplicate, Blocked: blocked}, nil
 	}
 
 	if _, err := f.Seek(0, io.SeekStart); err != nil {

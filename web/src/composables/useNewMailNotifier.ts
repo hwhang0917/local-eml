@@ -119,7 +119,7 @@ function resetCursor() {
   seen = new Set()
 }
 
-const added = (j: ImportStatus) => Math.max(0, j.processed - j.duplicates - j.errors)
+const added = (j: ImportStatus) => Math.max(0, j.processed - j.duplicates - j.skipped - j.errors)
 const unix = (iso: string) => Math.floor(new Date(iso).getTime() / 1000)
 
 // One check at a time: a pushed event and the fallback tick landing together

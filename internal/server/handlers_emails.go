@@ -297,6 +297,11 @@ func (s *Server) handleIndexEmail(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "file contents do not match its name (expected "+sum+")", http.StatusConflict)
 		return
 	}
+	// Asking for this one message by hand outranks an earlier "don't bring back".
+	if err := s.Store.UnblockEmail(r.Context(), sha); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	res, err := s.Importer.ImportFile(r.Context(), path, sha+".eml")
 	if err != nil {
 		http.Error(w, "index: "+err.Error(), http.StatusInternalServerError)

@@ -133,7 +133,7 @@ func (s *Server) announceImported(id, kind string) {
 	if err != nil {
 		return
 	}
-	added := imp.Processed - imp.Duplicates - imp.Errors
+	added := imp.Processed - imp.Duplicates - imp.Skipped - imp.Errors
 	if added <= 0 {
 		return
 	}

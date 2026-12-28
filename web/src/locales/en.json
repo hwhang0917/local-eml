@@ -439,12 +439,15 @@
     "queued": "Queued",
     "import_label": "Import {id}",
     "dup": "dup",
+    "skip": "skipped",
+    "skip_help": "You deleted these and chose not to bring them back.",
     "err": "err",
     "log": "Log",
     "log_job": "(job)",
     "log_kind": {
       "ok": "ok",
       "dup": "dup",
+      "skip": "skip",
       "err": "err"
     },
     "kind": {
@@ -1283,6 +1286,19 @@
     "link_manage": "Backup settings",
     "link_setup": "Set up backups",
     "pick_title": "Choose a backup folder"
+  },
+  "blocked": {
+    "option": "Don't bring back on sync or import",
+    "option_help": "This leaves some metadata behind: a fingerprint (SHA-256 hash) of each deleted email stays in the database.",
+    "title": "Deleted emails kept out",
+    "count": "No emails are kept out. | {count} email is skipped on sync and import. | {count} emails are skipped on sync and import.",
+    "help": "Emails you deleted with “Don't bring back on sync or import”. Only their fingerprints (SHA-256 hashes) are kept, so they can't be listed here.",
+    "clear": "Allow them again",
+    "clear_title": "Allow these emails again?",
+    "clear_body": "Their fingerprints are removed from the database. The emails don't come back by themselves, but importing from the original source again can bring them back.",
+    "cleared": "Deleted emails can be imported again",
+    "clear_error": "Couldn't clear the list",
+    "load_error": "Couldn't load the number of emails kept out"
   },
   "duplicates": {
     "help": "The same email can end up in your library twice when it comes in two ways, for example from a Google Takeout .mbox and again through IMAP. Copies are matched by their Message-ID and date. Merging keeps one copy and deletes the others, and anything you did to any copy carries over: stars, read state and category.",

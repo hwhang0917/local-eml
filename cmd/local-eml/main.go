@@ -551,7 +551,7 @@ func adoptKeptSessions(ctx context.Context, imp *importer.Importer) {
 func mergeAndRemove(ctx context.Context, imp *importer.Importer, dir string) error {
 	sum, err := tempsession.Merge(ctx, imp, dir)
 	slog.Info("kept temporary session added to library", "dir", dir,
-		"added", sum.Added, "already_there", sum.Duplicates, "failed", sum.Failed)
+		"added", sum.Added, "already_there", sum.Duplicates, "skipped", sum.Skipped, "failed", sum.Failed)
 	if err != nil {
 		return err
 	}

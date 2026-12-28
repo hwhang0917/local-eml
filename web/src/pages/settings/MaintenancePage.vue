@@ -7,6 +7,7 @@ import { useSession } from '@/composables/useSession'
 import { useResync } from '@/composables/useResync'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
+import BlockedEmails from '@/components/BlockedEmails.vue'
 import VerifyLibrary from '@/components/VerifyLibrary.vue'
 import { FolderSync } from '@lucide/vue'
 
@@ -76,6 +77,10 @@ async function onToggle() {
       <hr class="border-border" />
 
       <VerifyLibrary />
+
+      <hr class="border-border" />
+
+      <BlockedEmails />
     </Card>
 
     <Card class="p-4 sm:p-6 space-y-4">

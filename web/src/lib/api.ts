@@ -389,6 +389,8 @@ export interface ImportStatus {
   total: number
   processed: number
   duplicates: number
+  /** Left out because they were deleted with "don't bring back". */
+  skipped: number
   errors: number
   started_at: string
   finished_at: string
@@ -406,6 +408,7 @@ export interface ImportEvent {
   path?: string
   sha256?: string
   duplicate?: boolean
+  skipped?: boolean
   message?: string
   processed: number
   total: number
@@ -739,7 +742,7 @@ export interface ReadTracking {
   configured: boolean
 }
 
-export type BulkAction = 'read' | 'unread' | 'delete'
+export type BulkAction = 'read' | 'unread'
 
 /** Messages grouped by the category they had before a bulk categorize. */
 export interface PriorCategory {
@@ -995,6 +998,22 @@ export const api = {
   bulkEmails(action: BulkAction, sha256s: string[], threads = false) {
     return fetch(API_ROOT + '/api/emails/bulk', jsonBody('POST', { action, sha256s, threads }))
       .then(jsonOrThrow<BulkResult>)
+  },
+
+  /** Deletes emails; with block, later imports and syncs skip them. */
+  bulkDelete(sha256s: string[], block: boolean, threads = false) {
+    return fetch(API_ROOT + '/api/emails/bulk', jsonBody('POST', { action: 'delete', sha256s, threads, block }))
+      .then(jsonOrThrow<BulkResult>)
+  },
+
+  /** How many deleted emails imports skip. */
+  getBlockedEmails() {
+    return fetch(API_ROOT + '/api/blocked-emails').then(jsonOrThrow<{ count: number }>)
+  },
+
+  /** Lets imports bring every blocked email back. */
+  clearBlockedEmails() {
+    return fetch(API_ROOT + '/api/blocked-emails', { method: 'DELETE' }).then(jsonOrThrow<{ count: number }>)
   },
 
   /** Bulk-assign one category; null clears it. */

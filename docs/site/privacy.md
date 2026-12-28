@@ -7,7 +7,7 @@ Everything is in one folder: `~/.local-eml/` on Linux and macOS, and `%USERPROFI
 | Path | What it holds |
 |---|---|
 | `eml/` | Your messages, as ordinary `.eml` files |
-| `db/local-eml.db` | The database: message details, the search index, saved accounts and connections, and settings |
+| `db/local-eml.db` | The database: message details, the search index, saved accounts and connections, settings, and the hashes of [deleted mail you chose to keep out](./library#keep-deleted-mail-out) |
 | `logs/local-eml.log` | The log file. It includes subjects and email addresses. Each day's log moves to `local-eml-YYYY-MM-DD.log` at midnight, and logs older than 30 days are deleted |
 | `keys/secret.key` | The key used to encrypt saved IMAP passwords, when your system has no secure storage. Otherwise the key is in Credential Manager, the Keychain or the Linux secret service, under `local-eml`, and `keys/` holds only a note saying so |
 | `session-token` | The password your browser uses to sign in. See [session token](./cli#session-token) |
@@ -67,7 +67,7 @@ You can't use this switch while the background service is running, because the s
 
 ## Deleting all data
 
-**Settings → Privacy → Delete all data now** deletes every message, the search index, the import history and the logs. It also turns off background sync so the library doesn't fill up again. Your saved accounts and connections (without passwords), categories, settings and the encryption key are kept. You have to type a confirmation word first.
+**Settings → Privacy → Delete all data now** deletes every message, the search index, the import history, the hashes of [deleted mail kept out](./library#keep-deleted-mail-out) and the logs. It also turns off background sync so the library doesn't fill up again. Your saved accounts and connections (without passwords), categories, settings and the encryption key are kept. You have to type a confirmation word first.
 
 ::: warning Deleted data can't be restored
 Temporary sessions and Delete all data can't be undone. Local Eml can't bring deleted data back, so keep a backup of anything you need.

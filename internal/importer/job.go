@@ -54,7 +54,7 @@ func (j *Job) RunSource(ctx context.Context, src Source) {
 	_ = j.Store.SetImportTotal(ctx, j.ID, total)
 	j.Publish(Event{Type: EventStep, Phase: fmt.Sprintf("Importing %d emails", total), Total: total})
 
-	var processed, duplicates, errs int
+	var processed, duplicates, skipped, errs int
 	cancelled := false
 	folders := newFolderLinker(src, j.Store, log)
 	for o := range j.pipeline(ctx, items, fetchConcurrency(src)) {
@@ -63,17 +63,19 @@ func (j *Job) RunSource(ctx context.Context, src Source) {
 			j.drop(o)
 			continue // drain, so no spooled file outlives the job
 		}
-		ok, dup, stopped := j.finishItem(ctx, o, total, folders)
+		res, stopped := j.finishItem(ctx, o, total, folders)
 		if stopped {
 			cancelled = true
 			continue
 		}
 		processed++
-		if dup {
-			duplicates++
-		}
-		if !ok {
+		switch {
+		case res == nil:
 			errs++
+		case res.Duplicate:
+			duplicates++
+		case res.Blocked:
+			skipped++
 		}
 	}
 	if cancelled {
@@ -87,6 +89,7 @@ func (j *Job) RunSource(ctx context.Context, src Source) {
 	log.Info("import job finished",
 		slog.Int("processed", processed),
 		slog.Int("duplicates", duplicates),
+		slog.Int("skipped", skipped),
 		slog.Int("errors", errs),
 		slog.Int("total", total),
 		slog.Duration("elapsed", time.Since(start)),
@@ -203,26 +206,32 @@ func (j *Job) spoolItem(ctx context.Context, it Item) (spooled, error) {
 	return j.Importer.spool(rc)
 }
 
-// finishItem commits one outcome and records it. An item that failed only
-// because the job was cancelled is not recorded: stopped is true instead.
-func (j *Job) finishItem(ctx context.Context, o *outcome, total int, folders *folderLinker) (ok, duplicate, stopped bool) {
+// finishItem commits one outcome and records it. The result is nil for an
+// item that failed. One that failed only because the job was cancelled is not
+// recorded: stopped is true instead.
+func (j *Job) finishItem(ctx context.Context, o *outcome, total int, folders *folderLinker) (res *Result, stopped bool) {
 	<-o.done
 	log := j.Log().With(slog.String("item", o.it.Name), slog.Int("idx", o.idx), slog.Int("total", total))
 	err := o.err
-	var res *Result
 	var folderID int64
 	if err == nil {
-		folderID = folders.folderID(context.WithoutCancel(ctx), o.it.Folder)
+		if !o.pr.blocked { // a skipped message must not leave an empty folder
+			folderID = folders.folderID(context.WithoutCancel(ctx), o.it.Folder)
+		}
 		o.pr.row.FolderID = folderID
 		res, err = j.Importer.commit(ctx, o.pr)
 	}
 	if err != nil && ctx.Err() != nil {
-		return false, false, true
+		return nil, true
 	}
 	if err != nil {
 		log.Warn("item import failed", slog.String("err", err.Error()))
 		j.RecordItemError(ctx, o.it.Name, err, o.idx, total)
-		return false, false, false
+		return nil, false
+	}
+	if res.Blocked {
+		j.recordSkipped(context.WithoutCancel(ctx), o.it.Name, res.SHA256, o.idx, total)
+		return res, false
 	}
 	// The row is in, so count and file it even if the job was cancelled meanwhile.
 	if res.Duplicate {
@@ -231,7 +240,7 @@ func (j *Job) finishItem(ctx context.Context, o *outcome, total int, folders *fo
 	j.RecordItem(context.WithoutCancel(ctx), o.it.Name, res.SHA256, res.Duplicate, o.idx, total)
 	log.Debug("item processed",
 		slog.String("sha256", res.SHA256), slog.Bool("duplicate", res.Duplicate))
-	return true, res.Duplicate, false
+	return res, false
 }
 
 // RecordItem counts one processed item and streams it.
@@ -243,6 +252,13 @@ func (j *Job) RecordItem(ctx context.Context, name, sha string, duplicate bool, 
 	_ = j.Store.IncImportCounters(ctx, j.ID, 1, dup, 0)
 	j.Publish(Event{Type: EventItem, Path: name, SHA256: sha,
 		Duplicate: duplicate, Processed: idx, Total: total})
+}
+
+// recordSkipped counts one item left out because it is blocked and streams it.
+func (j *Job) recordSkipped(ctx context.Context, name, sha string, idx, total int) {
+	_ = j.Store.IncImportSkipped(ctx, j.ID)
+	j.Publish(Event{Type: EventItem, Path: name, SHA256: sha,
+		Skipped: true, Processed: idx, Total: total})
 }
 
 // RecordItemError counts one failed item, keeps its message for the error

@@ -105,6 +105,14 @@ const TARGETS: Target[] = [
       if (i === 1) await page.getByRole('button', { name: 'src/hello.py' }).click()
     },
   })),
+  {
+    name: 'delete dialog',
+    path: () => `/email/${process.env.LAYOUT_EMAIL}`,
+    prepare: async (page) => {
+      await page.getByTestId('viewer-delete').click()
+      await page.getByTestId('delete-block').waitFor()
+    },
+  },
   { name: 'attachments', path: '/attachments' },
   { name: 'contacts', path: '/contacts' },
   { name: 'contact', path: '/contacts/person?address=minjun.kim%40example.co.kr' },

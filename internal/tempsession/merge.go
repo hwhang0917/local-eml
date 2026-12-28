@@ -15,6 +15,7 @@ import (
 type MergeSummary struct {
 	Added      int // emails new to the library
 	Duplicates int // emails the library already had
+	Skipped    int // emails deleted from the library for good, left out
 	Failed     int // emails that could not be imported; the folder is kept
 }
 
@@ -59,6 +60,10 @@ func Merge(ctx context.Context, im *importer.Importer, dir string) (MergeSummary
 		}
 		if res.Duplicate {
 			sum.Duplicates++
+			continue
+		}
+		if res.Blocked {
+			sum.Skipped++
 			continue
 		}
 		sum.Added++

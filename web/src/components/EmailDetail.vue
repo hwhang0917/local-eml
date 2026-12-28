@@ -29,7 +29,7 @@ import { FLAG_ICON, flagIcon } from '@/lib/flagIcons'
 import CategoryDot from '@/components/ui/CategoryDot.vue'
 import CategoryMenu, { type CategoryOption } from '@/components/ui/CategoryMenu.vue'
 import Card from '@/components/ui/Card.vue'
-import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import DeleteEmailsDialog from '@/components/DeleteEmailsDialog.vue'
 import AttachmentPreview from '@/components/AttachmentPreview.vue'
 import SignatureNote from '@/components/SignatureNote.vue'
 import { previewKind } from '@/lib/attachmentPreview'
@@ -373,7 +373,7 @@ const deleteConfirmOpen = ref(false)
 const deleting = ref(false)
 const { canDeleteMail: canDelete, isOffline } = useSession()
 
-async function deleteThis() {
+async function deleteThis(block: boolean) {
   if (deleting.value) return
   deleting.value = true
   const next = nav.value?.next ?? null
@@ -381,7 +381,7 @@ async function deleteThis() {
   try {
     // The bulk endpoint removes the row and its .eml file; deleteEmail only
     // clears rows whose file is already gone. threads=false: just this one.
-    await api.bulkEmails('delete', [props.sha], false)
+    await api.bulkDelete([props.sha], block)
   } catch (err) {
     toast.error(t('viewer.delete_error'), { description: String(err) })
     return
@@ -912,13 +912,12 @@ function togglePreview(a: PartInfo) {
       </div>
     </dialog>
 
-    <ConfirmDialog
+    <DeleteEmailsDialog
       v-model:open="deleteConfirmOpen"
       :title="t('viewer.delete_title')"
       :description="t('viewer.delete_body')"
       :confirm-label="t('viewer.delete_confirm')"
       :cancel-label="t('viewer.delete_cancel')"
-      destructive
       @confirm="deleteThis"
     />
     <dialog ref="linkDialog" aria-labelledby="link-dialog-title" :class="dialogClass">

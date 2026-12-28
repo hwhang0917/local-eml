@@ -143,6 +143,8 @@ func (s *Server) Router() http.Handler {
 		api.Get("/emails", s.handleListEmails)
 		api.Get("/emails/sound-extra", s.handleSoundExtra)
 		api.Post("/emails/bulk", s.handleBulkEmails)
+		api.Get("/blocked-emails", s.handleGetBlockedEmails)
+		api.Delete("/blocked-emails", s.handleClearBlockedEmails)
 		api.Get("/duplicates", s.handleListDuplicates)
 		api.Post("/duplicates/merge", s.handleMergeDuplicates)
 		api.Get("/emails/{sha}", s.handleGetEmail)
