@@ -47,6 +47,7 @@ type RestoreSummary struct {
 //   - the settings in restorableSettings are overwritten with the backup's
 //     values; the backup folder and schedule are never restored
 //   - IMAP/S3 profiles are added unless a profile with the same name exists
+//   - emails blocked from import stay blocked, unless they are in this library
 //
 // Encrypted IMAP passwords are never restored: they were scrubbed at export
 // because the AES key never leaves the exporting machine. Restored profiles
@@ -244,6 +245,17 @@ func (s *Store) restoreMetadata(ctx context.Context, snapshotPath string, onlySH
 				 JOIN mail_sources s ON s.kind = bs.kind AND s.key = bs.key
 				 JOIN folders f ON f.source_id = s.id AND f.path = bf.path
 				 WHERE 1` + emailFilter})
+	}
+	hasBlocked, err := backupHas("blocked_emails", "sha256")
+	if err != nil {
+		return sum, err
+	}
+	if hasBlocked && !session {
+		steps = append(steps, step{new(int64), "blocked emails",
+			`INSERT OR IGNORE INTO blocked_emails (sha256)
+			 SELECT sha256 FROM backup.blocked_emails
+			 WHERE length(sha256) = 64 AND sha256 NOT GLOB '*[^0-9a-f]*'
+			   AND sha256 NOT IN (SELECT sha256 FROM emails)`})
 	}
 	for _, st := range steps {
 		res, err := conn.ExecContext(ctx, st.sql)

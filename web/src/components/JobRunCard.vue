@@ -34,6 +34,7 @@ const kindLabel = computed(() =>
       <span class="ml-auto text-sm text-muted-foreground">
         <span v-if="run.total">{{ run.processed }} / {{ run.total }}</span>
         <span v-if="run.duplicates"> · {{ run.duplicates }} {{ t('import.dup') }}</span>
+        <span v-if="run.skipped" :title="t('import.skip_help')"> · {{ run.skipped }} {{ t('import.skip') }}</span>
         <span v-if="run.errors" class="text-destructive"> · {{ run.errors }} {{ t('import.err') }}</span>
       </span>
       <Button v-if="!run.done" size="sm" variant="outline" @click="cancelRun(run.id)">
@@ -87,7 +88,7 @@ const kindLabel = computed(() =>
       <ul class="mt-2 text-xs font-mono space-y-0.5 max-h-48 overflow-auto">
         <li v-for="(e, i) in run.log" :key="i" :class="{
           'text-destructive': e.kind === 'err',
-          'text-muted-foreground': e.kind === 'dup',
+          'text-muted-foreground': e.kind === 'dup' || e.kind === 'skip',
         }">
           <span class="inline-block w-12">{{ t(`import.log_kind.${e.kind}`) }}</span>
           <span>{{ e.path }}</span>

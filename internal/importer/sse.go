@@ -20,6 +20,7 @@ type Event struct {
 	Path      string `json:"path,omitempty"`
 	SHA256    string `json:"sha256,omitempty"`
 	Duplicate bool   `json:"duplicate,omitempty"`
+	Skipped   bool   `json:"skipped,omitempty"`
 	Message   string `json:"message,omitempty"`
 	Processed int    `json:"processed"`
 	Total     int    `json:"total"`

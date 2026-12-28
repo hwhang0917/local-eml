@@ -23,6 +23,7 @@ import { useSelectionExport, type ExportFormat } from '@/composables/useSelectio
 import { useSession } from '@/composables/useSession'
 import ExportMenu from '@/components/ExportMenu.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import DeleteEmailsDialog from '@/components/DeleteEmailsDialog.vue'
 import PromptDialog from '@/components/ui/PromptDialog.vue'
 import FolderMenu from '@/components/FolderMenu.vue'
 import { toast } from 'vue-sonner'
@@ -571,8 +572,22 @@ async function runBulk(action: BulkAction) {
   try {
     const r = await api.bulkEmails(action, shas, groupThreads.value)
     const label = t(`library.bulk_${action}_done`, { count: r.affected }, r.affected)
-    const entry = action === 'delete' ? null : recordBulkRead(action, r, label)
+    const entry = recordBulkRead(action, r, label)
     toast.success(label, entry ? { action: undoAction(entry) } : undefined)
+    await afterBulk()
+  } catch (err) {
+    toast.error(t('library.bulk_error'), { description: String(err) })
+  } finally {
+    bulkBusy.value = false
+  }
+}
+async function bulkDelete(block: boolean) {
+  const shas = [...selected.value]
+  if (shas.length === 0 || bulkBusy.value) return
+  bulkBusy.value = true
+  try {
+    const r = await api.bulkDelete(shas, block, groupThreads.value)
+    toast.success(t('library.bulk_delete_done', { count: r.affected }, r.affected))
     await afterBulk()
   } catch (err) {
     toast.error(t('library.bulk_error'), { description: String(err) })
@@ -1270,7 +1285,7 @@ const rowOn = 'forced-selected bg-primary/10 text-primary font-medium hover:bg-p
       </div>
     </section>
   </div>
-  <ConfirmDialog
+  <DeleteEmailsDialog
     v-model:open="deleteConfirmOpen"
     :title="selectionHasThreads
       ? t('library.bulk_delete_title_threads', { count: selected.size }, selected.size)
@@ -1278,8 +1293,7 @@ const rowOn = 'forced-selected bg-primary/10 text-primary font-medium hover:bg-p
     :description="t('library.bulk_delete_body')"
     :confirm-label="t('library.bulk_delete_confirm')"
     :cancel-label="t('library.bulk_delete_cancel')"
-    destructive
-    @confirm="runBulk('delete')"
+    @confirm="bulkDelete"
   />
   <PromptDialog
     v-model:open="renameOpen"

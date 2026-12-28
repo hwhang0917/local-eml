@@ -35,6 +35,9 @@ type bulkPayload struct {
 	// top folder), however many. Not for delete: that is DELETE
 	// /api/folders/{id}, which also handles mail filed in two places.
 	FolderID int64 `json:"folder_id"`
+	// Block is read only for the "delete" action: imports and syncs then skip
+	// the deleted messages instead of bringing them back.
+	Block bool `json:"block"`
 	// CategoryID is read only for the "category" action; null clears.
 	CategoryID *int64 `json:"category_id"`
 }
@@ -157,8 +160,8 @@ func setCategory(s *Server, ctx context.Context, shas []string, p bulkPayload) (
 	return bulkResult{Affected: affected, Previous: previous}, err
 }
 
-func deleteEmails(s *Server, ctx context.Context, shas []string, _ bulkPayload) (bulkResult, error) {
-	deleted, err := s.Store.DeleteEmailsBySHA(ctx, shas)
+func deleteEmails(s *Server, ctx context.Context, shas []string, p bulkPayload) (bulkResult, error) {
+	deleted, err := s.Store.DeleteEmailsBySHA(ctx, shas, p.Block)
 	if err != nil {
 		return bulkResult{}, err
 	}
@@ -169,6 +172,6 @@ func deleteEmails(s *Server, ctx context.Context, shas []string, _ bulkPayload) 
 			slog.Warn("delete email blob", slog.String("sha256", sha), slog.Any("err", err))
 		}
 	}
-	slog.Info("bulk deleted emails", slog.Int("count", len(deleted)))
+	slog.Info("bulk deleted emails", slog.Int("count", len(deleted)), slog.Bool("blocked", p.Block))
 	return bulkResult{Affected: int64(len(deleted))}, nil
 }

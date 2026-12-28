@@ -37,7 +37,7 @@ import { buttonClass, cn } from '@/lib/utils'
 import Input from '@/components/ui/Input.vue'
 import Button from '@/components/ui/Button.vue'
 import Card from '@/components/ui/Card.vue'
-import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import DeleteEmailsDialog from '@/components/DeleteEmailsDialog.vue'
 import CategoryDot from '@/components/ui/CategoryDot.vue'
 import CategoryMenu, { type CategoryOption } from '@/components/ui/CategoryMenu.vue'
 import DateRangePicker from '@/components/ui/DateRangePicker.vue'
@@ -564,10 +564,26 @@ async function runBulk(action: BulkAction) {
   try {
     const r = await api.bulkEmails(action, shas, groupThreads.value)
     const label = t(`library.bulk_${action}_done`, { count: r.affected }, r.affected)
-    const entry = action === 'delete' ? null : recordBulkRead(action, r, label)
+    const entry = recordBulkRead(action, r, label)
     toast.success(label, entry ? { action: undoAction(entry) } : undefined)
     // Refetch rather than patch rows: deletes shift the page and a read change
     // can move rows in or out of the unread filter.
+    await load()
+    if (items.value.length === 0 && offset.value > 0) goPrevPage()
+  } catch (err) {
+    toast.error(t('library.bulk_error'), { description: String(err) })
+  } finally {
+    bulkBusy.value = false
+  }
+}
+
+async function bulkDelete(block: boolean) {
+  const shas = [...selected.value]
+  if (shas.length === 0 || bulkBusy.value) return
+  bulkBusy.value = true
+  try {
+    const r = await api.bulkDelete(shas, block, groupThreads.value)
+    toast.success(t('library.bulk_delete_done', { count: r.affected }, r.affected))
     await load()
     if (items.value.length === 0 && offset.value > 0) goPrevPage()
   } catch (err) {
@@ -1295,7 +1311,7 @@ if (!LEGACY_PARAMS.some((k) => param(k) !== '')) void load()
       />
     </div>
 
-    <ConfirmDialog
+    <DeleteEmailsDialog
       v-model:open="deleteConfirmOpen"
       :title="selectionHasThreads
         ? t('library.bulk_delete_title_threads', { count: selected.size }, selected.size)
@@ -1303,8 +1319,7 @@ if (!LEGACY_PARAMS.some((k) => param(k) !== '')) void load()
       :description="t('library.bulk_delete_body')"
       :confirm-label="t('library.bulk_delete_confirm')"
       :cancel-label="t('library.bulk_delete_cancel')"
-      destructive
-      @confirm="runBulk('delete')"
+      @confirm="bulkDelete"
     />
   </section>
 </template>

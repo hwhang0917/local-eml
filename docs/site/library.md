@@ -18,7 +18,7 @@ The buttons at the top right of a message, from left to right, set its category,
 
 - **Download** saves the original `.eml` file, named after the subject. In Chrome and Edge a Save As window opens so you can choose the folder and file name. Other browsers save it to your usual downloads folder (or ask, if you've set them to). The file opens in Outlook, Thunderbird and most other mail apps, and can be imported into Local Eml again.
 - **Print** prints the whole message: subject, sender, date, the list of attachments, and the full body, however long it is. `Ctrl+P` (`⌘P` on a Mac) does the same while you're reading. Your browser's print window opens, so you can also choose **Save as PDF** there. If you're on the **Plain text** or **Raw** tab, that's what gets printed.
-- **Delete** removes this one message and its `.eml` file from your computer, after asking you first. Like **Delete all** in the list, this can't be undone. Afterwards you move on to the next message. The button is hidden in a [temporary session](./privacy#temporary-sessions), since everything is deleted when you close it anyway.
+- **Delete** removes this one message and its `.eml` file from your computer, after asking you first. Like **Delete all** in the list, this can't be undone. Afterwards you move on to the next message. The button is hidden in a [temporary session](./privacy#temporary-sessions), since everything is deleted when you close it anyway. Tick **Don't bring back on sync or import** in the dialog to [keep it out for good](#keep-deleted-mail-out).
 
 ### Signed email {#signed-email}
 
@@ -57,9 +57,17 @@ Tick the box at the start of a row to select a message, or press `x` on the high
 
 - **Mark all as read** and **Mark all as unread**, if read tracking is on (see [Settings](./settings)).
 - **Categorize**, which puts every selected message in one category, or clears it with **No category**.
-- **Delete all**, which asks you to confirm first. The messages and their `.eml` files are removed from your computer, and this can't be undone. If you import from the same source again, they'll come back.
+- **Delete all**, which asks you to confirm first. The messages and their `.eml` files are removed from your computer, and this can't be undone. If you import from the same source again, they'll come back, unless you tick [Don't bring back on sync or import](#keep-deleted-mail-out).
 
 With **Group by conversation** on, selecting a row selects the whole conversation, and the action applies to every message in it.
+
+### Keep deleted mail out {#keep-deleted-mail-out}
+
+Deleted mail can come back: if you import from the same source again, Local Eml sees a message it doesn't have and adds it. Tick **Don't bring back on sync or import** in the delete dialog and imports and background sync skip those messages from then on. The import card counts them as skipped.
+
+This leaves some metadata behind. Local Eml keeps the SHA-256 hash of each of those messages in its database, because that's how it recognizes them. The hash is a fingerprint of the whole file, so the same email from a different kind of source, such as a Google Takeout file instead of IMAP, has a different one and isn't skipped.
+
+To allow them again, click **Allow them again** under **Settings → Maintenance**, then import from the source again. **Delete all data** clears the hashes too.
 
 ### Undo and redo
 

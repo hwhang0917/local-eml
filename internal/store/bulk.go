@@ -115,9 +115,10 @@ func (s *Store) inTx(ctx context.Context, fn func(*sql.Tx) error) error {
 
 // DeleteEmailsBySHA removes the rows of every listed message in one
 // transaction and returns the shas it actually deleted, so the caller removes
-// only those blobs. As with DeleteEmailBySHA, the contentless FTS entries
+// only those blobs. With block set, imports skip those messages from then on
+// (see blocked.go). As with DeleteEmailBySHA, the contentless FTS entries
 // stay behind and resolve to no row.
-func (s *Store) DeleteEmailsBySHA(ctx context.Context, shas []string) ([]string, error) {
+func (s *Store) DeleteEmailsBySHA(ctx context.Context, shas []string, block bool) ([]string, error) {
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
@@ -141,6 +142,11 @@ func (s *Store) DeleteEmailsBySHA(ctx context.Context, shas []string) ([]string,
 			return nil, err
 		}
 		deleted = append(deleted, sha)
+	}
+	if block {
+		if err := blockEmails(ctx, tx, deleted); err != nil {
+			return nil, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return nil, err

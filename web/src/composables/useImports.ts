@@ -12,7 +12,7 @@ const MAX_LOG_ENTRIES = 200
 
 export interface LogEntry {
   path: string
-  kind: 'ok' | 'dup' | 'err'
+  kind: 'ok' | 'dup' | 'skip' | 'err'
   detail: string
 }
 
@@ -24,6 +24,7 @@ export interface ImportRun {
   total: number
   processed: number
   duplicates: number
+  skipped: number
   errors: number
   done: boolean
   log: LogEntry[]
@@ -49,6 +50,7 @@ async function hydrateFromDB(run: ImportRun) {
     if (s.total) run.total = s.total
     run.processed = Math.max(run.processed, s.processed)
     run.duplicates = Math.max(run.duplicates, s.duplicates)
+    run.skipped = Math.max(run.skipped, s.skipped)
     run.errors = Math.max(run.errors, s.errors)
   } catch {
     // The live counters are already on screen; the DB row only tightens them.
@@ -57,11 +59,12 @@ async function hydrateFromDB(run: ImportRun) {
 
 function notify(run: ImportRun) {
   const ns = isExport(run) ? 'export' : 'import'
-  const desc = t(`${ns}.toast_summary`, {
+  let desc = t(`${ns}.toast_summary`, {
     processed: run.processed,
     dup: run.duplicates,
     err: run.errors,
   })
+  if (run.skipped) desc += ` · ${run.skipped} ${t('import.skip')}`
   if (run.errors > 0) {
     toast.error(t(`${ns}.toast_error_title`), { description: desc })
   } else {
@@ -86,10 +89,11 @@ function followProgress(run: ImportRun) {
       run.processed = ev.processed
       run.current = ev.path?.split('/').pop() || ev.path || ''
       if (ev.duplicate) run.duplicates++
+      if (ev.skipped) run.skipped++
       if (ev.message) run.errors++
       run.log.unshift({
         path: ev.path || '',
-        kind: ev.message ? 'err' : ev.duplicate ? 'dup' : 'ok',
+        kind: ev.message ? 'err' : ev.duplicate ? 'dup' : ev.skipped ? 'skip' : 'ok',
         detail: ev.message || ev.sha256 || '',
       })
       if (run.log.length > MAX_LOG_ENTRIES) run.log.length = MAX_LOG_ENTRIES
@@ -152,6 +156,7 @@ function track(id: string, kind: string, phaseKey: string, total = 0) {
     total,
     processed: 0,
     duplicates: 0,
+    skipped: 0,
     errors: 0,
     done: false,
     log: [],

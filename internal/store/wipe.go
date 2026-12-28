@@ -5,8 +5,8 @@ import (
 	"fmt"
 )
 
-// WipeLibrary deletes every email, its search index entries and the import
-// history, and turns background sync off on every IMAP profile so the
+// WipeLibrary deletes every email, its search index entries, the import
+// history and the hashes of blocked emails, and turns background sync off on every IMAP profile so the
 // library doesn't refill on the next tick. Profiles, categories and settings
 // are kept: they describe how the user works, not what their mail says.
 // It returns how many emails were deleted. The .eml blobs on disk are the
@@ -22,6 +22,7 @@ func (s *Store) WipeLibrary(ctx context.Context) (int64, error) {
 		`UPDATE imap_profiles SET ` + revokeIMAPSyncSet,
 		`DELETE FROM import_errors`,
 		`DELETE FROM imports`,
+		`DELETE FROM blocked_emails`,
 		// emails_fts is contentless, so per-row deletes can't clear it (see
 		// the schema); 'delete-all' is the one command that can.
 		`INSERT INTO emails_fts(emails_fts) VALUES('delete-all')`,

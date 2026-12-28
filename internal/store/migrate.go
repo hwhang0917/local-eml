@@ -112,6 +112,9 @@ func migrationSteps() []migrationStep {
 		addColumn("imap_profiles", "last_synced_at", "INTEGER"),
 		addColumn("imap_profiles", "encrypted_password", "BLOB"),
 		(*Store).migrateIMAPFolders,
+		execSQL(blockedEmailsSchema),
+		// skipped: messages an import left out because they are blocked.
+		addColumn("imports", "skipped", "INTEGER NOT NULL DEFAULT 0"),
 		execSQL(dataGenSQL),
 		execSQL(listGenSQL),
 	}

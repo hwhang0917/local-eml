@@ -14,13 +14,16 @@ const (
 )
 
 type Import struct {
-	ID         string    `json:"id"`
-	SourceKind string    `json:"source_kind"`
-	SourceName string    `json:"source_name"`
-	Status     string    `json:"status"`
-	Total      int       `json:"total"`
-	Processed  int       `json:"processed"`
-	Duplicates int       `json:"duplicates"`
+	ID         string `json:"id"`
+	SourceKind string `json:"source_kind"`
+	SourceName string `json:"source_name"`
+	Status     string `json:"status"`
+	Total      int    `json:"total"`
+	Processed  int    `json:"processed"`
+	Duplicates int    `json:"duplicates"`
+	// Skipped counts messages left out because they were deleted with
+	// "don't bring back".
+	Skipped    int       `json:"skipped"`
 	Errors     int       `json:"errors"`
 	StartedAt  time.Time `json:"started_at"`
 	FinishedAt time.Time `json:"finished_at"`
@@ -51,6 +54,13 @@ func (s *Store) UpdateImportStatus(ctx context.Context, id, status string) error
 	return err
 }
 
+// IncImportSkipped counts one processed message that was left out.
+func (s *Store) IncImportSkipped(ctx context.Context, id string) error {
+	_, err := s.DB.ExecContext(ctx,
+		`UPDATE imports SET processed = processed + 1, skipped = skipped + 1 WHERE id = ?`, id)
+	return err
+}
+
 func (s *Store) IncImportCounters(ctx context.Context, id string, processed, duplicates, errCount int) error {
 	_, err := s.DB.ExecContext(ctx, `
 		UPDATE imports
@@ -63,14 +73,14 @@ func (s *Store) IncImportCounters(ctx context.Context, id string, processed, dup
 
 // importCols is the projection scanImport expects, in order.
 const importCols = `id, source_kind, source_name, status, total, processed, duplicates,
-	errors, COALESCE(started_at, 0), COALESCE(finished_at, 0)`
+	skipped, errors, COALESCE(started_at, 0), COALESCE(finished_at, 0)`
 
 func scanImport(rs rowScanner) (Import, error) {
 	var imp Import
 	var started, finished int64
 	if err := rs.Scan(
 		&imp.ID, &imp.SourceKind, &imp.SourceName, &imp.Status,
-		&imp.Total, &imp.Processed, &imp.Duplicates, &imp.Errors,
+		&imp.Total, &imp.Processed, &imp.Duplicates, &imp.Skipped, &imp.Errors,
 		&started, &finished); err != nil {
 		return Import{}, err
 	}
