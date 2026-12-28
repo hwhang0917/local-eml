@@ -7,6 +7,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/jhillyerd/enmime"
 
@@ -94,5 +95,19 @@ func TestEnvCacheEvictsLeastRecentlyUsed(t *testing.T) {
 	}
 	if n := parses.Load(); n != 6 {
 		t.Errorf("parses = %d, want 6 after reopening the evicted message", n)
+	}
+}
+
+// A message that fits the budget is kept even when it takes nearly all of
+// it, at the cost of the other entries; one over the budget is not.
+func TestEnvCacheKeepsAMessageUpToTheWholeBudget(t *testing.T) {
+	var c envCache
+	now := time.Now()
+	c.put(envEntry{key: "small", size: 1 << 20, used: now})
+	c.put(envEntry{key: "large", size: envCacheBytes - 1, used: now})
+	c.put(envEntry{key: "too large", size: envCacheBytes + 1, used: now})
+
+	if len(c.entries) != 1 || c.entries[0].key != "large" {
+		t.Errorf("entries = %+v, want only the large one", c.entries)
 	}
 }
