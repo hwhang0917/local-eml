@@ -195,3 +195,118 @@ func TestBlockedImageKeepsOrGetsASize(t *testing.T) {
 		t.Errorf("loaded image got a size: %s", out)
 	}
 }
+
+// A large data: image is served on its own instead of inside the document;
+// InlineImage finds it again by the index Sanitize gave it.
+func TestHoistsLargeDataImages(t *testing.T) {
+	small := base64.StdEncoding.EncodeToString([]byte("small"))
+	bigBytes := []byte(strings.Repeat("x", hoistDataImageBytes))
+	big := base64.StdEncoding.EncodeToString(bigBytes)
+	src := `<img src="data:image/gif;base64,` + small + `"><img src="DATA:image/PNG;base64,` + big + `">`
+
+	out, err := Sanitize(src, Options{InlineBaseURL: "/api/emails/abc/inline/"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "data:image/gif;base64,"+small) {
+		t.Errorf("small data image was not left inline: %.200s", out)
+	}
+	if !strings.Contains(out, `src="/api/emails/abc/inline/1"`) || strings.Contains(out, big) {
+		t.Errorf("large data image was not hoisted: %.200s", out)
+	}
+
+	mt, content, ok := InlineImage(src, 1)
+	if !ok || mt != "image/png" || string(content) != string(bigBytes) {
+		t.Errorf("InlineImage(1) = %q, %d bytes, %v", mt, len(content), ok)
+	}
+	if _, _, ok := InlineImage(src, 2); ok {
+		t.Error("InlineImage found an image past the last one")
+	}
+
+	// No endpoint to point at: the image stays where it is.
+	out, _ = Sanitize(src, Options{})
+	if !strings.Contains(out, big) {
+		t.Error("large data image dropped when hoisting is off")
+	}
+}
+
+func TestInlineImageAcceptsWrappedUnpaddedBase64(t *testing.T) {
+	_, content, ok := InlineImage("<img src=\"data:image/png;base64,aGVs\n bG8\">", 0)
+	if !ok || string(content) != "hello" {
+		t.Errorf("content = %q, ok = %v", content, ok)
+	}
+}
+
+// Safari draws a TIFF and other browsers draw nothing, so it becomes a
+// <picture>: the image for a browser that knows the type, and for the rest a
+// placeholder that says why, whether it came inline or as a cid: part.
+func TestTIFFImagesFallBackToAnExplainingPlaceholder(t *testing.T) {
+	opts := Options{
+		CIDBaseURL:    "/c/",
+		InlineBaseURL: "/i/",
+		Lang:          "ko",
+		CIDMediaType: func(cid string) string {
+			if cid == "scan" {
+				return "image/tiff"
+			}
+			return "image/png"
+		},
+	}
+	for _, tc := range []struct{ src, source string }{
+		{`<img width="600" src="data:image/tiff;base64,AAAA">`, `<picture><source srcset="/i/0" type="image/tiff"/><img width="600" src="data:image/svg+xml;base64,`},
+		{`<img src="CID:scan">`, `<picture><source srcset="/c/scan" type="image/tiff"/><img src="data:image/svg+xml;base64,`},
+	} {
+		out, err := Sanitize(tc.src, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		start := strings.Index(out, tc.source)
+		if start < 0 {
+			t.Fatalf("%s: want %s in %.300s", tc.src, tc.source, out)
+		}
+		rest := out[start+len(tc.source):]
+		decoded, err := base64.StdEncoding.DecodeString(rest[:strings.IndexAny(rest, `"' `)])
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(decoded), undisplayableLabels["ko"]) {
+			t.Errorf("placeholder does not explain itself: %s", decoded)
+		}
+		// The <img> draws the real image where the browser can, so it must
+		// not be given the placeholder's size or counted as blocked.
+		if strings.Contains(out, "height=") || strings.Contains(out, "data-remote-blocked") {
+			t.Errorf("%s: fallback <img> was resized or marked blocked: %.300s", tc.src, out)
+		}
+	}
+	out, _ := Sanitize(`<img src="cid:logo">`, opts)
+	if !strings.Contains(out, `src="/c/logo"`) || strings.Contains(out, "<picture>") {
+		t.Errorf("displayable cid image was replaced: %s", out)
+	}
+}
+
+// <source srcset> is not URL-checked by the sanitizer library, so a message's
+// own <source> must not load anything but one of its own inline images.
+func TestSourceSrcsetCannotLeaveTheMessage(t *testing.T) {
+	opts := Options{CIDBaseURL: "/api/emails/abc/cid/", InlineBaseURL: "/api/emails/abc/inline/", ShowRemote: true}
+	for _, srcset := range []string{
+		"https://tracker.example.com/pixel.gif",
+		"//tracker.example.com/pixel.gif",
+		"/api/events",
+		"/api/emails/abc/cid/x, https://tracker.example.com/pixel.gif 2x",
+		"/api/emails/abc/cid/../../../events",
+		"/api/emails/other/cid/x",
+	} {
+		out, err := Sanitize(`<picture><source srcset="`+srcset+`"><img src="cid:x"></picture>`, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(out, "srcset") {
+			t.Errorf("srcset %q survived: %s", srcset, out)
+		}
+	}
+	// With nowhere to serve from, no <source> is allowed at all.
+	out, _ := Sanitize(`<picture><source srcset="/x" type="image/tiff"><img src="data:image/tiff;base64,AAAA"></picture>`, Options{})
+	if strings.Contains(out, "srcset") {
+		t.Errorf("srcset survived without a base URL: %s", out)
+	}
+}

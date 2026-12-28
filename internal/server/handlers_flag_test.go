@@ -26,7 +26,7 @@ func TestFlaggedEmailIsPlainTextOnly(t *testing.T) {
 	if rec := do(http.MethodPut, "/api/emails/"+sha+"/flag", `{"flag":"phishing"}`); rec.Code != http.StatusNoContent {
 		t.Fatalf("flag: %d %s", rec.Code, rec.Body)
 	}
-	for _, p := range []string{"/html", "/cid/x", "/attachments/0"} {
+	for _, p := range []string{"/html", "/cid/x", "/inline/0", "/attachments/0"} {
 		if rec := do(http.MethodGet, "/api/emails/"+sha+p, ""); rec.Code != http.StatusForbidden {
 			t.Errorf("GET %s on flagged mail: want 403, got %d", p, rec.Code)
 		}

@@ -153,6 +153,7 @@ func (s *Server) Router() http.Handler {
 		api.Get("/emails/{sha}/text", s.handleEmailText)
 		api.Get("/emails/{sha}/html", s.handleEmailHTML)
 		api.Get("/emails/{sha}/cid/{cid}", s.handleEmailCID)
+		api.Get("/emails/{sha}/inline/{n}", s.handleEmailInlineImage)
 		api.Get("/emails/{sha}/attachments/{idx}", s.handleEmailAttachment)
 		api.Get("/emails/{sha}/attachments/{idx}/entries", s.handleZipEntries)
 		api.Get("/emails/{sha}/attachments/{idx}/entries/{pos}", s.handleZipEntry)

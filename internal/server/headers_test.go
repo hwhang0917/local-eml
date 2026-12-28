@@ -44,7 +44,7 @@ func TestAppCSPHasNoInlineOrRemoteScripts(t *testing.T) {
 // rest of the API.
 func TestEmailBodyCSPIsScopedToItsOwnParts(t *testing.T) {
 	got := csp("127.0.0.1:7878", "abc", false)
-	if !strings.Contains(got, "img-src http://127.0.0.1:7878/api/emails/abc/cid/ data:;") || strings.Contains(got, "'self'") {
+	if !strings.Contains(got, "img-src http://127.0.0.1:7878/api/emails/abc/cid/ http://127.0.0.1:7878/api/emails/abc/inline/ data:;") || strings.Contains(got, "'self'") {
 		t.Fatalf("csp = %q", got)
 	}
 }

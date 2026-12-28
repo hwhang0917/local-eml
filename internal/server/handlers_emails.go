@@ -417,7 +417,14 @@ func (s *Server) handleEmailHTML(w http.ResponseWriter, r *http.Request) {
 	// Offline mode keeps remote images blocked whatever the viewer asks.
 	showRemote := r.URL.Query().Get("remote") == "1" && !netguard.Offline()
 	out, err := sanitize.Sanitize(env.HTML, sanitize.Options{
-		CIDBaseURL: fmt.Sprintf("/api/emails/%s/cid/", sha),
+		CIDBaseURL:    fmt.Sprintf("/api/emails/%s/cid/", sha),
+		InlineBaseURL: fmt.Sprintf("/api/emails/%s/inline/", sha),
+		CIDMediaType: func(cid string) string {
+			if part := findPartByCID(env, cid); part != nil {
+				return mediaType(part.ContentType)
+			}
+			return ""
+		},
 		ShowRemote: showRemote,
 		Lang:       r.URL.Query().Get("lang"),
 	})
@@ -440,7 +447,8 @@ func (s *Server) handleEmailHTML(w http.ResponseWriter, r *http.Request) {
 // background image pointed at /api/events or /api/exports/zip would otherwise
 // make the reader's browser call the API with their session.
 func csp(host, sha string, showRemote bool) string {
-	imgSrc := "img-src http://" + host + "/api/emails/" + sha + "/cid/ data:"
+	base := "http://" + host + "/api/emails/" + sha
+	imgSrc := "img-src " + base + "/cid/ " + base + "/inline/ data:"
 	if showRemote {
 		imgSrc += " http: https:"
 	}
@@ -481,6 +489,38 @@ func (s *Server) handleEmailCID(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "cid part is not an image", http.StatusUnsupportedMediaType)
 		return
 	}
+	writeInlineImage(w, mt, part.Content)
+}
+
+// handleEmailInlineImage serves a data: image the sanitizer moved out of the
+// message's HTML, by its position among the document's data: images.
+func (s *Server) handleEmailInlineImage(w http.ResponseWriter, r *http.Request) {
+	sha, ok := shaParam(w, r)
+	if !ok || s.refuseIfFlagged(w, r, sha) {
+		return
+	}
+	n, err := strconv.Atoi(chi.URLParam(r, "n"))
+	if err != nil {
+		http.Error(w, "invalid index", http.StatusBadRequest)
+		return
+	}
+	env, err := s.openEnvelope(sha)
+	if err != nil {
+		httpEnvErr(w, err)
+		return
+	}
+	// The type is the message's own claim, like a cid part's; mediaType
+	// drops one that isn't a well-formed image type.
+	declared, content, ok := sanitize.InlineImage(env.HTML, n)
+	mt := mediaType(declared)
+	if !ok || !strings.HasPrefix(mt, "image/") {
+		http.Error(w, "inline image not found", http.StatusNotFound)
+		return
+	}
+	writeInlineImage(w, mt, content)
+}
+
+func writeInlineImage(w http.ResponseWriter, mt string, content []byte) {
 	w.Header().Set("Content-Type", mt)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Disposition", "inline")
@@ -489,7 +529,7 @@ func (s *Server) handleEmailCID(w http.ResponseWriter, r *http.Request) {
 	// breaking it as an <img> source.
 	w.Header().Set("Content-Security-Policy", sandboxCSP)
 	w.Header().Set("Cache-Control", "private, max-age=300")
-	_, _ = w.Write(part.Content)
+	_, _ = w.Write(content)
 }
 
 func (s *Server) handleEmailAttachment(w http.ResponseWriter, r *http.Request) {

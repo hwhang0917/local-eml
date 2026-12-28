@@ -95,10 +95,12 @@ func (c *envCache) open(path string) (*enmime.Envelope, error) {
 }
 
 // put adds e in front, then drops expired entries and the least recently
-// used ones until the count and size limits hold. A message larger than
-// half the budget isn't kept at all.
+// used ones until the count and size limits hold. A message larger than the
+// budget isn't kept at all; one that fits may push every other entry out.
+// The largest messages are the ones a second parse costs most: a 41 MB mail
+// takes over a second each time, and the viewer asks for it several times.
 func (c *envCache) put(e envEntry) {
-	if e.size > envCacheBytes/2 {
+	if e.size > envCacheBytes {
 		return
 	}
 	c.mu.Lock()
