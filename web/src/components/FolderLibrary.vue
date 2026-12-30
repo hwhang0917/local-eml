@@ -27,7 +27,7 @@ import DeleteEmailsDialog from '@/components/DeleteEmailsDialog.vue'
 import PromptDialog from '@/components/ui/PromptDialog.vue'
 import FolderMenu from '@/components/FolderMenu.vue'
 import { toast } from 'vue-sonner'
-import { clauseValue, hasClause, meFilter, replaceClauses, searchesBeforeEmail, setMeFilter, toggleClause, type MeFilter, type SearchClause } from '@/lib/searchQuery'
+import { clauseValue, dayValue, hasClause, meFilter, replaceClauses, searchesBeforeEmail, setDateClauses, setMeFilter, toggleClause, type MeFilter } from '@/lib/searchQuery'
 import BeforeEmailNote from '@/components/BeforeEmailNote.vue'
 import { TYPING_DEBOUNCE_MS } from '@/composables/useListQuery'
 import Button from '@/components/ui/Button.vue'
@@ -318,15 +318,8 @@ const meOptions = computed<CategoryOption[]>(() => [
   { value: 'to', label: t('library.me.to') },
   { value: 'not_from', label: t('library.me.not_from') },
 ])
-const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
-const dayClause = (field: 'after' | 'until') => {
-  const v = clauseValue(fq.value, field)
-  return ISO_DAY.test(v) ? v : ''
-}
-const DATE_FIELDS = new Set(['after', 'until', 'before', 'on'])
 function setDateRange(range: { from: string; to: string }) {
-  const tokens = [range.from && `after:${range.from}`, range.to && `until:${range.to}`].filter(Boolean) as string[]
-  setQuery(replaceClauses(fq.value, (c: SearchClause) => DATE_FIELDS.has(c.field), tokens))
+  setQuery(setDateClauses(fq.value, range))
 }
 
 const category = computed(() => {
@@ -854,7 +847,7 @@ const rowOn = 'forced-selected bg-primary/10 text-primary font-medium hover:bg-p
         </button>
       </template>
     </CategoryMenu>
-    <DateRangePicker :from="dayClause('after')" :to="dayClause('until')" @change="setDateRange" />
+    <DateRangePicker :from="dayValue(fq, 'after')" :to="dayValue(fq, 'until')" @change="setDateRange" />
     <CategoryMenu :model-value="category || ANY_CATEGORY" :options="filterOptions" @select="setCategoryFilter">
       <template #trigger>
         <button type="button" :class="[filterBtn, category ? 'text-foreground' : 'text-muted-foreground']" :title="filterLabel">

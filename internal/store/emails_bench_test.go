@@ -212,6 +212,10 @@ func BenchmarkListAttachments(b *testing.B) {
 		{"kind_pdf", AttachmentListOptions{Kind: KindPDF}},
 		{"name", AttachmentListOptions{Name: "invoice"}},
 		{"deep_page", AttachmentListOptions{Offset: n / 4}},
+		{"query_ext", AttachmentListOptions{Query: "ext:pdf"}},
+		{"query_from", AttachmentListOptions{Query: "from:alice ext:pdf,xls larger:1K"}},
+		{"query_after", AttachmentListOptions{Query: "after:2000"}},
+		{"query_subject", AttachmentListOptions{Query: "subject:invoice"}},
 	}
 	for _, c := range cases {
 		b.Run(c.name, func(b *testing.B) {

@@ -491,7 +491,7 @@ function back() {
             </h2>
             <RouterLink
               v-if="fileTotal > files.length"
-              :to="{ name: 'attachments', query: { sender: contact.address } }"
+              :to="{ name: 'attachments', query: { q: `from:${contact.address}` } }"
               class="ml-auto text-sm text-muted-foreground underline hover:text-foreground"
             >{{ t('contacts.files_all') }}</RouterLink>
           </div>

@@ -214,3 +214,41 @@ func TestPutMCPNeedsAField(t *testing.T) {
 		t.Errorf("%+v", info)
 	}
 }
+
+// An attachment search can look at the subject of the message a file came in,
+// so it must not tell an agent what a masked subject says.
+func TestMCPAttachmentSearchDoesNotRevealSecrets(t *testing.T) {
+	s, ts, sha := newSecretMCPServer(t)
+	cs := connectMCP(t, ts, setMCP(t, s, true).Token)
+	if _, err := s.Store.InsertEmail(context.Background(), store.EmailRow{
+		Email: store.Email{SHA256: sha("8"), Subject: "Router password: hunter2xyz", FromAddr: "ops@example.com",
+			SentAt: time.Date(2026, 3, 8, 9, 0, 0, 0, time.UTC), HasAttachments: true, AttachmentCount: 1},
+		Attachments: []store.AttachmentMeta{{Index: 0, Filename: "router.pdf", ContentType: "application/pdf", Size: 40}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	total := func(q string) (int, string) {
+		t.Helper()
+		var out listAttachmentsOut
+		if msg := call(t, cs, "list_attachments", map[string]any{"query": q}, &out); msg != "" {
+			t.Fatal(msg)
+		}
+		return out.Total, out.Note
+	}
+	if n, _ := total("subject:router"); n != 1 {
+		t.Errorf("subject:router = %d, want 1", n)
+	}
+	if n, _ := total("subject:hunter2xyz"); n != 0 {
+		t.Errorf("a masked subject matched: %d", n)
+	}
+	if n, _ := total("subject:hunter"); n != 0 {
+		t.Errorf("a masked subject matched by prefix: %d", n)
+	}
+	// One message in the fixtures is still unscanned.
+	if _, note := total("subject:router"); !strings.Contains(note, "still being checked") {
+		t.Errorf("note = %q", note)
+	}
+	if _, note := total("ext:pdf"); note != "" {
+		t.Errorf("a search on files alone needs no note: %q", note)
+	}
+}

@@ -33,6 +33,7 @@ receipt from:amazon filename:pdf after:2019 before:2020
 | `from:me` `to:me` `with:me` | 由你自己的某个地址发出、发往它或与它相关（在**设置 → 我的地址**中设置） |
 | `subject:invoice` | 主题中有这个词 |
 | `filename:pdf` | 有附件的文件名包含 `pdf`，包括 zip 附件内的文件 |
+| `ext:pdf,xls` | 有任一扩展名的附件，包括 zip 附件内的文件。逗号表示“或”，扩展名须完全一致：`xls` 不包括 `xlsx`。也可以写成 `extension:` |
 | `has:attachment` | 带有任何附件 |
 | `is:starred` | 你加了星标 |
 | `folder:inbox` / `folder:sent` | 位于任意账户或文件的收件箱或已发送文件夹中；`folder:none` 表示不在任何文件夹中的邮件（未整理）。文件夹视图会用到它 |

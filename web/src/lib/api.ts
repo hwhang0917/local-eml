@@ -312,7 +312,7 @@ export interface AttachmentText {
 }
 
 export interface AttachmentListParams {
-  /** Matches anywhere in the file name. */
+  /** Words in the file name, plus search filters (internal/store/attachmentquery.go). */
   q?: string
   kind?: AttachmentKind
   /** Matches anywhere in the sender. */
