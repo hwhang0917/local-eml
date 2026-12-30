@@ -23,7 +23,7 @@ Common make targets:
 make build        sync-version + web-build + go-build (single self-contained binary)
 make web-dev      Vite dev server on :5173 (proxies /api → :7878)
 make run          go run ./cmd/local-eml serve
-make check        gofmt + go vet + go test ./... -race
+make check        gofmt + go vet + go test ./... -race + the updater's sigstore-go comparison
 make cover        go test with coverage; prints the total, writes coverage.out
 make layout-test  Playwright: every page in en/ko/ja/zh from 360px up, fails on broken line wraps
 make bench        Docker benchmark of import, list and search at 10k/100k emails (bench/README.md)
@@ -162,8 +162,8 @@ The database is read through a 256 MB memory map (`mmap_size` in the DSN, `inter
 │       ├─► Exporter — writes the library to a streaming         │
 │       │     zip, or uploads to S3 (skip-existing)              │
 │       │                                                        │
-│       ├─► Sanitizer (bluemonday + cid rewrite +                │
-│       │     remote-image gating)                               │
+│       ├─► Sanitizer (bluemonday + remote-image gating; cid     │
+│       │     and large inline images get URLs of their own)     │
 │       │                                                        │
 │       └─► Store (SQLite + FTS5, folded side index for          │
 │             accents and letters like ß, ł, ё)                  │
@@ -188,11 +188,18 @@ go run scripts/gen-go-notices.go
 
 CI only warns when it is stale (Dependabot bumps `go.mod` without it), and the release workflow regenerates it before building, so a release never ships stale notices. Regenerating it in the PR that changes `go.mod` is still preferred. An npm package published without a license file fails the web build until its upstream license is added as `web/third-party/licenses/<name>.txt` (scoped names use `__` for `/`).
 
+## Bundled trust data
+
+Two checks run without asking the operating system, so the lists they trust are committed and need a refresh now and then:
+
+- **S/MIME signatures** (`internal/mailsig`) trust the certificate authorities in `internal/mailsig/data/smime-roots.pem`, Mozilla's list for email. The header of `scripts/gen-smime-roots.go` says how to download the source and regenerate it.
+- **In-app updates** (`internal/updater/sigstore.go`) verify each release file's Sigstore build provenance against `internal/updater/sigstore_trusted_root.json`, a copy of [`trusted_root.json`](https://github.com/sigstore/root-signing/blob/main/targets/trusted_root.json). Replace it when Sigstore announces new keys; no test warns when it is out of date. The verifier is hand-written on the standard library to keep sigstore-go out of `go.mod`. `internal/updater/sigstoreoracle` is a separate module that compares it with sigstore-go on real and tampered attestations; `make test` and CI run it.
+
 ## CI
 
 `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests, except changes that touch only Markdown, `docs/` or issue templates:
 
-- **go**: Go license notices check (warning only), `go vet` (also with the release build tags), the read-only guard (`TestIMAPImportNeverWritesToTheMailbox`, `TestReadOnlyGuardCatchesWrites`, `TestGmailReadOnly`: IMAP and the Gmail API never write), `go test -race`, coverage, `govulncheck`.
+- **go**: Go license notices check (warning only), `go vet` (also with the release build tags), the read-only guard (`TestIMAPImportNeverWritesToTheMailbox`, `TestReadOnlyGuardCatchesWrites`, `TestGmailReadOnly`: IMAP and the Gmail API never write), `go test -race`, the updater's signature check against sigstore-go, coverage, `govulncheck`.
 - **web**: syncs `VERSION`, installs from the lockfile and builds the SPA.
 - **layout**: `make layout-test`, only when the change touches `web/` or `ci.yml` (a `changes` job reads the file list; `go-notices.txt` alone doesn't count), so Go-only and Dependabot PRs skip it.
 - **coverage-badge**: on `main`, pushes the coverage badge JSON to the orphan `badges` branch.

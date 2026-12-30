@@ -19,7 +19,7 @@
 
 ### 搜索筛选条件 {#search-filters}
 
-搜索框支持与[邮件库相同的筛选条件](./search)，在这里针对的是文件。例如，查找 test 发来的较大的 PDF 和 XLS 文件：
+搜索框支持与[邮件库相同的筛选条件](./search#search-filters)，在这里针对的是文件。例如，查找 test 发来的较大的 PDF 和 XLS 文件：
 
 ```
 from:test ext:pdf,xls larger:5M

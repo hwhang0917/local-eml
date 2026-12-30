@@ -1,6 +1,6 @@
 # Importing mail
 
-All mail comes in through the **Import** page. Local Eml recognises messages it already has and skips them, so importing the same thing twice does no harm. You can cancel an import at any time.
+All mail comes in through the **Import** page. Local Eml recognises messages it already has and skips them, so importing the same thing twice does no harm. Mail you deleted comes back if you import it again, unless you chose to [keep it out](./library#keep-deleted-mail-out). You can cancel an import at any time.
 
 When the mail is in, see [Export and backup](./backup) for keeping a second copy.
 

@@ -38,7 +38,9 @@ to report include:
 - the IMAP, Gmail or Outlook import changing anything on the mail server
   (it's meant to be [read-only](https://local-eml.runfridge.dev/docs/read-only))
 - leaks of stored passwords, OAuth tokens, or the MCP secret masking
-- the updater installing a file that doesn't match the release checksums
+- the updater installing a file that doesn't match the release checksums, or
+  whose signed build provenance doesn't show it came from this repository's
+  release workflow
 
 Out of scope: problems that need someone who already controls your OS
 account, and the docs site's build tools (they never run for visitors).

@@ -11,7 +11,7 @@ systemctl --user restart local-eml
 launchctl kickstart -k gui/$(id -u)/local-eml
 ```
 
-Windows에서는 **서비스** 앱을 열어 **Local Eml**을 찾아 다시 시작하세요. 더블클릭으로 쓰고 있다면 프로그램을 다시 열면 됩니다.
+Windows에서는 로그아웃했다가 다시 로그인하세요. Local Eml은 로그인할 때 시작되므로 **서비스** 목록에는 없습니다. 더블클릭으로 쓰고 있다면 프로그램을 다시 열면 됩니다.
 
 ## "컴퓨터에서 열어 주세요"라고 나와요
 
