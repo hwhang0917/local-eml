@@ -31,7 +31,7 @@ import { onMailSignal } from '@/composables/useMailEvents'
 import { onUndoApplied, recordBulkCategory, recordBulkRead, undoAction } from '@/lib/undo'
 import { useSession } from '@/composables/useSession'
 import { hasModifier, ignoreShortcut, isTypingTarget } from '@/lib/keys'
-import { clauseValue, hasClause, highlightTerms, meFilter, replaceClauses, searchesBeforeEmail, setMeFilter, toggleClause, type MeFilter, type SearchClause } from '@/lib/searchQuery'
+import { clauseValue, dayValue, hasClause, highlightTerms, meFilter, replaceClauses, searchesBeforeEmail, setDateClauses, setMeFilter, toggleClause, type MeFilter } from '@/lib/searchQuery'
 import BeforeEmailNote from '@/components/BeforeEmailNote.vue'
 import { buttonClass, cn } from '@/lib/utils'
 import Input from '@/components/ui/Input.vue'
@@ -112,13 +112,8 @@ const q = computed(() => param('q'))
 // "after:… until:…", and so on. What the box says is the whole filter.
 const starredOnly = computed(() => hasClause(q.value, 'is', 'starred'))
 const unreadOnly = computed(() => hasClause(q.value, 'is', 'unread'))
-const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
-const dayClause = (field: 'after' | 'until') => {
-  const v = clauseValue(q.value, field)
-  return ISO_DAY.test(v) ? v : ''
-}
-const from = computed(() => dayClause('after'))
-const to = computed(() => dayClause('until'))
+const from = computed(() => dayValue(q.value, 'after'))
+const to = computed(() => dayValue(q.value, 'until'))
 const sort = computed<SortCol>(() => param('sort', 'sent_at') as SortCol)
 const order = computed<Order>(() => param('order', 'desc') as Order)
 
@@ -413,10 +408,8 @@ function toggleUnreadFilter() {
   setQuery(toggleClause(q.value, 'is', 'unread'))
 }
 
-const DATE_FIELDS = new Set(['after', 'until', 'before', 'on'])
 function setDateRange(range: { from: string; to: string }) {
-  const tokens = [range.from && `after:${range.from}`, range.to && `until:${range.to}`].filter(Boolean) as string[]
-  setQuery(replaceClauses(q.value, (c: SearchClause) => DATE_FIELDS.has(c.field), tokens))
+  setQuery(setDateClauses(q.value, range))
 }
 
 // Links and bookmarks from before the buttons wrote into the query carry
@@ -431,8 +424,7 @@ function migrateLegacyParams() {
   const cat = param('category')
   const token = categoryToken(cat)
   if (token) next = replaceClauses(next, (c) => c.field === 'category', [token])
-  const dates = [param('from') && `after:${param('from')}`, param('to') && `until:${param('to')}`].filter(Boolean) as string[]
-  if (dates.length) next = replaceClauses(next, (c) => DATE_FIELDS.has(c.field), dates)
+  if (param('from') || param('to')) next = setDateClauses(next, { from: param('from'), to: param('to') })
   const query: Record<string, string> = {}
   for (const [k, v] of Object.entries(route.query)) {
     if (typeof v === 'string' && !(LEGACY_PARAMS as readonly string[]).includes(k)) query[k] = v

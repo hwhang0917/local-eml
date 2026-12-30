@@ -18,7 +18,7 @@ func (s *Server) handleListAttachments(w http.ResponseWriter, r *http.Request) {
 		kind = "" // unknown kinds mean "all", like a junk date filter
 	}
 	opts := store.AttachmentListOptions{
-		Name:       q.Get("q"),
+		Query:      q.Get("q"),
 		Kind:       kind,
 		Sender:     q.Get("sender"),
 		SenderAddr: q.Get("sender_addr"),

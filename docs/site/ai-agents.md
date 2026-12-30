@@ -23,7 +23,7 @@ Agents get read-only tools:
 | `search_emails` | Searches with the same [operators as the search box](./search) (`from:`, `subject:`, `after:`, `has:attachment` …) |
 | `read_email` | Reads one message: headers, text and its list of attachments |
 | `get_thread` | Lists the rest of a message's conversation |
-| `list_attachments` | Finds attachments across the archive by name, type, sender or date |
+| `list_attachments` | Finds attachments across the archive with the same [filters as the Attachments page](./attachments#search-filters) (`ext:`, `larger:`, `from:`, `after:` …), sorted by date, size or name |
 | `read_attachment` | Reads the text of a PDF, Word (`.docx`), Excel (`.xlsx`), PowerPoint (`.pptx`), Hangul (`.hwp`, `.hwpx`), OpenDocument, HTML or text file |
 | `list_contacts` | Lists the people in your archive by how much mail you share |
 | `get_contact` | One person's history: names, addresses, counts, first and latest email, mail per month |

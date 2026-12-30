@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
 import { useDebounceFn } from '@vueuse/core'
+import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
 import {
   ChevronDown,
   ChevronRight,
@@ -24,6 +25,8 @@ import {
 import { KIND_ICONS } from '@/lib/attachmentKinds'
 import { canOpenEntry, splitPath } from '@/lib/zipPreview'
 import { zipEntryPreviewKind } from '@/lib/attachmentPreview'
+import { clauseValue, dayValue, fileNameTerms, senderTerms, setClause, setDateClauses } from '@/lib/searchQuery'
+import SearchHelp from '@/components/SearchHelp.vue'
 import Highlight from '@/components/ui/Highlight.vue'
 import {
   attachmentName,
@@ -38,7 +41,7 @@ import {
 import { useAttachmentOpener } from '@/composables/useAttachmentOpener'
 import { onMailSignal } from '@/composables/useMailEvents'
 import { atLeastLg, atLeastMd, atLeastSm, atLeastXl } from '@/composables/useWidth'
-import { PAGE_SIZES, useListQuery } from '@/composables/useListQuery'
+import { PAGE_SIZES, TYPING_DEBOUNCE_MS, useListQuery } from '@/composables/useListQuery'
 import Input from '@/components/ui/Input.vue'
 import Button from '@/components/ui/Button.vue'
 import Card from '@/components/ui/Card.vue'
@@ -65,29 +68,59 @@ const kindCounts = ref<Partial<Record<AttachmentKind, number>>>({})
 const loading = ref(false)
 const loadError = ref('')
 const {
-  param, pushQuery, offset, limit, goPrevPage, goNextPage, setPageSize, setDateRange, pageLabel, typedFilter, sortBy,
+  param, pushQuery, offset, limit, goPrevPage, goNextPage, setPageSize, pageLabel, typedFilter, sortBy,
 } = useListQuery('attachments-page-size')
 
 const q = computed(() => param('q'))
-const sender = computed(() => param('sender'))
-const kind = computed(() => {
-  const k = param('kind')
-  return (ATTACHMENT_KINDS as readonly string[]).includes(k) ? (k as AttachmentKind) : undefined
-})
-const from = computed(() => param('from'))
-const to = computed(() => param('to'))
+// As in the Library, the controls beside the search box are views of the
+// query: the sender is "from:park" in the box, the file type "type:pdf".
+const isKind = (k: string): k is AttachmentKind => (ATTACHMENT_KINDS as readonly string[]).includes(k)
+const kinds = computed(() => clauseValue(q.value, 'type').toLowerCase().split(',').map((k) => k.trim()).filter(isKind))
+const kindLabel = computed(() =>
+  kinds.value.length ? kinds.value.map((k) => t(`attachments.kind.${k}`)).join(', ') : t('attachments.kind_all'))
+// Typing type:pdf,image picks two, which no single item in the menu stands for.
+const kindChoice = computed(() => (kinds.value.length > 1 ? '' : kinds.value[0] ?? ALL_KINDS))
+const from = computed(() => dayValue(q.value, 'after'))
+const to = computed(() => dayValue(q.value, 'until'))
+const nameHighlight = computed(() => fileNameTerms(q.value))
+const senderHighlight = computed(() => senderTerms(q.value))
 const sort = computed<SortCol>(() => param('sort', 'date') as SortCol)
 const order = computed<Order>(() => param('order', 'desc') as Order)
 
-const nameInput = typedFilter('q')
-const senderInput = typedFilter('sender')
+const searchInput = typedFilter('q')
+const searchEl = ref<InstanceType<typeof Input> | null>(null)
+
+function setQuery(next: string) {
+  searchInput.value = next
+  pushQuery({ q: next || undefined, offset: undefined })
+}
+
+// The sender box edits the from: clause of what the search box says now,
+// which may be ahead of the URL while someone is typing.
+const senderInput = ref(clauseValue(q.value, 'from'))
+const pushSender = useDebounceFn(() => {
+  const v = senderInput.value.trim()
+  if (v !== clauseValue(searchInput.value, 'from')) setQuery(setClause(searchInput.value, 'from', v))
+}, TYPING_DEBOUNCE_MS)
+watch(senderInput, () => pushSender())
+watch(q, () => {
+  const v = clauseValue(q.value, 'from')
+  if (v !== senderInput.value.trim()) senderInput.value = v
+})
+
+function insertOperator(text: string) {
+  const cur = searchInput.value.trimEnd()
+  searchInput.value = (cur ? cur + ' ' : '') + text + (text.endsWith(':') ? '' : ' ')
+  requestAnimationFrame(() => {
+    const root = (searchEl.value as { $el?: HTMLElement } | null)?.$el
+    const el = root instanceof HTMLInputElement ? root : root?.querySelector('input')
+    el?.focus()
+    el?.setSelectionRange(el.value.length, el.value.length)
+  })
+}
 
 const params = computed<AttachmentListParams>(() => ({
   q: q.value || undefined,
-  sender: sender.value || undefined,
-  kind: kind.value,
-  from: from.value || undefined,
-  to: to.value || undefined,
   sort: sort.value,
   order: order.value,
   limit: limit.value,
@@ -116,7 +149,26 @@ async function load(quiet = false) {
   }
 }
 watch(params, () => load(), { deep: true })
-onMounted(() => load())
+
+// Links and bookmarks from before the controls wrote into the query carry
+// sender=, kind=, from= and to=. Fold them into q once.
+const LEGACY_PARAMS = ['sender', 'kind', 'from', 'to'] as const
+const route = useRoute()
+const router = useRouter()
+onMounted(async () => {
+  if (LEGACY_PARAMS.some((k) => param(k) !== '')) {
+    let next = q.value
+    if (param('sender')) next = setClause(next, 'from', param('sender'))
+    if (isKind(param('kind'))) next = setClause(next, 'type', param('kind'))
+    if (param('from') || param('to')) next = setDateClauses(next, { from: param('from'), to: param('to') })
+    const query: LocationQueryRaw = { ...route.query, q: next || undefined }
+    for (const k of LEGACY_PARAMS) delete query[k]
+    await router.replace({ query })
+    // A change to q loads through the watch above; anything else doesn't.
+    if (latest > 0) return
+  }
+  void load()
+})
 
 // New mail may bring new attachments; refresh in place without a spinner.
 const refreshSoon = useDebounceFn(() => load(true), 400)
@@ -130,14 +182,17 @@ function setSort(col: SortCol) {
 }
 function setKind(v: unknown) {
   const k = String(v ?? '')
-  pushQuery({ kind: k === ALL_KINDS ? undefined : k, offset: undefined })
+  setQuery(setClause(searchInput.value, 'type', k === ALL_KINDS ? '' : k))
 }
 
-const hasActiveFilters = computed(() => !!(q.value || sender.value || kind.value || from.value || to.value))
+function setDateRange(range: { from: string; to: string }) {
+  setQuery(setDateClauses(searchInput.value, range))
+}
+
+const hasActiveFilters = computed(() => q.value !== '')
 function resetFilters() {
-  nameInput.value = ''
   senderInput.value = ''
-  pushQuery({ q: undefined, sender: undefined, kind: undefined, from: undefined, to: undefined, offset: undefined })
+  setQuery('')
 }
 
 const pageInfo = computed(() => pageLabel(items.value.length, total.value))
@@ -253,25 +308,29 @@ const colCount = computed(() => (stacked.value ? 2 : 4) + Number(atLeastMd.value
     </div>
 
     <div class="flex items-center flex-wrap gap-3 mb-4">
-      <div class="relative w-full max-w-64">
+      <div class="relative min-w-[14rem] max-w-md flex-1">
         <Input
-          v-model="nameInput"
+          ref="searchEl"
+          v-model="searchInput"
           type="search"
           :placeholder="t('attachments.search_placeholder')"
           :aria-label="t('attachments.search_placeholder')"
-          class="w-full pr-8 [&::-webkit-search-cancel-button]:appearance-none"
+          class="w-full pr-16 [&::-webkit-search-cancel-button]:appearance-none"
         />
-        <button
-          v-if="nameInput"
-          type="button"
-          :aria-label="t('library.clear_search')"
-          :title="t('library.clear_search')"
-          class="absolute right-2 top-1/2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-sm
-            text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          @click="nameInput = ''"
-        >
-          <X class="h-4 w-4" />
-        </button>
+        <div class="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-0.5">
+          <button
+            v-if="searchInput"
+            type="button"
+            :aria-label="t('library.clear_search')"
+            :title="t('library.clear_search')"
+            class="inline-flex h-6 w-6 items-center justify-center rounded-sm
+              text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            @click="searchInput = ''"
+          >
+            <X class="h-4 w-4" />
+          </button>
+          <SearchHelp files @insert="insertOperator" />
+        </div>
       </div>
       <div class="w-full max-w-48">
         <Input
@@ -282,9 +341,9 @@ const colCount = computed(() => (stacked.value ? 2 : 4) + Number(atLeastMd.value
           class="w-full [&::-webkit-search-cancel-button]:appearance-none"
         />
       </div>
-      <Select :model-value="kind ?? ALL_KINDS" @update:model-value="setKind">
+      <Select :model-value="kindChoice" @update:model-value="setKind">
         <SelectTrigger class="h-8 w-52" :aria-label="t('attachments.kind_label')">
-          <SelectValue>{{ kind ? t(`attachments.kind.${kind}`) : t('attachments.kind_all') }}</SelectValue>
+          <SelectValue><span class="truncate">{{ kindLabel }}</span></SelectValue>
         </SelectTrigger>
         <SelectContent>
           <SelectItem :value="ALL_KINDS">
@@ -384,7 +443,7 @@ const colCount = computed(() => (stacked.value ? 2 : 4) + Number(atLeastMd.value
                   aria-haspopup="dialog"
                   class="min-w-0 truncate rounded-xs text-left font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   @click="openAttachment(a)"
-                ><Highlight :text="attachmentName(a)" :query="q" /></button>
+                ><Highlight :text="attachmentName(a)" :query="nameHighlight" /></button>
               </span>
               <!-- Below sm: the date and sender columns, on a small line. -->
               <span v-if="stacked" class="mt-0.5 flex min-w-0 items-center gap-1.5 pl-6 text-xs text-muted-foreground">
@@ -394,7 +453,7 @@ const colCount = computed(() => (stacked.value ? 2 : 4) + Number(atLeastMd.value
                   :title="formatDateAbsolute(isoFromSeconds(a.sent_at))"
                 >{{ formatDateCompact(isoFromSeconds(a.sent_at)) }}</time>
                 <span aria-hidden="true">·</span>
-                <span class="min-w-0 truncate" :title="a.email_from"><ContactLink :header="a.email_from"><Highlight :text="senderName(a.email_from)" :query="sender" /></ContactLink></span>
+                <span class="min-w-0 truncate" :title="a.email_from"><ContactLink :header="a.email_from"><Highlight :text="senderName(a.email_from)" :query="senderHighlight" /></ContactLink></span>
               </span>
             </td>
             <td v-if="atLeastLg" class="px-3 py-2 truncate text-muted-foreground" :title="a.content_type">
@@ -408,7 +467,7 @@ const colCount = computed(() => (stacked.value ? 2 : 4) + Number(atLeastMd.value
                   :title="dateFormat === 'relative' ? formatDateAbsolute(isoFromSeconds(a.sent_at)) : undefined"
                 >{{ formatDate(isoFromSeconds(a.sent_at)) }}</time>
               </td>
-              <td class="px-3 py-2 truncate" :title="a.email_from"><ContactLink :header="a.email_from"><Highlight :text="senderName(a.email_from)" :query="sender" /></ContactLink></td>
+              <td class="px-3 py-2 truncate" :title="a.email_from"><ContactLink :header="a.email_from"><Highlight :text="senderName(a.email_from)" :query="senderHighlight" /></ContactLink></td>
             </template>
             <td v-if="atLeastXl" class="px-3 py-2 truncate">
               <RouterLink
@@ -480,8 +539,8 @@ const colCount = computed(() => (stacked.value ? 2 : 4) + Number(atLeastMd.value
                   class="truncate rounded-xs text-left"
                   :class="canPreviewEntry(f) && 'hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'"
                 >
-                  <span class="text-muted-foreground"><Highlight :text="splitPath(f.name).dir" :query="q" /></span>
-                  <Highlight :text="splitPath(f.name).base" :query="q" />
+                  <span class="text-muted-foreground"><Highlight :text="splitPath(f.name).dir" :query="nameHighlight" /></span>
+                  <Highlight :text="splitPath(f.name).base" :query="nameHighlight" />
                 </component>
               </span>
             </td>

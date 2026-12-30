@@ -23,7 +23,7 @@ Local Eml自体はこれまでどおり何も外部に送りません。しか�
 | `search_emails` | [検索ボックスと同じ演算子](./search)（`from:`、`subject:`、`after:`、`has:attachment` など）で検索 |
 | `read_email` | メールを1通読む：ヘッダー、本文、添付ファイルの一覧 |
 | `get_thread` | 同じ会話のほかのメールを一覧にする |
-| `list_attachments` | 名前、種類、送信者、日付でアーカイブ全体の添付ファイルを探す |
+| `list_attachments` | [添付ファイルページと同じフィルター](./attachments#search-filters)（`ext:`、`larger:`、`from:`、`after:`など）でアーカイブ全体の添付ファイルを探し、日付、サイズ、名前で並べ替える |
 | `read_attachment` | PDF、Word（`.docx`）、Excel（`.xlsx`）、PowerPoint（`.pptx`）、ハングル（`.hwp`、`.hwpx`）、OpenDocument、HTML、テキストファイルの内容を読む |
 | `list_contacts` | やり取りの多い順にアーカイブ内の人を一覧にする |
 | `get_contact` | 一人の履歴：名前、アドレス、メール数、最初と最新のメール、月ごとのメール数 |

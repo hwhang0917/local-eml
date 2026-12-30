@@ -21,6 +21,7 @@ import (
 // exact phrase. A leading - excludes. Operators:
 //
 //	from:  to:  cc:  subject:  filename:   text in that field only
+//	ext:pdf,xls                             a file with one of these extensions
 //	with:a@x.com  with:@x.com               an address (or domain) in From, To or Cc
 //	from:me  to:me  cc:me  with:me          the user's own addresses
 //	has:attachment                          messages with attachments
@@ -59,6 +60,7 @@ var searchOperators = map[string]func(*condBuilder, searchClause){
 	"to":       (*condBuilder).addTo,
 	"cc":       (*condBuilder).addCc,
 	"filename": (*condBuilder).addFilename,
+	"ext":      (*condBuilder).addExt,
 	"with":     (*condBuilder).addWith,
 	"has":      (*condBuilder).addHas,
 	"is":       (*condBuilder).addIs,
@@ -73,8 +75,18 @@ var searchOperators = map[string]func(*condBuilder, searchClause){
 	"smaller":  (*condBuilder).addSize,
 }
 
+// operatorAliases are other spellings of an operator.
+var operatorAliases = map[string]string{"extension": "ext"}
+
+func isSearchOperator(key string) bool { return searchOperators[key] != nil }
+
 // parseSearch splits a raw query into clauses. Keys are case-insensitive.
 func parseSearch(raw string) []searchClause {
+	return parseClauses(raw, isSearchOperator)
+}
+
+// parseClauses is parseSearch with the caller's own set of operators.
+func parseClauses(raw string, known func(key string) bool) []searchClause {
 	var out []searchClause
 	rs := []rune(raw)
 	i := 0
@@ -96,9 +108,15 @@ func parseSearch(raw string) []searchClause {
 		for j < len(rs) && unicode.IsLetter(rs[j]) {
 			j++
 		}
-		if j < len(rs) && rs[j] == ':' && j > i && searchOperators[strings.ToLower(string(rs[i:j]))] != nil {
-			c.field = strings.ToLower(string(rs[i:j]))
-			i = j + 1
+		if j < len(rs) && rs[j] == ':' && j > i {
+			key := strings.ToLower(string(rs[i:j]))
+			if to, ok := operatorAliases[key]; ok {
+				key = to
+			}
+			if known(key) {
+				c.field = key
+				i = j + 1
+			}
 		}
 		if i < len(rs) && rs[i] == '"' {
 			end := i + 1
@@ -128,11 +146,13 @@ func parseSearch(raw string) []searchClause {
 // HasTextTerms reports whether a query matches message text (words or
 // from/to/cc/subject), as opposed to only dates, flags and sizes.
 func HasTextTerms(raw string) bool {
-	for _, c := range parseSearch(raw) {
-		switch c.field {
-		case "", "from", "to", "cc", "subject":
-			return true
-		}
+	return slices.ContainsFunc(parseSearch(raw), searchClause.readsText)
+}
+
+func (c searchClause) readsText() bool {
+	switch c.field {
+	case "", "from", "to", "cc", "subject":
+		return true
 	}
 	return false
 }
@@ -143,8 +163,12 @@ func HasTextTerms(raw string) bool {
 // With masked set, every condition that reads message text matches masked
 // text for messages that have secrets (see addText).
 func searchConds(raw string, loc *time.Location, masked bool, me []string) ([]string, []any) {
+	return clauseConds(parseSearch(raw), loc, masked, me)
+}
+
+// clauseConds is searchConds for a query already parsed.
+func clauseConds(clauses []searchClause, loc *time.Location, masked bool, me []string) ([]string, []any) {
 	b := &condBuilder{loc: loc, masked: masked, me: me}
-	clauses := parseSearch(raw)
 	for _, c := range clauses {
 		b.sound = b.sound || c.isSound()
 	}
@@ -316,6 +340,18 @@ func (b *condBuilder) addFilename(c searchClause) {
 	}
 	cond, args := fileNameMatch(c.value)
 	b.add(c.negate, "("+cond+")", args...)
+}
+
+// addExt matches the end of a file's name: ext:xls is .xls and not .xlsx.
+// Files inside zip attachments count, as they do for filename:.
+func (b *condBuilder) addExt(c searchClause) {
+	att, args := extMatch("filename", c.value)
+	if att == "" {
+		return
+	}
+	entry, _ := extMatch("name", c.value)
+	b.add(c.negate, `(id IN (SELECT email_id FROM attachments WHERE `+att+`)
+				OR id IN (SELECT email_id FROM zip_entries WHERE `+entry+`))`, append(args, args...)...)
 }
 
 // fileNameMatch matches messages with an attachment or zip entry whose name

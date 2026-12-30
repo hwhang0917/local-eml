@@ -3,8 +3,9 @@
 // that filters, so anything this gets wrong only costs a highlight.
 
 export const SEARCH_OPERATORS = [
-  'from', 'to', 'cc', 'subject', 'filename',
+  'from', 'to', 'cc', 'subject', 'filename', 'ext',
   'has', 'is', 'after', 'before', 'on', 'until', 'larger', 'smaller', 'category', 'with', 'by',
+  'type', // the Attachments page only; the Library's server search reads it as a word
 ] as const
 export type SearchField = (typeof SEARCH_OPERATORS)[number]
 
@@ -19,6 +20,7 @@ export type SearchClause = {
 }
 
 const OPERATORS = new Set<string>(SEARCH_OPERATORS)
+const ALIASES: Record<string, SearchField> = { extension: 'ext' }
 
 export function parseSearch(raw: string): SearchClause[] {
   const out: SearchClause[] = []
@@ -35,7 +37,8 @@ export function parseSearch(raw: string): SearchClause[] {
     }
     let j = i
     while (j < rs.length && /\p{L}/u.test(rs[j])) j++
-    const key = rs.slice(i, j).join('').toLowerCase()
+    const word = rs.slice(i, j).join('').toLowerCase()
+    const key = Object.hasOwn(ALIASES, word) ? ALIASES[word]! : word
     if (j > i && rs[j] === ':' && OPERATORS.has(key)) {
       c.field = key as SearchField
       i = j + 1
@@ -67,6 +70,22 @@ export function parseSearch(raw: string): SearchClause[] {
 export function highlightTerms(raw: string, column: 'subject' | 'from'): string {
   return parseSearch(raw)
     .filter((c) => !c.negate && (c.field === '' || c.field === column) && !isMeClause(c))
+    .map((c) => c.value)
+    .join(' ')
+}
+
+/** The words the Attachments page highlights in file names. */
+export function fileNameTerms(raw: string): string {
+  return parseSearch(raw)
+    .filter((c) => !c.negate && (c.field === '' || c.field === 'filename'))
+    .map((c) => c.value)
+    .join(' ')
+}
+
+/** The from: words, for a list whose plain words don't search the sender. */
+export function senderTerms(raw: string): string {
+  return parseSearch(raw)
+    .filter((c) => !c.negate && c.field === 'from' && !isMeClause(c))
     .map((c) => c.value)
     .join(' ')
 }
@@ -107,6 +126,25 @@ export function replaceClauses(
   for (const c of [...drop].reverse()) rs.splice(c.start, c.end - c.start)
   const kept = rs.join('').replace(/\s+/gu, ' ').trim()
   return [kept, ...tokens].filter(Boolean).join(' ')
+}
+
+const DATE_FIELDS = new Set<string>(['after', 'until', 'before', 'on'])
+
+/** The day an after: or until: clause names, or '' if it isn't a whole day. */
+export function dayValue(raw: string, field: 'after' | 'until'): string {
+  const v = clauseValue(raw, field)
+  return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ''
+}
+
+/** Replaces every date clause with the date picker's range. */
+export function setDateClauses(raw: string, range: { from: string; to: string }): string {
+  const tokens = [range.from && `after:${range.from}`, range.to && `until:${range.to}`].filter(Boolean)
+  return replaceClauses(raw, (c) => DATE_FIELDS.has(c.field), tokens)
+}
+
+/** Replaces every field: clause with one for value ('' only clears). */
+export function setClause(raw: string, field: SearchField, value: string): string {
+  return replaceClauses(raw, (c) => c.field === field, value ? [clauseToken(field, value)] : [])
 }
 
 /** Adds field:value, or takes it out when it's already there. */

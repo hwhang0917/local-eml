@@ -415,3 +415,56 @@ func TestMCPContacts(t *testing.T) {
 		t.Errorf("with: search: %q %+v", msg, found)
 	}
 }
+
+func TestMCPListAttachmentsQuery(t *testing.T) {
+	s, ts, sha := newMCPServer(t)
+	cs := connectMCP(t, ts, setMCP(t, s, true).Token)
+	if _, err := s.Store.InsertEmail(context.Background(), store.EmailRow{
+		Email: store.Email{SHA256: sha("9"), Subject: "Moving photos", FromAddr: "Test <test@example.com>",
+			SentAt: time.Date(2026, 3, 9, 12, 0, 0, 0, time.UTC), HasAttachments: true, AttachmentCount: 1},
+		Attachments: []store.AttachmentMeta{{Index: 0, Filename: "photos.zip", ContentType: "application/zip", Size: 9 << 20,
+			Zip: &store.ZipMeta{Readable: true, Entries: []store.ZipEntry{{Name: "door.png", Size: 30}, {Name: "read.txt", Size: 5}}}}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	list := func(args map[string]any) (listAttachmentsOut, string) {
+		var out listAttachmentsOut
+		msg := call(t, cs, "list_attachments", args, &out)
+		return out, msg
+	}
+	names := func(args map[string]any) string {
+		t.Helper()
+		out, msg := list(args)
+		if msg != "" {
+			t.Fatal(msg)
+		}
+		var n []string
+		for _, a := range out.Attachments {
+			n = append(n, a.Filename)
+		}
+		return strings.Join(n, " ")
+	}
+	for _, c := range []struct {
+		args map[string]any
+		want string
+	}{
+		{map[string]any{"query": "ext:csv,pdf"}, "terms.csv"},
+		{map[string]any{"query": "from:landlord ext:png"}, "photo.png"},
+		{map[string]any{"query": "larger:5M"}, "photos.zip"},
+		{map[string]any{"query": "type:image", "name": "photo"}, "photo.png"},
+		{map[string]any{"sort": "largest"}, "photos.zip terms.csv photo.png"},
+		{map[string]any{"sort": "smallest", "query": "-ext:zip"}, "photo.png terms.csv"},
+		{map[string]any{"sort": "oldest", "query": "ext:png"}, "photo.png photos.zip"},
+	} {
+		if got := names(c.args); got != c.want {
+			t.Errorf("%v = %q, want %q", c.args, got, c.want)
+		}
+	}
+	out, _ := list(map[string]any{"query": "from:test ext:png"})
+	if len(out.Attachments) != 1 || out.Attachments[0].ZipMatchCount != 1 || out.Attachments[0].ZipMatches[0].Name != "door.png" {
+		t.Errorf("zip matches: %+v", out.Attachments)
+	}
+	if _, msg := list(map[string]any{"sort": "random"}); !strings.Contains(msg, "sort must be") {
+		t.Errorf("bad sort: %q", msg)
+	}
+}

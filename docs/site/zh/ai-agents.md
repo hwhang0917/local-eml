@@ -23,7 +23,7 @@ Local Eml 本身仍然不会向任何地方发送任何内容。但智能体读�
 | `search_emails` | 使用与[搜索框相同的运算符](./search)进行搜索（`from:`、`subject:`、`after:`、`has:attachment` 等） |
 | `read_email` | 阅读一封邮件：邮件头、正文及其附件列表 |
 | `get_thread` | 列出一封邮件所在会话中的其他邮件 |
-| `list_attachments` | 按名称、类型、发件人或日期在整个归档中查找附件 |
+| `list_attachments` | 使用与[附件页面相同的筛选条件](./attachments#search-filters)（`ext:`、`larger:`、`from:`、`after:` 等）在整个归档中查找附件，可按日期、大小或名称排序 |
 | `read_attachment` | 读取 PDF、Word（`.docx`）、Excel（`.xlsx`）、PowerPoint（`.pptx`）、Hangul（`.hwp`、`.hwpx`）、OpenDocument、HTML 或文本文件中的文字 |
 | `list_contacts` | 按邮件往来的数量列出归档中的联系人 |
 | `get_contact` | 某个人的往来记录：姓名、地址、数量、最早和最近的邮件、每月邮件数 |

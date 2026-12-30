@@ -331,7 +331,7 @@ const cpuLabel = computed(() => {
             </li>
             <li v-for="k in storage.legend" :key="k.key">
               <RouterLink
-                :to="{ name: 'attachments', query: { kind: k.key, sort: 'size' } }"
+                :to="{ name: 'attachments', query: { q: `type:${k.key}`, sort: 'size' } }"
                 class="-mx-2 flex items-center gap-2 rounded-md px-2 py-0.5 hover:bg-accent"
               >
                 <Swatch :color="k.color" />
