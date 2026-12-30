@@ -198,8 +198,12 @@
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
   summary { cursor: pointer; }
-  button:not(:disabled):active,
-  [role="button"]:not([aria-disabled="true"]):active {
+  /* Pressed buttons shrink a little, except the ones that open a menu,
+     popover or select (Reka marks those triggers with these attributes): the
+     popup is placed from the button's box, so it would shake along with it.
+     e2e/menu-steady.spec.ts checks this. */
+  button:not(:disabled, [aria-haspopup][data-state], [role="combobox"]):active,
+  [role="button"]:not([aria-disabled="true"], [aria-haspopup][data-state]):active {
     transform: scale(0.96);
   }
   button, [role="button"], a {
