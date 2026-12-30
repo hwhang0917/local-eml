@@ -23,7 +23,7 @@ Local Eml 자체는 여전히 아무것도 외부로 보내지 않습니다. 하
 | `search_emails` | [검색창과 같은 연산자](./search)(`from:`, `subject:`, `after:`, `has:attachment` 등)로 검색 |
 | `read_email` | 메일 하나 읽기: 헤더, 본문, 첨부파일 목록 |
 | `get_thread` | 같은 대화에 속한 나머지 메일 나열 |
-| `list_attachments` | 이름, 종류, 보낸 사람, 날짜로 보관함 전체의 첨부파일 찾기 |
+| `list_attachments` | [첨부파일 화면과 같은 필터](./attachments#search-filters)(`ext:`, `larger:`, `from:`, `after:` …)로 보관함 전체의 첨부파일을 찾고 날짜, 크기, 이름순으로 정렬 |
 | `read_attachment` | PDF, Word(`.docx`), Excel(`.xlsx`), PowerPoint(`.pptx`), 한글(`.hwp`, `.hwpx`), OpenDocument, HTML, 텍스트 파일의 내용 읽기 |
 | `list_contacts` | 주고받은 메일이 많은 순으로 보관함의 사람들 나열 |
 | `get_contact` | 한 사람의 기록: 이름, 주소, 메일 수, 첫 메일과 최근 메일, 월별 메일 수 |

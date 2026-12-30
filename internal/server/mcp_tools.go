@@ -23,8 +23,8 @@ import (
 
 const mcpInstructions = `Local Eml is the user's personal email archive, stored on their own computer.
 Use search_emails to find messages (it accepts Gmail-style operators), read_email to read one,
-get_thread for the rest of its conversation, list_attachments to find files across the archive,
-and read_attachment to read a file's text. For questions about a person, list_contacts and
+get_thread for the rest of its conversation, list_attachments to find files across the archive
+(by extension, size, sender, date and more), and read_attachment to read a file's text. For questions about a person, list_contacts and
 get_contact give their history at a glance, and with:<address> in search_emails finds every
 message with them. The user's own addresses (set in Settings > My addresses, listed in
 list_contacts' my_addresses) are what from:me, to:me and with:me match; use them for questions
@@ -56,11 +56,35 @@ tell them which message holds it so they can open it in Local Eml themselves.`
 const searchHelp = `Search the archive. Plain words match subject, sender, recipients and body (Korean initial
 consonants like ㄱㅇ also match). Operators can be combined:
 from:alice  to:bob  cc:carol  subject:invoice  filename:report.pdf  has:attachment
+ext:pdf,xls (has a file with one of these extensions; to list the files themselves use list_attachments)
 with:alice@example.com (that exact address in From, To or Cc)  with:@example.com (anyone there)
 from:me  to:me  with:me (the user's own addresses)
 is:starred  is:unread  is:read  is:signed  after:2024-01  before:2024-06-30  on:2024-03-15
 larger:5M  smaller:100K  "exact phrase"  -excluded (negates a word or operator).
 Results are newest first by default. An empty query lists everything.`
+
+const listAttachmentsHelp = `Find files across the whole archive, newest first by default. query takes the operators of
+search_emails, read for files; everything in it has to match:
+plain words  the file name only, not the email's text
+ext:pdf,xls  the exact extension, comma means "or" (xls doesn't include xlsx)
+larger:5M  smaller:100K  the size of the file
+type:pdf,image  one of image, pdf, document, spreadsheet, archive, media, other
+from:alice  to:bob  with:alice@example.com  from:me  subject:invoice  after:2024-01  before:2024-06-30
+  on:2024-03-15  is:starred  the email the file came in
+"exact phrase"  -excluded (negates a word or operator, such as -ext:png).
+Example: from:alice ext:pdf,xls larger:5M after:2024
+A zip is also listed when a file inside it matches; zip_matches then names those files. They can't be
+read with read_attachment. Add -ext:zip to leave zips out.`
+
+// mcpAttachmentSorts maps the sort choices of list_attachments to the store's.
+var mcpAttachmentSorts = map[string][2]string{
+	"":         {"date", "desc"},
+	"newest":   {"date", "desc"},
+	"oldest":   {"date", "asc"},
+	"largest":  {"size", "desc"},
+	"smallest": {"size", "asc"},
+	"name":     {"name", "asc"},
+}
 
 // mcpEmail is one message in a listing.
 type mcpEmail struct {
@@ -195,6 +219,8 @@ type threadOut struct {
 }
 
 type listAttachmentsIn struct {
+	Query  string `json:"query,omitempty" jsonschema:"search text with optional operators, such as from:alice ext:pdf,xls larger:5M"`
+	Sort   string `json:"sort,omitempty" jsonschema:"one of newest (default), oldest, largest, smallest, name"`
 	Name   string `json:"name,omitempty" jsonschema:"text that appears in the file name"`
 	Kind   string `json:"kind,omitempty" jsonschema:"one of image, pdf, document, spreadsheet, archive, media, other"`
 	Sender string `json:"sender,omitempty" jsonschema:"text that appears in the sender address or name"`
@@ -215,6 +241,14 @@ type mcpAttachmentRow struct {
 	Size         int64  `json:"size"`
 	Kind         string `json:"kind"`
 	Readable     bool   `json:"readable"`
+
+	ZipMatches    []mcpZipMatch `json:"zip_matches,omitempty" jsonschema:"files inside this zip that match the search"`
+	ZipMatchCount int           `json:"zip_match_count,omitempty" jsonschema:"how many files inside match in all; zip_matches lists the first few"`
+}
+
+type mcpZipMatch struct {
+	Name string `json:"name"`
+	Size int64  `json:"size"`
 }
 
 type listAttachmentsOut struct {
@@ -222,6 +256,7 @@ type listAttachmentsOut struct {
 	Offset        int                `json:"offset"`
 	Attachments   []mcpAttachmentRow `json:"attachments"`
 	SecretsMasked int                `json:"secrets_masked,omitempty" jsonschema:"how many secrets in this response were replaced with [REDACTED:kind]"`
+	Note          string             `json:"note,omitempty"`
 }
 
 type readAttachmentIn struct {
@@ -291,7 +326,7 @@ func (s *Server) NewMCPServer() *mcp.Server {
 		Description: "List every message in the conversation a message belongs to, oldest first."},
 		logged("get_thread", s.mcpThread))
 	mcp.AddTool(srv, &mcp.Tool{Name: "list_attachments", Annotations: readOnly,
-		Description: "Find attachments across the whole archive by file name, type, sender or date, newest first."},
+		Description: listAttachmentsHelp},
 		logged("list_attachments", s.mcpListAttachments))
 	mcp.AddTool(srv, &mcp.Tool{Name: "read_attachment", Annotations: readOnly,
 		Description: "Read the text of an attachment. Works for PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), " +
@@ -339,12 +374,20 @@ func (s *Server) mcpSearch(ctx context.Context, in searchIn) (searchOut, error) 
 	}
 	out.SecretsMasked = m.n
 	if m.on && store.HasTextTerms(in.Query) {
-		if n, err := s.Store.CountSecretScanPending(ctx); err == nil && n > 0 {
-			out.Note = fmt.Sprintf("%d messages are still being checked for secrets and can't be matched "+
-				"by words until that finishes; try again in a few minutes for complete results.", n)
-		}
+		out.Note = s.secretScanNote(ctx)
 	}
 	return out, nil
+}
+
+// secretScanNote warns that a search by words may be incomplete; "" once
+// every message has been checked for secrets.
+func (s *Server) secretScanNote(ctx context.Context) string {
+	n, err := s.Store.CountSecretScanPending(ctx)
+	if err != nil || n == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%d messages are still being checked for secrets and can't be matched "+
+		"by words until that finishes; try again in a few minutes for complete results.", n)
 }
 
 func (s *Server) mcpEmailBySHA(ctx context.Context, id string) (*store.Email, error) {
@@ -427,26 +470,32 @@ func (s *Server) mcpListAttachments(ctx context.Context, in listAttachmentsIn) (
 	if kind != "" && !slices.Contains(store.AttachmentKinds, kind) {
 		return listAttachmentsOut{}, fmt.Errorf("kind must be one of %s", strings.Join(store.AttachmentKinds, ", "))
 	}
+	sort, ok := mcpAttachmentSorts[strings.ToLower(strings.TrimSpace(in.Sort))]
+	if !ok {
+		return listAttachmentsOut{}, errors.New("sort must be one of newest, oldest, largest, smallest, name")
+	}
+	m := s.mcpMasker()
 	opts := store.AttachmentListOptions{
-		Name:   in.Name,
-		Kind:   kind,
-		Sender: in.Sender,
-		From:   dayStart(in.After),
-		To:     dayEnd(in.Before),
-		Sort:   "date",
-		Order:  "desc",
-		Limit:  mcpPage(in.Limit),
-		Offset: max(in.Offset, 0),
+		Query:       in.Query,
+		MaskSecrets: m.on,
+		Name:        in.Name,
+		Kind:        kind,
+		Sender:      in.Sender,
+		From:        dayStart(in.After),
+		To:          dayEnd(in.Before),
+		Sort:        sort[0],
+		Order:       sort[1],
+		Limit:       mcpPage(in.Limit),
+		Offset:      max(in.Offset, 0),
 	}
 	list, err := s.Store.ListAttachments(ctx, opts)
 	if err != nil {
 		return listAttachmentsOut{}, err
 	}
-	m := s.mcpMasker()
 	out := listAttachmentsOut{Total: list.Total, Offset: opts.Offset,
 		Attachments: make([]mcpAttachmentRow, 0, len(list.Items))}
 	for _, a := range list.Items {
-		out.Attachments = append(out.Attachments, mcpAttachmentRow{
+		row := mcpAttachmentRow{
 			EmailID:      a.EmailSHA256,
 			EmailSubject: m.str(a.EmailSubject),
 			From:         m.str(a.EmailFrom),
@@ -457,9 +506,18 @@ func (s *Server) mcpListAttachments(ctx context.Context, in listAttachmentsIn) (
 			Size:         a.Size,
 			Kind:         a.Kind,
 			Readable:     textextract.Supported(a.Filename, a.ContentType),
-		})
+
+			ZipMatchCount: a.EntryMatchCount,
+		}
+		for _, e := range a.EntryMatches {
+			row.ZipMatches = append(row.ZipMatches, mcpZipMatch{Name: m.str(e.Name), Size: e.Size})
+		}
+		out.Attachments = append(out.Attachments, row)
 	}
 	out.SecretsMasked = m.n
+	if m.on && store.AttachmentQueryReadsText(in.Query) {
+		out.Note = s.secretScanNote(ctx)
+	}
 	return out, nil
 }
 

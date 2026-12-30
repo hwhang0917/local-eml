@@ -6,7 +6,9 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"fmt"
+	"slices"
 	"strings"
+	"time"
 
 	"github.com/hwhang0917/local-eml/internal/ziplist"
 )
@@ -60,8 +62,9 @@ type Attachment struct {
 	// EntryCount is how many files a zip holds; omitted for other kinds and
 	// for zips whose file list couldn't be read.
 	EntryCount int `json:"entry_count,omitempty"`
-	// EntryMatches are the zip's files whose names match the name filter, at
-	// most MaxEntryMatches of them. Set only when the filter is on.
+	// EntryMatches are the zip's files that match the search, at most
+	// MaxEntryMatches of them. Set only when it has something to look for
+	// inside zips (see attachmentquery.go).
 	EntryMatches []ZipEntry `json:"entry_matches,omitempty"`
 	// EntryMatchCount counts every match, including any past MaxEntryMatches.
 	EntryMatchCount int `json:"entry_match_count,omitempty"`
@@ -358,7 +361,13 @@ func (s *Store) ListEmailsMissingAttachments(ctx context.Context) ([]BackfillRow
 
 // AttachmentListOptions filters and orders ListAttachments.
 type AttachmentListOptions struct {
-	// Name matches anywhere in the filename, case-insensitively for ASCII.
+	// Query is a search in the syntax of attachmentquery.go. It combines with
+	// the fields below; everything has to match.
+	Query string
+	// MaskSecrets matches words of the message against masked text, as
+	// ListOptions.MaskSecrets does.
+	MaskSecrets bool
+	// Name matches anywhere in the filename.
 	Name string
 	// Kind is one of AttachmentKinds, or "" for all.
 	Kind string
@@ -409,12 +418,19 @@ func (s *Store) ListAttachments(ctx context.Context, opts AttachmentListOptions)
 
 	conds := []string{"e." + notQuarantined}
 	args := []any{}
-	if n := strings.TrimSpace(opts.Name); n != "" {
-		// A zip matches when its own name or any file inside it does.
-		conds = append(conds, `(a.filename LIKE ? ESCAPE '\' OR EXISTS (SELECT 1 FROM zip_entries z
-			WHERE z.email_id = a.email_id AND z.att_idx = a.idx AND z.name LIKE ? ESCAPE '\'))`)
-		args = append(args, likeContains(n), likeContains(n))
+	var me []string
+	if QueryMentionsMe(opts.Query) {
+		var err error
+		if me, _, err = s.MyAddresses(ctx); err != nil {
+			return nil, err
+		}
 	}
+	search := parseAttachmentSearch(opts.Query, opts.Name, time.Local, opts.MaskSecrets, me)
+	if opts.Kind != "" {
+		search.restrictKinds(func(k string) bool { return k == opts.Kind })
+	}
+	conds = append(conds, search.conds...)
+	args = append(args, search.args...)
 	if snd := strings.TrimSpace(opts.Sender); snd != "" {
 		conds = append(conds, `e.from_addr LIKE ? ESCAPE '\'`)
 		args = append(args, likeContains(snd))
@@ -443,7 +459,7 @@ func (s *Store) ListAttachments(ctx context.Context, opts AttachmentListOptions)
 	}
 	for kind, c := range counts {
 		out.Kinds[kind] = c.n
-		if opts.Kind == "" || opts.Kind == kind {
+		if search.kinds == nil || slices.Contains(search.kinds, kind) {
 			out.Total += c.n
 			out.TotalBytes += c.bytes
 		}
@@ -459,9 +475,11 @@ func (s *Store) ListAttachments(ctx context.Context, opts AttachmentListOptions)
 	pageQ := `SELECT a.id AS aid, ` + sortCol.expr + ` AS sk, COALESCE(e.sent_at, 0) AS sent_at,
 		a.email_id AS email_id, a.idx AS idx ` + base
 	listArgs := append([]any{}, args...)
-	if opts.Kind != "" {
-		pageQ += ` AND a.kind = ?`
-		listArgs = append(listArgs, opts.Kind)
+	if search.kinds != nil {
+		pageQ += ` AND a.kind IN (` + strings.TrimSuffix(strings.Repeat("?,", len(search.kinds)), ",") + `)`
+		for _, k := range search.kinds {
+			listArgs = append(listArgs, k)
+		}
 	}
 	pageQ += ` ORDER BY ` + orderBy("") + ` LIMIT ? OFFSET ?`
 	listArgs = append(listArgs, opts.Limit, opts.Offset)
@@ -479,12 +497,12 @@ func (s *Store) ListAttachments(ctx context.Context, opts AttachmentListOptions)
 	if err != nil {
 		return nil, err
 	}
-	if n := strings.TrimSpace(opts.Name); n != "" {
+	if search.entryCond != "" {
 		for i := range items {
 			if items[i].EntryCount == 0 {
 				continue
 			}
-			m, total, err := s.matchZipEntries(ctx, items[i].emailID, items[i].Index, n)
+			m, total, err := s.matchZipEntries(ctx, items[i].emailID, items[i].Index, search)
 			if err != nil {
 				return nil, err
 			}
@@ -539,12 +557,12 @@ func (s *Store) attachmentKindCounts(ctx context.Context, base string, args []an
 	return out, err
 }
 
-// matchZipEntries returns the files of one zip whose names contain name.
-func (s *Store) matchZipEntries(ctx context.Context, emailID int64, idx int, name string) ([]ZipEntry, int, error) {
-	pattern := likeContains(name)
+// matchZipEntries returns the files of one zip that match the search.
+func (s *Store) matchZipEntries(ctx context.Context, emailID int64, idx int, search attachmentSearch) ([]ZipEntry, int, error) {
+	from := ` FROM zip_entries z WHERE z.email_id = ? AND z.att_idx = ? AND ` + search.entryCond
+	args := append([]any{emailID, idx}, search.entryArgs...)
 	var total int
-	if err := s.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM zip_entries
-		WHERE email_id = ? AND att_idx = ? AND name LIKE ? ESCAPE '\'`, emailID, idx, pattern).Scan(&total); err != nil {
+	if err := s.DB.QueryRowContext(ctx, `SELECT COUNT(*)`+from, args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
 	if total == 0 {
@@ -555,9 +573,8 @@ func (s *Store) matchZipEntries(ctx context.Context, emailID int64, idx int, nam
 		err := rs.Scan(&e.Name, &e.Pos, &e.Size, &e.Encrypted)
 		e.ContentType = ziplist.TypeByName(e.Name)
 		return e, err
-	}, `SELECT name, pos, size_bytes, encrypted FROM zip_entries
-		WHERE email_id = ? AND att_idx = ? AND name LIKE ? ESCAPE '\' ORDER BY pos LIMIT ?`,
-		emailID, idx, pattern, MaxEntryMatches)
+	}, `SELECT z.name, z.pos, z.size_bytes, z.encrypted`+from+` ORDER BY z.pos LIMIT ?`,
+		append(args, MaxEntryMatches)...)
 	return m, total, err
 }
 

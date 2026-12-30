@@ -27,6 +27,7 @@ Click the sliders button at the right of the search box for the full list. Click
 | `from:me` `to:me` `with:me` | was sent by, to, or with one of your own addresses (set them in **Settings → My addresses**) |
 | `subject:invoice` | has the word in its subject |
 | `filename:pdf` | has an attachment whose file name contains `pdf`, including files inside zip attachments |
+| `ext:pdf,xls` | has an attachment with one of these extensions, including files inside zip attachments. A comma means "or", and the match is exact: `xls` doesn't include `xlsx`. `extension:` works too |
 | `has:attachment` | has any attachment |
 | `is:starred` | you starred |
 | `folder:inbox` / `folder:sent` | is in an Inbox or Sent folder of any account or file; `folder:none` is mail in no folder (Unsorted). Folder view uses it |
