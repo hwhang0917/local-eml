@@ -11,7 +11,7 @@ systemctl --user restart local-eml
 launchctl kickstart -k gui/$(id -u)/local-eml
 ```
 
-On Windows, open **Services**, find **Local Eml**, and restart it. If you use the double-click version, just open the program again.
+On Windows, sign out and sign back in: Local Eml starts when you sign in, so it isn't in the **Services** list. If you use the double-click version, just open the program again.
 
 ## The page says "Open Local Eml on a computer"
 

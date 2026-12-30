@@ -20,20 +20,18 @@ The buttons at the top right of a message, from left to right, set its category,
 - **Print** prints the whole message: subject, sender, date, the list of attachments, and the full body, however long it is. `Ctrl+P` (`⌘P` on a Mac) does the same while you're reading. Your browser's print window opens, so you can also choose **Save as PDF** there. If you're on the **Plain text** or **Raw** tab, that's what gets printed.
 - **Delete** removes this one message and its `.eml` file from your computer, after asking you first. Like **Delete all** in the list, this can't be undone. Afterwards you move on to the next message. The button is hidden in a [temporary session](./privacy#temporary-sessions), since everything is deleted when you close it anyway. Tick **Don't bring back on sync or import** in the dialog to [keep it out for good](#keep-deleted-mail-out).
 
+Use the arrows to step to the previous or next message in your list, or click another message in the **Conversation** box. However far you wander, **← Back to library** takes you back to the list just as you left it, with the same search, filters and page. Pressing `u` or `Esc` does the same.
+
 ### Signed email {#signed-email}
 
 When a message is signed, a line under its details says so, and the list shows a small pen icon next to its subject. Search with `is:signed` to find them all.
 
 - **S/MIME** signatures are checked on your computer, against the certificate that comes inside the message and a built-in copy of the list of certificate authorities Mozilla trusts for email. Nothing is sent anywhere, so there's no check for revoked certificates. A green **Signature verified** means the message is exactly what the sender signed and a recognised authority vouched for their certificate when they signed it, so mail from a certificate that has since expired still verifies. The line also says who signed and warns when the certificate belongs to a different address than the one in **From**.
 - If the message was changed after it was signed, the line turns red. If the signature is intact but nobody recognised vouches for the certificate (one the sender made themselves, a company's own authority, or an authority that has since been retired), it says the certificate can't be vouched for.
-- Signatures made with SHA-1, which most mail used until about 2017, are checked and can show as verified, but in amber with a note that the check isn't fully safe: since 2020 SHA-1 signatures can be forged with enough computing money. Hover the **?** for the details. Thunderbird refuses these outright. Signatures made with MD5, DSA or a key that's too short aren't checked at all.
-
-Old certificate chains that were themselves signed with SHA-1 can't be followed, so such mail shows the certificate as not vouched for.
+- Signatures made with SHA-1, which most mail used until about 2017, are checked and can show as verified, but in amber with a note that the check isn't fully safe: since 2020 SHA-1 signatures can be forged with enough computing money. Hover the **?** for the details. Thunderbird refuses these outright. Signatures made with MD5, DSA or a key that's too short aren't checked at all. Old certificate chains that were themselves signed with SHA-1 can't be followed, so such mail shows the certificate as not vouched for.
 - **PGP** signatures, both PGP/MIME and the inline `BEGIN PGP SIGNED MESSAGE` kind, are recognised but not checked: that needs the sender's public key, which the message doesn't carry.
 
 Encrypted mail can't be read in Local Eml.
-
-Use the arrows to step to the previous or next message in your list, or click another message in the **Conversation** box. However far you wander, **← Back to library** takes you back to the list just as you left it, with the same search, filters and page. Pressing `u` or `Esc` does the same.
 
 ## Folder view {#folder-view}
 

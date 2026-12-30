@@ -11,7 +11,7 @@ systemctl --user restart local-eml
 launchctl kickstart -k gui/$(id -u)/local-eml
 ```
 
-在 Windows 上，打开**服务**，找到 **Local Eml** 并重启它。如果你使用的是双击运行的版本，重新打开程序即可。
+在 Windows 上，请注销后重新登录：Local Eml 会在你登录时启动，因此不在**服务**列表中。如果你使用的是双击运行的版本，重新打开程序即可。
 
 ## 页面显示“请在电脑上打开 Local Eml” {#the-page-says-open-local-eml-on-a-computer}
 
